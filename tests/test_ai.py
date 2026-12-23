@@ -1,0 +1,128 @@
+"""Gemini client: retries, fallback model and readable errors. Google is replaced at the HTTP layer."""
+import io
+import json
+
+import httpx
+import pytest
+
+import ai
+
+
+def answer(text):
+    return httpx.Response(200, json={"candidates": [{"content": {"parts": [{"text": text}]}}]})
+
+
+def failure(status, message="broken"):
+    return httpx.Response(status, json={"error": {"message": message}})
+
+
+@pytest.fixture
+def google(monkeypatch):
+    """Set google.replies; every request is recorded in google.calls."""
+    class Google:
+        replies, calls, sleeps = [], [], []
+    Google.replies, Google.calls, Google.sleeps = [], [], []
+
+    def handle(self, request):
+        request.read()
+        Google.calls.append(request)
+        reply = Google.replies.pop(0)
+        if isinstance(reply, Exception):
+            raise reply
+        return reply
+    monkeypatch.setenv("GEMINI_API_KEY", "test-key")
+    monkeypatch.setattr(httpx.HTTPTransport, "handle_request", handle)
+    monkeypatch.setattr(ai.time, "sleep", Google.sleeps.append)
+    return Google
+
+
+def models_called(google):
+    return [call.url.path.split("/")[-1].split(":")[0] for call in google.calls]
+
+
+def test_no_key_never_calls_google():
+    assert ai.ready() is False
+    with pytest.raises(ai.GeminiError, match="not configured"):
+        ai.generate([{"text": "hi"}])
+
+
+def test_success_sends_key_in_header_and_json_mode(google):
+    google.replies = [answer("hello")]
+    assert ai.generate([{"text": "hi"}], json_mode=True) == "hello"
+    call = google.calls[0]
+    assert call.headers["x-goog-api-key"] == "test-key" and "test-key" not in str(call.url)
+    assert json.loads(call.content)["generationConfig"] == {"responseMimeType": "application/json"}
+
+
+def test_thinking_parts_are_not_part_of_the_answer(google):
+    google.replies = [httpx.Response(200, json={"candidates": [{"content": {"parts": [
+        {"text": "secret plan", "thought": True}, {"text": "result"}]}}]})]
+    assert ai.generate([]) == "result"
+
+
+def test_busy_model_is_retried(google):
+    google.replies = [failure(503), answer("ok")]
+    assert ai.generate([]) == "ok"
+    assert models_called(google) == [ai.DEFAULT_MODEL] * 2 and google.sleeps == [2]
+
+
+def test_fallback_model_after_two_busy_answers(google):
+    google.replies = [failure(429), httpx.ReadTimeout("slow"), answer("ok")]
+    assert ai.generate([]) == "ok"
+    assert models_called(google) == [ai.DEFAULT_MODEL, ai.DEFAULT_MODEL, ai.DEFAULT_FALLBACK_MODEL]
+
+
+def test_unknown_model_goes_straight_to_fallback(google):
+    google.replies = [failure(404), answer("ok")]
+    assert ai.generate([]) == "ok"
+    assert models_called(google) == [ai.DEFAULT_MODEL, ai.DEFAULT_FALLBACK_MODEL] and google.sleeps == []
+
+
+def test_gives_up_with_googles_message(google):
+    google.replies = [failure(503, "high demand") for _ in range(4)]
+    with pytest.raises(ai.GeminiError, match="high demand") as error:
+        ai.generate([])
+    assert error.value.status == 503 and len(google.calls) == 4
+
+
+def test_bad_key_is_not_retried(google):
+    google.replies = [failure(403, "bad key")]
+    with pytest.raises(ai.GeminiError) as error:
+        ai.generate([])
+    assert error.value.status == 403 and len(google.calls) == 1
+
+
+def test_model_without_media_resolution(google):
+    google.replies = [failure(400, "Media resolution is not supported"), answer("ok")]
+    assert ai.generate([], config={"mediaResolution": "LOW"}) == "ok"
+    assert "generationConfig" not in json.loads(google.calls[1].content) or \
+        json.loads(google.calls[1].content)["generationConfig"] == {}
+
+
+@pytest.mark.parametrize("reply", [
+    httpx.Response(200, json={"promptFeedback": {"blockReason": "SAFETY"}}),
+    httpx.Response(200, json={"candidates": [{"content": {}}]}),
+    httpx.Response(200, text="not json"),
+    httpx.Response(200, json=["unexpected"])])
+def test_blocked_or_odd_answers_are_errors(google, reply):
+    google.replies = [reply]
+    with pytest.raises(ai.GeminiError):
+        ai.generate([])
+
+
+def test_files_api_upload_and_wait(google):
+    google.replies = [
+        httpx.Response(200, headers={"x-goog-upload-url": "https://generativelanguage.googleapis.com/up"}),
+        httpx.Response(200, json={"file": {"name": "files/1", "state": "PROCESSING"}}),
+        httpx.Response(200, json={"name": "files/1", "state": "ACTIVE", "uri": "u"})]
+    file = ai.upload_file(io.BytesIO(b"video"), 5, "video/mp4", "lecture-1")
+    assert google.calls[1].content == b"video"
+    assert ai.wait_until_active(file)["uri"] == "u"
+
+
+def test_files_api_failure_states(google):
+    google.replies = [failure(400, "no space")]
+    with pytest.raises(ai.GeminiError, match="starting the upload"):
+        ai.upload_file(io.BytesIO(b"v"), 1, "video/mp4", "x")
+    with pytest.raises(ai.GeminiError, match="could not process"):
+        ai.wait_until_active({"state": "FAILED"})

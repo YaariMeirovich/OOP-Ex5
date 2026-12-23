@@ -1,0 +1,347 @@
+"""Questions, asker confirmation, ordinary polls and concept polls."""
+import json
+from concurrent.futures import ThreadPoolExecutor
+
+import pytest
+
+import database
+import models
+from conftest import COURSE, LECTURER, STUDENT
+
+
+@pytest.fixture
+def lecture(app):
+    with database.SessionLocal.begin() as db:
+        row = models.Session(course_id=COURSE, title="Trees", slide_count=3, slide=2)
+        db.add(row)
+        db.flush()
+        return row.id
+
+
+def change(session_id, **values):
+    with database.SessionLocal.begin() as db:
+        db.query(models.Session).filter_by(id=session_id).update(values)
+
+
+def ask(client, lecture, message="Why?", **body):
+    return client.post(f"/api/sessions/{lecture}/forum", json={"message": message, **body})
+
+
+def forum(client, lecture):
+    return client.get(f"/api/sessions/{lecture}/forum").json()
+
+
+def new_poll(client, lecture, **body):
+    return client.post(f"/api/sessions/{lecture}/polls", json={"question": "FIFO?", "options": ["Queue", "Stack"],
+                                                               **body})
+
+
+def polls(client, lecture):
+    return client.get(f"/api/sessions/{lecture}/polls").json()
+
+
+def vote(client, poll, option):
+    return client.post(f"/api/polls/{poll}/vote", json={"option": option})
+
+
+# ---- Questions ----
+def test_question_cannot_point_at_a_slide_not_shown_yet(lecture, lecturer, student):
+    refused = ask(student, lecture, slide=3)
+    assert refused.status_code == 403 and refused.json()["detail"]["code"] == "NOT_SHOWN"
+    assert ask(lecturer, lecture, slide=3).status_code == 200
+    change(lecture, is_active=False)
+    assert ask(student, lecture, slide=3).status_code == 200
+
+
+def test_question_slide_is_validated_and_defaults_to_the_current_one(lecture, student, outsider):
+    change(lecture, max_slide=3)
+    assert ask(student, lecture).json()["slide"] == 2
+    assert ask(student, lecture, slide=3).json()["slide"] == 3
+    assert ask(student, lecture, slide=None).json()["slide"] is None
+    for bad in (0, -1, 4):
+        assert ask(student, lecture, slide=bad).status_code == 400
+    assert ask(student, lecture, message="   ").status_code == 422
+    assert ask(student, lecture, message="x" * 3001).status_code == 422
+    assert ask(outsider, lecture).status_code == 403
+    assert outsider.get(f"/api/sessions/{lecture}/forum").status_code == 403
+    change(lecture, is_active=False)
+    assert ask(student, lecture, slide=1).json()["slide"] == 1  # review after class
+    assert ask(student, lecture).json()["slide"] is None
+    change(lecture, slide_count=0)
+    assert ask(student, lecture, slide=1).status_code == 400
+
+
+def test_only_the_asker_confirms_and_a_new_answer_resets_it(lecture, lecturer, student, student2, db):
+    post = ask(student, lecture).json()["id"]
+
+    def status():
+        return forum(student2, lecture)[0]["status"]
+
+    def confirm(client, value):
+        return client.post(f"/api/forum/{post}/status", json={"status": value}).status_code
+
+    def reply(client, message="Because"):
+        return client.post(f"/api/forum/{post}/replies", json={"message": message}).status_code
+
+    assert status() == "unanswered" and confirm(student, "got_it") == 409
+    reply(student, "More detail")  # the asker's own message is not an answer
+    assert status() == "unanswered" and confirm(student, "got_it") == 409
+    assert reply(lecturer) == 200 and status() == "not_confirmed"
+    assert confirm(student2, "got_it") == confirm(lecturer, "got_it") == 403
+    assert confirm(student, "solved") == 422
+    assert confirm(student, "got_it") == 200 and status() == "got_it"
+    reply(student, "Thanks")
+    assert status() == "got_it"
+    reply(student2, "Another view")
+    assert status() == "not_confirmed"
+    for _ in range(2):
+        assert confirm(student, "unclear") == 200
+    assert status() == "unclear"
+    assert db.query(models.Notification).filter_by(kind="forum_unclear", recipient_email=LECTURER).count() == 1
+
+
+def test_forum_shows_names_but_no_emails(lecture, lecturer, student, student2):
+    post = ask(student, lecture).json()["id"]
+    lecturer.post(f"/api/forum/{post}/replies", json={"message": "Because"})
+    raw = student2.get(f"/api/sessions/{lecture}/forum").text
+    assert "@" not in raw
+    [item] = json.loads(raw)
+    assert not item["mine"] and not item["is_lecturer"] and item["replies"][0]["is_lecturer"]
+    assert forum(student, lecture)[0]["mine"] and item["created_at"].endswith("Z")
+
+
+def test_heatmap(lecture, lecturer, student):
+    change(lecture, max_slide=3)
+    first = ask(student, lecture, slide=1).json()["id"]
+    ask(student, lecture, slide=1)
+    ask(student, lecture, slide=None)
+    ask(lecturer, lecture, message="Exam is on Monday", slide=3)
+    lecturer.post(f"/api/forum/{first}/replies", json={"message": "Because"})
+    result = student.get(f"/api/sessions/{lecture}/question-heatmap").json()
+    assert result == {"slides": [{"slide": 1, "questions": 2, "open": 1}, {"slide": 2, "questions": 0, "open": 0},
+                                 {"slide": 3, "questions": 0, "open": 0}], "general": 1}
+    student.post(f"/api/forum/{first}/status", json={"status": "unclear"})
+    assert student.get(f"/api/sessions/{lecture}/question-heatmap").json()["slides"][0]["open"] == 2
+
+
+# ---- "Me too" ----
+def me_too(client, post, on=True):
+    return client.post(f"/api/forum/{post}/me-too", json={"on": on})
+
+
+def test_me_too_counts_each_student_once(lecture, student, student2):
+    post = ask(student, lecture).json()["id"]
+    with ThreadPoolExecutor(8) as pool:
+        replies = list(pool.map(lambda _: me_too(student2, post), range(16)))
+    assert [(r.status_code, r.json()) for r in replies] == [(200, {"count": 1, "on": True})] * 16
+    assert (forum(student2, lecture)[0]["me_too"], forum(student2, lecture)[0]["me_too_mine"]) == (1, True)
+    assert (forum(student, lecture)[0]["me_too"], forum(student, lecture)[0]["me_too_mine"]) == (1, False)
+    change(lecture, is_active=False)  # also works after class
+    for _ in range(2):
+        assert me_too(student2, post, False).json() == {"count": 0, "on": False}
+    assert not forum(student2, lecture)[0]["me_too_mine"]
+
+
+def test_me_too_is_for_other_enrolled_students(lecture, lecturer, student, student2, outsider, db):
+    question, announcement = ask(student, lecture).json()["id"], ask(lecturer, lecture).json()["id"]
+    for client in (student, lecturer, outsider):
+        assert me_too(client, question).status_code == 403
+    assert me_too(student2, announcement).status_code == 403
+    assert me_too(student2, 999).status_code == 404
+    assert db.query(models.QuestionSupport).count() == 0
+
+
+def test_me_too_never_names_the_supporter(lecture, lecturer, student, student2, sign_in, db):
+    post = ask(student, lecture).json()["id"]
+    before = db.query(models.Notification).count()
+    third = sign_in("student3@example.com")
+    raw = me_too(student2, post).text
+    with third.websocket_connect(f"/ws/sessions/{lecture}") as ws:
+        raw += ws.receive_text() + ws.receive_text()
+    for client in (third, student, lecturer):
+        for path in ("forum", "question-heatmap", "polls", "status"):
+            raw += client.get(f"/api/sessions/{lecture}/{path}").text
+        raw += client.get("/api/notifications").text
+    assert '"me_too":1' in raw.replace(" ", "")
+    assert "Omer" not in raw and "student2@" not in raw
+    assert db.query(models.Notification).count() == before
+
+
+def test_me_too_survives_reconnect_and_is_deleted_with_the_lecture(lecture, student, student2, db):
+    post = ask(student, lecture).json()["id"]
+
+    def join():
+        with student.websocket_connect(f"/ws/sessions/{lecture}") as ws:
+            ws.receive_json()
+            return ws.receive_json()["forum_rev"], forum(student, lecture)[0]["me_too"]
+    before = join()
+    me_too(student2, post)
+    after = join()
+    assert after[0] != before[0] and (before[1], after[1]) == (0, 1)
+    assert join() == after
+    db.delete(db.get(models.Session, lecture))
+    db.commit()
+    assert db.query(models.QuestionSupport).count() == 0
+
+
+# ---- Ordinary polls (Ex2 behaviour) ----
+def test_ordinary_poll(lecture, lecturer, student, student2, outsider):
+    assert new_poll(student, lecture).status_code == 403
+    poll = new_poll(lecturer, lecture).json()["poll_id"]
+    assert vote(student, poll, 0).json()["my_votes"] == [0]
+    assert vote(student, poll, 1).json()["my_votes"] == [1]  # single choice: the new answer replaces the old one
+    vote(student2, poll, 1)
+    [view] = polls(student, lecture)
+    assert view["results"] == [0, 2] and view["total_votes"] == 2 and view["my_votes"] == [1]
+    assert not view["is_concept"] and view["first_results"] is None
+    assert vote(lecturer, poll, 0).status_code == vote(outsider, poll, 0).status_code == 403
+    assert vote(student, poll, 2).status_code == vote(student, poll, -1).status_code == 400
+    assert vote(student, 999, 0).status_code == 404
+    assert lecturer.post(f"/api/polls/{poll}/revote").status_code == 400
+    assert student.post(f"/api/polls/{poll}/close").status_code == 403
+    assert lecturer.post(f"/api/polls/{poll}/close").status_code == 200
+    late = vote(student, poll, 0)
+    assert late.status_code == 409 and late.json()["detail"]["code"] == "POLL_CLOSED"
+
+
+def test_multiple_choice_toggles(lecture, lecturer, student):
+    poll = new_poll(lecturer, lecture, options=["A", "B, with comma", "C"], allow_multiple=True).json()["poll_id"]
+    vote(student, poll, 0)
+    assert vote(student, poll, 1).json()["my_votes"] == [0, 1]
+    [view] = polls(student, lecture)
+    assert view["results"] == [1, 1, 0] and view["total_votes"] == 1
+    assert vote(student, poll, 0).json()["my_votes"] == [1]
+
+
+def test_poll_validation(lecture, lecturer):
+    for bad in ({"options": ["A"]}, {"options": ["A", " "]}, {"question": " "}, {"options": ["A", "B" * 101]},
+                {"options": [str(n) for n in range(13)]}, {"duration_minutes": 0}):
+        assert new_poll(lecturer, lecture, **bad).status_code == 422, bad
+    for bad in ({"options": ["A", "A "]}, {"correct_option": 0}, {"is_concept": True, "correct_option": 2},
+                {"is_concept": True, "correct_option": -1}, {"is_concept": True, "allow_multiple": True}):
+        assert new_poll(lecturer, lecture, **bad).status_code == 400, bad
+
+
+def test_poll_after_the_lecture_has_a_deadline(lecture, lecturer, student, db):
+    during = new_poll(lecturer, lecture).json()["poll_id"]
+    change(lecture, is_active=False)
+    assert vote(student, during, 0).status_code == 409
+    assert new_poll(lecturer, lecture).status_code == 400
+    assert new_poll(lecturer, lecture, is_concept=True, duration_minutes=5).status_code == 409
+    after = new_poll(lecturer, lecture, duration_minutes=5).json()["poll_id"]
+    assert vote(student, after, 0).status_code == 200
+    db.get(models.Poll, after).closes_at = models.utcnow()
+    db.commit()
+    assert vote(student, after, 1).status_code == 409
+    assert not polls(student, lecture)[0]["is_active"]
+
+
+def test_poll_comments(lecture, lecturer, student, outsider, db):
+    poll = new_poll(lecturer, lecture).json()["poll_id"]
+    path = f"/api/polls/{poll}/comments"
+    assert student.post(path, json={"message": "I think A"}).status_code == 200
+    assert student.post(path, json={"message": "x" * 1501}).status_code == 422
+    assert outsider.post(path, json={"message": "Hi"}).status_code == 403
+    [comment] = polls(student, lecture)[0]["comments"]
+    assert comment["name"] == "Noa Student" and "@" not in json.dumps(comment)
+    assert db.query(models.Notification).filter_by(kind="poll_comment", recipient_email=LECTURER).count() == 1
+    assert db.query(models.Notification).filter_by(kind="new_poll", recipient_email=STUDENT).count() == 1
+
+
+# ---- Concept polls ----
+def test_parallel_votes_count_once_per_student_and_round(lecture, lecturer, student):
+    for allow_multiple in (False, True):
+        poll = new_poll(lecturer, lecture, options=["A", "B", "C", "D"], allow_multiple=allow_multiple
+                        ).json()["poll_id"]
+        with ThreadPoolExecutor(12) as pool:
+            codes = list(pool.map(lambda n: vote(student, poll, n % 4).status_code, range(24)))
+        assert codes == [200] * 24
+        view = polls(lecturer, lecture)[0]
+        # Six taps on each option: an even number of toggles leaves nothing selected.
+        assert (sum(view["results"]), view["total_votes"]) == ((0, 0) if allow_multiple else (1, 1))
+
+
+def test_both_rounds_compares_the_same_students(lecture, lecturer, sign_in, db):
+    emails = [f"extra{number}@example.com" for number in range(4)]
+    for email in emails:
+        db.add_all([models.User(email=email, name="Extra", role="student"),
+                    models.StudentCourse(student_email=email, course_id=COURSE)])
+    db.commit()
+    students = [sign_in(email) for email in emails]
+
+    def play(first, second, **body):
+        poll = new_poll(lecturer, lecture, is_concept=True, **{"correct_option": 0, **body}).json()["poll_id"]
+        for index, option in first:
+            vote(students[index], poll, option)
+        lecturer.post(f"/api/polls/{poll}/revote")
+        for index, option in second:
+            vote(students[index], poll, option)
+        for client in (lecturer, students[0]):
+            assert polls(client, lecture)[0]["both_rounds"] is None  # still open
+        lecturer.post(f"/api/polls/{poll}/close")
+        views = [polls(client, lecture)[0]["both_rounds"] for client in (lecturer, students[0])]
+        assert views[0] == views[1]
+        return views[0]
+    everyone = [(0, 1), (1, 1), (2, 0)]
+    # Student 3 votes only in the second round and is left out.
+    assert play(everyone, [(0, 0), (1, 0), (2, 1), (3, 0)]) == {"students": 3, "before_correct": 1, "after_correct": 2}
+    assert play(everyone, [(0, 0), (1, 0), (3, 0)]) is None  # two students are too few
+    assert play(everyone, everyone, correct_option=None) is None
+
+
+def test_poll_slide_practice_flag_and_plan_item(lecture, lecturer, student, db):
+    own = models.PlanItem(course_id=COURSE, kind="own", label="Recursion")
+    db.add(models.Course(course_id="CRS-OTHER", title="Other", lecturer_email=LECTURER))
+    db.flush()
+    foreign = models.PlanItem(course_id="CRS-OTHER", kind="own", label="Elsewhere")
+    db.add_all([own, foreign])
+    db.commit()
+    for bad in (foreign.id, 999):
+        assert new_poll(lecturer, lecture, plan_item_id=bad).status_code == 404
+    poll = new_poll(lecturer, lecture, is_concept=True, correct_option=0, plan_item_id=own.id).json()["poll_id"]
+    row = db.get(models.Poll, poll)
+    assert row.plan_item_id == own.id
+    row.explanation = "SECRET-EXPLANATION"
+    db.commit()
+    lecturer.post(f"/api/polls/{poll}/close")
+    raw = student.get(f"/api/sessions/{lecture}/polls").text
+    assert "in_practice" not in raw and "SECRET" not in raw and "plan_item" not in raw
+    [view] = polls(lecturer, lecture)
+    assert view["in_practice"] is False and view["slide"] == 2 and "explanation" not in view
+    change(lecture, slide_count=0)
+    new_poll(lecturer, lecture)
+    assert polls(student, lecture)[0]["slide"] is None
+
+
+SENTINEL = {"results": None, "first_results": None, "correct_option": None}
+
+
+def test_concept_poll_hides_results_until_closed(lecture, lecturer, student, student2):
+    poll = new_poll(lecturer, lecture, is_concept=True, correct_option=0).json()["poll_id"]
+    vote(student, poll, 1)
+    vote(student2, poll, 0)
+
+    def hidden():
+        response = student.get(f"/api/sessions/{lecture}/polls")
+        view = response.json()[0]
+        assert SENTINEL.items() <= view.items()
+        for name in ("results", "first_results", "correct_option"):
+            assert f'"{name}":null' in response.text.replace(" ", "")
+        return view
+
+    view = hidden()
+    assert view["total_votes"] == 2 and view["my_votes"] == [1]
+    assert set(vote(student, poll, 1).json()) == {"my_votes", "round"}
+    staff = polls(lecturer, lecture)[0]
+    assert staff["results"] == [1, 1] and staff["correct_option"] == 0
+    assert student.post(f"/api/polls/{poll}/revote").status_code == 403
+    assert lecturer.post(f"/api/polls/{poll}/revote").json() == {"round": 2}
+    assert lecturer.post(f"/api/polls/{poll}/revote").status_code == 409
+    view = hidden()
+    assert view["round"] == 2 and view["total_votes"] == 0 and view["my_votes"] == [] and view["first_total_votes"] == 2
+    assert vote(student, poll, 0).json() == {"my_votes": [0], "round": 2}
+    hidden()
+    lecturer.post(f"/api/polls/{poll}/close")
+    view = polls(student, lecture)[0]
+    assert view["results"] == [1, 0] and view["first_results"] == [1, 1] and view["correct_option"] == 0
+    assert view["total_votes"] == 1 and view["first_total_votes"] == 2

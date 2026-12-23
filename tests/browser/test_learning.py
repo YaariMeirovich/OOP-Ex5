@@ -1,0 +1,119 @@
+"""The learning loop in real browsers: plan, prepare, ask in class, look back, practise and see the next result."""
+import re
+
+import pytest
+
+from .conftest import COURSE, open_lecture, sideways
+
+STUDENTS = ["student@example.com", "student2@example.com", "student3@example.com"]
+
+
+def open_course(page):
+    page.evaluate("id => openCourseView(id)", COURSE)
+    page.wait_for_selector("#course-view-section:not(.hidden)")
+
+
+def vote(page, option):
+    page.click(f"#session-polls-list button.sc-poll-option >> nth={option}")
+    page.wait_for_selector("#session-polls-list button.sc-poll-option[aria-pressed=true]")
+
+
+def test_topic_from_plan_to_practice(people, api):
+    lecturer = people("lecturer@example.com")
+    students = [people(email, phone=True, hebrew=email == STUDENTS[2]) for email in STUDENTS]
+    # Before class: one topic; every student says what they need.
+    item = api(lecturer, "POST", f"/api/courses/{COURSE}/plan", {"kind": "own", "label": "Which end does pop use?"})
+    api(lecturer, "PUT", f"/api/courses/{COURSE}/prep", {"goal": "Read about stacks", "topics": ["Push and pop"]})
+    open_course(students[0])
+    students[0].wait_for_selector("#course-next:has-text('Read about stacks')")
+    assert sideways(students[0]) <= 0
+    prep = api(students[0], "GET", f"/api/courses/{COURSE}/my-steps")["prep"]["id"]
+    for page in students:
+        api(page, "POST", f"/api/courses/{COURSE}/prep/answer", {"prep_id": prep, "needs": [0]})
+    # In class: the lecturer sees the need and asks the planned question from the plan card.
+    lecture = api(lecturer, "POST", "/api/sessions/start", {"course_id": COURSE})["session_id"]
+    for page in (lecturer, *students):
+        open_lecture(page, lecture)
+    lecturer.wait_for_selector("#lecture-plan:has-text('Push and pop')")
+    if lecturer.locator(".projecting").count():
+        lecturer.click("#qr-project-button")
+    if not lecturer.is_visible("#lecture-plan button"):
+        lecturer.click("#lecture-plan summary")
+    lecturer.click("#lecture-plan button:has-text('Ask a concept question')")
+    assert lecturer.input_value("#poll-question") == "Which end does pop use?"
+    for number, text in enumerate(("The bottom", "The top")):
+        lecturer.fill(f"#poll-options-list input >> nth={number}", text)
+    lecturer.select_option("#poll-correct", "The top")
+    lecturer.click("#poll-compose-form button[type=submit]")
+    for page in students:
+        page.click("#tab-polls")
+        page.wait_for_selector("#session-polls-list button.sc-poll-option")
+        assert page.locator(".pv-is-correct").count() == 0
+    for page, option in zip(students, (0, 0, 1)):
+        vote(page, option)
+    lecturer.click("button:has-text('Discuss and revote')")
+    for page in students:
+        page.wait_for_function("!document.querySelector('#session-polls-list .sc-poll-option[aria-pressed=true]')")
+        vote(page, 1)
+    poll = api(lecturer, "GET", f"/api/sessions/{lecture}/polls")[0]
+    raw = str(api(students[0], "GET", f"/api/sessions/{lecture}/polls"))
+    assert not re.search(r"'correct_option': \d", raw), raw
+    lecturer.wait_for_function("document.querySelector('#session-polls-list').innerText.includes('3')")
+    lecturer.click("button:has-text('Close voting')")
+    students[0].wait_for_selector("text=Of the 3 who voted twice: 1 correct before, 3 after")
+    # The lecturer keeps the question for practice, with an explanation.
+    lecturer.wait_for_selector(".pv-practice:not(.hidden)")
+    lecturer.fill(".pv-practice textarea", "A stack adds and removes at the top.")
+    lecturer.click(".pv-practice button:has-text('Add to practice')")
+    lecturer.wait_for_selector("text=In practice")
+    api(lecturer, "POST", f"/api/sessions/{lecture}/close", {})
+    # After class: no answer in the data before the student solves it, and the result is on the plan.
+    before = str(api(students[0], "GET", f"/api/courses/{COURSE}/practice"))
+    assert "adds and removes" not in before
+    wrong = api(students[0], "POST", f"/api/practice/{poll['poll_id']}/answer", {"option": 0})
+    assert not wrong["correct"] and "adds and removes" not in str(wrong)
+    assert "adds and removes" in str(api(students[0], "POST", f"/api/practice/{poll['poll_id']}/answer", {"option": 1}))
+    plan = api(lecturer, "GET", f"/api/courses/{COURSE}/next-class")["plan"]
+    assert plan[0]["id"] == item["id"] and plan[0]["now"] == {"correct": 3, "voters": 3}
+
+
+def test_look_back_moves_only_that_student(people, api, server, classroom):
+    classroom.slides(5)
+    api(classroom.lecturer, "POST", f"/api/sessions/{classroom.id}/slide", {"slide": 3})
+    looking, other = people(STUDENTS[0], phone=True), people(STUDENTS[1], phone=True)
+    for page in (looking, other):
+        open_lecture(page, classroom.id)
+        page.wait_for_function("SCLive.view().slide === 3")
+    looking.click(".ls-nav button >> nth=0")
+    looking.wait_for_selector("#live-return")
+    api(classroom.lecturer, "POST", f"/api/sessions/{classroom.id}/slide", {"slide": 4})
+    other.wait_for_function("SCLive.view().slide === 4")
+    looking.wait_for_selector("#live-return:has-text('The class is on slide 4.')")
+    assert looking.evaluate("SCLive.view().slide") == 2
+    assert looking.request.get(f"{server.url}/api/sessions/{classroom.id}/slides/5").status == 403  # not shown yet
+    server.stop()
+    looking.wait_for_function("!SCLive.connected")
+    server.start()
+    looking.wait_for_function("SCLive.connected", timeout=30_000)
+    assert looking.evaluate("SCLive.view().slide") == 2
+    looking.click("#live-return button")
+    looking.wait_for_function("SCLive.view().slide === 4")
+    assert looking.locator("#live-return").count() == 0
+
+
+def test_me_too_and_question_answered(people, api, classroom):
+    asker, classmate = people(STUDENTS[0], phone=True), people(STUDENTS[1], phone=True)
+    api(asker, "POST", f"/api/sessions/{classroom.id}/forum", {"message": "Why is pop O(1)?"})
+    for page in (asker, classmate):
+        open_lecture(page, classroom.id)
+        page.click("#tab-forum")
+        page.wait_for_selector("#session-forum-posts:has-text('Why is pop')")
+    assert asker.locator("button:has-text('Me too'):visible").count() == 0  # not on your own question
+    classmate.click("button:has-text('Me too')")
+    asker.wait_for_function("/Me too: 1/.test(document.querySelector('#session-forum-posts').innerText)")
+    assert "student2@example.com" not in asker.request.get(
+        asker.url.split("/#")[0].rstrip("/") + f"/api/sessions/{classroom.id}/forum").text()
+    question = api(asker, "GET", f"/api/sessions/{classroom.id}/forum")[0]["id"]
+    api(classroom.lecturer, "POST", f"/api/forum/{question}/replies", {"message": "Only the top moves."})
+    asker.click("button:has-text('Got it')")
+    asker.wait_for_selector("#session-forum-posts .fq-got_it")

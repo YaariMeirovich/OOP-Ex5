@@ -1,1 +1,206 @@
-# OOP-Ex5
+# SmartClass Live
+
+A web app for the whole life of a lecture: prepare, attend, follow, practise, improve, and plan the next class.
+The lecturer uses a laptop and a projector. Students only need a phone browser, with no app to install.
+
+Ex5 (final project) – Introduction to Software Engineering
+Yair Cohen ([@YairCohen3](https://github.com/YairCohen3)) & Yaari Meirovich ([@YaariMeirovich](https://github.com/YaariMeirovich))
+
+It continues our Ex2 project, [SmartClass](https://github.com/YairCohen3/OOP-Ex2): same look, same screens, same workflow.
+
+## Screenshots
+
+| Lecturer | Student |
+|---|---|
+| [![Lecturer screen](Documents/screenshots/lecturer.png)](Documents/screenshots/lecturer.png) | [![Student screen](Documents/screenshots/student.png)](Documents/screenshots/student.png) |
+| **Projector** | **Student, Hebrew** |
+| [![Projector window](Documents/screenshots/projector.png)](Documents/screenshots/projector.png) | [![Student screen in Hebrew](Documents/screenshots/student-he.png)](Documents/screenshots/student-he.png) |
+
+## The problem
+
+In a large lecture the lecturer does not know who is lost, and a topic that was hard on Sunday is forgotten by Wednesday. Questions, polls and homework each show a small part of the picture, in different places. Taking attendance costs time and is easy to cheat.
+
+**Our idea:** follow one thing through the semester, a *topic the class finds hard*. Students raise it, the lecturer chooses it, it comes back in the next class, and the lecturer ticks it off when it was taught.
+
+## The story: one topic, six steps
+
+1. **Prepare** – the lecturer shares a goal, a link and up to 4 topics. Students tick where they need help. The lecturer sees totals, not names.
+2. **Attend** – students scan a QR code that changes every 10 seconds, or type its 8 digits. The lecturer counts the room, compares, approves, and downloads Excel or CSV.
+3. **Follow** – every phone shows the lecturer's slide. A student can look back at earlier slides and return to live, write a private note, ask about a slide, add "Me too", or press "I'm lost".
+4. **Practise** – in class: vote, discuss with a classmate, vote again. After class: the questions the lecturer approved, with an explanation and a link to the slide.
+5. **Improve** – Gemini can suggest homework feedback, and the lecturer decides. The lecturer can ask for a revision with a short checklist and compare the old and new versions.
+6. **Plan the next class** – open questions, hard poll questions, lost slides and preparation needs are offered as topics. The lecturer picks a few, and they come back in the next preparation and lecture.
+
+Everything works in **English and Hebrew** (right to left), on desktop and phone.
+
+## What is new compared with Ex2
+
+| Ex2 | SmartClass Live |
+|---|---|
+| Login code shown on screen, identity sent as an email in the URL | One-time code by email, signed session cookie, identity checked by the server on every request |
+| Users written in the code | Users and courses from a CSV roster |
+| A Course ID was enough to join a course | The ID only sends a request. The lecturer approves it |
+| Anybody could read the current QR code from the server | Only the lecturer's screen receives it |
+| Screens refresh every 5 seconds | One WebSocket per open lecture screen, with automatic reconnect |
+| No slides | PDF / PowerPoint slides that every phone follows |
+| Questions in one list | Questions belong to a slide, can get "Me too", and the asker says if the answer helped |
+| Ordinary polls | Also "vote, discuss, vote again", and practice after class |
+| One photo decides the count | The lecturer's own headcount decides. 1–3 photos are optional advice |
+| Homework ends with a grade | The lecturer can ask for a focused revision and compare versions |
+| Each lecture stands alone | Hard topics move from one lecture to the next |
+
+The full comparison, with the reason, the evidence and the limit of every addition, is in [Ideas](Documents/Ideas.md).
+
+**Not included:** Moodle, sign-up, ID numbers, face recognition, student rankings, a Zoom window inside the app.
+
+> Preparation, notes, look back, practice, revision and planning were added last. RESULT_PENDING(learning loop finished and tested? then delete this line)
+
+## Run it
+
+We tested with Python 3.14. The demo needs no key and no account.
+
+**Windows (PowerShell)**
+```powershell
+git clone https://github.com/YaariMeirovich/OOP-Ex5.git
+cd OOP-Ex5
+py -m venv .venv
+.venv\Scripts\python -m pip install -r requirements.txt
+$env:DEMO = "1"
+.venv\Scripts\python -m uvicorn main:app
+```
+
+**macOS / Linux**
+```bash
+git clone https://github.com/YaariMeirovich/OOP-Ex5.git
+cd OOP-Ex5
+python3 -m venv .venv
+.venv/bin/python -m pip install -r requirements.txt
+DEMO=1 .venv/bin/python -m uvicorn main:app
+```
+
+Open <http://localhost:8000>. Use a second browser profile or a private window for the student.
+
+### Demo accounts
+
+| Role | Email |
+|---|---|
+| Lecturer | `lecturer@example.com` |
+| Students | `student@example.com`, `student2@example.com`, `student3@example.com` |
+
+In demo mode the code appears on the login page. The same email can ask for a new code once a minute. All the accounts are in the course `CRS-101`. [demo.pdf](demo.pdf) is a small deck to upload.
+
+### Use real phones
+
+`localhost` on a phone is the phone itself, so start the server on the network and tell it its address:
+
+```powershell
+$env:DEMO = "1"; $env:PUBLIC_URL = "http://192.168.1.20:8000"   # the laptop's own address
+.venv\Scripts\python -m uvicorn main:app --host 0.0.0.0
+```
+
+- `PUBLIC_URL` is the address inside the QR. Without it the QR uses the address the lecturer opened.
+- Over plain HTTP the **in-page camera does not open**, because browsers allow it only on HTTPS. The **phone's own camera app** works without HTTPS: it opens the link in the QR. Typing the code works too.
+- With HTTPS (a hosting service or a reverse proxy) set `PUBLIC_URL=https://your-address`. The proxy must also pass WebSockets.
+- In demo mode anybody who can open the page can sign in as anybody. Use it only with invented accounts on a network you trust.
+
+### Updating an older copy
+
+There is no database migration, because no version was released before. If the tables changed since your last run, point `SMARTCLASS_DATA_DIR` to a new folder.
+
+## Demo mode and real services
+
+| Service | In the demo | For real use | Tested for real? |
+|---|---|---|---|
+| Email codes | Shown on the login page | `JWT_SECRET`, `SMTP_*`, HTTPS, and no `DEMO` | **No.** Tests replace the SMTP connection |
+| Gemini (photo estimate, video summary, homework review) | Off. The app says so and offers the manual way | `GEMINI_API_KEY` | **Not in this project.** Tests use prepared answers. Ex2 used it with real files |
+| Zoom link and transcript | Off. The button is hidden | Server-to-server app, `ZOOM_*`, a public HTTPS address | **No.** Tests use a simulated Zoom |
+| PowerPoint slides | PDF always works. PPTX needs LibreOffice | LibreOffice (included in the Docker image) | Not on our computers. In GitHub Actions: RESULT_PENDING(PPTX test in GitHub Actions) |
+
+Nothing is faked on screen: without a key the app shows an error and never an invented count, grade or summary.
+
+## Roster CSV
+
+```csv
+email,name,course_id,course_title,role
+lecturer@example.com,Dana Lecturer,CRS-101,Introduction to Computer Science,lecturer
+student@example.com,Noa Student,CRS-101,Introduction to Computer Science,student
+```
+
+`python auth.py roster.csv` (with the same `SMARTCLASS_DATA_DIR` as the server)
+
+- One row for each person in each course. UTF-8, exactly this header.
+- One bad row cancels the whole import. Importing again merges and does not remove anybody.
+- A person has one role, and a course has one lecturer.
+- Git ignores every `*.csv` except `demo.csv`, so a real roster is not committed by mistake.
+
+## Environment variables
+
+| Variable | Meaning |
+|---|---|
+| `DEMO` | `1` = local demo. Codes on screen, cookies over HTTP, `demo.csv` loaded into an empty database |
+| `JWT_SECRET` | At least 32 random characters. Required without `DEMO` |
+| `PUBLIC_URL` | Address that students open, used in the QR |
+| `SMARTCLASS_DATA_DIR` | Folder for the database, slides and homework files. Default `data` |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM` | Email with STARTTLS. Port 587 by default |
+| `GEMINI_API_KEY`, `GEMINI_MODEL`, `GEMINI_FALLBACK_MODEL` | Optional AI. Google may charge for it |
+| `ZOOM_ACCOUNT_ID`, `ZOOM_CLIENT_ID`, `ZOOM_CLIENT_SECRET`, `ZOOM_HOST`, `ZOOM_WEBHOOK_SECRET` | Optional Zoom. Webhook address: `<PUBLIC_URL>/api/zoom/webhook` |
+| `SOFFICE` | Path to LibreOffice if it is not on the PATH |
+
+[.env.example](.env.example) lists them all. Uvicorn can read a file with `--env-file .env`. Never commit `.env`.
+
+## Docker
+
+```bash
+docker build -t smartclass-live .
+docker run --rm -p 8000:8000 -e DEMO=1 -v smartclass-data:/data smartclass-live
+```
+
+The image includes LibreOffice for PPTX. Data stays in the `smartclass-data` volume.
+
+## Tests
+
+Run these inside the virtual environment:
+
+```bash
+pip install -r requirements-dev.txt
+playwright install chromium
+pytest -q --ignore=tests/browser    # unit and API
+pytest -q tests/browser             # English, Hebrew, desktop, phone, QR
+python load_test.py                 # 100 students in one lecture
+python evaluate_counts.py           # arithmetic example for photo counts, no AI
+```
+
+[GitHub Actions](.github/workflows/tests.yml) runs the first three and builds the Docker image on every push to `main`. Tests never call email, Gemini or Zoom.
+
+## Results
+
+| Check | Result |
+|---|---|
+| Unit and API tests | RESULT_PENDING(unit and API tests: passed / total) |
+| Browser tests | RESULT_PENDING(browser tests: passed / total) |
+| 100 students, one lecture | RESULT_PENDING(load test: PASS or FAIL and median / p95 of the slide change) |
+| GitHub Actions | RESULT_PENDING(CI run link and status) |
+
+Details, bugs we found and the demo script are in the [Testing Strategy](Documents/Testing%20Strategy.md).
+
+## Known limits
+
+- **One worker and SQLite.** Live rooms, the "I'm lost" signals and login limits are in the memory of one process. Do not start it with several workers. Enough for a class, not for a whole university.
+- **The QR does not prove presence.** A code works for up to 20 seconds, so it limits sharing. A student in the room can still send it to a friend quickly. That is why the lecturer counts the room.
+- **Photo counts are an estimate.** We never measured Gemini's accuracy here, and that several angles help is only a hypothesis. `evaluate_counts.py` can check it later on real paired counts.
+- **"Names are not shown" is not full anonymity.** The [SRS](Documents/SRS.md#4-privacy-what-is-kept) explains what the server keeps.
+- **The app does not measure learning.** "Before" and "after" numbers describe answers, not knowledge.
+- Email, Gemini, Zoom and PowerPoint conversion were not tested with the real services in this project.
+- Fonts load from Google Fonts. Without internet the page works with system fonts.
+
+## Documents
+
+| | |
+|---|---|
+| [SoW](Documents/Statement%20of%20Work.md) | Goal, scope and milestones |
+| [Technical Tools Report](Documents/Technical%20Tools%20Report.md) | Tools we tried and what we chose |
+| [SRS](Documents/SRS.md) | Requirements and how each one is checked |
+| [Use Cases & Components](Documents/Use%20Cases%20and%20Components.md) | Client stories, use cases, main components |
+| [Class & Sequence Diagrams](Documents/Class%20and%20Sequence%20Diagrams.md) | Low-level design |
+| [Testing Strategy](Documents/Testing%20Strategy.md) | How we test, results, demo script |
+| [Ideas](Documents/Ideas.md) | Every addition to Ex2, ideas we considered and why we rejected some |

@@ -1,0 +1,65 @@
+/* Three guided photo steps, used by the lecturer page and by the phone page.
+   They are three views of the same room and not three parts of it, so one photo is enough. */
+const PHOTO_STEPS = ['Front', 'Left side', 'Right side'];
+const PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp'], MAX_PHOTO_BYTES = 12 * 1024 * 1024;
+
+// takePhoto(step) is optional: without it the file button also offers the phone's camera.
+function createPhotoSteps(list, {takePhoto = null, changed, problem}) {
+  let photos = [null, null, null], locked = false;  // each: {file, url, count}
+  const element = (tag, className, text) => { const e = document.createElement(tag); if (className) e.className = className; if (text) e.textContent = text; return e; };
+  const button = (className, text, action) => { const b = element('button', className, text); b.type = 'button'; b.disabled = locked; b.onclick = action; return b; };
+  const forgetCounts = () => photos.forEach(photo => { if (photo) photo.count = null; });  // they belonged to the previous set
+
+  const steps = {
+    chosen: () => photos.filter(Boolean),
+    choose: index => list.querySelectorAll('input')[index].click(),
+    set(index, file) {
+      if (locked || !file) return;
+      if (!PHOTO_TYPES.includes(file.type)) return problem('Use JPEG, PNG or WebP photos');
+      if (file.size > MAX_PHOTO_BYTES) return problem('Use a photo under 12 MB.');
+      problem('');
+      if (photos[index]) URL.revokeObjectURL(photos[index].url);
+      photos[index] = {file, url: URL.createObjectURL(file), count: null};
+      forgetCounts();
+      render();
+    },
+    remove(index) { URL.revokeObjectURL(photos[index].url); photos[index] = null; forgetCounts(); render(); },
+    clear() { steps.chosen().forEach(photo => URL.revokeObjectURL(photo.url)); photos = [null, null, null]; render(); },
+    lock(value) { locked = value; render(); },
+    showCounts(counts) { steps.chosen().forEach((photo, i) => { photo.count = counts[i]; }); render(); }
+  };
+
+  function render() {
+    list.replaceChildren(...PHOTO_STEPS.map((name, index) => {
+      const photo = photos[index], item = element('li', `photo-step${photo ? ' filled' : ''}`);
+      const title = element('strong', '', name);
+      const picture = photo ? element('img') : element('span', 'photo-step-number', String(index + 1));
+      if (photo) { picture.src = photo.url; picture.alt = ''; }
+      const text = element('div', 'photo-step-text');
+      text.append(title, element('span', '', 'Each photo must show the whole room'));
+      if (photo && photo.count !== null) text.append(element('b', '', `Estimate: ${photo.count}`));
+      const input = element('input', 'sr-file');
+      input.type = 'file'; input.accept = PHOTO_TYPES.join(); input.tabIndex = -1; input.setAttribute('aria-hidden', 'true');
+      input.onchange = () => steps.set(index, input.files[0]);
+      const actions = element('div', 'photo-step-actions');
+      if (photo) actions.append(button('btn btn-quiet btn-sm', 'Remove', () => steps.remove(index)));
+      else {
+        if (takePhoto) actions.append(button('btn btn-quiet btn-sm', 'Take photo', () => takePhoto(index)));
+        actions.append(button('btn btn-quiet btn-sm', takePhoto ? 'Choose photo' : 'Add photo', () => input.click()));
+      }
+      // A photo can also be dropped on its step.
+      item.ondragover = event => { event.preventDefault(); item.classList.add('dragging'); };
+      item.ondragleave = () => item.classList.remove('dragging');
+      item.ondrop = event => { event.preventDefault(); item.classList.remove('dragging'); steps.set(index, event.dataTransfer.files[0]); };
+      item.append(picture, text, actions, input);
+      return item;
+    }));
+    changed();
+  }
+  return steps;
+}
+
+// With three photos the order says which is which. With fewer, the server does not know the angle.
+function photoCountsText(counts) {
+  return counts.map((n, i) => `${counts.length === PHOTO_STEPS.length ? PHOTO_STEPS[i] : `Photo ${i + 1}`}: ${n}`).join(' · ');
+}

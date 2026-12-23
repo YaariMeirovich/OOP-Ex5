@@ -1,0 +1,447 @@
+/* SmartClass · Hebrew interface (עב / EN)
+   The app is written in English. In Hebrew mode this layer translates what is on screen:
+   static text, text added later by the app (MutationObserver), placeholders/titles, and
+   confirm()/prompt()/alert() messages. User content (course names, questions, AI reviews)
+   is left as written. Layout mirrors through dir="rtl" + logical CSS properties. */
+(function () {
+  const HE = {
+    // ---- sign in
+    'Welcome to SmartClass': 'ברוכים הבאים ל-SmartClass', 'Sign in to continue': 'התחברות',
+    'Use your institutional email to access your courses and classroom workspace.': 'הזינו את כתובת המייל המוסדית כדי להיכנס לקורסים שלכם.',
+    'Institutional email': 'מייל מוסדי', 'Request verification code': 'שליחת קוד אימות', 'Sign in': 'כניסה',
+    'Verification code expires in': 'הקוד בתוקף עוד', '↻ Request a new code': '↻ שליחת קוד חדש', 'Verification code': 'קוד אימות',
+    'Secure classroom access · Student and lecturer accounts': 'כניסה מאובטחת · חשבונות סטודנט ומרצה',
+    'Make every class count.': 'כל שיעור נחשב.', 'Attendance, questions, polls and feedback for your lecture, on one simple screen.': 'נוכחות, שאלות, סקרים ומשוב להרצאה, במסך אחד פשוט.',
+    'Attendance in seconds': 'נוכחות בשניות', 'Students scan the board, one photo confirms who is in the room.': 'הסטודנטים סורקים את הלוח, ותמונה אחת מאמתת מי בכיתה.',
+    'Questions and polls': 'שאלות וסקרים', 'Ask during class or after it, vote and see results live.': 'שואלים בזמן השיעור או אחריו, מצביעים ורואים תוצאות בזמן אמת.',
+    'Summaries and reviews': 'סיכומים וסקירות', 'Lecture summaries and assignment feedback with AI, approved by the lecturer.': 'סיכומי הרצאות ומשוב על מטלות בעזרת AI, באישור המרצה.',
+    'SmartClass · Ariel University demo · 2026': 'SmartClass · הדגמה, אוניברסיטת אריאל · 2026',
+    'Requesting your verification code…': 'שולחים את קוד האימות…', 'Please enter your institutional email.': 'נא להזין מייל מוסדי.',
+    'Code expired. Request a fresh code.': 'פג תוקף הקוד. בקשו קוד חדש.',
+    'Verification code expired. Request a new one.': 'פג תוקף קוד האימות. בקשו קוד חדש.',
+    'Unable to sign in right now. Please try again.': 'אי אפשר להתחבר כרגע. נסו שוב.', 'Unable to reach SmartClass. Please try again.': 'אין חיבור ל-SmartClass. נסו שוב.',
+    // ---- navigation / header
+    'Learning workspace': 'סביבת למידה', 'Navigate': 'ניווט', 'My courses': 'הקורסים שלי', 'Notifications': 'התראות', 'Refresh': 'רענון', '↻ Refresh': '↻ רענון',
+    'Sign out': 'יציאה', 'Lecturer': 'מרצה', 'Student': 'סטודנט', 'lecturer': 'מרצה', 'student': 'סטודנט',
+    'Mark all read': 'סימון הכול כנקרא', 'Delete all messages': 'מחיקת כל ההודעות', 'No notifications yet.': 'אין התראות עדיין.',
+    'Notifications panel': 'חלונית התראות', 'Refresh this view': 'רענון המסך', 'SmartClass home': 'דף הבית של SmartClass', 'Main': 'ראשי',
+    '✓ Updated now': '✓ עודכן', 'Update failed. Check your connection.': 'העדכון נכשל. בדקו את החיבור.', 'All notification messages deleted': 'כל ההודעות נמחקו',
+    'New assignment published': 'פורסמה מטלה חדשה', 'New lecture started': 'התחילה הרצאה חדשה', 'A live lecture is now available in your course': 'יש עכשיו הרצאה חיה בקורס שלך',
+    'New class poll': 'סקר חדש בכיתה', 'New lecture summary available': 'סיכום הרצאה חדש', 'A recording summary is ready to read': 'סיכום ההקלטה מוכן לקריאה',
+    'New assignment submission': 'הגשה חדשה', 'Assignment grade approved': 'הציון במטלה אושר', 'Added to a course': 'נוספת לקורס',
+    'AI review ready': 'סקירת ה-AI מוכנה', 'Assignment updated': 'המטלה עודכנה', 'Assignment removed': 'המטלה הוסרה', 'New poll discussion reply': 'תגובה חדשה בדיון על סקר',
+    'Course name updated': 'שם הקורס עודכן',
+    // ---- dashboard
+    'Your workspace': 'סביבת העבודה שלך', 'Welcome back,': 'ברוכים השבים,', 'Your courses': 'הקורסים שלך',
+    'Manage your courses, start classroom sessions, and organize assignments.': 'נהלו את הקורסים, פתחו הרצאות וארגנו מטלות.',
+    'Pick up where you left off and keep your learning moving forward.': 'ממשיכים מאיפה שעצרתם.', 'Your courses and classroom activities, all in one place.': 'הקורסים והפעילות בכיתה, במקום אחד.',
+    'Create course': 'יצירת קורס', 'New course name': 'שם הקורס החדש', 'Course title': 'שם הקורס', 'account': 'חשבון', 'Lecturer account': 'חשבון מרצה', 'Student account': 'חשבון סטודנט',
+    'Join a course': 'הצטרפות לקורס', '＋ Join a course': '＋ הצטרפות לקורס', 
+    'COURSE ID': 'קוד קורס', 'Cancel': 'ביטול', 'Open course': 'כניסה לקורס', 'Course options': 'אפשרויות קורס',
+    'Rename': 'שינוי שם', 'Delete course': 'מחיקת קורס', 'Untitled course': 'קורס ללא שם',
+    'Course name cannot be empty.': 'שם הקורס לא יכול להיות ריק.',
+    
+    'Enter the new course name:': 'שם חדש לקורס:',
+    'This course was deleted or your access was removed.': 'הקורס נמחק או שהגישה אליו הוסרה.',
+    'No courses yet': 'אין קורסים עדיין', '✓ Copied': '✓ הועתק',
+    // ---- course page
+    'Course': 'קורס', 'Course workspace': 'סביבת הקורס', 'Lecturer view': 'תצוגת מרצה', 'Student view': 'תצוגת סטודנט',
+    'Course code · tap to copy': 'קוד הקורס · הקשה להעתקה', 'Copy the course code to share with students': 'העתקת קוד הקורס לשיתוף עם הסטודנטים',
+    'Start new lecture': 'התחלת הרצאה חדשה', 'Lectures': 'הרצאות', 'Students': 'סטודנטים', 'Assignments': 'מטלות', 'Course activity': 'פעילות הקורס',
+    'Live now': 'עכשיו בשידור', 'Lecture history': 'היסטוריית הרצאות', 'Finished lectures keep their questions, polls, attendance and summary.': 'הרצאות שהסתיימו שומרות את השאלות, הסקרים, הנוכחות והסיכום.',
+    'Loading lectures…': 'טוענים הרצאות…', 'Loading lecture history…': 'טוענים היסטוריה…',
+    'No summary yet': 'אין סיכום עדיין', 'Summary available': 'יש סיכום', 'Finished': 'הסתיימה', 'Live': 'חי', 'live': 'חי', 'Open it for attendance, polls and questions': 'כניסה לנוכחות, סקרים ושאלות',
+    'Add': 'הוספה', 'New': 'חדשה', 'Remove from course': 'הסרה מהקורס', 'Institutional email of the student to add:': 'המייל המוסדי של הסטודנט שרוצים להוסיף:',
+    'No students enrolled yet.': 'אין סטודנטים רשומים עדיין.',
+    'Loading assignments…': 'טוענים מטלות…', 'No assignments have been posted yet.': 'עדיין לא פורסמו מטלות.',
+    'Unable to load assignments.': 'לא ניתן לטעון מטלות.', 'Not submitted': 'לא הוגש', 'Submitted': 'הוגש', 'Graded': 'נבדק',
+    // ---- create / edit assignment
+    'Assignment studio': 'יצירת מטלה', 'Publish a new assignment': 'פרסום מטלה חדשה', 'Upload the assignment brief and describe what students must deliver. AI reviews will use these requirements.':
+      'העלו את קובץ המטלה ותארו מה הסטודנטים צריכים להגיש. סקירות ה-AI יתבססו על הדרישות האלה.',
+    'Assignment title *': 'שם המטלה *', 'Due date *': 'תאריך הגשה *', 'Instructions and learning goals *': 'הנחיות ומטרות *',
+    'Include clear evaluation conditions. Either readable document content or text instructions are required.': 'כללו תנאי הערכה ברורים. נדרשים קובץ קריא או הנחיות כתובות.',
+    'Official assignment file': 'קובץ המטלה', 'Choose your assignment document': 'בחירת קובץ המטלה', 'PDF, Word, ZIP or source file · up to 50 MB': 'PDF, Word, ZIP או קובץ קוד · עד 50MB',
+    'Evaluation rubric (optional)': 'מחוון הערכה (לא חובה)', 'The rubric guides Gemini. The lecturer always approves the final grade.': 'המחוון מנחה את Gemini. הציון הסופי תמיד באישור המרצה.',
+    'Students will receive a notification immediately after publication.': 'הסטודנטים יקבלו התראה מיד אחרי הפרסום.', 'Publish assignment': 'פרסום מטלה',
+    '✕ Close': '✕ סגירה', 'Close': 'סגירה', 'e.g. Data structures · Exercise 3': 'לדוגמה: מבני נתונים · תרגיל 3',
+    'Explain what students should build, submit, and demonstrate. You can also attach the brief below.': 'הסבירו מה הסטודנטים צריכים לבנות ולהגיש. אפשר גם לצרף קובץ למטה.',
+    'Enter a title, due date, and either instructions or an assignment document.': 'הזינו שם, תאריך הגשה והנחיות או קובץ מטלה.',
+    'Saving requirements and notifying students…': 'שומרים ומודיעים לסטודנטים…',
+    '✓ Assignment published. Students notified.': '✓ המטלה פורסמה. הסטודנטים קיבלו התראה.', 'Create assignment': 'יצירת מטלה',
+    'Edit assignment': 'עריכת מטלה', '✎ Edit': '✎ עריכה', 'Edit': 'עריכה', 'Delete': 'מחיקה', 'TITLE': 'שם', 'DUE DATE': 'תאריך הגשה', 'INSTRUCTIONS': 'הנחיות',
+    'EVALUATION RUBRIC (OPTIONAL)': 'מחוון הערכה (לא חובה)', 'ASSIGNMENT FILE': 'קובץ המטלה', 'Remove the current file': 'הסרת הקובץ הנוכחי', 'Save changes': 'שמירת שינויים',
+    'Students are notified about the change. Existing submissions and grades are kept — re-run AI reviews if the requirements changed.': 'הסטודנטים יקבלו התראה על השינוי. הגשות וציונים קיימים נשמרים. אם הדרישות השתנו, הריצו שוב את סקירות ה-AI.',
+    'No file attached. You can add one below.': 'אין קובץ מצורף. אפשר להוסיף למטה.', 'The file is larger than 50 MB.': 'הקובץ גדול מ-50MB.',
+    '✓ Assignment updated. Students were notified.': '✓ המטלה עודכנה. הסטודנטים קיבלו התראה.',
+    'Assignment details are still loading. Try again in a moment.': 'פרטי המטלה עדיין נטענים. נסו שוב בעוד רגע.',
+    // ---- assignment page
+    'Back to course': 'חזרה לקורס', 'Assignment': 'מטלה', 'ASSIGNMENT DETAILS': 'פרטי המטלה', 'Loading assignment requirements…': 'טוענים את דרישות המטלה…',
+    'Loading official assignment requirements…': 'טוענים את דרישות המטלה…', '↓ Download official assignment brief': '↓ הורדת קובץ המטלה',
+    'Instructions are included in the attached official brief.': 'ההנחיות נמצאות בקובץ המצורף.',
+    'Submit assignment': 'הגשת מטלה', 'Submit a new version': 'הגשת גרסה חדשה', 'You have not submitted this assignment yet.': 'עדיין לא הגשת את המטלה.',
+    'Add your files. The AI reviews your work right after you submit.': 'הוסיפו את הקבצים. ה-AI יבדוק את העבודה מיד אחרי ההגשה.',
+    'Click to add files, or drop them here': 'לחצו להוספת קבצים, או גררו אותם לכאן', 'PDF, Word, ZIP or code files · up to 10 files, 50 MB in total': 'PDF, Word, ZIP או קובצי קוד · עד 10 קבצים, 50MB בסך הכול',
+    'Submitting again replaces your previous files, review and grade.': 'הגשה נוספת מחליפה את הקבצים, הסקירה והציון הקודמים.', 'Submit': 'הגשה', 'Submitting…': 'מגישים…',
+    'Add at least one file (click the box above).': 'הוסיפו לפחות קובץ אחד (לחצו על התיבה למעלה).',
+    'Final grade, approved by your lecturer': 'ציון סופי, אושר על ידי המרצה',
+    'AI review': 'סקירת AI', 'What works well': 'מה עובד טוב', 'What to improve': 'מה לשפר',
+    'Criterion': 'קריטריון', 'Score': 'ציון', 'Notes': 'הערות', 'Your file could not be read. Submit it as PDF, DOCX, ZIP or source files.': 'לא ניתן לקרוא את הקובץ. הגישו PDF, DOCX, ZIP או קובצי קוד.',
+    'Class feedback forum': 'פורום משובים כיתתי',
+    'Loading feedback…': 'טוענים משובים…',
+    'Student submissions': 'הגשות הסטודנטים', 'Review the real files and AI recommendations before approving a final grade. Comparisons are visible only to the lecturer.': 'עברו על הקבצים ועל המלצות ה-AI לפני אישור ציון סופי. ההשוואות גלויות למרצה בלבד.',
+    'Final grade': 'ציון סופי', 'Approve grade': 'אישור ציון', 'Update grade': 'עדכון ציון', '✓ Approved': '✓ אושר', 'No AI grade yet': 'אין עדיין ציון AI',
+    'Save the grade typed in the box as the final grade': 'שמירת הציון שהוקלד כציון הסופי', 'Enter a valid grade between 0 and 100.': 'הזינו ציון בין 0 ל-100.',
+    '✓ Grade approved. Student notified.': '✓ הציון אושר. הסטודנט קיבל התראה.', '✓ Grade approved': '✓ הציון אושר',
+    'No AI review yet.': 'אין עדיין סקירת AI.', 'No submissions yet.': 'אין הגשות עדיין.',
+    '↻ Re-run AI review': '↻ הרצה חוזרת של סקירת AI', 'Gemini is reviewing': 'Gemini בודק', 'Review finished': 'הסקירה הסתיימה', 'Review still pending': 'הסקירה עדיין ממתינה',
+    '✓ AI review completed': '✓ סקירת ה-AI הושלמה',
+    '✧ Generate AI comparative report': '✧ יצירת דוח השוואה ב-AI', 'Comparing submissions with Gemini…': 'משווים הגשות עם Gemini…',
+    '✓ AI comparison generated for the lecturer': '✓ דוח ההשוואה מוכן', 'AI report': 'דוח AI', 'Outdated AI report — regenerate after new submissions': 'הדוח לא עדכני. צרו אותו מחדש אחרי ההגשות החדשות',
+    // ---- lecture page
+    'Lecture': 'הרצאה', 'Lecture #': 'הרצאה #', 'Attendance': 'נוכחות',
+    'Completed lecture · Questions and summary remain available': 'הרצאה שהסתיימה · השאלות והסיכום נשארים זמינים',
+    'Step 1: Attendance QR': 'שלב 1: QR לנוכחות',
+    'Project full screen': 'הקרנה במסך מלא', 'Show the QR on the whole screen for the projector': 'הצגת ה-QR על כל המסך למקרן', 'Exit full screen': 'יציאה ממסך מלא',
+    '▶ Reopen check-ins': '▶ פתיחת הרישום מחדש', 'Check-ins locked': 'הרישום נעול', 'Paused': 'מושהה',
+    'Pause QR': 'השהיית QR', 'Next QR rotation': 'ה-QR הבא בעוד',
+    'Live check-ins': 'נרשמו עכשיו', 'students checked in': 'סטודנטים נרשמו', 'Waiting for the first student…': 'מחכים לסטודנט הראשון…',
+    'Scan with your phone': 'סריקה בטלפון',
+    'Copy phone link': 'העתקת קישור לטלפון',
+    'Open upload page': 'פתיחת עמוד ההעלאה', 'Open upload page ↗': 'פתיחת עמוד ההעלאה ↗',
+    'Preparing phone link…': 'מכינים קישור לטלפון…', 'Phone upload link copied': 'קישור ההעלאה הועתק', 'Phone link unavailable': 'הקישור לטלפון לא זמין',
+    'End lecture': 'סיום ההרצאה',
+    '✓ Attendance approved': '✓ הנוכחות אושרה',
+    '(a) Cancel & open new attendance': '(א) ביטול ופתיחת נוכחות חדשה',
+    'Restart attendance': 'התחלת נוכחות מחדש',
+    'Discard all check-ins of this round and open a new attendance QR?': 'למחוק את כל הרישומים של הסבב הזה ולפתוח QR נוכחות חדש?',
+    '✓ Check-ins reset. A new attendance round is now open for this lecture.': '✓ הרישומים אופסו. נפתח סבב נוכחות חדש.',
+    'Uploading photo': 'מעלים תמונה',
+    'Enter a valid people count, 0–1000.': 'הזינו מספר אנשים בין 0 ל-1000.',
+    'Lecture has ended. You can create time-limited polls.': 'ההרצאה הסתיימה. אפשר ליצור סקרים מוגבלים בזמן.',
+    'The lecture has ended. Questions and the summary stay available.': 'ההרצאה הסתיימה. השאלות והסיכום נשארים זמינים.',
+    'No lecture is live right now.': 'אין הרצאה פעילה כרגע.', 'When a lecturer starts one, it will appear here.': 'כשהמרצה יתחיל הרצאה, היא תופיע כאן.',
+    'No previous lectures yet.': 'עדיין אין הרצאות קודמות.', 'Completed lectures are saved here automatically.': 'הרצאות שהסתיימו נשמרות כאן אוטומטית.',
+    'Check in to this lecture': 'רישום נוכחות להרצאה', 'Scan the QR code': 'סריקת קוד ה-QR', 'Scan the QR code on the board, or type the code shown under it.': 'סרקו את ה-QR שעל הלוח, או הקלידו את הקוד שמתחתיו.',
+    'or type the code': 'או הקלידו את הקוד', 'Check in': 'רישום', 'Close camera': 'סגירת המצלמה',
+    '✓ You are checked in. Attendance for this lecture is closed.': '✓ נרשמת. הנוכחות להרצאה נסגרה.',
+    'Attendance for this lecture is closed. You did not check in — contact your lecturer if this is a mistake.': 'הנוכחות להרצאה נסגרה ולא נרשמת. אם זו טעות, פנו למרצה.',
+    'Questions': 'שאלות', 'Polls': 'סקרים', 'Summary': 'סיכום', 'Lecture sections': 'חלקי ההרצאה',
+    'Class forum': 'פורום הכיתה', 'Questions and answers stay available after the lecture.': 'השאלות והתשובות נשארות זמינות גם אחרי ההרצאה.',
+    'Write a question or share an idea…': 'כתבו שאלה או רעיון…', 'Post message': 'פרסום', '↳ Reply': '↳ תגובה', 'Send reply': 'שליחת תגובה', 'Write a helpful reply…': 'כתבו תגובה…',
+    'Unable to post question.': 'לא ניתן לפרסם את השאלה.', 'Unable to reply.': 'לא ניתן להגיב.',
+    'Class polls': 'סקרים בכיתה', 'Live votes, result charts and class discussion update automatically.': 'ההצבעות, התוצאות והדיון מתעדכנים אוטומטית.', '＋ New poll': '＋ סקר חדש',
+    'Poll question': 'שאלת הסקר', "What did you understand from today's lecture?": 'מה הבנתם מההרצאה היום?', 'Options': 'אפשרויות', '＋ Add option': '＋ הוספת אפשרות',
+    'Allow multiple answers': 'אפשר כמה תשובות', 'Voting window for past lecture (minutes)': 'זמן הצבעה להרצאה שהסתיימה (דקות)', 'Publish poll': 'פרסום הסקר',
+    'Enter a question and at least 2 options.': 'הזינו שאלה ולפחות 2 אפשרויות.', 'Each option must be different.': 'כל אפשרות צריכה להיות שונה.', 'Poll could not be published': 'לא ניתן לפרסם את הסקר',
+    '✓ Poll published to students': '✓ הסקר פורסם', 'Add a comment to this poll…': 'הוסיפו תגובה לסקר…', 'Send': 'שליחה', 'Could not vote': 'לא ניתן להצביע', 'Could not vote.': 'לא ניתן להצביע.',
+    'Comment failed': 'התגובה נכשלה', 'No polls yet. New polls will appear automatically.': 'אין סקרים עדיין. סקרים חדשים יופיעו כאן אוטומטית.',
+    'Lecture summary': 'סיכום ההרצאה',
+    'Loading summary…': 'טוענים סיכום…', 'No summary has been saved for this lecture yet.': 'עדיין לא נשמר סיכום להרצאה הזו.',
+    'Unable to load summary.': 'לא ניתן לטעון את הסיכום.', '✧ Generate a summary with Gemini': '✧ יצירת סיכום עם Gemini',
+    '✧ Generate AI summary': '✧ יצירת סיכום AI', 'Write or paste lecture notes here…': 'כתבו או הדביקו כאן את הסיכום…', 'Save summary': 'שמירת הסיכום',
+    'Choose a video or paste a public YouTube URL.': 'בחרו סרטון או הדביקו קישור YouTube ציבורי.',
+    '✓ Summary saved. Students can read it now.': '✓ הסיכום נשמר. הסטודנטים יכולים לקרוא אותו.',
+    '✓ Lecture summary saved. Students were notified.': '✓ סיכום ההרצאה נשמר. הסטודנטים קיבלו התראה.', '✓ Summary ready · 100%': '✓ הסיכום מוכן · 100%',
+    'Delete lecture': 'מחיקת הרצאה',
+    // ---- progress labels
+    'Uploading': 'מעלים', 'Uploading video': 'מעלים את הסרטון', 'Gemini is working': 'Gemini עובד',
+    'Starting': 'מתחילים', 'Sending the video to Gemini': 'שולחים את הסרטון ל-Gemini', 'Gemini is processing the video': 'Gemini מעבד את הסרטון', 'Gemini is writing the summary': 'Gemini כותב את הסיכום',
+    'Done': 'הסתיים', 'Submitted ': 'הוגש', 'Summary ready': 'הסיכום מוכן',
+    'Network error — check your connection and try again': 'שגיאת רשת. בדקו את החיבור ונסו שוב', 'The server took too long to answer. Try again': 'השרת לא ענה בזמן. נסו שוב',
+    'The file is too large for the server': 'הקובץ גדול מדי לשרת',
+    // ---- server messages
+    'Gemini API key is not configured. Add GEMINI_API_KEY to the server\'s environment variables': 'מפתח Gemini לא מוגדר בשרת. הוסיפו את GEMINI_API_KEY למשתני הסביבה',
+    'Attach at least one file': 'צרפו לפחות קובץ אחד', 'All files together must be under 50 MB': 'כל הקבצים יחד צריכים להיות פחות מ-50MB',
+    'Course not found': 'הקורס לא נמצא', 'Lecture not found': 'ההרצאה לא נמצאה', 'Assignment not found': 'המטלה לא נמצאה',
+    'Lecturers cannot submit as students': 'מרצה לא יכול להגיש כסטודנט', 'You are not enrolled in this course': 'אינך רשום לקורס הזה',
+    'Only this course\'s lecturer can do that': 'רק המרצה של הקורס יכול לעשות זאת', 'Student is not registered in the institution': 'הסטודנט לא רשום במוסד', 'Student is already enrolled': 'הסטודנט כבר רשום',
+    'Student added successfully': 'הסטודנט נוסף', 'Student removed successfully': 'הסטודנט הוסר',
+    'Each option must be different': 'כל אפשרות צריכה להיות שונה',
+    'End the lecture before deleting it': 'סיימו את ההרצאה לפני מחיקתה',
+    'The video is larger than 500 MB. Compress it or upload a shorter part': 'הסרטון גדול מ-500MB. דחסו אותו או העלו חלק קצר יותר',
+    'Upload a video or provide a public YouTube link': 'העלו סרטון או קישור YouTube ציבורי', 'A summary for this lecture is already being generated': 'כבר נוצר סיכום להרצאה הזו',
+    'Only public YouTube links are supported directly. Download other recordings and upload the video file': 'רק קישורי YouTube ציבוריים נתמכים. הורידו הקלטות אחרות והעלו את הקובץ',
+    // ---- rename, attendance stages, sidebar list
+    'All courses': 'כל הקורסים', 'Rename course': 'שינוי שם הקורס', 'Rename lecture': 'שינוי שם ההרצאה', 'Course name': 'שם הקורס', 'Save': 'שמירה',
+    '✓ Course renamed': '✓ שם הקורס עודכן', '✓ Lecture renamed': '✓ שם ההרצאה עודכן', '✓ Lecture name cleared': '✓ שם ההרצאה נמחק',
+    '■ End attendance': '■ סיום רישום הנוכחות', 'Reopen check-ins': 'פתיחת הרישום מחדש', 'Check-ins reopened': 'הרישום נפתח מחדש',
+    // ---- round 2 pages
+    "Students check in": "הסטודנטים נרשמים",
+    "Classroom photo": "צילום הכיתה",
+    "Cross-check and approve": "הצלבה ואישור",
+    "Take photo": "צילום",
+    "Choose photo": "בחירת תמונה",
+    "Show larger": "הגדלה",
+    "Open the phone camera and point it at the code. The upload page opens on the phone.": "פתחו את המצלמה בטלפון וכוונו אותה אל הקוד. עמוד ההעלאה ייפתח בטלפון.",
+    "Show the phone QR code larger": "הצגת קוד ה-QR לטלפון בגדול",
+    "Large QR code for the phone upload page": "קוד QR גדול לעמוד ההעלאה בטלפון",
+    "The phone link is still loading. Try again in a moment.": "הקישור לטלפון עדיין נטען. נסו שוב בעוד רגע.",
+    "Take a photo of the class": "צילום הכיתה",
+    "Point the camera at the room so everyone is in the picture.": "כוונו את המצלמה לחדר כך שכולם ייכנסו לתמונה.",
+    "Starting the camera…": "מפעילים את המצלמה…",
+    "Switch camera": "החלפת מצלמה",
+    "Retake": "צילום מחדש",
+    "Capture": "צלם",
+    "Use this photo": "שימוש בתמונה הזו",
+    "Captured classroom photo": "תמונת הכיתה שצולמה",
+    "Camera permission was blocked. Allow the camera in the browser, or choose a photo file instead.": "הגישה למצלמה נחסמה. אפשרו את המצלמה בדפדפן או בחרו קובץ תמונה.",
+    "The camera needs HTTPS or localhost. Choose a photo file instead.": "המצלמה דורשת HTTPS או localhost. בחרו קובץ תמונה במקום.",
+    "No camera was found on this computer. Choose a photo file instead.": "לא נמצאה מצלמה במחשב. בחרו קובץ תמונה במקום.",
+    "Could not capture the photo. Try again.": "לא הצלחנו לצלם. נסו שוב.",
+    "Scan this code to open the upload page on the phone.": "סרקו את הקוד כדי לפתוח את דף ההעלאה בטלפון.",
+    "QR check-ins": "רישומי QR",
+    "No questions yet": "עדיין אין שאלות",
+    "Ask the first one above. Everyone in the course can answer.": "שאלו את הראשונה למעלה. כל מי שבקורס יכול לענות.",
+    "The summary saved for this lecture. The lecturer can write it or generate it from the recording.": "הסיכום השמור של ההרצאה. המרצה יכול לכתוב אותו או ליצור אותו מההקלטה.",
+    "Use the lecture recording, up to 500 MB (about 1–2 hours). Long videos take a few minutes; you can keep working and the summary appears here when it is ready.": "השתמשו בהקלטת ההרצאה, עד 500MB (בערך שעה-שעתיים). סרטון ארוך לוקח כמה דקות. אפשר להמשיך לעבוד, והסיכום יופיע כאן כשיהיה מוכן.",
+    "Choose a video file": "בחירת קובץ וידאו",
+    "MP4, WebM, MOV, MPEG, AVI or WMV": "MP4, WebM, MOV, MPEG, AVI או WMV",
+    "or a public YouTube link": "או קישור ציבורי ליוטיוב",
+    "Private Zoom or Classroom recordings must be downloaded first.": "הקלטות פרטיות מ-Zoom או מ-Classroom צריך להוריד קודם.",
+    "Edit the summary": "עריכת הסיכום",
+    "Students see the text you save here. Lines that start with • become bullet points.": "הסטודנטים רואים את הטקסט שתשמרו כאן. שורות שמתחילות ב-• יוצגו כרשימה.",
+    "Lecture summary text": "טקסט סיכום ההרצאה",
+    "Public YouTube URL": "קישור ציבורי ליוטיוב",
+    "Students see the feedback on a submission here, without names or grades, only after you approve its grade.": "הסטודנטים רואים כאן את המשוב על הגשה, בלי שמות ובלי ציונים, רק אחרי שתאשרו את הציון שלה.",
+    "Feedback on classmates' submissions, without names or grades. Each one appears after the lecturer approves its grade.": "משוב על הגשות של חברי הכיתה, בלי שמות ובלי ציונים. כל משוב מופיע אחרי שהמרצה מאשר את הציון.",
+    "No shared feedback yet.": "עדיין אין משוב משותף.",
+    "AI-reviewed": "נבדקו ב-AI",
+    "Grades approved": "ציונים אושרו",
+    "Average AI grade": "ציון AI ממוצע",
+    "Most similar text": "הטקסטים הדומים ביותר",
+    "Waiting for your approval": "ממתין לאישור שלך",
+    "AI busy · retrying": "ה-AI עמוס · מנסה שוב",
+    "File unreadable": "הקובץ לא נקרא",
+    "AI review pending": "סקירת AI בהמתנה",
+    "AI grade": "ציון AI",
+    "Feedback": "משוב",
+    "Your file could not be read": "לא הצלחנו לקרוא את הקובץ",
+    "Waiting for your lecturer's grade": "ממתין לציון המרצה",
+    "Your work was submitted. Your grade and feedback appear here after your lecturer approves them.": "העבודה הוגשה. הציון והמשוב יופיעו כאן אחרי שהמרצה יאשר אותם.",
+    "Waiting for grade": "ממתין לציון",
+    "✓ Submitted. Your grade appears after your lecturer approves it.": "✓ הוגש. הציון יופיע אחרי שהמרצה יאשר אותו.",
+    "Checking your files": "בודקים את הקבצים",
+    "Attendance steps": "שלבי הנוכחות",
+    // ---- sign-in by email, sessions, live connection
+    'Demo mode.': 'מצב הדגמה.', 'Test accounts only. The verification code is shown on this screen instead of being sent by email.': 'חשבונות בדיקה בלבד. קוד האימות מוצג כאן על המסך במקום להישלח במייל.',
+    'Check your inbox. If this email is registered, an 8-digit code is on its way.': 'בדקו את תיבת המייל. אם הכתובת רשומה, קוד בן 8 ספרות בדרך אליכם.',
+    'Enter the 8-digit code to continue.': 'הזינו את הקוד בן 8 הספרות כדי להמשיך.', 'Your session ended. Sign in again to continue.': 'החיבור הסתיים. היכנסו שוב כדי להמשיך.',
+    'Could not sign out. Check your connection and try again.': 'היציאה לא הצליחה. בדקו את החיבור ונסו שוב.',
+    '● Live now': '● בשידור חי', 'Live updates': 'מתעדכן בזמן אמת', 'Reconnecting…': 'מתחברים מחדש…',
+    'This lecture has already ended.': 'ההרצאה הזו כבר הסתיימה.', 'This lecture was deleted by the lecturer.': 'המרצה מחק את ההרצאה הזו.', 'This assignment was deleted by the lecturer.': 'המרצה מחק את המטלה הזו.',
+    // ---- dashboard and course page
+    'Could not load courses': 'לא ניתן לטעון את הקורסים', 'Please refresh the page and try again.': 'רעננו את העמוד ונסו שוב.', 'Your teaching space is ready': 'סביבת ההוראה שלכם מוכנה',
+    'You have not joined a course yet': 'עדיין לא הצטרפתם לקורס', 'Create your first course using the form above.': 'צרו את הקורס הראשון בטופס שלמעלה.',
+    'Use the “Join a course” button and enter the Course ID from your lecturer.': 'לחצו על "הצטרפות לקורס" והזינו את קוד הקורס שקיבלתם מהמרצה.',
+    'Unread notifications': 'התראות שלא נקראו', 'Copy course ID': 'העתקת קוד הקורס', 'Copy this Course ID:': 'העתיקו את קוד הקורס:', 'Copy Course ID:': 'העתיקו את קוד הקורס:', 'ID:': 'קוד:',
+    'You are all caught up. New course activity will appear here.': 'אין התראות חדשות. פעילות חדשה בקורסים תופיע כאן.', 'All messages deleted.': 'כל ההודעות נמחקו.',
+    'Unable to load students.': 'לא ניתן לטעון את הסטודנטים.', 'No students enrolled yet. Use Add to enroll a student from the institution roster.': 'אין סטודנטים רשומים עדיין. השתמשו ב"הוספה" כדי לרשום סטודנט מרשימת המוסד.',
+    'Could not load lecture history.': 'לא ניתן לטעון את היסטוריית ההרצאות.', 'Loading active lectures…': 'טוענים הרצאות פעילות…', 'Your lectures, assignments and learning materials in one place.': 'ההרצאות, המטלות וחומרי הלימוד במקום אחד.',
+    'Lecture name': 'שם ההרצאה', 'Publishing…': 'מפרסמים…', 'Saving…': 'שומרים…', 'Files to submit': 'קבצים להגשה', 'Progress': 'התקדמות', 'Add your files. Your lecturer reviews your work.': 'הוסיפו את הקבצים. המרצה יבדוק את העבודה.', 'e.g. CRS-729': 'לדוגמה: CRS-729',
+    // ---- summary sources
+    'From the Zoom transcript': 'מתוך תמלול ה-Zoom', 'Key sentences selected automatically from the transcript. Not written by AI.': 'משפטי מפתח שנבחרו אוטומטית מהתמלול. לא נכתב על ידי AI.',
+    'Key sentences from the slides': 'משפטי מפתח מהשקופיות', 'Copied automatically from the text of each slide. Not written by AI.': 'הועתקו אוטומטית מהטקסט של כל שקופית. לא נכתבו על ידי AI.',
+    'AI summaries are not set up on this server. You can still write the summary by hand.': 'סיכומי AI לא מוגדרים בשרת הזה. עדיין אפשר לכתוב את הסיכום ידנית.',
+    // ---- requests to join a course
+    'Enter the course ID from your lecturer. The course opens after your lecturer approves the request.': 'הזינו את קוד הקורס שקיבלתם מהמרצה. הקורס ייפתח אחרי שהמרצה יאשר את הבקשה.',
+    'Send request': 'שליחת בקשה', 'Request sent. You can open the course after your lecturer approves it.': 'הבקשה נשלחה. אפשר יהיה להיכנס לקורס אחרי שהמרצה יאשר אותה.',
+    'You are already enrolled': 'כבר נרשמתם לקורס הזה', 'Your request was declined. Please speak to your lecturer': 'הבקשה נדחתה. פנו למרצה', 'This request was already answered': 'הבקשה כבר טופלה',
+    'Approve': 'אישור', 'Decline': 'דחייה', 'Request declined': 'הבקשה נדחתה', 'Request approved': 'הבקשה אושרה', 'New request to join': 'בקשת הצטרפות חדשה',
+    'Your request to join a course was declined. Please speak to your lecturer': 'הבקשה שלך להצטרף לקורס נדחתה. אפשר לפנות למרצה',
+    // ---- server messages: sign-in and permissions
+    'Something went wrong on the server. Please try again.': 'משהו השתבש בשרת. נסו שוב.', 'Please check what you entered and try again.': 'בדקו את מה שהזנתם ונסו שוב.', 'Invalid or expired code': 'הקוד שגוי או שפג תוקפו', 'Wait one minute before requesting a new code': 'חכו דקה לפני בקשת קוד חדש',
+    'Too many sign-in requests. Try again in a few minutes': 'יותר מדי בקשות כניסה. נסו שוב בעוד כמה דקות', 'Email delivery is not configured on the server': 'שליחת מיילים לא מוגדרת בשרת',
+    'Sign in required': 'צריך להתחבר', 'Session ended. Sign in again': 'החיבור הסתיים. היכנסו שוב', 'Cross-site request blocked': 'הבקשה נחסמה כי הגיעה מאתר אחר',
+    // ---- server messages: courses, assignments, summaries
+    'Lecturer account required': 'נדרש חשבון מרצה', 'Student account required': 'נדרש חשבון סטודנט', 'Could not allocate a course ID': 'לא ניתן ליצור קוד קורס. נסו שוב',
+    'Student is not enrolled in this course': 'הסטודנט לא רשום לקורס הזה', 'Notification not found': 'ההתראה לא נמצאה',
+    'Submission not found': 'ההגשה לא נמצאה', 'Enter a title': 'הזינו שם', 'Due date must be YYYY-MM-DD': 'תאריך ההגשה לא תקין', 'The file is not available': 'הקובץ לא זמין',
+    'Provide readable assignment instructions or enter them as text': 'צרפו קובץ הנחיות קריא או כתבו את ההנחיות', 'Not permitted to download this submission': 'אין הרשאה להוריד את ההגשה הזו',
+    'This submission has a new version or a new AI review. Check it before you approve': 'להגשה הזו יש גרסה חדשה או סקירת AI חדשה. בדקו אותה לפני האישור',
+    'This grade is already approved, so its review stays as it is': 'הציון כבר אושר, ולכן הסקירה נשארת כפי שהיא', 'At least two readable submissions are required': 'נדרשות לפחות שתי הגשות קריאות',
+    'Set GEMINI_API_KEY to enable real AI comparison': 'כדי להשתמש בהשוואת AI צריך להגדיר GEMINI_API_KEY בשרת', 'A comparison is already being generated': 'כבר נוצרת השוואה',
+    'Gemini API key is not configured on the server': 'מפתח Gemini לא מוגדר בשרת', 'The submitted file has no readable text (try PDF, DOCX, ZIP or source files)': 'אין בקובץ טקסט קריא (נסו PDF, DOCX, ZIP או קובצי קוד)',
+    'Gemini API key is not configured. Add GEMINI_API_KEY to the server\'s environment variables, or write the summary yourself': 'מפתח Gemini לא מוגדר בשרת. הוסיפו GEMINI_API_KEY למשתני הסביבה, או כתבו את הסיכום בעצמכם',
+    'Please upload MP4, WebM, MOV, MPEG, AVI, WMV or 3GP video': 'העלו סרטון בפורמט MP4, WebM, MOV, MPEG, AVI, WMV או 3GP', 'The video file is empty': 'קובץ הווידאו ריק', 'The summary is not available yet': 'הסיכום עדיין לא זמין',
+    'Not shared yet': 'עדיין לא שותף', 'AI review not set up': 'סקירת AI לא מוגדרת',
+    'Text-token overlap is a limited lexical indicator, not proof of copying or plagiarism. Interpret manually alongside the assignment brief.': 'חפיפת מילים היא אינדיקציה מוגבלת, לא הוכחה להעתקה. בדקו ידנית מול הנחיות המטלה.',
+    'New class forum question': 'שאלה חדשה בפורום הכיתה', 'New forum reply': 'תגובה חדשה בפורום', 'An answer is still unclear': 'תשובה שעדיין לא ברורה',
+    // ---- symbols that point in reading direction
+    '›': '‹', '‹': '›', '→': '←', '←': '→',
+  };
+  const PATTERNS = [
+    [/^(\d+) courses?$/, (m, n) => n === '1' ? 'קורס אחד' : `${n} קורסים`],
+    [/^(\d+) live$/, (m, n) => n === '1' ? 'הרצאה חיה' : `${n} חיות`],
+    [/^(\d+) (past|ended)$/, (m, n) => `${n} הסתיימו`],
+    [/^Due: (.+)$/, (m, d) => `להגשה עד: ${d}`],
+    [/^DUE · (.+)$/, (m, d) => `להגשה עד · ${d}`],
+    [/^Due (.+?)\. (.*)$/, (m, d, rest) => `להגשה עד ${d}. ${t(rest)}`],
+    [/^Lecture #(\d+)$/, (m, n) => `הרצאה #${n}`],
+    [/^Lecture #(\d+) is live$/, (m, n) => `הרצאה #${n} בשידור חי`],
+    [/^Lecture #(\d+) · live$/, (m, n) => `הרצאה #${n} · חי`],
+    [/^Lecture #(\d+) deleted$/, (m, n) => `הרצאה #${n} נמחקה`],
+    [/^Delete lecture #(\d+)$/, (m, n) => `מחיקת הרצאה #${n}`],
+    [/^Submit (\d+) files$/, (m, n) => `הגשת ${n} קבצים`],
+    [/^↓ Download · (.+)$/, (m, f) => `↓ הורדה · ${f}`],
+    [/^Evaluation rubric\n([\s\S]*)$/, (m, r) => `מחוון הערכה\n${r}`],
+    [/^Submission (\d+)$/, (m, n) => `הגשה ${n}`],
+    [/^Grade: (\d+)$/, (m, n) => `ציון: ${n}`],
+    [/^Submitted file: (.+)$/, (m, f) => `קובץ שהוגש: ${f}`],
+    [/^Current file: (.+)\. Choose a new file below to replace it\.$/, (m, f) => `הקובץ הנוכחי: ${f}. אפשר לבחור קובץ חדש למטה כדי להחליף אותו.`],
+    [/^Remove (.+)$/, (m, f) => `הסרת ${f}`],
+    [/^Up to (\d+) files per submission\.$/, (m, n) => `עד ${n} קבצים בהגשה.`],
+    [/^Confirm (\d+) as the final grade$/, (m, n) => `אישור ${n} כציון הסופי`],
+    [/^Discussion · (\d+) comments?$/, (m, n) => `דיון · ${n} תגובות`],
+    [/^(●|○) Voting (open|closed) · (\d+) (votes|voters)(?: · Until (.+))?$/, (m, dot, st, n, kind, until) =>
+      `${dot} ${st === 'open' ? 'ההצבעה פתוחה' : 'ההצבעה סגורה'} · ${n} ${kind === 'votes' ? 'קולות' : 'מצביעים'}${until ? ' · עד ' + until : ''}`],
+    [/^(\d+) checked in$/, (m, n) => `${n} נרשמו`],
+    [/^Lecture finished · (\d+) check-ins · (.+) people counted$/, (m, a, b) => `ההרצאה הסתיימה · ${a} רישומים · ${b === 'no' ? 'בלי ספירה' : b + ' אנשים נספרו'}`],
+    [/^Demo mode: your verification code is (\d+)$/, (m, c) => `מצב הדגמה: קוד האימות שלך הוא ${c}`],
+    [/^You can request a new code in (\d+) seconds\.$/, (m, n) => `אפשר לבקש קוד חדש בעוד ${n} שניות.`],
+    [/^New code available in (\d+)s$/, (m, n) => `קוד חדש זמין בעוד ${n} שניות`],
+    [/^(.+) is limited to (\d+) characters$/, (m, what, n) => `${{'The title': 'השם', 'The instructions': 'ההנחיות', 'The rubric': 'המחוון', 'The link': 'הקישור'}[what] || 'הטקסט'} יכול להכיל עד ${n} תווים`],
+    [/^Unsupported file type: (.+)\. Use PDF, DOCX, ZIP, text or source code$/, (m, f) => `סוג קובץ לא נתמך: ${f}. השתמשו ב-PDF, DOCX, ZIP, טקסט או קוד`],
+    [/^(.+) is empty$/, (m, f) => `הקובץ ${f} ריק`],
+    [/^Video summary failed: (.+)$/, (m, why) => `יצירת הסיכום נכשלה: ${t(why)}`],
+    [/^AI comparison failed: (.+)$/, (m, why) => `ההשוואה נכשלה: ${t(why)}`],
+    [/^This video is (\d+) MB .*$/, (m, n) => `הסרטון בגודל ${n}MB. המגבלה היא 500MB. דחסו אותו או העלו חלק קצר יותר.`],
+    [/^You have been enrolled in (.+)$/, (m, c) => `נרשמת לקורס ${c}`],
+    [/^You are now enrolled in (.+)$/, (m, c) => `נרשמת לקורס ${c}`],
+    [/^(.+) asks to join (.+)$/, (m, who, c) => `בקשה של ${who} להצטרף אל ${c}`],
+    [/^Waiting for approval \((\d+)\)$/, (m, n) => `ממתינים לאישור (${n})`],
+    [/^(Approve|Decline) (.+)$/, (m, what, who) => `${what === 'Approve' ? 'אישור' : 'דחייה'}: ${who}`],
+    [/^Decline the request of (.+)\?$/, (m, who) => `לדחות את הבקשה של ${who}?`],
+    [/^(.+) submitted (.+)$/, (m, who, what) => `הגשה של ${who}: ${what}`],
+    [/^Your grade for (.+) is available$/, (m, what) => `הציון שלך במטלה ${what} זמין`],
+    [/^Course is now called (.+)$/, (m, c) => `שם הקורס החדש: ${c}`],
+    [/^(.+) was removed by the lecturer$/, (m, x) => `המרצה הסיר את ${x}`],
+    [/^The AI review of (.+) for (.+) is ready$/, (m, who, what) => `סקירת ה-AI של ${who} למטלה ${what} מוכנה`],
+    [/^(.+) · due (.+)$/, (m, x, d) => `${x} · להגשה עד ${d}`],
+    [/^Slide (\d+)$/, (m, n) => `שקופית ${n}`],
+    [/^Remove (.+) from this course\?$/, (m, e) => `להסיר את ${e} מהקורס?`],
+    [/^✓ Assignment deleted(.*)\.$/, (m, rest) => `✓ המטלה נמחקה${rest.replace(/ \(with (\d+) submissions\)/, ' (כולל $1 הגשות)')}.`],
+    [/^(.+?)… (\d+)%( \(estimated\))?( · (\d+):(\d+) elapsed)?$/, (m, label, p, est, el, mm, ss) =>
+      `${t(label)}… ${p}%${est ? ' (הערכה)' : ''}${el ? ` · ${mm}:${ss} עברו` : ''}`],
+    [/^✓ (.+) · 100%$/, (m, label) => `✓ ${t(label)} · 100%`],
+    [/^Delete "(.+)"\?\n\nAll student submissions, AI reviews and grades for this assignment will be deleted too\. This cannot be undone\.$/s,
+      (m, x) => `למחוק את "${x}"?\n\nגם כל ההגשות, סקירות ה-AI והציונים של המטלה יימחקו. אי אפשר לבטל את זה.`],
+    [/^Delete lecture #(\d+)\?\n\nIts attendance, Excel report, questions, polls, summary and the students' own notes will be removed\. This cannot be undone\.$/s,
+      (m, n) => `למחוק את הרצאה #${n}?\n\nהנוכחות, קובץ ה-Excel, השאלות, הסקרים, הסיכום וההערות האישיות של הסטודנטים יימחקו. אי אפשר לבטל את זה.`],
+    [/^Delete "(.+)" \((.+)\)\?\nThis will also delete its sessions, assignments, and related course data\. This action cannot be undone\.$/s,
+      (m, x, id) => `למחוק את "${x}" (${id})?\nגם ההרצאות, המטלות וכל נתוני הקורס יימחקו. אי אפשר לבטל את זה.`],
+    [/^(.+)\n\nEnd the lecture and export attendance anyway\?$/s, (m, msg) => `${t(msg)}\n\nלסיים את ההרצאה ולייצא את הנוכחות בכל זאת?`],
+    [/^Your files are ([\d.]+) MB together\. (.+)$/, (m, n) => `הקבצים יחד בגודל ${n}MB. המגבלה היא 50MB, אז השאירו את קובצי הווידאו והנתונים בחוץ ושמרו רק את הקוד.`],
+    [/^Server error \((\d+)\)$/, (m, c) => `שגיאת שרת (${c})`],
+  ];
+
+  const own = (table, key) => table && Object.prototype.hasOwnProperty.call(table, key) ? table[key] : undefined;
+  // The attendance and live features keep their strings in i18n-attendance.js and i18n-live.js.
+  function lookup(core) {
+    const word = own(HE, core) ?? own(window.SC_HE, core);
+    if (word !== undefined) return word;
+    for (const [re, to] of [...PATTERNS, ...(window.SC_HE_PATTERNS || [])]) {
+      const m = core.match(re);
+      if (m) return typeof to === 'function' ? to(...m) : core.replace(re, to);
+    }
+  }
+
+  function t(text) {
+    if (text == null) return text;
+    const raw = String(text);
+    const lead = raw.match(/^\s*/)[0], trail = raw.match(/\s*$/)[0];
+    const core = raw.trim();
+    if (!core) return raw;
+    const found = lookup(core);
+    if (found !== undefined) return lead + found + trail;
+    // "✓ Something", "✕ Something", "⚠ …": translate after the symbol
+    const sym = core.match(/^([✓✕⚠↓↻＋✧✎●○■▶×]\s*)(.+)$/s);
+    const rest = sym && lookup(sym[2]);
+    if (rest !== undefined && rest !== null) return lead + sym[1] + rest + trail;
+    // composite strings joined with " · "
+    if (core.includes(' · ')) {
+      const parts = core.split(' · '); const out = parts.map(p => t(p));
+      if (out.some((p, i) => p !== parts[i])) return lead + out.join(' · ') + trail;
+    }
+    return raw;
+  }
+
+  const SKIP = new Set(['SCRIPT', 'STYLE', 'TEXTAREA', 'INPUT', 'CODE', 'PRE']);
+  const ATTRS = ['placeholder', 'title', 'aria-label', 'alt'];
+  let lang = 'en';
+  const originals = new WeakMap();   // node → original English text (so switching back is exact)
+
+  function translateTextNode(node) {
+    const parent = node.parentElement;
+    if (!parent || SKIP.has(parent.tagName) || parent.closest('[data-no-translate]')) return;
+    const current = node.nodeValue;
+    let orig = originals.get(node);
+    // If the app changed the text since we translated it, the new text is the new original.
+    if (orig === undefined || (current !== orig.en && current !== orig.he)) orig = {en: current, he: null};
+    if (lang === 'he') { const he = t(orig.en); orig.he = he; originals.set(node, orig); if (current !== he) node.nodeValue = he; }
+    else { originals.set(node, orig); if (current !== orig.en) node.nodeValue = orig.en; }
+  }
+  function translateAttrs(el) {
+    if (el.closest('[data-no-translate]')) return;
+    for (const a of ATTRS) {
+      if (!el.hasAttribute(a)) continue;
+      const key = 'i18n' + a.replace(/-./g, s => s[1].toUpperCase());
+      const cur = el.getAttribute(a);
+      if (el.dataset[key] === undefined || (cur !== el.dataset[key] && cur !== t(el.dataset[key]))) el.dataset[key] = cur;
+      const want = lang === 'he' ? t(el.dataset[key]) : el.dataset[key];
+      if (cur !== want) el.setAttribute(a, want);
+    }
+  }
+  function walk(root) {
+    if (root.nodeType === 3) return translateTextNode(root);
+    if (root.nodeType !== 1 || SKIP.has(root.tagName) && root.tagName !== 'INPUT' && root.tagName !== 'TEXTAREA') return;
+    translateAttrs(root);
+    const tw = document.createTreeWalker(root, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT);
+    let n; while ((n = tw.nextNode())) { if (n.nodeType === 3) translateTextNode(n); else translateAttrs(n); }
+  }
+
+  let busy = false;
+  const observer = new MutationObserver(records => {
+    if (busy) return; busy = true;
+    try {
+      for (const r of records) {
+        if (r.type === 'characterData') translateTextNode(r.target);
+        else if (r.type === 'attributes') translateAttrs(r.target);
+        else r.addedNodes.forEach(walk);
+      }
+    } finally { busy = false; }
+  });
+
+  // Dialog messages
+  const _confirm = window.confirm.bind(window), _prompt = window.prompt.bind(window), _alert = window.alert.bind(window);
+  window.confirm = msg => _confirm(lang === 'he' ? t(msg) : msg);
+  window.prompt = (msg, def) => _prompt(lang === 'he' ? t(msg) : msg, def);
+  window.alert = msg => _alert(lang === 'he' ? t(msg) : msg);
+
+  function apply(next) {
+    lang = next;
+    try { localStorage.setItem('smartclass-lang', lang); } catch (e) {}
+    document.documentElement.lang = lang === 'he' ? 'he' : 'en';
+    document.documentElement.dir = lang === 'he' ? 'rtl' : 'ltr';
+    document.title = lang === 'he' ? 'SmartClass | סביבת למידה' : (document.title.includes('|') ? 'SmartClass | Learning workspace' : document.title);
+    document.querySelectorAll('.lang-toggle').forEach(b => {
+      b.querySelector('.lang-label').textContent = lang === 'he' ? 'English' : 'עברית';
+      b.querySelector('.lang-icon').textContent = lang === 'he' ? 'EN' : 'עב';
+      b.setAttribute('aria-label', lang === 'he' ? 'Switch to English' : 'מעבר לעברית');
+    });
+    busy = true;
+    try { walk(document.body); } finally { busy = false; }
+  }
+
+  function initialLang() {
+    try { const saved = localStorage.getItem('smartclass-lang'); if (saved === 'he' || saved === 'en') return saved; } catch (e) {}
+    return /^he\b/i.test(navigator.language || '') ? 'he' : 'en';
+  }
+
+  window.SC_I18N = { t: s => (lang === 'he' ? t(s) : s), toggle: () => apply(lang === 'he' ? 'en' : 'he'), get lang() { return lang; } };
+  document.addEventListener('DOMContentLoaded', () => {
+    document.querySelectorAll('.lang-toggle').forEach(b => b.setAttribute('data-no-translate', ''));
+    apply(initialLang());
+    observer.observe(document.body, {subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ATTRS});
+  });
+})();
+

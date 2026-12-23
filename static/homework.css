@@ -1,0 +1,46 @@
+/* Homework revision: request, checklist, "What I changed" and comparison of two versions. */
+.revision-card { margin-top: 16px; padding: 16px 18px; border-radius: var(--r); background: var(--amber-tint); border-inline-start: 4px solid var(--amber-ink); }
+.assignment-submission-state .revision-card h4 { margin: 0; font-size: 18px; }
+.revision-due { margin-top: 4px; color: var(--amber-ink); font-weight: 600; font-size: 14px; }
+.revision-help { margin-top: 10px; color: var(--ink-3); font-size: 13.5px; }
+.revision-list { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 8px; }
+.revision-list li { display: flex; gap: 10px; align-items: baseline; color: var(--ink-2); line-height: 1.5; overflow-wrap: anywhere; }
+.revision-list li > span:last-child { min-width: 0; }
+.revision-mark { flex: 0 0 18px; font-weight: 700; color: var(--ink-3); }
+.revision-list .done .revision-mark { color: var(--live); }
+.revision-answer h5, .versions h5 { margin: 14px 0 4px; font-size: 14px; }
+.revision-note { padding: 10px 12px; border-radius: 10px; background: var(--tint); color: var(--ink-2); white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.55; }
+.assignment-submission-state > h4 { margin-top: 18px; }
+.assignment-submission-state > .my-waiting + .my-result-top { margin-top: 14px; }
+.my-earlier { margin-top: 10px; color: var(--ink-3); font-size: 14px; }
+.my-previous { margin-top: 16px; }
+.my-previous summary, .versions summary { min-height: 40px; display: list-item; padding: 9px 0; cursor: pointer; font-weight: 600; color: var(--marker-hi); }
+
+/* Submit dialog */
+.submit-revision { margin-top: 14px; padding: 14px; border-radius: 10px; background: var(--tint); display: grid; gap: 8px; text-align: start; }
+.revision-ticks { display: grid; gap: 4px; }
+.join-dialog .revision-ticks label { display: flex; gap: 10px; align-items: flex-start; margin: 0; padding: 6px 0; color: var(--ink-2); font-size: 14.5px; font-weight: 400; letter-spacing: 0; text-transform: none; overflow-wrap: anywhere; }
+.join-dialog .revision-ticks input { flex: 0 0 20px; width: 20px; height: 20px; min-height: 0; margin: 1px 0 0; accent-color: var(--marker-edge); }
+.revision-ticks span { min-width: 0; }
+
+/* Lecturer */
+.revision-request { margin: 10px 0 14px; }
+.revision-toggle { display: inline-flex; align-items: center; gap: 10px; min-height: 40px; color: var(--ink-2); font-size: 14.5px; font-weight: 600; cursor: pointer; }
+.revision-toggle input { width: 20px; height: 20px; accent-color: var(--marker-edge); }
+.revision-fields { display: grid; gap: 6px; padding: 4px 0 8px; }
+.revision-fields input[type="date"] { max-width: 220px; }
+.versions { margin: 4px 0 12px; padding: 2px 14px 10px; border: 1px solid var(--rule); border-radius: 10px; }
+.versions:not([open]) { padding-bottom: 2px; }
+.versions-answer a { display: inline-block; margin-top: 10px; font-size: 13.5px; font-weight: 600; overflow-wrap: anywhere; }
+.versions-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.versions-cols > div { min-width: 0; }
+.versions-cols .sub-review { margin: 6px 0 0; overflow-wrap: anywhere; }
+.versions-grade { color: var(--ink-2); font-weight: 600; }
+.versions-diff { max-height: 340px; overflow: auto; border-radius: 10px; background: var(--field); font: 13px/1.6 ui-monospace, Consolas, monospace; }
+.versions-diff > div { display: flex; gap: 8px; padding: 0 10px; }
+.versions-diff b { flex: 0 0 10px; }
+.versions-diff span { min-width: 0; flex: 1; white-space: pre-wrap; overflow-wrap: anywhere; }
+.versions-diff .added { background: var(--live-tint); color: var(--live-dark); }
+.versions-diff .removed { background: var(--red-tint); color: var(--red); }
+.versions-diff .gap { color: var(--ink-3); }
+@media (max-width: 560px) { .versions-cols { grid-template-columns: 1fr; } }

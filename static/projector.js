@@ -1,0 +1,174 @@
+/* The projector window: a second screen for the class, driven by its own WebSocket.
+   The server sends this view no names, emails, comments or questions, so nothing private can appear here. */
+const byId = id => document.getElementById(id);
+
+const projector = {session: 0, state: null, mover: null, connection: null, showPoll: null, lastPoll: null,
+                   code: null, codeUntil: 0, codeTimer: null};
+
+async function projectorRequest(path, json) {
+  const options = {cache: 'no-store'};
+  if (json) Object.assign(options, {method: 'POST', body: JSON.stringify(json), headers: {'Content-Type': 'application/json'}});
+  const response = await fetch(path, options);
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error((data.detail && data.detail.message) || data.detail || 'Could not reach the server');
+  return data;
+}
+
+function setNotice(text) {
+  byId('pj-notice').textContent = text;
+  byId('pj-notice').classList.toggle('hidden', !text);
+}
+
+function startProjector() {
+  projector.session = Number(location.hash.slice(1));
+  if (!projector.session) { setNotice('Open this window with the Project button of a live lecture.'); return; }
+  projector.mover = slideMover(projector.session, projectorRequest, error => {
+    if (error) setNotice(error.message);
+    if (projector.state) drawProjector();
+  });
+  projector.connection = liveSocket(`/ws/sessions/${projector.session}?view=projector`, {
+    onMessage(message) {
+      if (message.type !== 'state') return;
+      const before = projector.state;
+      projector.state = message;
+      projector.mover.confirmed(message.slide);
+      followPoll(before);
+      if (message.attendance_open && !before?.attendance_open) refreshCode();
+      drawProjector();
+    },
+    onConnection(connected) { setNotice(connected ? '' : 'Connection lost. Reconnecting…'); },
+    onStop(code) {
+      clearTimeout(projector.codeTimer);
+      setNotice(code === 4401 ? 'You are signed out. Sign in as the lecturer in the main window, then reload this one.'
+        : code === 4404 ? 'This lecture was deleted.' : 'Only the lecturer of this course can open the projector view.');
+      byId('pj-stage').classList.add('hidden');
+    }
+  });
+}
+
+/* An open poll takes the main area. When it closes the results stay until the slide changes. */
+function followPoll(before) {
+  const {polls, slide} = projector.state;
+  const open = polls.find(poll => poll.is_active);
+  if (open && open.poll_id !== projector.lastPoll) { projector.lastPoll = open.poll_id; projector.showPoll = true; }
+  else if (before && before.slide !== slide && !open) projector.showPoll = false;
+}
+
+function drawProjector() {
+  const state = projector.state;
+  const slide = projector.mover.wanted || state.slide;
+  const poll = state.polls.find(item => item.is_active) || state.polls[0];
+  const pollShown = Boolean(poll) && (projector.showPoll ?? !state.slide_count);
+  const slideShown = !pollShown && state.slide_count > 0;
+  const checkin = state.is_active && state.attendance_open;
+
+  byId('pj-stage').dataset.main = pollShown ? 'poll' : slideShown ? 'slide' : 'title';
+  byId('pj-stage').classList.toggle('pj-with-checkin', checkin);
+  byId('pj-checkin').classList.toggle('hidden', !checkin);
+  byId('pj-slide').classList.toggle('hidden', !slideShown);
+  byId('pj-poll').classList.toggle('hidden', !pollShown);
+  byId('pj-title').classList.toggle('hidden', pollShown || slideShown);
+
+  if (state.slide_count) showSlideImage(byId('pj-slide'), slideUrl(projector.session, slide), `Slide ${slide}`);
+  byId('pj-position').classList.toggle('hidden', !slideShown);
+  byId('pj-position').textContent = `Slide ${slide} of ${state.slide_count}`;
+  byId('pj-title').querySelector('h1').textContent = state.title || state.course_title;
+  byId('pj-title').querySelector('p').textContent = !state.is_active ? 'This lecture has ended'
+    : checkin ? 'Welcome. Scan the code to check in.' : 'Welcome';
+  if (pollShown) drawProjectorPoll(poll);
+
+  byId('pj-course').textContent = state.title ? `${state.course_title} · ${state.title}` : state.course_title;
+  byId('pj-count').textContent = state.checked_in_count === 1 ? '1 student checked in' : `${state.checked_in_count} students checked in`;
+  const switcher = byId('pj-switch');
+  switcher.classList.toggle('hidden', !(poll && state.slide_count));
+  switcher.textContent = pollShown ? 'Show slide' : 'Show poll';
+}
+
+function drawProjectorPoll(poll) {
+  const box = byId('pj-poll');
+  const signature = JSON.stringify(poll);
+  if (box.dataset.signature === signature) return;
+  box.dataset.signature = signature;
+  const step = !poll.is_active ? '' : !poll.is_concept ? 'Vote now in SmartClass'
+    : poll.round === 1 ? 'Think and vote on your own' : 'Discuss with a classmate, then vote again';
+  const top = makeNode('div', 'pj-poll-top');
+  if (step) top.appendChild(makeNode('span', 'pj-poll-step', step));
+  top.appendChild(makeNode('span', '', pollStatusText({...poll, expires_at: null})));
+  const options = makeNode('div', 'pv-options');
+  options.append(...pollOptionNodes(poll));
+  box.replaceChildren(top, userText('h1', '', poll.question), options);
+  if (!poll.results) box.appendChild(makeNode('p', 'pj-hidden-note', 'Results appear after voting closes'));
+}
+
+// ---- Check-in code: a new one every 10 seconds. An expired code is never left on the screen. ----
+async function refreshCode() {
+  clearTimeout(projector.codeTimer);
+  if (!projector.state?.attendance_open) return;
+  let wait = 2000;
+  try {
+    const code = await projectorRequest(`/api/sessions/${projector.session}/qr`);
+    if (code.qr_enabled) {
+      projector.code = code;
+      projector.codeUntil = Date.now() + code.expires_in_seconds * 1000 + 8000;  // the server accepts the previous code too
+      wait = Math.max(500, code.expires_in_seconds * 1000 + 150);
+    } else projector.code = null;
+  } catch (error) { /* keep the current code while it is still valid and try again */ }
+  drawCode();
+  projector.codeTimer = setTimeout(refreshCode, wait);
+}
+
+function drawCode() {
+  const valid = projector.code && Date.now() < projector.codeUntil;
+  byId('pj-qr').classList.toggle('hidden', !valid);
+  byId('pj-qr-wait').classList.toggle('hidden', Boolean(valid));
+  byId('pj-code').textContent = valid ? projector.code.qr_code : '';
+  if (valid && byId('pj-qr').dataset.text !== projector.code.qr_text) {
+    byId('pj-qr').dataset.text = projector.code.qr_text;
+    byId('pj-qr').src = drawQr(projector.code.qr_text);
+  }
+}
+
+// Same drawing as qrImageUrl() in app.js, which this small page does not load. Pure black for a bright hall.
+function drawQr(text) {
+  const qr = new SmartQR.QRCode(-1, SmartQR.ECL.M);
+  qr.addData(String(text)); qr.make();
+  const count = qr.getModuleCount(), quiet = 4, scale = 12, size = (count + quiet * 2) * scale;
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = size;
+  const ink = canvas.getContext('2d');
+  ink.fillStyle = '#ffffff'; ink.fillRect(0, 0, size, size);
+  ink.fillStyle = '#000000';
+  for (let row = 0; row < count; row++) for (let column = 0; column < count; column++)
+    if (qr.isDark(row, column)) ink.fillRect((column + quiet) * scale, (row + quiet) * scale, scale, scale);
+  return canvas.toDataURL('image/png');
+}
+
+byId('pj-full').addEventListener('click', () => {
+  if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen().catch(() => {});
+});
+document.addEventListener('fullscreenchange', () => {
+  byId('pj-full').textContent = document.fullscreenElement ? 'Exit full screen' : 'Full screen';
+});
+byId('pj-switch').addEventListener('click', () => {
+  projector.showPoll = byId('pj-stage').dataset.main !== 'poll';
+  drawProjector();
+});
+// A lecturer with a clicker usually has this window in front. Clickers send Page Down and Page Up.
+document.addEventListener('keydown', event => {
+  const state = projector.state;
+  if (!state?.is_active || !state.slide_count) return;
+  const by = event.key === 'PageDown' ? 1 : event.key === 'PageUp' ? -1 : slideStep(event);
+  if (!by) return;
+  event.preventDefault();
+  const slide = (projector.mover.wanted || state.slide) + by;
+  if (slide >= 1 && slide <= state.slide_count) projector.mover.go(slide);
+});
+// The main window reuses this one for another lecture, and its language button is followed here.
+window.addEventListener('hashchange', () => location.reload());
+window.addEventListener('storage', event => {
+  if (event.key === 'smartclass-lang' && event.newValue && event.newValue !== SC_I18N.lang) SC_I18N.toggle();
+});
+document.addEventListener('DOMContentLoaded', () => {
+  document.title = 'SmartClass · Live lecture';
+  startProjector();
+});

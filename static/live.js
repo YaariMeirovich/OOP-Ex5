@@ -1,0 +1,459 @@
+/* The live lecture: WebSocket with reconnect, synchronized slides, the anonymous "I'm lost" signal,
+   and the slides with their question heatmap after class. Uses the helpers in discussion.js. */
+
+const STOP_CODES = [4401, 4403, 4404];  // signed out, no access, lecture deleted: trying again cannot help
+
+/* Keeps one WebSocket open. The server sends a full state on every connection, so nothing is replayed.
+   The random wait (1 to 10 s) keeps a whole class from reconnecting in the same second. */
+function liveSocket(path, {onMessage, onConnection, onStop}) {
+  let socket = null, timer = null, attempts = 0, stopped = false, hiddenSince = 0;
+  const address = `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}${path}`;
+
+  function connect() {
+    clearTimeout(timer);
+    const current = socket = new WebSocket(address);
+    current.onmessage = event => {
+      if (stopped || current !== socket) return;
+      const message = JSON.parse(event.data);
+      if (message.type === 'state') { attempts = 0; onConnection(true); }
+      onMessage(message);
+    };
+    current.onclose = event => {
+      if (stopped || current !== socket) return;
+      onConnection(false);
+      if (STOP_CODES.includes(event.code)) { stop(); onStop(event.code); return; }
+      const longest = Math.min(10000, 2000 * 2 ** attempts++);
+      timer = setTimeout(connect, 1000 + Math.random() * (longest - 1000));
+    };
+  }
+  function reconnect() {
+    if (stopped) return;
+    const old = socket;
+    socket = null;
+    old.close();
+    connect();
+  }
+  function onOnline() { reconnect(); }
+  function onVisibility() {
+    // A phone that slept can hold a dead connection that still looks open.
+    if (document.hidden) hiddenSince = Date.now();
+    else if (Date.now() - hiddenSince > 30000 || socket.readyState > WebSocket.OPEN) reconnect();
+  }
+  function stop() {
+    stopped = true;
+    clearTimeout(timer);
+    window.removeEventListener('online', onOnline);
+    document.removeEventListener('visibilitychange', onVisibility);
+    if (socket) socket.close();
+  }
+  window.addEventListener('online', onOnline);
+  document.addEventListener('visibilitychange', onVisibility);
+  connect();
+  return {stop};
+}
+
+/* Which way a key moves the slides: 1 next, -1 previous, 0 not ours. "Next" is on the left in Hebrew,
+   so the left arrow means next there: an arrow key always does what the button on its side does. */
+function slideStep(event) {
+  if (event.defaultPrevented || event.ctrlKey || event.altKey || event.metaKey || event.shiftKey) return 0;
+  if (event.target.closest?.('input, textarea, select, [contenteditable]')) return 0;
+  const forward = document.documentElement.dir === 'rtl' ? 'ArrowLeft' : 'ArrowRight';
+  if (event.key === forward) return 1;
+  return event.key === 'ArrowLeft' || event.key === 'ArrowRight' ? -1 : 0;
+}
+
+/* Moves the class to a slide. Fast presses show at once and are sent one at a time; only the last one matters. */
+function slideMover(sessionId, send, onChange) {
+  let wanted = null, sending = false;
+  async function flush() {
+    if (sending) return;
+    sending = true;
+    let sent = null;
+    try {
+      while (wanted !== null && wanted !== sent) { sent = wanted; await send(`/api/sessions/${sessionId}/slide`, {slide: sent}); }
+    } catch (error) { wanted = null; onChange(error); }
+    sending = false;
+  }
+  return {
+    get wanted() { return wanted; },
+    go(slide) { wanted = slide; onChange(); flush(); },
+    confirmed(slide) { if (slide === wanted) wanted = null; }
+  };
+}
+
+function slideUrl(sessionId, number) { return `/api/sessions/${sessionId}/slides/${number}`; }
+
+// Shows the new slide only when it has loaded, so the screen never flashes empty.
+function showSlideImage(image, url, label) {
+  if (image.dataset.url === url) return;
+  image.dataset.url = url;
+  const next = new Image();
+  next.onload = () => {
+    if (image.dataset.url !== url) return;
+    image.src = url;
+    image.alt = SC_I18N.t(label);
+  };
+  next.onerror = () => {  // never leave another slide under this number; the next update tries again
+    if (image.dataset.url !== url) return;
+    delete image.dataset.url;
+    image.removeAttribute('src');
+    image.alt = SC_I18N.t('The slide could not be loaded');
+  };
+  next.src = url;
+}
+
+const LIVE_ICONS = {
+  back: '<path d="M15 6l-6 6 6 6"/>', next: '<path d="M9 6l6 6-6 6"/>',
+  screen: '<path d="M4 5h16v11H4zM12 16v4M8 20h8"/>'
+};
+function iconButton(className, icon, text, onClick, iconLast = false) {
+  const button = makeButton(className, '', onClick);
+  const holder = document.createElement('template');
+  holder.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${LIVE_ICONS[icon]}</svg>`;
+  const label = makeNode('span', '', text);
+  button.append(...(iconLast ? [label, holder.content] : [holder.content, label]));
+  return button;
+}
+
+window.SCLive = (() => {
+  let id = null, connection = null, connected = false, state = null, mover = null;
+  let lost = false, last = {}, announced = '', parts = null, shape = '', heatmap = null, heatmapRev = '', zoomReady = false;
+  // The slide this person chose to look at. null = follow the class (or slide 1 after class).
+  let browsing = null;
+
+  const announce = (name, detail) => document.dispatchEvent(new CustomEvent(name, {detail}));
+  const staff = () => currentUser?.role === 'lecturer';
+  const classSlide = () => mover.wanted || state.slide;
+  // During class students can look back, but not at slides the class has not seen yet.
+  const furthest = () => state.is_active && !staff() ? Math.max(state.max_slide || 0, state.slide) : state.slide_count;
+  const lookingBack = () => Boolean(state?.is_active && state.slide_count && !staff() && browsing && browsing !== state.slide);
+  const slideNow = () => !state?.slide_count ? 0
+    : !state.is_active ? Math.min(browsing || 1, state.slide_count)
+    : staff() || !browsing ? classSlide() : Math.min(browsing, furthest());
+  // Somebody writing a question or a note keeps the slide they write about.
+  const writing = () => byId('session-forum-input').value.trim() !== ''
+    || Boolean(document.activeElement?.closest('#slide-notes') && document.activeElement.value?.trim());
+
+  function open(sessionId) {
+    close();
+    id = Number(sessionId);
+    const opened = id;
+    mover = slideMover(id, (path, json) => api(path, {method: 'POST', json}), error => {
+      if (id !== opened) return;
+      if (error) showToast(error.message, true);
+      draw();
+    });
+    connection = liveSocket(`/ws/sessions/${id}`, {onMessage, onConnection: setConnected, onStop});
+    if (staff()) api('/api/health').then(health => { if (id === opened) { zoomReady = health.zoom; draw(); } }).catch(() => {});
+  }
+
+  function close() {
+    if (state) last = {id, slide: slideNow()};
+    byId('live-return')?.remove();
+    connection?.stop();
+    Object.assign(byId('live-stage'), {className: 'live-stage hidden'}).replaceChildren();
+    id = connection = state = mover = browsing = parts = heatmap = null;
+    connected = lost = zoomReady = false;
+    shape = heatmapRev = announced = '';
+  }
+
+  function setConnected(value) {
+    if (connected === value) { if (!value) announce('sc:connection', {connected}); return; }
+    connected = value;
+    announce('sc:connection', {connected});
+  }
+
+  function onMessage(message) {
+    if (message.type === 'me') { lost = message.lost; announce('sc:me', message); draw(); return; }
+    if (message.type !== 'state') return;
+    const prev = state;
+    const {type, ...next} = message;
+    if (prev && prev.slide !== next.slide) {
+      lost = false;  // the signal is about one slide
+      if (!staff() && next.is_active && !browsing && prev.slide_count && writing()) browsing = prev.slide;
+    }
+    // When the lecture ends the page opens again: stay on the slide that was on screen.
+    if (prev?.is_active && !next.is_active && !browsing && prev.slide_count) browsing = prev.slide;
+    if (!prev && !next.is_active && !browsing && last.id === id) browsing = last.slide;
+    state = next;
+    if (state.is_active && browsing === state.slide) browsing = null;  // the class is here again
+    mover.confirmed(state.slide);
+    draw();
+    announce('sc:state', {state, prev});
+  }
+
+  function onStop(code) {
+    if (code === 4401) sessionExpired();
+    else if (code === 4404) leaveDeletedItem('This lecture was deleted by the lecturer.');
+    else { goHome(); showToast('You no longer have access to this lecture.', true); }
+  }
+
+  // ---- Drawing: the stage is built once per situation, then only its numbers and image change ----
+  function draw() {
+    const box = byId('live-stage');
+    const live = Boolean(state?.is_active), slides = Boolean(state?.slide_count);
+    const useful = state && (live || slides || staff());
+    box.classList.toggle('hidden', !useful);
+    if (!useful) return;
+    const wanted = JSON.stringify([id, staff(), live, slides]);
+    if (shape !== wanted) { shape = wanted; parts = build(live, slides); box.replaceChildren(...parts.nodes); }
+    const slide = slideNow();
+    if (slides) {
+      showSlideImage(parts.image, slideUrl(id, slide), `Slide ${slide}`);
+      if (slide < furthest()) new Image().src = slideUrl(id, slide + 1);
+      parts.position.textContent = `Slide ${slide} of ${state.slide_count}`;
+      if (parts.back) { setEnd(parts.back, slide <= 1); setEnd(parts.next, slide >= furthest()); }
+    }
+    if (parts.online) {
+      parts.online.textContent = String(state.online);
+      parts.lost.textContent = String(state.lost_count);
+      parts.lostOf.textContent = `of ${state.online} online`;
+    }
+    drawReturnBar(slide);
+    if (parts.pulse) {
+      parts.pulseBox.classList.toggle('hidden', lookingBack());  // the signal is about the slide of the class
+      parts.pulse.setAttribute('aria-pressed', String(lost));
+      parts.pulse.textContent = lost ? 'I understand now' : "I'm lost";
+      parts.pulseNote.textContent = lost ? 'Sent. Tap again when it is clear.' : '';
+    }
+    drawZoom(live);
+    if (parts.heatmap) drawHeatmap(slide);
+    const view = {slide, live: Boolean(live && !lookingBack())};
+    if (announced !== JSON.stringify(view)) { announced = JSON.stringify(view); announce('sc:view', view); }
+  }
+
+  // Sits above the whole lecture page, so it stays in sight while reading questions or notes below.
+  function drawReturnBar(slide) {
+    let bar = byId('live-return');
+    if (!lookingBack()) {
+      if (bar?.contains(document.activeElement)) parts.back?.focus();
+      bar?.remove();
+      return;
+    }
+    if (!bar) {
+      bar = makeNode('div', 'ls-return');
+      bar.id = 'live-return';
+      const text = makeNode('p');
+      text.append(makeNode('span'), makeNode('span'));
+      bar.append(text, makeButton('btn btn-marker btn-sm', 'Return to live', () => { browsing = null; draw(); }));
+      byId('live-stage').before(bar);
+    }
+    const [mine, theirs] = bar.querySelectorAll('span');
+    mine.textContent = `You are on slide ${slide}.`;
+    theirs.textContent = `The class is on slide ${state.slide}.`;
+  }
+
+  // aria-disabled keeps the keyboard focus on the button at the first and last slide.
+  function setEnd(button, end) { button.setAttribute('aria-disabled', String(end)); }
+
+  function build(live, slides) {
+    const made = {nodes: []};
+    const head = makeNode('div', 'ls-head');
+    const actions = makeNode('div', 'ls-actions');
+    head.append(makeNode('h2', '', slides || staff() ? 'Slides' : 'Live lecture'), actions);
+    made.actions = actions;
+    made.zoom = makeNode('span', 'ls-zoom');
+    actions.appendChild(made.zoom);
+    if (live && staff()) actions.appendChild(iconButton('btn btn-ink btn-sm', 'screen', 'Project', openProjector));
+    made.nodes.push(head);
+
+    const body = makeNode('div', 'ls-body');
+    if (slides) {
+      const main = makeNode('div', 'ls-main');
+      const board = makeNode('div', 'ls-board');
+      made.image = makeNode('img');
+      board.appendChild(made.image);
+      const nav = makeNode('div', 'ls-nav');
+      made.position = makeNode('strong', 'ls-position');
+      made.back = iconButton('btn btn-quiet', 'back', 'Previous', () => step(-1));
+      made.next = iconButton('btn btn-quiet', 'next', 'Next', () => step(1), true);
+      nav.append(made.back, made.position, made.next);
+      main.append(board, nav, makeNode('p', 'sc-hint ls-keys', live && !staff()
+        ? 'You can look back at earlier slides. Nobody else moves with you.' : 'The left and right arrow keys also change the slide.'));
+      body.appendChild(main);
+    } else if (staff()) body.appendChild(uploadBox());
+
+    if (live) {
+      const side = makeNode('div', 'ls-side');
+      if (staff()) {
+        const readouts = makeNode('div', 'ls-readouts');
+        const cell = label => {
+          const node = makeNode('div', 'ls-readout'), value = makeNode('strong');
+          node.append(makeNode('span', '', label), value);
+          readouts.appendChild(node);
+          return [node, value];
+        };
+        made.online = cell('Students online')[1];
+        const [node, value] = cell('Asked for clarification');
+        made.lost = value;
+        made.lostOf = makeNode('small');
+        node.appendChild(made.lostOf);
+        side.append(readouts, makeNode('p', 'sc-hint', 'Names are not shown. The count starts again when you change the slide.'));
+      } else {
+        made.pulse = makeButton('btn btn-lg ls-pulse', '', toggleLost);
+        made.pulseNote = makeNode('p', 'ls-pulse-note');
+        made.pulseNote.setAttribute('aria-live', 'polite');
+        const note = makeNode('p', 'sc-hint ls-promise',
+          'Your name is not shown. Your lecturer sees only a number, and the highest count per slide is kept after class.');
+        note.id = 'pulse-promise';
+        made.pulse.setAttribute('aria-describedby', note.id);
+        made.pulseBox = side;
+        side.append(note, made.pulse, made.pulseNote);
+      }
+      body.appendChild(side);
+    }
+    body.classList.toggle('ls-two', slides && live);
+    if (body.childElementCount) made.nodes.push(body);
+    if (!live && slides) { made.heatmap = makeNode('div', 'ls-heat'); made.nodes.push(made.heatmap); }
+    return made;
+  }
+
+  function uploadBox() {
+    const box = makeNode('div', 'ls-upload');
+    const input = makeNode('input', 'sr-file');
+    input.type = 'file';
+    input.accept = '.pdf,.pptx';
+    input.id = 'slides-file';
+    const status = makeNode('p', 'sc-feedback');
+    status.setAttribute('aria-live', 'polite');
+    const button = makeButton('btn btn-ink', 'Choose slides', () => input.click());
+    const upload = async file => {
+      if (!file || button.disabled) return;
+      const form = new FormData();
+      form.append('file', file);
+      button.disabled = true;
+      status.classList.remove('ls-error');
+      status.textContent = 'Preparing the slides. This can take a minute.';
+      try {
+        await api(`/api/sessions/${id}/slides`, {method: 'POST', form});
+        status.textContent = '✓ Slides are ready';
+      } catch (error) { status.classList.add('ls-error'); status.textContent = error.message; }
+      button.disabled = false;
+      input.value = '';
+    };
+    input.addEventListener('change', () => upload(input.files[0]));
+    box.addEventListener('dragover', event => { event.preventDefault(); box.classList.add('dragging'); });
+    box.addEventListener('dragleave', () => box.classList.remove('dragging'));
+    box.addEventListener('drop', event => { event.preventDefault(); box.classList.remove('dragging'); upload(event.dataTransfer.files[0]); });
+    box.append(makeNode('strong', '', 'Show your slides to the class'),
+      makeNode('span', '', 'PDF or PowerPoint, up to 20 MB. Students follow the slide you are on and ask about it.'), button, input, status);
+    return box;
+  }
+
+  // Zoom is optional: a link when a meeting exists, a button only when the server is configured for it.
+  function drawZoom(live) {
+    const link = /^https:\/\//.test(state.zoom_url || '') ? state.zoom_url : '';
+    const kind = live && link ? link : live && staff() && zoomReady ? 'create' : '';
+    if (parts.zoom.dataset.kind === kind) return;
+    parts.zoom.dataset.kind = kind;
+    parts.zoom.replaceChildren();
+    if (kind === 'create') {
+      const button = makeButton('btn btn-quiet btn-sm', 'Create Zoom meeting', async () => {
+        button.disabled = true;
+        try { await api(`/api/sessions/${id}/zoom`, {method: 'POST'}); } catch (error) { showToast(error.message, true); }
+        button.disabled = false;
+      });
+      parts.zoom.appendChild(button);
+    } else if (kind) {
+      const join = makeNode('a', 'btn btn-quiet btn-sm', 'Join on Zoom');
+      Object.assign(join, {href: link, target: '_blank', rel: 'noopener noreferrer'});
+      parts.zoom.appendChild(join);
+    }
+  }
+
+  // ---- Question heatmap after class ----
+  async function drawHeatmap(slide) {
+    if (heatmapRev !== state.forum_rev) {
+      const session = id, rev = heatmapRev = state.forum_rev;
+      try {
+        const data = await api(`/api/sessions/${session}/question-heatmap`);
+        if (id !== session || heatmapRev !== rev) return;
+        heatmap = data;
+      } catch (error) { if (id === session) heatmapRev = ''; return; }
+      slide = slideNow();
+    }
+    if (!heatmap || !parts?.heatmap) return;
+    const most = Math.max(1, ...heatmap.slides.map(item => item.questions));
+    const signature = JSON.stringify([heatmap, slide, forum.slide]);
+    if (parts.heatmap.dataset.signature === signature) return;
+    parts.heatmap.dataset.signature = signature;
+    keepFocus(parts.heatmap, () => {
+      const grid = makeNode('div', 'ls-heat-grid');
+      const cell = (label, count, open, value, lostPeak = null) => {
+        const button = makeButton('ls-heat-cell', '', () => pick(value));
+        button.style.setProperty('--heat', `${Math.round(count / most * 45)}%`);
+        button.setAttribute('aria-pressed', String(forum.slide === value));
+        if (value === slide) button.setAttribute('aria-current', 'true');
+        button.append(makeNode('span', '', label), makeNode('strong', '', String(count)));
+        if (open) button.appendChild(makeNode('small', '', `${open} open`));
+        if (lostPeak) button.appendChild(makeNode('small', 'ls-heat-lost', `Most students lost at once: ${lostPeak}`));
+        grid.appendChild(button);
+      };
+      // Only the lecturer receives lost_peak. It is a second fact, not part of the question count or its color.
+      grid.classList.toggle('ls-with-lost', heatmap.slides.some(item => item.lost_peak));
+      heatmap.slides.forEach(item => cell(`Slide ${item.slide}`, item.questions, item.open, item.slide, item.lost_peak));
+      if (heatmap.general) cell('General', Math.min(heatmap.general, 9999), 0, GENERAL);
+      parts.heatmap.replaceChildren(makeNode('h3', '', 'Questions by slide'),
+        makeNode('p', 'sc-hint', 'The number is how many questions were asked. Choose a slide to see it with its questions.'), grid);
+    });
+  }
+
+  function pick(slide) {
+    if (slide) browsing = slide;
+    setSessionTab('forum');
+    filterForumBySlide(slide);
+    draw();
+  }
+
+  /* Direct links (notes, practice, plan) open a slide. They never move the class: for the lecturer of a
+     live lecture this does nothing. It may be called before the first state has arrived. */
+  function show(slide) {
+    if (!id || !(slide > 0) || (state?.is_active && staff())) return;
+    browsing = Number(slide);
+    if (state?.is_active && browsing === state.slide) browsing = null;
+    if (state) draw();
+  }
+
+  // ---- Actions ----
+  function step(by) {
+    const target = slideNow() + by;
+    if (!state?.slide_count || target < 1 || target > furthest()) return;
+    if (state.is_active && staff()) { mover.go(target); return; }
+    browsing = state.is_active && target === state.slide ? null : target;
+    if (forum.slide) filterForumBySlide(target);
+    draw();
+  }
+
+  async function toggleLost() {
+    const wanted = !lost, session = id, slide = state.slide;
+    lost = wanted;
+    draw();
+    try {
+      await api(`/api/sessions/${session}/lost`, {method: 'POST', json: {lost: wanted, slide}});
+    } catch (error) {
+      if (id !== session) return;
+      const moved = error.code === 'SLIDE_CHANGED';  // the tap was about a slide the class already left
+      if (moved) lost = false;
+      else if (state.slide === slide) lost = !wanted;
+      draw();
+      showToast(error.message, !moved);
+    }
+  }
+
+  function openProjector() {
+    const screen = window.open(`/projector#${id}`, 'smartclass-projector', 'popup,width=1280,height=720');
+    if (screen) screen.focus();
+    else showToast('The browser blocked the projector window. Allow pop-ups for this site.', true);
+  }
+
+  document.addEventListener('keydown', event => {
+    if (!state || !parts?.back || document.body.classList.contains('qr-projecting')
+      || document.querySelector('.join-overlay:not(.hidden)')) return;
+    const by = slideStep(event);
+    if (by) { event.preventDefault(); step(by); }
+  });
+  document.addEventListener('sc:forum-filter', () => { if (state) draw(); });
+
+  return {open, close, show, get connected() { return connected; },
+          view: () => ({slide: slideNow(), slideCount: state?.slide_count || 0})};
+})();

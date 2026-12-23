@@ -1,0 +1,127 @@
+let savedSummaryText = '';  // what the editor held after the last load, to notice unsaved typing
+
+function resetSummaryPanel() {
+  clearTimeout(summaryPollTimer);
+  savedSummaryText = '';
+  byId('summary-editor').value = '';
+  byId('ai-summary-text').textContent = 'Loading summary…';
+  ['transcript-summary-box', 'slide-summary-box', 'video-summary-progress'].forEach(id => byId(id).classList.add('hidden'));
+  byId('video-summary-status').textContent = '';
+  byId('summarize-video-button').disabled = serverFeatures.gemini === false;
+}
+
+async function loadSessionSummary() {
+  const sessionId = currentSessionId;
+  try {
+    const data = await api(`/api/sessions/${sessionId}/summary`);
+    if (sessionId !== currentSessionId) return;
+    const summary = data.summary || '';
+    if (summary) byId('ai-summary-text').innerHTML = `<div data-no-translate>${renderSummaryText(summary)}</div>`;
+    else byId('ai-summary-text').textContent = 'No summary has been saved for this lecture yet.';
+    const editor = byId('summary-editor');
+    if (editor.value === savedSummaryText) editor.value = summary;  // never replace text the lecturer is typing
+    savedSummaryText = summary;
+    byId('transcript-summary-box').classList.toggle('hidden', !data.transcript_summary);
+    byId('transcript-summary-text').innerHTML = renderSummaryText(data.transcript_summary);
+  } catch (error) {
+    if (sessionId === currentSessionId && !savedSummaryText) byId('ai-summary-text').textContent = 'Unable to load summary.';
+  }
+}
+
+// Key sentences copied from the slide text by the server. No AI is involved, and the page says so.
+async function loadSlideSummary() {
+  const sessionId = currentSessionId;
+  let slides = [];
+  try { slides = (await api(`/api/sessions/${sessionId}/slide-summary`)).slides.filter(s => s.text); }
+  catch (error) { console.warn('Slide summary unavailable:', error); }
+  if (sessionId !== currentSessionId) return;
+  byId('slide-summary-box').classList.toggle('hidden', !slides.length);
+  byId('slide-summary-list').innerHTML = slides.map(s =>
+    `<li><strong>Slide ${Number(s.slide)}</strong><p dir="auto" data-no-translate>${escapeHtml(s.text)}</p></li>`).join('');
+}
+
+async function generateVideoSummary() {
+  const status=byId('video-summary-status');
+  const video=byId('summary-video-file').files[0];
+  const url=byId('summary-video-url').value.trim();
+  if (!video && !url) {status.textContent='Choose a video or paste a public YouTube URL.';return;}
+  if (video && video.size>500*1024*1024) {status.textContent=`This video is ${(video.size/1048576).toFixed(0)} MB — the limit is 500 MB. Compress it or upload a shorter part.`;return;}
+  const body=new FormData();
+  body.append('video_url',url);
+  if (video) body.append('file',video);
+  const button=byId('summarize-video-button');button.disabled=true;
+  status.textContent='';
+  const {ok,data,bar}=await requestWithProgress({url:`/api/sessions/${currentSessionId}/summarize-video`, body,
+    holder:byId('video-summary-progress'), uploadLabel:'Uploading video', uploadOnly:true});
+  if (!ok) { button.disabled=false; showToast(data.detail,true); return; }
+  pollSummaryJob(currentSessionId, bar);
+}
+
+function pollSummaryJob(sessionId, bar = null) {
+  clearTimeout(summaryPollTimer);
+  bar = bar || createProgress(byId('video-summary-progress'));
+  const button = byId('summarize-video-button');
+  button.disabled = true;
+  const tick = async () => {
+    if (sessionId !== currentSessionId) { button.disabled = false; return; }
+    try {
+      const job = await api(`/api/sessions/${sessionId}/summary-job`);
+      if (job.state === 'running') {
+        const [from, to, label] = SUMMARY_STAGES[job.stage] || SUMMARY_STAGES.queued;
+        const expected = job.stage === 'summarizing' ? 90 : 40;   // seconds; longer videos take longer
+        const pct = from + (to - from) * (1 - Math.exp(-(job.stage_elapsed || 0) / expected));
+        bar.set(pct, `${label}… ${Math.round(pct)}% · ${Math.floor(job.elapsed / 60)}:${String(Math.round(job.elapsed % 60)).padStart(2,'0')} elapsed`);
+        summaryPollTimer = setTimeout(tick, 2000);
+        return;
+      }
+      button.disabled = false;
+      if (job.state === 'done') {
+        bar.done('✓ Summary ready · 100%');
+        byId('summary-video-file').value = '';
+        await loadSessionSummary();
+        showToast('✓ Lecture summary saved. Students were notified.');
+      } else if (job.state === 'error') {
+        bar.fail('✕ ' + job.error);
+        showToast(job.error, true);
+      }
+    } catch (e) { if (currentUser) summaryPollTimer = setTimeout(tick, 4000); }
+  };
+  tick();
+}
+
+async function resumeSummaryJobIfRunning() {
+  if (!currentUser || currentUser.role !== 'lecturer' || !currentSessionId) return;
+  try {
+    const sessionId = currentSessionId;
+    const job = await api(`/api/sessions/${sessionId}/summary-job`);
+    if (job.state === 'running' && sessionId === currentSessionId) pollSummaryJob(sessionId);
+  } catch (e) { console.warn('Summary status unavailable:', e); }
+}
+
+async function saveSessionSummary() {
+  const text = byId('summary-editor').value.trim();
+  try {
+    await api(`/api/sessions/${currentSessionId}/summary`, {method: 'POST', json: {text}});
+    byId('summary-editor').value = savedSummaryText = text;
+    await loadSessionSummary();
+    showToast('✓ Summary saved. Students can read it now.');
+  } catch (error) { showToast(error.message, true); }
+}
+
+// Lecture summaries come from Gemini as light Markdown: headings, bullets, bold. Escape first, then format.
+function renderSummaryText(text) {
+  const inline = (s) => escapeHtml(s).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>').replace(/`([^`]+)`/g, '<code>$1</code>');
+  const out = []; let list = null;
+  const closeList = () => { if (list) { out.push(`</${list}>`); list = null; } };
+  String(text || '').split(/\r?\n/).forEach(raw => {
+    const line = raw.trim();
+    let m;
+    if (!line) { closeList(); return; }
+    if ((m = line.match(/^#{1,6}\s+(.*)$/))) { closeList(); out.push(`<h4 dir="auto">${inline(m[1])}</h4>`); return; }
+    if ((m = line.match(/^[-*•]\s+(.*)$/))) { if (list !== 'ul') { closeList(); out.push('<ul dir="auto">'); list = 'ul'; } out.push(`<li>${inline(m[1])}</li>`); return; }
+    if ((m = line.match(/^\d+[.)]\s+(.*)$/))) { if (list !== 'ol') { closeList(); out.push('<ol dir="auto">'); list = 'ol'; } out.push(`<li>${inline(m[1])}</li>`); return; }
+    closeList(); out.push(`<p dir="auto">${inline(line)}</p>`);
+  });
+  closeList();
+  return out.join('');
+}

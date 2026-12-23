@@ -1,0 +1,107 @@
+/* Next steps (student), next class (lecturer) and the plan inside a live lecture. Tokens come from style.css. */
+
+/* Texts of people start at the side of the interface; their own direction only orders the words. */
+html[dir="ltr"] :is(#course-next, #lecture-plan) :not(input)[dir="auto"] { text-align: left; }
+html[dir="rtl"] :is(#course-next, #lecture-plan) :not(input)[dir="auto"] { text-align: right; }
+
+/* ---------- Student: a small board with today's list ---------- */
+.pl-steps { margin-bottom: 24px; padding: 22px 24px 20px; border-radius: var(--r-lg); border-bottom: 10px solid var(--tray); background: radial-gradient(ellipse at 30% 0%, rgba(255,255,255,.07), transparent 60%), var(--board); box-shadow: var(--shadow); }
+.pl-steps h2, .pl-class h2 { font-size: 24px; font-weight: 700; }
+.pl-steps h2:focus, .pl-class h2:focus { outline: 0; }
+.pl-list { display: grid; margin: 10px 0 0; padding: 0; list-style: none; }
+.pl-list > li + li { border-top: 1px dashed rgba(238,242,246,.24); }
+.pl-step { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 60px; padding: 11px 4px; border: 0; background: none; text-align: start; }
+.pl-step:hover strong { text-decoration: underline; text-decoration-color: var(--marker); text-underline-offset: 4px; }
+.pl-kind { flex: 0 0 82px; color: var(--marker); font-size: 13.5px; font-weight: 700; }
+.pl-live .pl-kind, .pl-step.pl-live .pl-kind { color: var(--live); }
+.pl-overdue .pl-kind { color: var(--red); }
+.pl-revision .pl-kind { color: var(--amber-ink); }
+.pl-step-text { flex: 1; display: grid; gap: 1px; min-width: 0; }
+.pl-step-text strong, .pl-prep-head strong { font-family: var(--serif); font-size: 17px; font-weight: 700; line-height: 1.35; overflow-wrap: anywhere; }
+.pl-step-text small { color: var(--ink-3); font-size: 14px; }
+html[dir="rtl"] .pl-step .lecture-chevron { transform: scaleX(-1); }
+.pl-empty { margin-top: 8px; color: var(--ink-3); }
+.pl-note { color: var(--ink-3); font-size: 13.5px; }
+.pl-steps > .sc-text-btn, .pl-prep .sc-text-btn { min-height: 44px; }
+.pl-steps .sc-text-btn, .pl-class .sc-text-btn { color: var(--marker); }
+
+.pl-prep { display: grid; justify-items: start; gap: 10px; padding: 14px 4px; }
+.pl-steps > .pl-prep { border-top: 1px dashed rgba(238,242,246,.24); }
+.pl-prep-head { display: flex; align-items: baseline; gap: 14px; width: 100%; }
+.pl-prep-head strong { flex: 1; min-width: 0; }
+.pl-link { color: var(--marker); font-weight: 600; text-underline-offset: 3px; }
+.pl-topics { width: 100%; margin: 0; padding: 0; border: 0; }
+.pl-topics legend { margin-bottom: 4px; padding: 0; color: var(--ink-2); font-size: 14.5px; font-weight: 600; }
+.pl-check { display: flex; align-items: center; gap: 12px; min-height: 44px; font-size: 15.5px; cursor: pointer; }
+.pl-check span { min-width: 0; overflow-wrap: anywhere; }
+.pl-check input, .pl-plan input[type="checkbox"] { flex: 0 0 22px; width: 22px; height: 22px; margin: 0; accent-color: var(--marker); }
+.pl-done { color: var(--live-dark); font-weight: 600; }
+.pl-chosen { margin: 0; padding-inline-start: 20px; }
+.lecture-tile-text .pl-marks { color: var(--live-dark); }
+
+/* ---------- Lecturer: next class ---------- */
+.pl-class { margin-bottom: 24px; }
+.pl-columns { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr); gap: 0 32px; margin-top: 14px; }
+.pl-columns > section + section { padding-inline-start: 32px; border-inline-start: 1px solid var(--rule); }
+.pl-class h3, .pl-live h3 { font-size: 17px; }
+.pl-class h4 { margin: 20px 0 2px; font-size: 15px; color: var(--ink-2); }
+.pl-class .pl-empty { margin: 8px 0 14px; }
+.pl-goal { margin: 8px 0; font-size: 15.5px; overflow-wrap: anywhere; }
+.pl-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 16px; margin-top: 12px; }
+.pl-totals { display: grid; gap: 6px; margin: 12px 0; padding: 0; list-style: none; }
+.pl-totals li { display: flex; align-items: baseline; justify-content: space-between; gap: 14px; padding: 8px 12px; border-radius: var(--r-sm); background: linear-gradient(90deg, rgba(111,220,236,.24) var(--share, 0%), transparent var(--share, 0%)), var(--paper); }
+html[dir="rtl"] .pl-totals li { background: linear-gradient(270deg, rgba(111,220,236,.24) var(--share, 0%), transparent var(--share, 0%)), var(--paper); }
+.pl-totals span { min-width: 0; overflow-wrap: anywhere; }
+.pl-totals strong { flex-shrink: 0; font-size: 13.5px; font-variant-numeric: tabular-nums; }
+.pl-form .field-control { width: 100%; }
+.pl-topic-fields { display: grid; gap: 8px; margin: 14px 0 0; padding: 0; border: 0; }
+.pl-topic-fields legend { margin-top: 0; padding: 0; }
+.pl-error { margin-top: 10px; color: var(--red); font-size: 14px; }
+.pl-error:empty { display: none; }
+
+.pl-plan, .pl-suggestions { margin: 6px 0 0; padding: 0; list-style: none; }
+.pl-plan li, .pl-suggestions li { display: flex; align-items: flex-start; gap: 12px; padding: 11px 0; }
+.pl-plan li + li, .pl-suggestions li + li { border-top: 1px solid var(--rule); }
+.pl-topic-text { flex: 1; display: grid; gap: 2px; min-width: 0; }
+.pl-topic-text > strong { font-size: 15.5px; font-weight: 600; line-height: 1.4; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+.pl-topic-text small { color: var(--ink-3); font-size: 13.5px; }
+.pl-topic-text small.pl-evidence { color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.pl-plan li.done .pl-topic-text > strong { color: var(--ink-3); text-decoration: line-through; }
+.pl-trend { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 3px; font-size: 13.5px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.pl-trend span { padding: 3px 10px; border-radius: 999px; background: var(--paper); }
+.pl-trend span:last-child { color: var(--marker); }
+.pl-own { display: flex; gap: 8px; margin-top: 10px; }
+.pl-own .field-control { flex: 1; min-width: 0; }
+.pl-rename { flex: 1; min-width: 0; }
+.pl-rename .field-control { width: 100%; }
+.pl-class .pl-remove { margin-inline-start: auto; color: var(--red); }
+
+/* ---------- Inside the live lecture ---------- */
+#lecture-plan:empty { display: none; }
+details.pl-live { margin-top: 22px; padding: 0 26px; border: 1px solid var(--rule); border-radius: var(--r-lg); background: var(--sheet); }
+details.pl-live[open] { padding-bottom: 16px; }
+.pl-live summary { display: flex; align-items: center; gap: 12px; min-height: 56px; cursor: pointer; list-style: none; }
+.pl-live summary::-webkit-details-marker { display: none; }
+.pl-live summary::after { content: ""; width: 9px; height: 9px; margin-inline-start: auto; border: solid var(--ink-3); border-width: 0 2px 2px 0; transform: rotate(45deg); }
+.pl-live[open] summary::after { transform: rotate(225deg); }
+.pl-live-title { font-family: var(--serif); font-size: 19px; font-weight: 700; }
+.pl-live-prep { padding-bottom: 12px; }
+.pl-live-prep + .pl-plan { border-top: 1px solid var(--rule); }
+.pl-live .pl-plan li { justify-content: space-between; flex-wrap: wrap; }
+.pl-live .pl-topic-text { flex: 1 1 260px; }
+.pl-live .pl-actions { margin-top: 0; }
+.pl-covered { display: flex; align-items: center; gap: 8px; min-height: 40px; font-weight: 600; cursor: pointer; }
+
+@media (max-width: 1023px) {
+  .pl-columns { grid-template-columns: minmax(0, 1fr); }
+  .pl-columns > section + section { margin-top: 22px; padding: 20px 0 0; border-inline-start: 0; border-top: 1px solid var(--rule); }
+}
+@media (max-width: 640px) {
+  .pl-steps { padding: 18px 16px 14px; }
+  .pl-step { gap: 10px; }
+  .pl-kind { flex-basis: 72px; }
+  .pl-prep-head { gap: 10px; }
+  .pl-prep .btn { width: 100%; min-height: 48px; }
+  details.pl-live { padding-inline: 18px; }
+  .pl-class .sc-text-btn { min-height: 44px; }
+}

@@ -1,0 +1,71 @@
+/* Additions to style.css for check-in cards, the headcount step and the phone photo page. Same tokens. */
+
+/* Student check-in: one card at a time, large enough for a dim hall */
+#checkin-result:empty { display: none; }
+.checkin-card-msg { display: grid; justify-items: center; gap: 8px; max-width: 420px; margin: 16px auto 0; padding: 24px 20px; border: 2px solid; border-radius: var(--r-lg); text-align: center; }
+.checkin-card-msg.ok { border-color: var(--live); background: var(--live-tint); }
+.checkin-card-msg.problem { border-color: var(--amber-ink); background: var(--amber-tint); }
+.checkin-card-msg strong { font-family: var(--serif); font-size: 23px; line-height: 1.25; }
+.checkin-card-msg.ok strong { color: var(--live-dark); }
+.checkin-card-msg.problem strong { color: var(--amber-ink); }
+.checkin-card-msg p { margin: 0; color: var(--ink); font-size: 17px; line-height: 1.5; }
+.checkin-card-msg .btn { width: 100%; min-height: 56px; margin-top: 10px; font-size: 17px; white-space: normal; }
+.join-dialog .checkin-card-msg { margin: 0 auto; }
+#checkin-intro:has(~ #checkin-result .problem), #checkin-result:has(.problem) ~ #student-checkin-controls, #checkin-result:has(.problem) ~ #student-attendance-closed { display: none; }  /* the card's button is the only next step */
+.checkin-controls .btn-lg { min-height: 56px; font-size: 17px; }
+.checkin-code { display: grid; gap: 10px; }
+.checkin-controls .checkin-code .field-control { min-height: 56px; font-size: 24px; }
+.checkin-picture { min-height: 44px; font-size: 15px; }
+
+/* The lecturer may leave the full-screen QR to work with slides and questions */
+#qr-project-button { display: inline-flex; }
+
+#lecturer-active-tools[data-stage="verify"] .sc-live-grid { align-items: start; }
+
+/* Step 2: the headcount comes first, the photo estimate is folded below it */
+.headcount-form .sc-correct-row { margin-top: 6px; }
+.headcount-form .field-control { min-height: 50px; font-family: var(--serif); font-size: 24px; font-weight: 700; }
+.photo-estimate { margin-top: 18px; padding-top: 4px; border-top: 1px solid var(--rule); }
+.photo-estimate summary { min-height: 44px; padding: 10px 0; color: var(--ink-2); font-weight: 600; cursor: pointer; }
+.photo-estimate summary small { margin-inline-start: 6px; color: var(--ink-3); font-weight: 400; }
+.photo-estimate .photo-notice { margin-top: 12px; }
+.photo-steps { display: grid; gap: 8px; margin: 12px 0 0; padding: 0; list-style: none; }
+.photo-step { position: relative; display: flex; align-items: center; flex-wrap: wrap; gap: 10px 12px; padding: 12px; border: 1px solid var(--rule-2); border-radius: 12px; background: var(--paper); }
+.photo-step.filled { border-color: var(--live); }
+.photo-step.dragging { border-color: var(--marker); background: var(--tint); }
+.photo-step img, .photo-step-number { flex: 0 0 64px; width: 64px; height: 48px; border-radius: 8px; object-fit: cover; }
+.photo-step-number { display: grid; place-items: center; flex-basis: 36px; width: 36px; height: 36px; border-radius: 50%; border: 1.5px solid var(--rule-2); font-weight: 700; }
+.photo-step-text { display: grid; flex: 1 1 150px; min-width: 0; }
+.photo-step-text strong { font-size: 15.5px; }
+.photo-step-text span { color: var(--ink-3); font-size: 13.5px; }
+.photo-step-text b { color: var(--live-dark); font-size: 14px; }
+.photo-step-actions { display: flex; gap: 8px; }
+.photo-step-actions .btn { min-height: 44px; }
+.photo-consent { display: flex; align-items: flex-start; gap: 10px; margin: 14px 0; font-size: 14.5px; cursor: pointer; }
+.photo-consent input { flex: 0 0 auto; width: 22px; height: 22px; margin: 0; accent-color: var(--marker); }
+.photo-result { margin-top: 12px; padding: 14px 16px; border: 1px solid var(--rule); border-radius: var(--r); background: var(--tint); }
+.photo-result.disagree { border-color: var(--amber-ink); background: var(--amber-tint); }
+.photo-result.disagree strong { color: var(--amber-ink); }
+.photo-result p { font-size: 14px; color: var(--ink-2); }
+.photo-result dl { display: flex; gap: 32px; margin: 10px 0; }
+.photo-result dl.hidden { display: none; }
+.photo-result dt { color: var(--ink-3); font-size: 13px; }
+.photo-result dd { margin: 0; font-family: var(--serif); font-size: 28px; font-weight: 700; }
+#phone-local-note { color: var(--amber-ink); }
+@media (max-width: 520px) {
+  .headcount-form .sc-correct-row { flex-direction: column; }
+  .phone-route { align-items: flex-start; }
+}
+
+/* Phone photo page */
+.phone-page { max-width: 480px; margin: 0 auto; padding: 18px 16px 40px; }
+.phone-page > header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 22px; }
+.phone-page .brand-name { font: 700 22px var(--serif); }
+.phone-page .lang-toggle { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; padding: 0 14px; border: 1px solid var(--rule-2); border-radius: 10px; background: var(--sheet); }
+.phone-page .phone-card { padding: 22px 18px; border: 1px solid var(--rule); border-radius: var(--r-lg); background: var(--sheet); box-shadow: var(--shadow); }
+.phone-page h1 { margin-bottom: 8px; font-size: 26px; }
+.phone-page .phone-card > .photo-notice { margin-top: 18px; font-size: 14px; }
+.phone-page .phone-card > h1 + p { color: var(--ink-2); font-size: 15.5px; }
+.phone-page .btn-lg { width: 100%; min-height: 56px; font-size: 17px; }
+.phone-page #phone-message { margin-top: 14px; }
+.phone-page #phone-message:empty { display: none; }

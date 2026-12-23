@@ -1,0 +1,675 @@
+async function loadAssignmentsForCourse() {
+  const courseId = currentCourseId;
+  const container = byId('assignments-list');
+  if (!container.childElementCount) container.innerHTML = '<div class="course-empty">Loading assignments…</div>';
+  try {
+    const assignments = await api(`/api/courses/${encodeURIComponent(courseId)}/assignments`);
+    if (courseId !== currentCourseId) return;
+    const signature = JSON.stringify(assignments);
+    if (container.dataset.signature === signature) return;  // redraw only on a real change, so focus is kept
+    container.dataset.signature = signature;
+    container.replaceChildren();
+    if (!assignments.length) { container.innerHTML = '<div class="course-empty">No assignments have been posted yet.</div>'; return; }
+    assignments.forEach(assignment => {
+      const item = document.createElement('button');
+      item.type = 'button';
+      item.className = 'course-assignment-tile';
+      item.innerHTML = '<span style="display:flex;align-items:center;gap:10px;min-width:0;"><span class="assignment-mini-icon">▧</span><span style="min-width:0;"><strong class="course-assignment-title" data-no-translate dir="auto"></strong><small class="course-assignment-due" style="display:block;"></small></span></span><span class="tile-chevron" aria-hidden="true">›</span>';
+      item.querySelector('.course-assignment-title').textContent = assignment.title;
+      item.querySelector('.course-assignment-due').textContent = `Due: ${assignment.due_date}`;
+      if (currentUser.role === 'student') {
+        const mine = assignment.my_submission;
+        const chip = document.createElement('span');
+        chip.className = 'assignment-chip ' + (!mine || mine.revision ? 'todo' : mine.graded ? 'graded' : 'done');
+        chip.textContent = !mine ? 'Not submitted' : [mine.grade != null && `Grade: ${mine.grade}`,
+          mine.revision ? 'Revision requested' : !mine.graded && (mine.grade != null ? 'New version waiting' : 'Waiting for grade')]
+          .filter(Boolean).join(' · ');
+        item.querySelector('.course-assignment-due').after(chip);
+        item.addEventListener('click', () => mine ? openAssignmentView(assignment.id, assignment.title)
+          : openSubmitPopup({id: assignment.id, title: assignment.title, due_date: assignment.due_date, submitted: false}));
+      } else item.addEventListener('click', () => openAssignmentView(assignment.id, assignment.title));
+      container.appendChild(item);
+    });
+  } catch (error) {
+    if (container.dataset.signature) return;  // keep the last list during a short network problem
+    container.innerHTML = '<div class="course-empty">Unable to load assignments.</div>';
+  }
+}
+
+function openCreateAssignmentUI(force = null) {
+  const panel = byId('assignment-studio');
+  const open = force === null ? panel.classList.contains('hidden') : Boolean(force);
+  panel.classList.toggle('hidden', !open);
+  if (open) {
+    if (!byId('new-assignment-date').value) byId('new-assignment-date').value = new Date(Date.now()+7*86400000).toISOString().slice(0,10);
+    panel.scrollIntoView({behavior:'smooth',block:'start'});
+    byId('new-assignment-title').focus({preventScroll:true});
+  }
+}
+
+function updateAssignmentBriefName() {
+  const file = byId('new-assignment-brief').files[0];
+  byId('assignment-brief-name').textContent = file ? file.name : 'PDF, Word, ZIP or source file · up to 50 MB';
+}
+
+async function createCourseAssignment(event) {
+  event.preventDefault();
+  const title = byId('new-assignment-title').value.trim();
+  const description = byId('new-assignment-description').value.trim();
+  const rubric = byId('new-assignment-rubric').value.trim();
+  const dueDate = byId('new-assignment-date').value;
+  const file = byId('new-assignment-brief').files[0];
+  const status = byId('assignment-create-feedback');
+  if (!title || !dueDate || (!description && !file)) {
+    status.textContent = 'Enter a title, due date, and either instructions or an assignment document.';
+    return;
+  }
+  const body = new FormData();
+  body.append('title',title);
+  body.append('description',description);
+  body.append('due_date',dueDate);
+  body.append('rubric',rubric);
+  if (file) body.append('file',file);
+  const btn = byId('assignment-publish-button');
+  btn.disabled = true;
+  btn.textContent = 'Publishing…';
+  status.textContent = 'Saving requirements and notifying students…';
+  try {
+    await api(`/api/courses/${encodeURIComponent(currentCourseId)}/assignments`,{method:'POST',form:body});
+    byId('assignment-create-form').reset();
+    updateAssignmentBriefName();
+    status.textContent = '';
+    openCreateAssignmentUI(false);
+    await Promise.all([loadAssignmentsForCourse(),loadCourseOverview(),loadNotifications()]);
+    showToast('✓ Assignment published. Students notified.');
+  } catch(e) {status.textContent = e.message;}
+  finally {btn.disabled=false;btn.textContent='Publish assignment';}
+}
+
+function openAssignmentView(assignmentId, title) {
+  currentAssignmentId = assignmentId;
+  mySubmission = null;
+  hideAllSections();
+  byId('assignment-view-section').classList.remove('hidden');
+  byId('assignment-view-title').textContent = title;
+  const isStudent = currentUser.role === 'student';
+  byId('student-assignment-tools').classList.toggle('hidden', !isStudent);
+  byId('lecturer-assignment-tools').classList.toggle('hidden', isStudent);
+  byId('assignment-lecturer-actions').classList.toggle('hidden', isStudent);
+  currentAssignmentDetails = null;
+  byId('assignment-instructions').textContent = 'Loading official assignment requirements…';
+  byId('assignment-reference-link').classList.add('hidden');
+  byId('assignment-rubric-text').classList.add('hidden');
+  if (isStudent) {
+    byId('student-feedback-box').classList.add('hidden');
+    byId('student-not-submitted').classList.add('hidden');
+    byId('open-submit-popup').textContent = 'Submit assignment';
+    loadMyAssignmentSubmission();
+  } else loadAssignmentSubmissions();
+  loadAssignmentDetails();
+  loadAssignmentFeedbackForum();
+}
+
+async function loadAssignmentDetails() {
+  const id = currentAssignmentId;
+  try {
+    const data = await api(`/api/assignments/${id}`);
+    if (id !== currentAssignmentId) return;
+    currentAssignmentDetails = data;
+    byId('assignment-due').textContent = `DUE · ${data.due_date}`;
+    byId('assignment-instructions').textContent = data.description || 'Instructions are included in the attached official brief.';
+    const rubric = byId('assignment-rubric-text');
+    rubric.classList.toggle('hidden',!data.rubric);
+    rubric.textContent = data.rubric ? 'Evaluation rubric\n'+data.rubric : '';
+    const link = byId('assignment-reference-link');
+    link.classList.toggle('hidden',!data.reference_name);
+    if (data.reference_name) {
+      link.textContent = '↓ Download · '+data.reference_name;
+      link.href = `/api/assignments/${id}/reference`;
+    }
+    if (data.extraction_note) {
+      byId('assignment-instructions').textContent += '\n\n⚠ Visible only to you: the attached file could not be read automatically ('+data.extraction_note+'). The AI will still receive the PDF itself when possible; re-upload as PDF/DOCX if reviews look off.';
+    }
+  } catch(e) {if (id === currentAssignmentId) byId('assignment-instructions').textContent = e.message;}
+}
+
+
+let mySubmission = null;   // {assignmentId, ...my-submission}, also used by the submit dialog
+
+function el(tag, className = '', text = '', own = false) {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text !== '') node.textContent = text;
+  if (own) { node.setAttribute('data-no-translate', ''); node.dir = 'auto'; }  // written by a person or the AI
+  return node;
+}
+
+function parseReview(raw) {
+  try { return raw ? JSON.parse(raw) : null; } catch (e) { return {review: raw}; }
+}
+
+function reviewParts(parsed) {
+  const parts = [el('h4', '', 'Feedback'), el('p', 'my-review-text', parsed.review || '', true)];
+  const lists = [['What works well', parsed.strengths], ['What to improve', parsed.improvements]].filter(([, items]) => Array.isArray(items) && items.length);
+  if (lists.length) {
+    const cols = el('div', 'my-review-cols');
+    lists.forEach(([title, items]) => {
+      const col = el('div'), ul = el('ul', '', '', true);
+      items.forEach(item => ul.appendChild(el('li', '', item)));
+      col.append(el('h5', '', title), ul); cols.appendChild(col);
+    });
+    parts.push(cols);
+  }
+  if (Array.isArray(parsed.criteria) && parsed.criteria.length) {
+    const table = el('table', 'my-criteria');
+    table.innerHTML = '<thead><tr><th>Criterion</th><th>Score</th><th>Notes</th></tr></thead>';
+    const body = el('tbody', '', '', true);
+    parsed.criteria.forEach(c => {
+      const tr = el('tr');
+      [c.name, c.max_score ? `${c.score}/${c.max_score}` : c.score, c.notes].forEach(v => tr.appendChild(el('td', '', v ?? '')));
+      body.appendChild(tr);
+    });
+    table.appendChild(body); parts.push(table);
+  }
+  return parts;
+}
+
+function gradeCard(value, statusText, fileName) {
+  const top = el('div', 'my-result-top final'), grade = el('div', 'my-grade'), meta = el('div', 'my-grade-meta');
+  grade.append(el('strong', '', value ?? '—'), el('span', '', '/100'));
+  meta.append(el('span', 'my-status final', statusText), el('small', '', fileName ? `Submitted file: ${fileName}` : ''));
+  top.append(grade, meta);
+  return top;
+}
+
+// The student's answer to a revision request: ticked items and "What I changed".
+function answeredChecklist(revision) {
+  const box = el('div', 'revision-answer'), list = el('ul', 'revision-list');
+  revision.items.forEach(item => {
+    const li = el('li', item.done ? 'done' : ''), mark = el('span', 'revision-mark', item.done ? '✓' : '○');
+    mark.setAttribute('role', 'img'); mark.setAttribute('aria-label', item.done ? 'Done' : 'Not marked as done');
+    li.append(mark, el('span', '', item.text, true)); list.appendChild(li);
+  });
+  box.appendChild(list);
+  if (revision.note) box.append(el('h5', '', 'What I changed'), el('p', 'revision-note', revision.note, true));
+  return box;
+}
+
+function displayMySubmission(data) {
+  const box = byId('student-feedback-box');
+  // Once submitted, the result comes first; the upload area becomes "Submit a new version".
+  byId('student-not-submitted').classList.add('hidden');
+  byId('open-submit-popup').textContent = 'Submit a new version';
+  if (currentAssignmentMeta && currentAssignmentMeta.id === currentAssignmentId) currentAssignmentMeta.submitted = true;
+  const signature = JSON.stringify([currentAssignmentId, data]);
+  if (box.dataset.signature === signature && !box.classList.contains('hidden')) return;  // keeps opened sections open
+  box.dataset.signature = signature;
+  box.classList.remove('hidden');
+  box.replaceChildren();
+  const previous = data.previous;
+
+  if (!data.final_grade_approved) {
+    // The AI grade is the lecturer's recommendation; the student sees a grade only after the lecturer approves it.
+    const wait = el('div', 'my-waiting'), unreadable = data.ai_status === 'pending_content';
+    wait.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3h10M7 21h10M8 3c0 5 8 5 8 9s-8 4-8 9M16 3c0 5-8 5-8 9"/></svg>';
+    const text = el('div');
+    text.append(el('strong', '', unreadable ? 'Your file could not be read' : previous ? 'Your new version is waiting for your lecturer' : 'Waiting for your lecturer\'s grade'),
+      el('p', '', unreadable ? (data.ai_error || 'Submit it as PDF, DOCX, ZIP or source files.')
+        : previous ? 'Your approved grade below counts until your lecturer approves the new version.'
+        : 'Your work was submitted. Your grade and feedback appear here after your lecturer approves them.'),
+      el('small', '', data.file_url ? `Submitted file: ${data.file_url}` : ''));
+    wait.appendChild(text);
+    wait.classList.toggle('problem', unreadable);
+    box.appendChild(wait);
+    if (!previous) return;
+    box.appendChild(gradeCard(previous.grade, 'Current grade, from your previous version', previous.file_url));
+    if (previous.revision) box.append(el('h4', '', 'Your answer to the revision request'), answeredChecklist(previous.revision));
+    const review = parseReview(previous.review);
+    if (review) {
+      const old = el('details', 'my-previous');
+      old.append(el('summary', '', 'Feedback on your previous version'), ...reviewParts(review).slice(1));
+      box.appendChild(old);
+    }
+    return;
+  }
+  box.appendChild(gradeCard(data.llm_grade, 'Final grade, approved by your lecturer', data.file_url));
+  if (previous) box.appendChild(el('p', 'my-earlier', `Grade of your previous version: ${previous.grade}`));
+  if (data.revision) {
+    byId('open-submit-popup').textContent = 'Submit a revised version';
+    const card = el('section', 'revision-card'), list = el('ul', 'revision-list');
+    card.append(el('h4', '', 'Your lecturer asks for a revision'));
+    if (data.revision.due_date) card.append(el('p', 'revision-due', `Due: ${data.revision.due_date}`));
+    data.revision.items.forEach(item => {
+      const li = el('li'), mark = el('span', 'revision-mark', '○'); mark.setAttribute('aria-hidden', 'true');
+      li.append(mark, el('span', '', item.text, true)); list.appendChild(li);
+    });
+    card.append(list, el('p', 'revision-help', 'Your grade stays until your lecturer approves the new version.'));
+    box.appendChild(card);
+  }
+  const parsed = parseReview(data.llm_review);
+  if (parsed) box.append(...reviewParts(parsed));  // null: graded by the lecturer without an AI review
+}
+
+function openEditAssignment() {
+  const d = currentAssignmentDetails;
+  if (!d) return showToast('Assignment details are still loading. Try again in a moment.', true);
+  byId('edit-assignment-title').value = d.title || '';
+  byId('edit-assignment-date').value = d.due_date || '';
+  byId('edit-assignment-description').value = d.description || '';
+  byId('edit-assignment-rubric').value = d.rubric || '';
+  byId('edit-assignment-file').value = '';
+  byId('edit-assignment-remove-file').checked = false;
+  byId('edit-assignment-current-file').textContent = d.reference_name
+    ? `Current file: ${d.reference_name}. Choose a new file below to replace it.` : 'No file attached. You can add one below.';
+  byId('edit-remove-file-row').classList.toggle('hidden', !d.reference_name);
+  byId('edit-assignment-error').textContent = '';
+  openDialog('edit-assignment-overlay', 'edit-assignment-title');
+}
+
+function closeEditAssignment() { closeDialog('edit-assignment-overlay'); }
+
+async function saveEditedAssignment(event) {
+  event.preventDefault();
+  const error = byId('edit-assignment-error');
+  const body = new FormData();
+  body.append('title', byId('edit-assignment-title').value.trim());
+  body.append('due_date', byId('edit-assignment-date').value);
+  body.append('description', byId('edit-assignment-description').value.trim());
+  body.append('rubric', byId('edit-assignment-rubric').value.trim());
+  body.append('remove_file', byId('edit-assignment-remove-file').checked);
+  const file = byId('edit-assignment-file').files[0];
+  if (file) {
+    if (file.size > 50 * 1024 * 1024) { error.textContent = 'The file is larger than 50 MB.'; return; }
+    body.append('file', file);
+  }
+  const btn = byId('edit-assignment-save'); btn.disabled = true; btn.textContent = 'Saving…'; error.textContent = '';
+  try {
+    await api(`/api/assignments/${currentAssignmentId}`, {method: 'PATCH', form: body});
+    closeEditAssignment();
+    byId('assignment-view-title').textContent = byId('edit-assignment-title').value.trim();
+    await loadAssignmentDetails();
+    showToast('✓ Assignment updated. Students were notified.');
+  } catch (e) { error.textContent = e.message; }
+  finally { btn.disabled = false; btn.textContent = 'Save changes'; }
+}
+
+async function deleteCurrentAssignment() {
+  const title = byId('assignment-view-title').textContent;
+  if (!confirm(`Delete "${title}"?\n\nAll student submissions, AI reviews and grades for this assignment will be deleted too. This cannot be undone.`)) return;
+  try {
+    const data = await api(`/api/assignments/${currentAssignmentId}`, {method: 'DELETE'});
+    currentAssignmentId = null;
+    goBackToCourse();
+    showToast(`✓ Assignment deleted${data.deleted_submissions ? ` (with ${data.deleted_submissions} submissions)` : ''}.`);
+  } catch (e) { showToast(e.message, true); }
+}
+
+async function loadMyAssignmentSubmission() {
+  if (currentUser.role!=='student') return;
+  const id=currentAssignmentId;
+  try {
+    const data=await api(`/api/assignments/${id}/my-submission`);
+    if (currentAssignmentId!==id) return;
+    mySubmission = {assignmentId: id, ...data};
+    if (data.submitted) displayMySubmission(data);
+    else { byId('student-not-submitted').classList.remove('hidden'); if (currentAssignmentMeta) currentAssignmentMeta.submitted = false; }
+  } catch(e) {console.warn('My submission:',e);}
+}
+
+function openSubmitPopup(meta = null) {
+  if (meta) currentAssignmentMeta = meta;
+  if (!currentAssignmentMeta || currentAssignmentMeta.id !== (meta ? meta.id : currentAssignmentId))
+    currentAssignmentMeta = {id: currentAssignmentId, title: byId('assignment-view-title').textContent,
+                             due_date: currentAssignmentDetails && currentAssignmentDetails.due_date, submitted: !byId('student-feedback-box').classList.contains('hidden')};
+  const m = currentAssignmentMeta;
+  pendingFiles = []; renderPendingFiles();
+  byId('submit-progress').classList.add('hidden');
+  byId('submit-popup-title').textContent = m.title || 'Submit assignment';
+  const mine = mySubmission && mySubmission.assignmentId === m.id ? mySubmission : null;
+  const revision = mine && (mine.revision || (!mine.final_grade_approved && mine.previous && mine.previous.revision));
+  const due = (revision && revision.due_date) || m.due_date;
+  byId('submit-popup-meta').textContent = (due ? `Due ${due}. ` : '') + (serverFeatures.gemini
+    ? 'Add your files. The AI reviews your work right after you submit.' : 'Add your files. Your lecturer reviews your work.');
+  const keepsGrade = Boolean(mine && (mine.final_grade_approved || mine.previous));
+  byId('submit-replace-note').classList.toggle('hidden', !m.submitted);
+  byId('submit-replace-note').textContent = keepsGrade
+    ? 'Your approved grade stays until your lecturer approves the new version.'
+    : 'Submitting again replaces your previous files, review and grade.';
+  renderRevisionForm(m.id, revision);
+  openDialog('submit-assignment-overlay', 'student-file-upload');
+}
+
+// Checklist and "What I changed" inside the submit dialog. Closing and reopening keeps what was typed.
+function renderRevisionForm(assignmentId, revision) {
+  const holder = byId('submit-revision');
+  holder.classList.toggle('hidden', !revision);
+  const key = revision ? JSON.stringify([currentUser.email, assignmentId, revision]) : '';
+  if (holder.dataset.key === key) return;
+  holder.dataset.key = key;
+  const list = byId('submit-revision-items'); list.replaceChildren();
+  byId('submit-revision-note').value = revision ? revision.note : '';
+  if (!revision) return;
+  revision.items.forEach((item, index) => {
+    const label = el('label'), tick = el('input');
+    tick.type = 'checkbox'; tick.name = 'done'; tick.value = index; tick.checked = item.done;
+    label.append(tick, el('span', '', item.text, true)); list.appendChild(label);
+  });
+}
+
+function closeSubmitPopup() {
+  if (byId('submit-assignment-button').disabled) return;  // don't close during upload
+  closeDialog('submit-assignment-overlay');
+}
+
+function addPendingFiles(list) {
+  for (const f of Array.from(list || [])) {
+    if (pendingFiles.some(p => p.name === f.name && p.size === f.size)) continue;
+    if (pendingFiles.length >= MAX_SUBMIT_FILES) { showToast(`Up to ${MAX_SUBMIT_FILES} files per submission.`, true); break; }
+    pendingFiles.push(f);
+  }
+  renderPendingFiles();
+}
+
+function renderPendingFiles() {
+  const ul = byId('pending-files-list'); ul.replaceChildren();
+  pendingFiles.forEach((f, i) => {
+    const li = document.createElement('li');
+    const name = document.createElement('span'); name.textContent = f.name;
+    const size = document.createElement('small'); size.textContent = f.size < 1048576 ? `${Math.max(1, Math.round(f.size / 1024))} KB` : `${(f.size / 1048576).toFixed(1)} MB`;
+    const x = document.createElement('button'); x.type = 'button'; x.textContent = '×'; x.setAttribute('aria-label', `Remove ${f.name}`);
+    x.onclick = () => { pendingFiles.splice(i, 1); renderPendingFiles(); };
+    li.append(name, size, x); ul.appendChild(li);
+  });
+  const btn = byId('submit-assignment-button');
+  if (!btn.disabled) btn.textContent = pendingFiles.length > 1 ? `Submit ${pendingFiles.length} files` : 'Submit';
+}
+
+async function submitAssignment() {
+  const holder = byId('submit-progress');
+  const fail = (msg) => { createProgress(holder).fail('✕ ' + msg); };
+  const m = currentAssignmentMeta || {id: currentAssignmentId};
+  if (!pendingFiles.length) return fail('Add at least one file (click the box above).');
+  const total = pendingFiles.reduce((n, f) => n + f.size, 0);
+  if (total > MAX_SUBMIT_BYTES) return fail(`Your files are ${(total / 1048576).toFixed(1)} MB together. The limit is 50 MB, so leave out videos and data files and keep the code.`);
+  const body = new FormData();
+  pendingFiles.forEach(f => body.append('files', f));
+  if (!byId('submit-revision').classList.contains('hidden')) {
+    document.querySelectorAll('#submit-revision-items input:checked').forEach(tick => body.append('done', tick.value));
+    body.append('note', byId('submit-revision-note').value);
+  }
+  const btn = byId('submit-assignment-button'); btn.disabled = true; btn.textContent = 'Submitting…';
+  try {
+    const {ok, data} = await requestWithProgress({url: `/api/assignments/${m.id}/submissions`, body, holder,
+      expectedSeconds: 25, uploadLabel: 'Uploading', aiLabel: 'Checking your files', doneLabel: 'Submitted'});
+    if (!ok) throw Error(data.detail);
+    btn.disabled = false;
+    closeSubmitPopup();
+    byId('submit-revision').dataset.key = '';
+    // After submitting, the student lands on the assignment page: review, grade and class feedback.
+    if (currentAssignmentId !== m.id || byId('assignment-view-section').classList.contains('hidden')) openAssignmentView(m.id, m.title);
+    else await Promise.all([loadMyAssignmentSubmission(), loadAssignmentFeedbackForum()]);
+    loadNotifications();
+    showToast(data.ai_status === 'pending_content' ? (data.ai_error || 'Your file could not be read. Submit it as PDF, DOCX, ZIP or source files.')
+      : '✓ Submitted. Your grade appears after your lecturer approves it.', data.ai_status === 'pending_content');
+  } catch (e) { showToast(e.message, true); }
+  finally { btn.disabled = false; renderPendingFiles(); }
+}
+
+async function loadAssignmentFeedbackForum() {
+  const id=currentAssignmentId;
+  byId('feedback-forum-help').textContent = currentUser.role==='lecturer'
+    ? 'Students see the feedback on a submission here, without names or grades, only after you approve its grade.'
+    : "Feedback on classmates' submissions, without names or grades. Each one appears after the lecturer approves its grade.";
+  const list=byId('assignment-feedback-list');
+  try {
+    const items=await api(`/api/assignments/${id}/feedback`);
+    if (id!==currentAssignmentId) return;
+    list.replaceChildren();
+    if (!items.length) {list.innerHTML='<div class="course-empty">No shared feedback yet.</div>';return;}
+    items.forEach(item=>{
+      const node=document.createElement('div');node.className='feedback-item';
+      const label=document.createElement('strong');label.textContent=item.approved?item.label:`${item.label} · Not shared yet`;
+      const text=document.createElement('p');text.setAttribute('data-no-translate','');text.textContent=item.review;
+      node.append(label,text);list.appendChild(node);
+    });
+  } catch(e){list.textContent=e.message;}
+}
+
+async function loadAssignmentSubmissions() {
+  if (currentUser.role!=='lecturer') return;
+  // Do not redraw a card while the lecturer types in it.
+  const typing=document.activeElement?.closest('.sub-grade, .revision-request') && document.activeElement.matches('input, textarea');
+  if (typing && byId('lecturer-submissions-container').dataset.signature) return;
+  const id=currentAssignmentId;
+  const container=byId('lecturer-submissions-container');
+  try {
+    const [submissions,comparison]=await Promise.all([
+      api(`/api/assignments/${id}/submissions`), api(`/api/assignments/${id}/comparison`)
+    ]);
+    if (id!==currentAssignmentId) return;
+    const signature=JSON.stringify([id,submissions,comparison]);
+    if (container.dataset.signature===signature) return;
+    container.dataset.signature=signature;
+    container.replaceChildren();
+    const insights=document.createElement('div');insights.className='comparison-panel';
+    const approvedCount=submissions.filter(x=>x.final_grade_approved).length;
+    const stats=document.createElement('div');stats.className='cmp-stats';
+    [[comparison.total_submissions,'Submitted'],[comparison.reviewed,'AI-reviewed'],[approvedCount,'Grades approved'],
+     [comparison.average_recommended_grade??'—','Average AI grade']].forEach(([n,label])=>{
+      const cell=document.createElement('div');const b=document.createElement('strong');b.textContent=n;
+      const l=document.createElement('span');l.textContent=label;cell.append(b,l);stats.appendChild(cell);
+    });
+    insights.appendChild(stats);
+    const pairs=(comparison.text_overlap_pairs||[]).slice(0,3);
+    if (pairs.length) {
+      const h=document.createElement('strong');h.className='cmp-sub';h.textContent='Most similar text';insights.appendChild(h);
+      pairs.forEach(pair=>{
+        const line=document.createElement('div');line.className='cmp-pair';
+        const who=document.createElement('span');who.textContent=`${pair.student_a} / ${pair.student_b}`;
+        const pc=document.createElement('b');pc.textContent=`${pair.token_overlap_percent}%`;
+        line.append(who,pc);insights.appendChild(line);
+      });
+    }
+    const note=document.createElement('p');note.className='cmp-note';note.textContent=comparison.comparison_insights;
+    insights.appendChild(note);
+    const aiButton=document.createElement('button');
+    aiButton.className='btn btn-quiet btn-sm';aiButton.type='button';
+    aiButton.style.marginTop='12px';aiButton.textContent='✧ Generate AI comparative report';
+    aiButton.onclick=()=>runAiComparison(aiButton);
+    insights.appendChild(aiButton);
+    if (comparison.ai_comparison_report) {
+      const h=document.createElement('strong');h.className='cmp-sub';
+      h.textContent=comparison.ai_comparison_fresh?'AI report':'Outdated AI report — regenerate after new submissions';
+      const report=document.createElement('p');report.className='cmp-report';report.dir='auto';
+      report.setAttribute('data-no-translate','');report.textContent=comparison.ai_comparison_report;
+      insights.append(h,report);
+    }
+    if (pairs.length || comparison.ai_comparison_report) {  // who is behind each numbered label; only the lecturer gets this
+      const list=document.createElement('p');list.className='cmp-note';list.setAttribute('data-no-translate','');
+      list.textContent=comparison.participant_mapping.map(entry=>`${entry.label}: ${entry.name}`).join(' · ');
+      insights.appendChild(list);
+    }
+    container.appendChild(insights);
+    if (!submissions.length) {const e=document.createElement('div');e.className='course-empty';e.textContent='No submissions yet.';container.appendChild(e);return;}
+    submissions.forEach(sub=>{
+      const card=document.createElement('div');
+      const st=sub.final_grade_approved?'approved':sub.ai_status==='reviewed'?'review':'pending';
+      card.className='student-submission-card '+st;
+      const header=document.createElement('div');header.className='sub-head';
+      const face=document.createElement('span');face.className='avatar';face.setAttribute('aria-hidden','true');face.textContent=initialsOf(sub.student_name);
+      const who=document.createElement('div');who.className='sub-who';
+      const name=document.createElement('strong');name.textContent=sub.student_name;name.title=sub.student_email;name.setAttribute('data-no-translate','');
+      const download=document.createElement('a');download.href=`/api/submissions/${sub.id}/file`;
+      download.textContent='↓ '+sub.file_url;download.target='_blank';download.rel='noopener';
+      who.append(name,download);
+      const chip=document.createElement('span');chip.className='sub-chip '+st;
+      chip.textContent=st==='approved'?'✓ Grade approved':st==='review'?'Waiting for your approval':
+        sub.ai_status==='review_failed'?'AI review failed':sub.ai_status==='pending_content'?'File unreadable':
+        sub.ai_status==='pending_configuration'?'Waiting for your grade':'AI review pending';
+      const score=document.createElement('div');score.className='sub-score';
+      score.innerHTML=`<strong>${escapeHtml(sub.llm_grade??'—')}</strong><span>${st==='approved'?'Final grade':sub.llm_grade!=null&&sub.llm_review?'AI grade':'No grade yet'}</span>`;
+      header.append(face,who,chip,score);card.append(header);
+      let parsed=null;
+      try{parsed=sub.llm_review?JSON.parse(sub.llm_review):null;}catch(e){parsed={review:sub.llm_review};}
+      const review=document.createElement('p');review.className='sub-review';
+      if (parsed) review.setAttribute('data-no-translate','');
+      review.textContent=(parsed&&parsed.review)||sub.ai_error||'No AI review yet.';
+      card.append(review);
+      if (parsed && sub.ai_status==='review_failed' && sub.ai_error) card.append(el('p','cmp-note',sub.ai_error));
+      if (sub.previous) card.append(versionsPanel(sub));
+      const lists=[['What works well',parsed&&parsed.strengths],['What to improve',parsed&&parsed.improvements]].filter(([,items])=>Array.isArray(items)&&items.length);
+      if (lists.length) {
+        const cols=document.createElement('div');cols.className='sub-lists';
+        lists.forEach(([title,items])=>{
+          const col=document.createElement('div');const t=document.createElement('h5');t.textContent=title;
+          const ul=document.createElement('ul');ul.setAttribute('data-no-translate','');items.forEach(i=>{const li=document.createElement('li');li.textContent=i;ul.appendChild(li);});
+          col.append(t,ul);cols.appendChild(col);
+        });
+        card.append(cols);
+      }
+      if (sub.ai_status!=='reviewed' && !sub.final_grade_approved) {
+        const rerun=document.createElement('button');rerun.type='button';rerun.className='btn btn-quiet btn-sm';
+        rerun.textContent='↻ Re-run AI review';rerun.style.marginBottom='8px';
+        rerun.onclick=()=>rerunSubmissionReview(sub.id,rerun);
+        card.append(rerun);
+      }
+      const grade=document.createElement('div');grade.className='sub-grade';
+      const label=document.createElement('label');label.textContent='Final grade';label.className='field-label';label.htmlFor=`grade-${sub.id}`;
+      const input=document.createElement('input');input.type='number';input.min='0';input.max='100';input.className='field-control grade-input';input.id=`grade-${sub.id}`;input.value=sub.llm_grade??'';
+      // Requirement: "Approve grade" confirms the AI grade; "Update grade" saves the number typed by the lecturer.
+      const aiGrade=parsed&&parsed.score!=null?parsed.score:'';
+      const approve=document.createElement('button');approve.type='button';approve.className='btn btn-live btn-sm';
+      approve.textContent=sub.final_grade_approved?'✓ Approved':'Approve grade';
+      approve.disabled=aiGrade===''||sub.final_grade_approved;
+      approve.title=aiGrade!==''?`Confirm ${aiGrade} as the final grade`:'No AI grade yet';
+      const request=revisionRequest(sub,parsed,input);
+      approve.onclick=()=>{input.value=aiGrade;updateGrade(sub,aiGrade,request);};
+      const update=document.createElement('button');update.type='button';update.className='btn btn-quiet btn-sm';update.textContent='Update grade';
+      update.title='Save the grade typed in the box as the final grade';
+      update.onclick=()=>updateGrade(sub,input.value,request);
+      grade.append(label,input,approve,update);card.append(request.node,grade);container.appendChild(card);
+    });
+  } catch(e) {container.textContent=e.message;}
+}
+
+// ---- Revision request and comparison of versions, lecturer only ----
+const revisionDrafts = new Map();   // submission id -> what the lecturer typed; survives a redraw of the cards
+
+function revisionRequest(sub, review, gradeInput) {
+  const key = `${currentUser.email}/${sub.id}`;
+  const saved = sub.revision ? {on: true, text: sub.revision.items.map(i => i.text).join('\n'), due: sub.revision.due_date || ''}
+    : {on: false, text: ((review && review.improvements) || []).slice(0, 3).map(i => i.replace(/\s+/g, ' ').slice(0, 300)).join('\n'), due: ''};
+  let draft = revisionDrafts.get(key) || saved;
+  // After a resubmission the lecturer decides again; only the typed text is kept.
+  if (draft !== saved && draft.version !== sub.version) draft = {on: false, text: draft.text, due: ''};
+  const node = el('div', 'revision-request'), toggle = el('label', 'revision-toggle'), box = el('input'), fields = el('div', 'revision-fields');
+  box.type = 'checkbox'; box.checked = draft.on;
+  toggle.append(box, el('span', '', 'Ask for a revision with this grade'));
+  const itemsLabel = el('label', 'field-label', 'What to improve: one item per line, up to 5'), items = el('textarea', 'field-control');
+  items.rows = 3; items.dir = 'auto'; items.id = `revision-items-${sub.id}`; itemsLabel.htmlFor = items.id; items.value = draft.text;
+  const dueLabel = el('label', 'field-label', 'Revision due date (optional)'), due = el('input', 'field-control');
+  due.type = 'date'; due.id = `revision-due-${sub.id}`; dueLabel.htmlFor = due.id; due.value = draft.due;
+  fields.append(itemsLabel, items, dueLabel, due);
+  const show = () => fields.classList.toggle('hidden', !box.checked);
+  if (draft.grade !== undefined) gradeInput.value = draft.grade;
+  const remember = () => { revisionDrafts.set(key, {on: box.checked, text: items.value, due: due.value, grade: gradeInput.value, version: sub.version}); show(); };
+  [box, items, due, gradeInput].forEach(input => input.addEventListener('input', remember));
+  show();
+  node.append(toggle, fields);
+  return {node, focus: () => items.focus(), forget: () => revisionDrafts.delete(key),
+    value: () => box.checked ? {items: items.value.split('\n').map(x => x.trim()).filter(Boolean), due_date: due.value || null} : null};
+}
+
+function versionsPanel(sub) {
+  const panel = el('details', 'versions'), old = sub.previous;
+  panel.append(el('summary', '', `Compare with the previous version · Grade: ${old.grade}`));
+  const answer = el('div', 'versions-answer');
+  if (old.revision) answer.append(el('h5', '', 'Revision checklist, as the student marked it'), answeredChecklist(old.revision));
+  const link = el('a', '', '↓ ' + old.file_url); link.href = `/api/submissions/${sub.id}/previous-file`;
+  link.target = '_blank'; link.rel = 'noopener'; answer.append(link);
+  const body = el('div', 'versions-body');
+  panel.append(answer, body);
+  panel.open = openVersions.has(sub.id);
+  const load = async () => {
+    panel.open ? openVersions.add(sub.id) : openVersions.delete(sub.id);
+    if (!panel.open || body.childElementCount) return;
+    body.replaceChildren(el('p', 'cmp-note', 'Loading…'));
+    try {
+      const data = await api(`/api/submissions/${sub.id}/compare`);
+      const cols = el('div', 'versions-cols');
+      [['Previous version', data.old], ['New version', data.new]].forEach(([title, version]) => {
+        const col = el('div'), review = parseReview(version.review);
+        col.append(el('h5', '', title), el('p', 'versions-grade', version.grade != null ? `Grade: ${version.grade}` : 'No grade yet'));
+        col.append(review ? el('p', 'sub-review', review.review || '', true) : el('p', 'cmp-note', 'No AI review of this version.'));
+        cols.appendChild(col);
+      });
+      body.replaceChildren(cols, el('h5', '', 'Changes in the text'));
+      if (!data.diff) return body.append(el('p', 'cmp-note', 'No text to compare. Open both files.'));
+      if (!data.diff.lines.length) return body.append(el('p', 'cmp-note', 'The text did not change.'));
+      const diff = el('div', 'versions-diff', '', true); diff.dir = 'ltr'; diff.tabIndex = 0;
+      diff.setAttribute('role', 'region'); diff.setAttribute('aria-label', 'Changes in the text');
+      data.diff.lines.forEach(([sign, line]) => {
+        const row = el('div', {'+': 'added', '-': 'removed', gap: 'gap'}[sign] || '');
+        const text = el('span', '', sign === 'gap' ? '…' : line || ' '); text.dir = 'auto';
+        row.append(el('b', '', sign === 'gap' ? ' ' : sign), text); diff.appendChild(row);
+      });
+      body.append(diff);
+      if (data.diff.truncated) body.append(el('p', 'cmp-note', 'Long text: only part of the changes is shown. Open both files to see everything.'));
+    } catch (error) { body.replaceChildren(el('p', 'cmp-note', error.message)); }
+  };
+  panel.addEventListener('toggle', load);
+  return panel;
+}
+const openVersions = new Set();   // submission ids whose comparison is open, so a redraw keeps them open
+
+async function rerunSubmissionReview(submissionId, button) {
+  button.disabled=true;
+  const holder=document.createElement('div');button.after(holder);
+  const {ok,data}=await requestWithProgress({url:`/api/submissions/${submissionId}/rerun-review`,
+    holder, expectedSeconds:25, aiLabel:'Gemini is reviewing', doneLabel:'Review finished'});
+  if (!ok) { showToast(data.detail,true); button.disabled=false; return; }
+  showToast(data.ai_status==='reviewed'?'✓ AI review completed':(data.ai_error||'Review still pending'),data.ai_status!=='reviewed');
+  setTimeout(async()=>{byId('lecturer-submissions-container').dataset.signature='';await loadAssignmentSubmissions();},900);
+}
+
+async function runAiComparison(button) {
+  button.disabled=true;button.textContent='Comparing submissions with Gemini…';
+  try {
+    await api(`/api/assignments/${currentAssignmentId}/comparison`,{method:'POST'});
+    byId('lecturer-submissions-container').dataset.signature='';
+    await loadAssignmentSubmissions();
+    showToast('✓ AI comparison generated for the lecturer');
+  }catch(e){showToast(e.message,true);}
+  finally{button.disabled=false;button.textContent='✧ Generate AI comparative report';}
+}
+
+async function updateGrade(submission,grade,request) {
+  if (!/^\d{1,3}$/.test(String(grade)) || Number(grade)>100) return showToast('Enter a valid grade between 0 and 100.',true);
+  const revision=request.value();
+  if (revision && (!revision.items.length || revision.items.length>5 || revision.items.some(item=>item.length>300))) {
+    request.focus();
+    return showToast('Write 1 to 5 items, one per line, up to 300 characters each.',true);
+  }
+  try {
+    // version: the server refuses if the student resubmitted since this card was drawn.
+    await api(`/api/submissions/${submission.id}/grade`,{method:'POST',json:{grade:Number(grade),approved:true,version:submission.version,revision}});
+    request.forget();
+    byId('lecturer-submissions-container').dataset.signature='';
+    await loadAssignmentSubmissions();
+    showToast(revision?'✓ Grade approved and revision requested. Student notified.':'✓ Grade approved. Student notified.');
+  }catch(e){
+    showToast(e.message,true);
+    if (e.code==='CHANGED') { byId('lecturer-submissions-container').dataset.signature=''; loadAssignmentSubmissions(); }
+  }
+}
+
+async function verifyCurrentAssignmentExists() {
+  const id = currentAssignmentId;
+  if (!currentUser || !id) return true;
+  try {
+    await api(`/api/assignments/${id}`);
+  } catch (error) {
+    if (error.status === 404 && id === currentAssignmentId) { leaveDeletedItem('This assignment was deleted by the lecturer.'); return false; }
+  }
+  return true;
+}

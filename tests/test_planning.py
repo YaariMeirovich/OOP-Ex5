@@ -195,6 +195,12 @@ def test_poll_evidence_has_its_base_and_compares_only_the_same_people(lecturer, 
         "type": "poll", "correct": 2, "voters": 4, "both": {"voters": 3, "before": 1, "after": 2}}
 
 
+def test_a_revote_without_votes_does_not_hide_the_first_vote(lecturer, db):
+    concept(db, ended(db), [[1] * 20, []])
+    poll = by_kind(lecturer)["poll"]["evidence"]
+    assert (poll["correct"], poll["voters"]) == (0, 20)
+
+
 @pytest.mark.parametrize("votes, suggested", [([1, 1], False), ([0, 1, 1], True), ([0] * 7 + [1] * 3, False),
                                               ([0] * 6 + [1] * 4, True), ([], False)])
 def test_poll_is_suggested_below_70_percent_from_3_voters(lecturer, db, votes, suggested):
@@ -365,6 +371,35 @@ def test_steps_in_order_with_only_my_own_data(lecturer, student, student2, db):
     assert "Answered" not in json.dumps(theirs) and "secret" not in json.dumps(mine)
 
 
+def test_missed_practice_is_a_private_step_until_it_is_solved(student, student2, db):
+    lecture = ended(db, "Loops")
+    polls = [concept(db, lecture, [[0]], question=f"Q{number}", in_practice=True, slide=number or None)
+             for number in range(5)]
+    missed = lambda client: [s for s in client.get(STEPS).json()["steps"] if s["kind"] == "missed"]
+    answer = lambda poll, option: student.post(f"/api/practice/{poll}/answer", json={"option": option})
+    assert missed(student) == []
+    for poll in polls[:3]:
+        answer(poll, 1)
+    # The last two tried, each with everything the page needs to open the slide and come back.
+    assert missed(student) == [
+        {"kind": "missed", "title": f"Q{n}", "detail": f"Look at slide {n}, then try again",
+         "target_type": "practice_question", "target_id": polls[n], "session_id": lecture, "slide": n,
+         "poll_id": polls[n]} for n in (2, 1)]
+    steps = student.get(STEPS).json()["steps"]
+    assert (steps[-1]["kind"], steps[-1]["detail"]) == ("practice", "5 left to solve")
+    assert "correct" not in json.dumps(steps)
+    assert missed(student2) == [] and '"missed"' not in student2.get(STEPS).text
+    student.post(f"/api/practice/{polls[2]}/reveal")
+    assert missed(student)[0]["title"] == "Q2"  # reading the explanation is not solving
+    answer(polls[2], 0)
+    assert [(s["title"], s["detail"]) for s in missed(student)] == [
+        ("Q1", "Look at slide 1, then try again"), ("Q0", "Look at the lecture, then try again")]
+    answer(polls[3], 0), answer(polls[4], 0)
+    assert student.get(STEPS).json()["steps"][-1]["kind"] == "missed"  # no general step that repeats these two
+    answer(polls[0], 0), answer(polls[1], 0)
+    assert student.get(STEPS).json()["steps"] == []
+
+
 def test_roles_and_removed_student(lecturer, student, other_lecturer, outsider, db):
     prep = lecturer.put(PREP, json={"topics": ["a"]}).json()
     item = lecturer.post(PLAN, json={"kind": "own", "label": "x"}).json()["id"]
@@ -397,7 +432,8 @@ def test_query_count_does_not_grow_and_reading_writes_nothing(lecturer, student,
     def fill(lectures):
         for _ in range(lectures):
             lecture = ended(db)
-            concept(db, lecture, [[1, 1, 1], [1, 1, 0]], in_practice=True)
+            poll = concept(db, lecture, [[1, 1, 1], [1, 1, 0]], in_practice=True)
+            db.add(models.PracticeAttempt(poll_id=poll, student_email=STUDENT, first_option=1, last_option=1))
             post = question(db, lecture, me_too=2)
             question(db, lecture, replies=[LECTURER])
             db.add(models.SlidePulse(session_id=lecture, slide=1, peak=3))

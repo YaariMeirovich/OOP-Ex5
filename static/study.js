@@ -495,6 +495,7 @@ window.SCStudy = (() => {
       const now = here.cards.find(item => item.poll_id === card.poll_id);
       if (now) Object.assign(now, card);
       drawPractice();
+      announcePage('sc:practice-changed');  // the next steps show a missed question until it is solved
       const status = panels.practice.body.querySelector('.pr-status');
       status.tabIndex = -1;
       status.focus({preventScroll: true});  // a screen reader reads the result
@@ -573,6 +574,7 @@ window.SCStudy = (() => {
   document.addEventListener('sc:lecture', ({detail}) => { if (detail.role === 'student') openNotes(detail.sessionId); });
   document.addEventListener('sc:course', ({detail}) => { back = null; openCourse(detail.courseId, detail.role); });
   document.addEventListener('sc:open-practice', ({detail}) => openPractice(detail?.pollId));
+  document.addEventListener('sc:open-source', ({detail}) => openAt(detail.sessionId, detail.slide, {poll: detail.pollId}));
   document.addEventListener('sc:view', drawNote);
   document.addEventListener('sc:state', drawNote);
   function online() { if (me()) { saveAll(); if (lecture?.failed) loadNotes(); } }

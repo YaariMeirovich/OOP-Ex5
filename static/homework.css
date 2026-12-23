@@ -17,6 +17,10 @@
 .my-previous summary, .versions summary { min-height: 40px; display: list-item; padding: 9px 0; cursor: pointer; font-weight: 600; color: var(--marker-hi); }
 
 /* Submit dialog */
+#submit-popup-title { padding-inline-end: 44px; overflow-wrap: anywhere; }  /* never under the close button */
+html[dir="ltr"] #submit-popup-title { text-align: left; }
+html[dir="rtl"] #submit-popup-title { text-align: right; padding: 0 0 0 44px; }
+.submit-wait { margin-top: 12px; color: var(--ink-2); font-size: 14.5px; line-height: 1.5; }
 .submit-revision { margin-top: 14px; padding: 14px; border-radius: 10px; background: var(--tint); display: grid; gap: 8px; text-align: start; }
 .revision-ticks { display: grid; gap: 4px; }
 .join-dialog .revision-ticks label { display: flex; gap: 10px; align-items: flex-start; margin: 0; padding: 6px 0; color: var(--ink-2); font-size: 14.5px; font-weight: 400; letter-spacing: 0; text-transform: none; overflow-wrap: anywhere; }
@@ -43,4 +47,4 @@
 .versions-diff .added { background: var(--live-tint); color: var(--live-dark); }
 .versions-diff .removed { background: var(--red-tint); color: var(--red); }
 .versions-diff .gap { color: var(--ink-3); }
-@media (max-width: 560px) { .versions-cols { grid-template-columns: 1fr; } }
+@media (max-width: 560px) { .student-submission-card .sub-chip { max-width: 100%; white-space: normal; } .versions-cols { grid-template-columns: 1fr; } }

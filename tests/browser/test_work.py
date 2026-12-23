@@ -37,7 +37,7 @@ def test_homework_revision(people, api, server, hebrew):
     card.locator(".grade-input").fill("70")
     card.locator(".revision-toggle input").check()
     card.locator(".revision-fields textarea").fill("Add a pop method\nAdd tests")
-    card.locator("button", has_text="עדכון" if hebrew else "Update grade").click()
+    card.locator("button", has_text="אישור ציון" if hebrew else "Approve grade").click()
     lecturer.wait_for_selector(".student-submission-card.approved")
     # The student sees the list, ticks what is done and sends a new version. The old grade stays.
     student.reload()
@@ -57,7 +57,7 @@ def test_homework_revision(people, api, server, hebrew):
     lecturer.click(".versions summary")
     lecturer.wait_for_selector(".versions-diff:has-text('def pop')")
     card.locator(".grade-input").fill("90")
-    card.locator("button", has_text="עדכון" if hebrew else "Update grade").click()
+    card.locator("button", has_text="אישור ציון" if hebrew else "Approve grade").click()
     lecturer.wait_for_selector(".student-submission-card.approved")
     student.reload()
     student.wait_for_selector("#dashboard-section:not(.hidden), #assignment-view-section:not(.hidden)")
@@ -75,8 +75,6 @@ def test_count_approve_and_download(people, api, classroom):
     student.fill("#scan-qr-token", code)
     student.click("#checkin-submit")
     student.wait_for_selector(".checkin-card-msg.ok")
-    if board.locator(".projecting").count():
-        board.click("#qr-project-button")
     board.click("#qr-toggle-button")
     board.wait_for_selector("#lecturer-active-tools[data-stage=verify]")
     board.fill("#manual-people-count", "2")  # two people in the room, one check-in
@@ -91,3 +89,63 @@ def test_count_approve_and_download(people, api, classroom):
     rows = list(openpyxl.load_workbook(io.BytesIO(open(download.value.path(), "rb").read())).active.values)
     text = str(rows)
     assert "student@example.com" in text and "Noa Student" in text
+
+
+@pytest.mark.parametrize("phone, hebrew", [(True, False), (True, True), (False, True)], ids=["phone-en", "phone-he", "desktop-he"])
+def test_changed_or_withdrawn_request_keeps_what_the_student_prepared(people, api, server, phone, hebrew):
+    lecturer, student = people("lecturer@example.com", hebrew=hebrew), people("student@example.com", phone=phone, hebrew=hebrew)
+    assignment = lecturer.request.post(f"{server.url}/api/courses/{COURSE}/assignments", multipart={
+        "title": "Stack", "description": "Write a stack", "due_date": "2030-03-01"}).json()["assignment_id"]
+    path = f"/api/assignments/{assignment}/submissions"
+    student.request.post(server.url + path, multipart={"files": {"name": "a.py", "mimeType": "text/x-python", "buffer": FIRST}})
+
+    def ask(*items):
+        sub = api(lecturer, "GET", path)[0]
+        api(lecturer, "POST", f"/api/submissions/{sub['id']}/grade", {
+            "grade": 70, "approved": True, "version": sub["version"], "revision": {"items": items} if items else None})
+
+    def ticks():
+        return student.evaluate("""[...document.querySelectorAll('#submit-revision-items label')]
+            .map(row => [row.textContent, row.querySelector('input').checked])""")
+
+    def prepared():
+        return (student.locator("#pending-files-list li").count(), student.input_value("#submit-revision-note"))
+    ask("Add tests", "Fix title")
+    student.evaluate("id => openAssignmentView(id)", assignment)
+    student.wait_for_selector(".revision-card")
+    label = student.inner_text("#open-submit-popup")
+    assert label == ("הגשת גרסה מתוקנת" if hebrew else "Submit a revised version")
+    student.evaluate("loadMyAssignmentSubmission()")  # the regular refresh, without any change
+    student.wait_for_load_state("networkidle")
+    assert student.inner_text("#open-submit-popup") == label
+    student.click("#open-submit-popup")
+    student.locator("#submit-revision-items input").first.check()
+    student.fill("#submit-revision-note", "Three new tests")
+    student.set_input_files("#student-file-upload", upload("stack2.py", SECOND))
+    # The list changes while the dialog is open.
+    ask("Rewrite proof", "Add tests", "Fix title")
+    student.click("#submit-assignment-button")
+    student.wait_for_selector("#submit-revision-items label:has-text('Rewrite proof')")
+    assert ticks() == [["Rewrite proof", False], ["Add tests", True], ["Fix title", False]]
+    assert prepared() == (1, "Three new tests") and sideways(student) <= 0
+    # Then it is withdrawn: the note is still in sight, and the page says it will not be sent.
+    ask()
+    student.click("#submit-assignment-button")
+    student.wait_for_selector("#submit-revision-items", state="hidden")
+    assert prepared() == (1, "Three new tests") and student.is_visible("#submit-revision-note")
+    assert ("לא תישלח" if hebrew else "will not be sent") in student.inner_text("#submit-revision-title")
+    # And asked again: the note is sent with the right item.
+    ask("Fix title", "Add tests")
+    student.click("#submit-assignment-button")
+    student.wait_for_selector("#submit-revision-items label:has-text('Add tests')")
+    student.locator("#submit-revision-items label", has_text="Add tests").locator("input").check()
+    # Another upload of the same student is still running: a quiet message, nothing is lost.
+    student.route("**" + path, lambda route: route.fulfill(status=409, json={"detail": "Already in progress"}), times=1)
+    student.click("#submit-assignment-button")
+    student.wait_for_selector(".submit-wait")
+    assert student.locator("#submit-progress .failed").count() == 0 and prepared()[0] == 1
+    student.click("#submit-assignment-button")
+    student.wait_for_selector(".my-waiting")
+    answer = api(lecturer, "GET", path)[0]["previous"]["revision"]
+    assert answer["note"] == "Three new tests"
+    assert [item["text"] for item in answer["items"] if item["done"]] == ["Add tests"]

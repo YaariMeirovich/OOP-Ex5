@@ -199,7 +199,7 @@ function displayMySubmission(data) {
   const box = byId('student-feedback-box');
   // Once submitted, the result comes first; the upload area becomes "Submit a new version".
   byId('student-not-submitted').classList.add('hidden');
-  byId('open-submit-popup').textContent = 'Submit a new version';
+  byId('open-submit-popup').textContent = data.revision ? 'Submit a revised version' : 'Submit a new version';
   if (currentAssignmentMeta && currentAssignmentMeta.id === currentAssignmentId) currentAssignmentMeta.submitted = true;
   const signature = JSON.stringify([currentAssignmentId, data]);
   if (box.dataset.signature === signature && !box.classList.contains('hidden')) return;  // keeps opened sections open
@@ -235,7 +235,6 @@ function displayMySubmission(data) {
   box.appendChild(gradeCard(data.llm_grade, 'Final grade, approved by your lecturer', data.file_url));
   if (previous) box.appendChild(el('p', 'my-earlier', `Grade of your previous version: ${previous.grade}`));
   if (data.revision) {
-    byId('open-submit-popup').textContent = 'Submit a revised version';
     const card = el('section', 'revision-card'), list = el('ul', 'revision-list');
     card.append(el('h4', '', 'Your lecturer asks for a revision'));
     if (data.revision.due_date) card.append(el('p', 'revision-due', `Due: ${data.revision.due_date}`));
@@ -326,7 +325,7 @@ function openSubmitPopup(meta = null) {
   byId('submit-progress').classList.add('hidden');
   byId('submit-popup-title').textContent = m.title || 'Submit assignment';
   const mine = mySubmission && mySubmission.assignmentId === m.id ? mySubmission : null;
-  const revision = mine && (mine.revision || (!mine.final_grade_approved && mine.previous && mine.previous.revision));
+  const revision = askedRevision(mine);
   const due = (revision && revision.due_date) || m.due_date;
   byId('submit-popup-meta').textContent = (due ? `Due ${due}. ` : '') + (serverFeatures.gemini
     ? 'Add your files. The AI reviews your work right after you submit.' : 'Add your files. Your lecturer reviews your work.');
@@ -339,21 +338,43 @@ function openSubmitPopup(meta = null) {
   openDialog('submit-assignment-overlay', 'student-file-upload');
 }
 
+// The request an upload answers now: also when a version that answers it still waits for the lecturer.
+function askedRevision(mine) {
+  return (mine && (mine.revision || (!mine.final_grade_approved && mine.previous && mine.previous.revision))) || null;
+}
+
 // Checklist and "What I changed" inside the submit dialog. Closing and reopening keeps what was typed.
-function renderRevisionForm(assignmentId, revision) {
-  const holder = byId('submit-revision');
-  holder.classList.toggle('hidden', !revision);
-  const key = revision ? JSON.stringify([currentUser.email, assignmentId, revision]) : '';
-  if (holder.dataset.key === key) return;
-  holder.dataset.key = key;
-  const list = byId('submit-revision-items'); list.replaceChildren();
-  byId('submit-revision-note').value = revision ? revision.note : '';
-  if (!revision) return;
-  revision.items.forEach((item, index) => {
+// When the lecturer changed the list, ticks stay on the items with the same text.
+function renderRevisionForm(assignmentId, revision, changed = false) {
+  const holder = byId('submit-revision'), list = byId('submit-revision-items'), note = byId('submit-revision-note');
+  const owner = JSON.stringify([currentUser.email, assignmentId]), seen = JSON.stringify(revision ? revision.items.map(item => item.text) : []);
+  const same = holder.dataset.owner === owner;
+  // The request was withdrawn while the student wrote: the words stay in sight, so they can be copied.
+  const withdrawn = changed && !revision && same && note.value.trim() !== '';
+  holder.classList.toggle('hidden', !revision && !withdrawn);
+  list.classList.toggle('hidden', !revision);
+  note.readOnly = withdrawn;
+  byId('submit-revision-title').textContent = withdrawn
+    ? 'Your lecturer withdrew the request. You can still submit, but this note will not be sent.' : 'Tick what you improved';
+  if (same && holder.dataset.seen === seen) return;
+  const ticks = new Map(same ? [...list.querySelectorAll('input')].map(tick => [tick.nextElementSibling.textContent, tick.checked]) : []);
+  if (!same || (!revision && !withdrawn)) note.value = revision ? revision.note : '';
+  else if (revision && !note.value) note.value = revision.note;
+  Object.assign(holder.dataset, {owner, seen});
+  list.replaceChildren(...(revision ? revision.items : []).map((item, index) => {
     const label = el('label'), tick = el('input');
-    tick.type = 'checkbox'; tick.name = 'done'; tick.value = index; tick.checked = item.done;
-    label.append(tick, el('span', '', item.text, true)); list.appendChild(label);
-  });
+    tick.type = 'checkbox'; tick.name = 'done'; tick.value = index; tick.checked = ticks.get(item.text) ?? item.done;
+    label.append(tick, el('span', '', item.text, true));
+    return label;
+  }));
+}
+
+// The server refused because the request is not the one in the dialog. Nothing the student prepared is lost.
+async function showChangedRevision(assignmentId) {
+  const mine = {assignmentId, ...await api(`/api/assignments/${assignmentId}/my-submission`)};
+  if (currentAssignmentId === assignmentId) { mySubmission = mine; if (mine.submitted) displayMySubmission(mine); }
+  renderRevisionForm(assignmentId, askedRevision(mine), true);
+  byId('submit-revision').scrollIntoView({block: 'nearest'});
 }
 
 function closeSubmitPopup() {
@@ -393,18 +414,25 @@ async function submitAssignment() {
   if (total > MAX_SUBMIT_BYTES) return fail(`Your files are ${(total / 1048576).toFixed(1)} MB together. The limit is 50 MB, so leave out videos and data files and keep the code.`);
   const body = new FormData();
   pendingFiles.forEach(f => body.append('files', f));
-  if (!byId('submit-revision').classList.contains('hidden')) {
+  body.append('checklist', byId('submit-revision').dataset.seen || '[]');
+  if (byId('submit-revision').dataset.seen !== '[]') {
     document.querySelectorAll('#submit-revision-items input:checked').forEach(tick => body.append('done', tick.value));
     body.append('note', byId('submit-revision-note').value);
   }
   const btn = byId('submit-assignment-button'); btn.disabled = true; btn.textContent = 'Submitting…';
   try {
-    const {ok, data} = await requestWithProgress({url: `/api/assignments/${m.id}/submissions`, body, holder,
+    const {ok, status, data} = await requestWithProgress({url: `/api/assignments/${m.id}/submissions`, body, holder,
       expectedSeconds: 25, uploadLabel: 'Uploading', aiLabel: 'Checking your files', doneLabel: 'Submitted'});
+    if (!ok && data.code === 'REVISION_CHANGED') return await showChangedRevision(m.id);
+    if (!ok && status === 409 && !data.code) {  // one upload per student at a time: nothing is wrong, only wait
+      holder.replaceChildren(el('p', 'submit-wait', 'Your previous upload is still being saved. Wait a moment and submit again.'));
+      holder.firstChild.setAttribute('role', 'status');
+      return;
+    }
     if (!ok) throw Error(data.detail);
     btn.disabled = false;
     closeSubmitPopup();
-    byId('submit-revision').dataset.key = '';
+    byId('submit-revision').dataset.owner = '';
     // After submitting, the student lands on the assignment page: review, grade and class feedback.
     if (currentAssignmentId !== m.id || byId('assignment-view-section').classList.contains('hidden')) openAssignmentView(m.id, m.title);
     else await Promise.all([loadMyAssignmentSubmission(), loadAssignmentFeedbackForum()]);
@@ -536,18 +564,12 @@ async function loadAssignmentSubmissions() {
       const grade=document.createElement('div');grade.className='sub-grade';
       const label=document.createElement('label');label.textContent='Final grade';label.className='field-label';label.htmlFor=`grade-${sub.id}`;
       const input=document.createElement('input');input.type='number';input.min='0';input.max='100';input.className='field-control grade-input';input.id=`grade-${sub.id}`;input.value=sub.llm_grade??'';
-      // Requirement: "Approve grade" confirms the AI grade; "Update grade" saves the number typed by the lecturer.
-      const aiGrade=parsed&&parsed.score!=null?parsed.score:'';
+      // One button for both cases: the box starts with the AI grade, and the number in it becomes the final grade.
       const approve=document.createElement('button');approve.type='button';approve.className='btn btn-live btn-sm';
-      approve.textContent=sub.final_grade_approved?'✓ Approved':'Approve grade';
-      approve.disabled=aiGrade===''||sub.final_grade_approved;
-      approve.title=aiGrade!==''?`Confirm ${aiGrade} as the final grade`:'No AI grade yet';
+      approve.textContent=sub.final_grade_approved?'Save changes':'Approve grade';
       const request=revisionRequest(sub,parsed,input);
-      approve.onclick=()=>{input.value=aiGrade;updateGrade(sub,aiGrade,request);};
-      const update=document.createElement('button');update.type='button';update.className='btn btn-quiet btn-sm';update.textContent='Update grade';
-      update.title='Save the grade typed in the box as the final grade';
-      update.onclick=()=>updateGrade(sub,input.value,request);
-      grade.append(label,input,approve,update);card.append(request.node,grade);container.appendChild(card);
+      approve.onclick=()=>updateGrade(sub,input.value,request,approve);
+      grade.append(label,input,approve);card.append(request.node,grade);container.appendChild(card);
     });
   } catch(e) {container.textContent=e.message;}
 }
@@ -643,13 +665,14 @@ async function runAiComparison(button) {
   finally{button.disabled=false;button.textContent='✧ Generate AI comparative report';}
 }
 
-async function updateGrade(submission,grade,request) {
+async function updateGrade(submission,grade,request,button) {
   if (!/^\d{1,3}$/.test(String(grade)) || Number(grade)>100) return showToast('Enter a valid grade between 0 and 100.',true);
   const revision=request.value();
   if (revision && (!revision.items.length || revision.items.length>5 || revision.items.some(item=>item.length>300))) {
     request.focus();
     return showToast('Write 1 to 5 items, one per line, up to 300 characters each.',true);
   }
+  button.disabled=true;
   try {
     // version: the server refuses if the student resubmitted since this card was drawn.
     await api(`/api/submissions/${submission.id}/grade`,{method:'POST',json:{grade:Number(grade),approved:true,version:submission.version,revision}});
@@ -660,7 +683,7 @@ async function updateGrade(submission,grade,request) {
   }catch(e){
     showToast(e.message,true);
     if (e.code==='CHANGED') { byId('lecturer-submissions-container').dataset.signature=''; loadAssignmentSubmissions(); }
-  }
+  } finally { button.disabled=false; }
 }
 
 async function verifyCurrentAssignmentExists() {

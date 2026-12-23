@@ -4,7 +4,7 @@
   const PRACTICE_TITLE = 'Practice questions', PREP_TITLE = 'Prepare for the next class';
   const STEPS_SHOWN = 3, SUGGESTIONS_SHOWN = 3;
   const STEP_NAMES = {live: 'Live now', revision: 'Revise', overdue: 'Late', prep: 'Prepare', due: 'Homework',
-    confirm: 'Answered', practice: 'Practise'};
+    confirm: 'Answered', missed: 'Try again', practice: 'Practise'};
   const STATUS_NAMES = {unanswered: 'Unanswered', unclear: 'Still unclear', not_confirmed: 'Not confirmed', got_it: 'Got it'};
 
   // What is on the page now. Reset when the course changes.
@@ -47,7 +47,7 @@
   function redraw(root, build) {
     const key = root.contains(document.activeElement) && document.activeElement.dataset.key;
     root.replaceChildren(...build());
-    if (key) (root.querySelector(`[data-key="${CSS.escape(key)}"]`) || root.querySelector('h2')).focus();
+    if (key) (root.querySelector(`[data-key="${CSS.escape(key)}"]`) || root.querySelector('h2, summary'))?.focus({preventScroll: true});
   }
   function heading(text) { const node = el('h2', '', text); node.tabIndex = -1; return node; }
   function link(url) {
@@ -116,6 +116,8 @@
   async function openStep(step) {
     if (step.target_type === 'assignment') return openAssignmentView(step.target_id, step.title);
     if (step.target_type === 'practice') return announcePage('sc:open-practice');  // study.js shows it
+    // The slide it comes from, with a way back to this question.
+    if (step.target_type === 'practice_question') return announcePage('sc:open-source', {pollId: step.poll_id, sessionId: step.session_id, slide: step.slide});
     await openLecture(step.target_id);
     if (step.target_type === 'question') setSessionTab('forum');
   }
@@ -350,18 +352,24 @@
     return nodes;
   }
   function planRow(item) {
-    const row = el('li', item.done ? 'done' : ''), covered = el('input');
-    covered.type = 'checkbox'; covered.checked = item.done; covered.dataset.key = `done${item.id}`;
-    covered.setAttribute('aria-label', 'Covered');
+    const row = el('li', item.done ? 'done' : ''), [check, covered] = coveredBox(item);
     covered.addEventListener('change', () => run(covered, async () => {
       try { await api(`/api/plan/${item.id}`, {method: 'PATCH', json: {done: covered.checked}}); }
       catch (error) { covered.checked = item.done; throw error; }
       await load();
     }));
-    row.append(covered, topicText(item), button('sc-text-btn', 'Edit', `edit${item.id}`, () => {
+    const actions = el('div', 'pl-actions');
+    actions.append(check, button('sc-text-btn', 'Edit', `edit${item.id}`, () => {
       editing = item.id; draw(); byId('pl-rename').select();
     }));
+    row.append(topicText(item), actions);
     return row;
+  }
+  function coveredBox(item) {
+    const label = el('label', 'pl-covered'), box = el('input');
+    box.type = 'checkbox'; box.checked = item.done; box.dataset.key = `done${item.id}`;
+    label.append(box, el('span', '', 'Covered'));
+    return [label, box];
   }
   function renameRow(item) {
     const row = el('li', 'editing'), form = el('form', 'pl-rename');
@@ -404,20 +412,26 @@
   }
 
   /* ---- In the live lecture ---- */
-  async function loadLecturePlan(sessionId) {
-    const asked = lecture = {sessionId};
+  async function loadLecturePlan() {
+    const asked = lecture, request = asked.request = (asked.request || 0) + 1;
     try {
-      const plan = await api(`/api/sessions/${sessionId}/plan`);
-      if (asked !== lecture) return;
-      Object.assign(lecture, plan);
-      drawLecturePlan();
+      const {plan, prep} = await api(`/api/sessions/${asked.sessionId}/plan`);
+      if (asked !== lecture || request !== asked.request) return;
+      // The server sends open topics only. Those covered in this class stay on the card, in their place.
+      const fresh = new Map(plan.map(item => [item.id, item]));
+      const known = (asked.plan || []).filter(item => item.done || fresh.has(item.id)).map(item => fresh.get(item.id) || item);
+      const next = {plan: [...known, ...plan.filter(item => !known.includes(item))], prep};
+      if (JSON.stringify(next) === JSON.stringify({plan: asked.plan, prep: asked.prep})) return;
+      Object.assign(asked, next);
+      redraw(byId('lecture-plan'), lecturePlanCard);
     } catch (error) { console.warn('Could not load the class plan:', error); }
   }
-  function drawLecturePlan() {
-    const root = byId('lecture-plan'), {plan, prep} = lecture;
-    root.replaceChildren();
-    if (!plan.length && !prep) return;
+  function lecturePlanCard() {
+    const {plan, prep} = lecture;
+    if (!plan.length && !prep) return [];
     const card = el('details', 'pl-live'), summary = el('summary');
+    card.open = Boolean(lecture.open); summary.dataset.key = 'plan';
+    card.addEventListener('toggle', () => { if (lecture) lecture.open = card.open; });
     summary.append(el('span', 'pl-live-title', 'Class plan'), el('span', 'count-chip', ''));
     const count = () => { summary.lastChild.textContent = `${plan.filter(item => item.done).length} of ${plan.length} covered`; };
     if (plan.length) count(); else summary.lastChild.remove();
@@ -431,8 +445,7 @@
     }
     const list = el('ul', 'pl-plan');
     plan.forEach(item => {
-      const row = el('li'), check = el('label', 'pl-covered'), covered = el('input');
-      covered.type = 'checkbox';
+      const row = el('li', item.done ? 'done' : ''), [check, covered] = coveredBox(item);
       covered.addEventListener('change', () => run(covered, async () => {
         try { await api(`/api/plan/${item.id}`, {method: 'PATCH', json: {done: covered.checked}}); }
         catch (error) { covered.checked = item.done; throw error; }
@@ -440,7 +453,6 @@
         row.classList.toggle('done', item.done);
         count();
       }));
-      check.append(covered, el('span', '', 'Covered'));
       const actions = el('div', 'pl-actions');
       actions.append(check, button('btn btn-quiet btn-sm', 'Ask a concept question', `ask${item.id}`, () =>
         announcePage('sc:ask-concept', {planItemId: item.id, label: item.label})));
@@ -448,7 +460,7 @@
       list.append(row);
     });
     if (plan.length) card.append(list);
-    root.append(card);
+    return [card];
   }
 
   /* ---- Page events (sent by app.js) ---- */
@@ -465,8 +477,12 @@
   });
   document.addEventListener('sc:leave', clear);
   document.addEventListener('sc:lecture', ({detail}) => {
-    if (detail.role === 'lecturer' && detail.isActive) loadLecturePlan(detail.sessionId);
+    if (detail.role !== 'lecturer' || !detail.isActive) return;
+    lecture = {sessionId: detail.sessionId};
+    loadLecturePlan();
   });
+  document.addEventListener('sc:polls-changed', () => { if (lecture) loadLecturePlan(); });  // a closed vote is a new result
+  document.addEventListener('sc:practice-changed', load);
   window.addEventListener('focus', load);
   // The history list is drawn separately and may arrive after the marks.
   new MutationObserver(markLectures).observe(byId('past-sessions-list'), {childList: true});

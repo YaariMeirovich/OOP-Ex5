@@ -481,9 +481,13 @@ def ask(client, submission, items=ITEMS, value=70, **extra):
     return grade(client, submission, value, revision={"items": items, "due_date": "2027-01-10"}, **extra)
 
 
-def revise(client, assignment, content=b"new", done=(0, 2), note="Added tests\nand docs"):
-    response = client.post(f"/api/assignments/{assignment}/submissions", files={"files": ("v2.py", content)},
-                           data={"done": [str(n) for n in done], "note": note})
+def try_revise(client, assignment, content=b"new", done=(0, 2), note="Added tests\nand docs", seen=ITEMS):
+    return client.post(f"/api/assignments/{assignment}/submissions", files={"files": ("v2.py", content)},
+                       data={"done": [str(n) for n in done], "note": note, "checklist": json.dumps(seen)})
+
+
+def revise(client, assignment, **answer):
+    response = try_revise(client, assignment, **answer)
     assert response.status_code == 200, response.text
 
 
@@ -546,10 +550,42 @@ def test_checklist_answers_are_validated(lecturer, student, assignment):
     ask(lecturer, submission)
     url = f"/api/assignments/{assignment}/submissions"
     before = stored()
+    seen = {"checklist": json.dumps(ITEMS)}
     for data in ({"done": "3"}, {"done": "-1"}, {"done": "x"}, {"note": "x" * 1001}):
+        data |= seen
         assert student.post(url, files={"files": ("a.py", b"x")}, data=data).status_code == 400
     assert stored() == before and mine(student, assignment)["llm_grade"] == "70"
-    assert student.post(url, files={"files": ("a.py", b"x")}, data={"note": "x\n" * 500}).status_code == 200
+    assert student.post(url, files={"files": ("a.py", b"x")}, data={"note": "x\n" * 500, **seen}).status_code == 200
+
+
+def test_ticks_never_land_on_another_list(lecturer, student, assignment):
+    submission = submitted(student, assignment)
+    assert try_revise(student, assignment, seen=["Not asked"]).json()["detail"]["code"] == "REVISION_CHANGED"
+    ask(lecturer, submission, items=["Add tests", "Fix title"])
+    opened = ["Add tests", "Fix title"]
+    ask(lecturer, submission, items=["Rewrite proof", "Add tests", "Fix title"])
+    before = stored()
+    # The old list, broken lists, and ticks or a note without saying which list: refused, and nothing is stored.
+    url = f"/api/assignments/{assignment}/submissions"
+    for data in ({"checklist": json.dumps(opened), "done": "0"}, {"checklist": "[", "done": "0"}, {"checklist": "[]"},
+                 {"checklist": "[" * 5000}, {"done": "0"}, {"note": "done"}):
+        refused = student.post(url, files={"files": ("a.py", b"x")}, data=data)
+        assert (refused.status_code, refused.json()["detail"]["code"]) == (409, "REVISION_CHANGED"), data
+    assert stored() == before and mine(student, assignment)["llm_grade"] == "70"
+    current = [item["text"] for item in mine(student, assignment)["revision"]["items"]]
+    revise(student, assignment, seen=current, done=(1,))
+    answered = listing(lecturer, assignment)[0]["previous"]["revision"]["items"]
+    assert [item["text"] for item in answered if item["done"]] == ["Add tests"]
+
+
+def test_withdrawn_request_does_not_drop_the_note_silently(lecturer, student, assignment):
+    submission = submitted(student, assignment)
+    ask(lecturer, submission)
+    grade(lecturer, submission, 75, revision=None)
+    assert try_revise(student, assignment).json()["detail"]["code"] == "REVISION_CHANGED"
+    assert mine(student, assignment)["final_grade_approved"]
+    revise(student, assignment, seen=[], done=(), note="")
+    assert mine(student, assignment)["previous"]["revision"] is None
 
 
 @pytest.mark.parametrize("revision", [{"items": []}, {"items": ["x"] * 6}, {"items": [" "]}, {"items": ["x" * 301]},

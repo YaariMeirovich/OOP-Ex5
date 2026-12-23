@@ -35,8 +35,6 @@ def test_topic_from_plan_to_practice(people, api):
     for page in (lecturer, *students):
         open_lecture(page, lecture)
     lecturer.wait_for_selector("#lecture-plan:has-text('Push and pop')")
-    if lecturer.locator(".projecting").count():
-        lecturer.click("#qr-project-button")
     if not lecturer.is_visible("#lecture-plan button"):
         lecturer.click("#lecture-plan summary")
     lecturer.click("#lecture-plan button:has-text('Ask a concept question')")
@@ -117,3 +115,58 @@ def test_me_too_and_question_answered(people, api, classroom):
     api(classroom.lecturer, "POST", f"/api/forum/{question}/replies", {"message": "Only the top moves."})
     asker.click("button:has-text('Got it')")
     asker.wait_for_selector("#session-forum-posts .fq-got_it")
+
+
+@pytest.mark.parametrize("hebrew", [False, True], ids=["en", "he"])
+def test_plan_card_shows_the_new_result_without_reload(people, api, hebrew):
+    lecturer = people("lecturer@example.com", hebrew=hebrew)
+    students = [people(email, phone=True) for email in STUDENTS]
+    concept = {"question": "Which end does pop use?", "options": ["The bottom", "The top"], "is_concept": True, "correct_option": 1}
+
+    def start():
+        return api(lecturer, "POST", "/api/sessions/start", {"course_id": COURSE})["session_id"]
+
+    def answer(poll, options):
+        for page, option in zip(students, options):
+            api(page, "POST", f"/api/polls/{poll}/vote", {"option": option})
+    # The first lecture: nobody was right, so the question goes into the plan.
+    first = start()
+    poll = api(lecturer, "POST", f"/api/sessions/{first}/polls", concept)["poll_id"]
+    answer(poll, (0, 0, 0))
+    api(lecturer, "POST", f"/api/sessions/{first}/close", {})
+    for item in ({"kind": "poll", "source_id": str(poll), "label": "Pop"}, {"kind": "own", "label": "Queues"}):
+        api(lecturer, "POST", f"/api/courses/{COURSE}/plan", item)
+    # The next lecture: asked from the card, answered and closed, with the card open all the time.
+    second = start()
+    open_lecture(lecturer, second)
+    lecturer.wait_for_selector("#lecture-plan summary", state="attached")
+    if lecturer.locator(".projecting").count():
+        lecturer.click("#qr-project-button")
+    lecturer.click("#lecture-plan summary")
+    lecturer.evaluate("window.sameLoad = true")
+    row, other = (lecturer.locator("#lecture-plan .pl-plan li", has_text=text) for text in ("Pop", "Queues"))
+    other.locator(".pl-covered").click()
+    lecturer.wait_for_selector("#lecture-plan li.done")
+    row.locator("button").click()
+    for number, text in enumerate(concept["options"]):
+        lecturer.fill(f"#poll-options-list input >> nth={number}", text)
+    lecturer.select_option("#poll-correct", "The top")
+    lecturer.click("#poll-compose-form button[type=submit]")
+    lecturer.wait_for_selector("#session-polls-list button:has-text('%s')" % ("סגירת" if hebrew else "Close voting"))
+    answer(api(lecturer, "GET", f"/api/sessions/{second}/polls")[0]["poll_id"], (1, 1, 0))
+    row.locator("button").focus()
+    # Closed on another screen of the lecturer, so the test itself does not move the focus on this one.
+    tablet = lecturer.context.new_page()
+    tablet.goto(lecturer.url.split("/#")[0])
+    tablet.wait_for_selector("#dashboard-section:not(.hidden), #session-view-section:not(.hidden)")
+    open_lecture(tablet, second)
+    if tablet.locator(".projecting").count():
+        tablet.click("#qr-project-button")
+    tablet.click("button:has-text('%s')" % ("סגירת הה" if hebrew else "Close voting"))
+    row.locator(".pl-trend").wait_for()
+    text = row.locator(".pl-trend").inner_text()
+    assert re.findall(r"\d", text) == ["0", "3", "2", "3"], text
+    assert lecturer.evaluate("document.activeElement === document.querySelector('#lecture-plan li:not(.done) button')")
+    assert lecturer.evaluate("window.sameLoad && document.querySelector('#lecture-plan details').open")
+    assert other.count() == 1 and other.locator("input").is_checked()  # covered in this class, still on the card
+    assert sideways(lecturer) <= 0

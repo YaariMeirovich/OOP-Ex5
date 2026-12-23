@@ -134,31 +134,34 @@ def ask(session_id: int, body: NewPost, user: auth.CurrentUser, db: auth.Db):
 
 @router.post("/forum/{post_id}/replies")
 def reply_to(post_id: int, body: NewReply, user: auth.CurrentUser, db: auth.Db):
-    post, lecture = find_post(db, post_id, user)
-    reply = models.ForumReply(post_id=post_id, author_email=user.email, author_name=user.name, message=body.message)
-    db.add(reply)
-    if user.email != post.student_email:
-        post.asker_status = None  # a new answer needs a new confirmation
-    # Somebody who left the course no longer receives its content.
-    asker = {post.student_email} & {*course_members(db, lecture.course_id)}
-    notify(db, [*asker, lecture.course.lecturer_email], lecture.course_id, "forum_reply",
-           "New forum reply", f"{user.name}: {body.message[:150]}", "session", lecture.id, except_email=user.email)
-    db.commit()
-    hub.publish(lecture.id)
-    return {"id": reply.id}
+    with write_lock(db):  # an answer and the asker's "Got it" are handled one after the other
+        post, lecture = find_post(db, post_id, user)
+        reply = models.ForumReply(post_id=post_id, author_email=user.email, author_name=user.name, message=body.message)
+        db.add(reply)
+        if user.email != post.student_email:
+            post.asker_status = None  # a new answer needs a new confirmation
+        # Somebody who left the course no longer receives its content.
+        asker = {post.student_email} & {*course_members(db, lecture.course_id)}
+        notify(db, [*asker, lecture.course.lecturer_email], lecture.course_id, "forum_reply",
+               "New forum reply", f"{user.name}: {body.message[:150]}", "session", lecture.id, except_email=user.email)
+        db.flush()
+        lecture_id, reply_id = lecture.id, reply.id
+    hub.publish(lecture_id)
+    return {"id": reply_id}
 
 
 @router.post("/forum/{post_id}/status")
 def confirm(post_id: int, body: AskerStatus, user: auth.CurrentUser, db: auth.Db):
-    post, lecture = find_post(db, post_id, user)
-    require(post.student_email == user.email, 403, "Only the person who asked can do that")
-    require(question_status(post) != "unanswered", 409, "Wait for an answer first")
-    if body.status == "unclear" and post.asker_status != "unclear":
-        notify(db, [lecture.course.lecturer_email], lecture.course_id, "forum_unclear", "An answer is still unclear",
-               f"{user.name}: {post.message[:150]}", "session", lecture.id, except_email=user.email)
-    post.asker_status = body.status
-    db.commit()
-    hub.publish(lecture.id)
+    with write_lock(db):  # an answer and the asker's "Got it" are handled one after the other
+        post, lecture = find_post(db, post_id, user)
+        require(post.student_email == user.email, 403, "Only the person who asked can do that")
+        require(question_status(post) != "unanswered", 409, "Wait for an answer first")
+        if body.status == "unclear" and post.asker_status != "unclear":
+            notify(db, [lecture.course.lecturer_email], lecture.course_id, "forum_unclear", "An answer is still unclear",
+                   f"{user.name}: {post.message[:150]}", "session", lecture.id, except_email=user.email)
+        post.asker_status = body.status
+        lecture_id = lecture.id
+    hub.publish(lecture_id)
     return {"status": body.status}
 
 
@@ -260,6 +263,7 @@ def poll_view(poll: models.Poll, staff: bool) -> dict:
             "slide": poll.slide, "in_practice": poll.in_practice, "both_rounds": both_rounds(poll),
             "results": results(poll.round), "first_results": results(1) if second else None,
             "total_votes": voters.get(poll.round, 0), "first_total_votes": voters.get(1, 0) if second else None,
+            "comments_paused": poll.is_concept and poll_open(poll),
             "comments": [{"id": comment.id, "name": comment.author_name, "message": comment.message,
                           "created_at": iso(comment.created_at)}
                          for comment in sorted(poll.comments, key=lambda comment: comment.id)]}
@@ -270,7 +274,7 @@ def student_safe(view: dict) -> dict:
     """Seeing the majority would make students copy it, so an open concept question hides every result."""
     view = {name: value for name, value in view.items() if name != "in_practice"}
     if view["is_concept"] and view["is_active"]:
-        return {**view, "results": None, "first_results": None, "correct_option": None}
+        return {**view, "results": None, "first_results": None, "correct_option": None, "comments": []}
     return view
 
 
@@ -353,24 +357,24 @@ def vote(poll_id: int, body: Vote, user: auth.CurrentUser, db: auth.Db):
 @router.post("/polls/{poll_id}/revote")
 def revote(poll_id: int, user: auth.CurrentUser, db: auth.Db):
     """Second round after students discussed. The first round is kept for the before/after comparison."""
-    poll = find_poll(db, poll_id)
-    lecture_for_lecturer(db, poll.session_id, user)
-    require(poll.is_concept, 400, "Only a concept question has a second round")
-    require_open(poll)
-    require(poll.round == 1, 409, "The second round already started")
-    poll.round = 2
-    db.commit()
-    hub.publish(poll.session_id)
+    with write_lock(db):
+        poll = find_poll(db, poll_id)
+        lecture_for_lecturer(db, poll.session_id, user)
+        require(poll.is_concept, 400, "Only a concept question has a second round")
+        require_open(poll)
+        require(poll.round == 1, 409, "The second round already started")
+        poll.round, session_id = 2, poll.session_id
+    hub.publish(session_id)
     return {"round": 2}
 
 
 @router.post("/polls/{poll_id}/close")
 def close_poll(poll_id: int, user: auth.CurrentUser, db: auth.Db):
-    poll = find_poll(db, poll_id)
-    lecture_for_lecturer(db, poll.session_id, user)
-    poll.is_active = False
-    db.commit()
-    hub.publish(poll.session_id)
+    with write_lock(db):
+        poll = find_poll(db, poll_id)
+        lecture_for_lecturer(db, poll.session_id, user)
+        poll.is_active, session_id = False, poll.session_id
+    hub.publish(session_id)
     return {"is_active": False}
 
 
@@ -378,6 +382,8 @@ def close_poll(poll_id: int, user: auth.CurrentUser, db: auth.Db):
 def comment_on(poll_id: int, body: NewComment, user: auth.CurrentUser, db: auth.Db):
     poll = find_poll(db, poll_id)
     lecture = lecture_for_member(db, poll.session_id, user)
+    require(not (poll.is_concept and poll_open(poll)), 409,  # a comment would give the answer away
+            {"code": "COMMENTS_PAUSED", "message": "Comments open after voting closes"})
     comment = models.PollComment(poll_id=poll_id, email=user.email, author_name=user.name, message=body.message)
     db.add(comment)
     notify(db, [find_course(db, lecture.course_id).lecturer_email], lecture.course_id, "poll_comment",

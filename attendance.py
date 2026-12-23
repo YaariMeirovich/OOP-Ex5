@@ -277,6 +277,7 @@ def reset_attendance(session_id: int, request: Request, user: auth.CurrentUser, 
         lecture.photo_counts = lecture.photo_counted_at = lecture.headcount = lecture.approved_at = None
         lecture.approved_with_discrepancy = False
         lecture.attendance_open = True
+        lecture.attendance_round += 1
         result = qr_payload(lecture, request)
     hub.publish(session_id)
     return result

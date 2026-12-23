@@ -70,7 +70,7 @@ def snapshot(session_id: int) -> dict | None:
             "student": {**shared, "polls": safe},
             # Shown to the whole room: no names, comments or forum text.
             "projector": {**shared, **counters, "polls": [
-                {name: value for name, value in poll.items() if name != "comments"} for poll in safe]}}
+                {name: value for name, value in poll.items() if not name.startswith("comments")} for poll in safe]}}
 
 
 hub.snapshot = snapshot

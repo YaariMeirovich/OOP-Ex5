@@ -99,6 +99,7 @@ class Session(Base):
 
     # Attendance
     attendance_open = Column(Boolean, nullable=False, default=True)
+    attendance_round = Column(Integer, nullable=False, default=1)  # grows when check-in is restarted
     photo_token = Column(String(64))              # capability link for the lecturer's phone
     photo_counts = Column(JSON)                   # one AI estimate per photo, e.g. [31, 29, 33]; never summed
     photo_counted_at = Column(DateTime)
@@ -154,6 +155,7 @@ class SlidePulse(Base):
 # ---- Questions and polls ----
 class ForumPost(Base):
     __tablename__ = "forum_posts"
+    __table_args__ = {"sqlite_autoincrement": True}  # plan topics remember this number, so it is never reused
     id = Column(Integer, primary_key=True)
     session_id = Column(Integer, ForeignKey("sessions.id"), nullable=False, index=True)
     student_email = Column(String(254), nullable=False)
@@ -193,6 +195,7 @@ class QuestionSupport(Base):
 
 class Poll(Base):
     __tablename__ = "polls"
+    __table_args__ = {"sqlite_autoincrement": True}  # plan topics remember this number, so it is never reused
     id = Column(Integer, primary_key=True)
     session_id = Column(Integer, ForeignKey("sessions.id"), nullable=False, index=True)
     question = Column(String(300), nullable=False)
@@ -245,6 +248,7 @@ class PollComment(Base):
 class Prep(Base):
     """What to do before the next class. Starting a lecture closes the open one and links it to the lecture."""
     __tablename__ = "preps"
+    __table_args__ = {"sqlite_autoincrement": True}  # plan topics remember this number, so it is never reused
     id = Column(Integer, primary_key=True)
     course_id = Column(String(40), ForeignKey("courses.course_id"), nullable=False, index=True)
     goal = Column(String(300), nullable=False)

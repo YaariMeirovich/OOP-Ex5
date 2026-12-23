@@ -118,11 +118,14 @@ def change_round(session_id: int, change):
 
 def estimate(session_id: int, files: list[UploadFile]) -> dict:
     """Runs in a worker thread. No database transaction is open while Gemini works."""
+    rounds = []
+
     def lock_check_in(lecture):
         lecture.attendance_open = False
+        rounds.append(lecture.attendance_round)
 
     def save(lecture):
-        if lecture.attendance_open:  # restarted while Gemini was working: the photos show the previous round
+        if lecture.attendance_open or rounds != [lecture.attendance_round]:  # restarted while Gemini was working: the photos show the previous round
             refuse(409, "RESTARTED", "Check-in was reopened during the count. Take new photos after it closes")
         lecture.photo_counts, lecture.photo_counted_at = counts, models.utcnow()
 

@@ -245,6 +245,17 @@ def review_in_background(submission_id: int, version: str, delays=(0, *RETRY_DEL
             return
 
 
+def requeue_reviews():
+    """Reviews run in memory, so the ones a restart interrupted start again."""
+    if not ai.ready():
+        return
+    with SessionLocal() as db:
+        waiting = db.query(models.Submission.id, models.Submission.stored_path).filter_by(
+            ai_status="pending", final_grade_approved=False).all()
+    for submission_id, stored in waiting:
+        ai.background(review_in_background, submission_id, stored)
+
+
 # ---- JSON views ----
 def utc(value) -> str | None:
     return value.isoformat() + "Z" if value else None
@@ -468,6 +479,22 @@ def download_reference(assignment_id: int, user: auth.CurrentUser, db: auth.Db):
 
 
 # ---- Submissions ----
+def check_seen_request(form, revision: dict | None):
+    """Ticks are numbers in the list the student saw (checklist, JSON), so another list or a withdrawn one is refused.
+
+    A plain upload without checklist, ticks and note has nothing to misread, so it is accepted."""
+    seen, asked = form.get("checklist"), [item["text"] for item in revision["items"]] if revision else []
+    if seen is None and not form.getlist("done") and not form.get("note"):
+        return
+    try:
+        same = json.loads(seen) == asked
+    except (TypeError, ValueError, RecursionError):
+        same = False
+    if not same:
+        raise HTTPException(409, {"code": "REVISION_CHANGED",
+                                  "message": "The revision request changed. Check it, then submit again"})
+
+
 def revision_answer(form, revision: dict | None) -> dict | None:
     """The request together with what the student ticked (done) and wrote (note)."""
     if not revision:
@@ -505,6 +532,9 @@ def save_submission(form, db: Session, assignment_id: int, user: models.User) ->
         submission = db.query(models.Submission).filter_by(
             assignment_id=assignment_id, student_email=user.email).first()
         revised = False
+        check_seen_request(form, submission and (
+            submission.revision if submission.final_grade_approved else
+            submission.history[-1]["revision"] if submission.history else None))
         if submission and submission.final_grade_approved:
             old_path = archive(submission, revision_answer(form, submission.revision))
             revised = True
@@ -547,7 +577,8 @@ async def submit(assignment_id: int, request: Request, user: auth.CurrentUser, d
     """Multipart: files (1 to 10, 50 MB together). Several files are packed into one ZIP.
 
     Resubmitting replaces a version that is not approved. An approved one moves to the history, and its grade
-    counts until the new one is approved. After a revision request: done (item numbers from 0) and note."""
+    counts until the new one is approved. After a revision request: checklist (JSON list of the items the student saw),
+    done (item numbers in it, from 0) and note. 409 REVISION_CHANGED when the request is not the same any more."""
     await run_in_threadpool(allow, db, assignment_for_student, assignment_id, user)
     async with upload_form(request, MAX_FILES) as form:
         with one_at_a_time("homework", user.email):  # reading files is slow: one student cannot fill the server

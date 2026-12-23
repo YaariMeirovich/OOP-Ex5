@@ -26,6 +26,7 @@ router = APIRouter(prefix="/api", tags=["planning"])
 RECENT_LECTURES = 5
 MAX_SUGGESTIONS = 12
 DONE_SHOWN = 10
+MISSED_SHOWN = 2  # practice questions answered wrong, as separate next steps
 WEAK = 0.7  # a concept question is suggested again when fewer than 70% were correct
 FEW = {"few": True}
 
@@ -160,8 +161,11 @@ def answer_prep(course_id: str, body: PrepAnswer, user: auth.CurrentUser, db: au
 
 # ---- Evidence for the plan ----
 def last_round(poll: models.Poll) -> dict:
-    """Correct answers in the poll's last vote. A concept question has one vote per student and round."""
-    votes = [vote for vote in poll.votes if vote.round == poll.round]
+    """Correct answers in the poll's last vote. A concept question has one vote per student and round.
+
+    A revote that nobody used does not hide the first vote."""
+    votes = ([vote for vote in poll.votes if vote.round == poll.round]
+             or [vote for vote in poll.votes if vote.round == 1])
     if len(votes) < MIN_GROUP:
         return {"correct": None, "voters": None, **FEW}
     return {"correct": sum(vote.option == poll.correct_option for vote in votes), "voters": len(votes)}
@@ -382,15 +386,21 @@ def my_steps(course_id: str, user: auth.CurrentUser, db: auth.Db):
                   .filter(in_course, models.AttendanceRecord.student_email == email)}
     notes = dict(db.query(models.Note.session_id, func.count()).join(models.Session)
                  .filter(in_course, models.Note.student_email == email).group_by(models.Note.session_id).all())
-    total, solved = Counter(), Counter()
-    for session_id, done in (
-            db.query(models.Poll.session_id, models.PracticeAttempt.solved)
+    total, solved, missed = Counter(), Counter(), []
+    for poll_id, session_id, slide, text, attempt, done in (
+            db.query(models.Poll.id, models.Poll.session_id, models.Poll.slide, models.Poll.question,
+                     models.PracticeAttempt.id, models.PracticeAttempt.solved)
             .select_from(models.Poll).join(models.Session)
             .outerjoin(models.PracticeAttempt, and_(models.PracticeAttempt.poll_id == models.Poll.id,
                                                     models.PracticeAttempt.student_email == email))
-            .filter(in_course, models.Poll.in_practice, closed_concept())):
+            .filter(in_course, models.Poll.in_practice, closed_concept())
+            .order_by(models.PracticeAttempt.id.desc())):
         total[session_id] += 1
         solved[session_id] += bool(done)
+        if attempt and not done:  # tried and still wrong, newest first
+            missed.append(step("missed", text, f"Look at slide {slide}, then try again" if slide
+                               else "Look at the lecture, then try again", "practice_question", poll_id,
+                               session_id=session_id, slide=slide, poll_id=poll_id))
 
     steps = [step("live", lecture_title(s), "You are checked in" if s.id in checked_in else "Open it to check in",
                   "session", s.id) for s in sessions if s.is_active]
@@ -428,8 +438,9 @@ def my_steps(course_id: str, user: auth.CurrentUser, db: auth.Db):
     steps += [step("confirm", post.message[:120], "Your question has an answer. Is it clear now?",
                    "question", post.session_id, slide=post.slide) for post in answered]
 
+    steps += missed[:MISSED_SHOWN]
     left = total.total() - solved.total()
-    if left:
+    if left > len(missed[:MISSED_SHOWN]):  # otherwise the steps above already say everything
         steps.append(step("practice", "Practice questions", f"{left} left to solve", "practice"))
     return {"steps": steps,
             "prep": prep and {"id": prep.id, "goal": prep.goal, "resource_url": prep.resource_url,

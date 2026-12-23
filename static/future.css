@@ -8,6 +8,9 @@
    IBM Plex Mono for dates and small numbers. Without internet the system fonts are used. */
 @import url("https://fonts.googleapis.com/css2?family=Handjet:wght@400..700&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@300;400;500;600;700&family=Heebo:wght@300..700&display=swap");
 
+/* Without internet: a system font as narrow as Handjet, so the code stays on one line */
+@font-face { font-family: "Narrow digits"; src: local("Consolas"), local("Menlo"), local("DejaVu Sans Mono"), local("Courier New"); size-adjust: 74%; }
+
 /* ---------- 1. Tokens ---------- */
 :root {
   --light: #6df2cf;      --light-soft: rgba(109,242,207,.13);  --light-ink: #03231d;
@@ -25,7 +28,7 @@
   --sans: "IBM Plex Sans", "Heebo", "Segoe UI", system-ui, -apple-system, sans-serif;
   --serif: var(--sans);  /* the headings of the classic look use this name */
   --mono: "IBM Plex Mono", "Heebo", Consolas, ui-monospace, "Segoe UI", monospace;
-  --num: "Handjet", "IBM Plex Mono", Consolas, "Segoe UI", monospace;
+  --num: "Handjet", "Narrow digits", "Segoe UI", monospace;
   --r-sm: 6px; --r: 8px; --r-lg: 6px; --far: 30px;
   --shadow: none;
   --rail: 236px;
@@ -415,7 +418,7 @@ html[dir="rtl"] .pj-title h1 { letter-spacing: 0; line-height: 1.12; }
 .pj-checkin h2 { font-weight: 400; }
 #pj-qr { border-radius: 6px; }
 .pj-qr-wait { border: 2px dashed var(--rule-2); border-radius: 6px; }
-.pj-code { font-size: clamp(38px, 6vw, 118px); line-height: .9; letter-spacing: .05em; }
+.pj-code { white-space: nowrap; font-size: clamp(38px, 6vw, 118px); line-height: .9; letter-spacing: .05em; }
 .pj-help { color: var(--chalk-dim); }
 .pj-foot { padding: 12px 28px; border-top: 1px solid var(--rule-2); font-weight: 400; }
 .pj-stage[data-main="slide"] + .pj-foot { border-top: 4px solid var(--light); }  /* the slide of the class, as in the lecture page */
@@ -443,6 +446,7 @@ html[dir="rtl"] .pj-poll h1 { letter-spacing: 0; }
   .login:has(#otp-box:not(.hidden)) :is(.login-board-copy, .form-eyebrow, .auth-intro) { display: none; }
   .login:has(#otp-box:not(.hidden)) .login-board { padding-block: 20px; }
   .login:has(#otp-box:not(.hidden)) .login-panel { padding-top: 24px; }
+  .login:has(#otp-box:not(.hidden)) .auth-form h2 { margin-top: 0; font-size: 25px; line-height: 36px; }
   .otp-box { flex-direction: row; }
   .login-panel::before { inset: -1px 0 auto; width: auto; height: 3px; animation-name: light-across; }
   .ls-two { grid-template-columns: minmax(0, 1fr); }

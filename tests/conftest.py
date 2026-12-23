@@ -8,6 +8,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 os.environ["SMARTCLASS_DATA_DIR"] = tempfile.mkdtemp(prefix="smartclass-test-")
 os.environ["DEMO"] = "1"
+os.environ["DEMO_USE_SERVICES"] = "1"  # the services below are replaced by fakes
 os.environ["JWT_SECRET"] = "test-only-secret-test-only-secret-1234"
 for name in list(os.environ):
     if name.startswith(("GEMINI_", "GOOGLE_API", "ZOOM_", "SMTP_")) or name == "PUBLIC_URL":

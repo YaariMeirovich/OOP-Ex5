@@ -26,6 +26,7 @@ import models  # noqa: F401  (registers the tables)
 import planning
 import study
 import summaries
+import theme
 
 STATIC = Path(__file__).with_name("static")
 
@@ -35,6 +36,7 @@ async def lifespan(_app):
     database.Base.metadata.create_all(database.engine)
     auth.init()
     hub.start()
+    assignments.requeue_reviews()
     yield
     await hub.stop()
 
@@ -91,7 +93,7 @@ async def protect(request: Request, call_next):
 
 
 for module in (auth, courses, attendance, count, discussion, live, media, summaries, assignments,
-               planning, study):
+               planning, study, theme):
     app.include_router(module.router)
 
 

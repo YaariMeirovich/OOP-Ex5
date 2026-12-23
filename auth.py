@@ -25,6 +25,7 @@ from sqlalchemy.orm import Session
 from starlette.requests import HTTPConnection
 
 import hub
+import config
 import models
 from database import SessionLocal, get_db
 
@@ -43,7 +44,7 @@ _last_code: dict[str, float] = {}
 
 
 def demo() -> bool:
-    return os.getenv("DEMO") == "1"
+    return config.demo()
 
 
 def key() -> bytes:

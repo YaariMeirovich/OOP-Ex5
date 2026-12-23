@@ -1,11 +1,10 @@
 """SQLite connection. All runtime data (database, uploads, slides, reports) lives in one folder."""
-import os
-from pathlib import Path
-
 from sqlalchemy import create_engine, event
 from sqlalchemy.orm import declarative_base, sessionmaker
 
-DATA_DIR = Path(os.getenv("SMARTCLASS_DATA_DIR", "data")).resolve()
+from config import ROOT_DIR, demo
+
+DATA_DIR = ROOT_DIR / ("demo" if demo() else "real")  # demo accounts never open the real database
 DATA_DIR.mkdir(parents=True, exist_ok=True)
 DB_PATH = DATA_DIR / "smartclass.db"
 

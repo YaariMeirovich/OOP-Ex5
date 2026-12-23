@@ -8,6 +8,8 @@ import time
 
 import httpx
 
+from config import services_allowed
+
 API = "https://generativelanguage.googleapis.com"
 DEFAULT_MODEL = "gemini-3.5-flash"
 # Used automatically when the main model is overloaded or rate-limited.
@@ -28,7 +30,8 @@ class GeminiError(Exception):
 
 
 def _key() -> str:
-    return (os.getenv("GEMINI_API_KEY") or os.getenv("GOOGLE_API_KEY") or "").strip()
+    key = os.getenv("GEMINI_API_KEY") or os.getenv("GOOGLE_API_KEY") or ""
+    return key.strip() if services_allowed() else ""
 
 
 def ready() -> bool:

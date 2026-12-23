@@ -23,6 +23,7 @@ from starlette.concurrency import run_in_threadpool
 
 import hub
 import models
+from config import services_allowed
 from database import DATA_DIR, SessionLocal
 
 router = APIRouter(tags=["zoom"])
@@ -48,7 +49,8 @@ def key_sentences(text: str, count=3, limit=350) -> str:
     frequency = Counter(w for group in words for w in group)
     scores = [sum(frequency[w] for w in group) / max(1, len(group)) ** .5 for group in words]
     chosen = sorted(range(len(scores)), key=scores.__getitem__, reverse=True)[:count]
-    result = " ".join(sentences[i] for i in sorted(chosen))
+    # Slide bullets often have no full stop; without one, two of them would read as a single sentence.
+    result = " ".join(s if s[-1] in ".!?:;…" else s + "." for s in (sentences[i] for i in sorted(chosen)))
     return result if len(result) <= limit else result[:limit - 1] + "…"
 
 
@@ -124,7 +126,7 @@ def zoom_settings() -> list[str | None]:
 
 
 def zoom_ready() -> bool:
-    return all(zoom_settings())
+    return services_allowed() and all(zoom_settings())
 
 
 def is_zoom_url(url) -> bool:
@@ -206,7 +208,7 @@ def lecture_waiting_for_transcript(meeting_id: str) -> int | None:
 @router.post("/api/zoom/webhook")
 async def webhook(request: Request, tasks: BackgroundTasks):
     """Called by Zoom, not by a signed-in user. The HMAC signature is the only proof of origin."""
-    secret = os.getenv("ZOOM_WEBHOOK_SECRET", "").encode()
+    secret = os.getenv("ZOOM_WEBHOOK_SECRET", "").encode() if services_allowed() else b""
     stamp = request.headers.get("x-zm-request-timestamp", "")
     if not secret or not re.fullmatch("[0-9]{10}", stamp) or abs(time.time() - int(stamp)) > 300:
         raise HTTPException(401, "Invalid timestamp or missing configuration")

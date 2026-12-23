@@ -58,8 +58,8 @@ function drawProjector() {
   const state = projector.state;
   const slide = projector.mover.wanted || state.slide;
   const poll = state.polls.find(item => item.is_active) || state.polls[0];
-  const pollShown = Boolean(poll) && (projector.showPoll ?? !state.slide_count);
-  const slideShown = !pollShown && state.slide_count > 0;
+  const pollShown = state.is_active && Boolean(poll) && (projector.showPoll ?? !state.slide_count);
+  const slideShown = state.is_active && !pollShown && state.slide_count > 0;
   const checkin = state.is_active && state.attendance_open;
 
   byId('pj-stage').dataset.main = pollShown ? 'poll' : slideShown ? 'slide' : 'title';
@@ -69,18 +69,18 @@ function drawProjector() {
   byId('pj-poll').classList.toggle('hidden', !pollShown);
   byId('pj-title').classList.toggle('hidden', pollShown || slideShown);
 
-  if (state.slide_count) showSlideImage(byId('pj-slide'), slideUrl(projector.session, slide), `Slide ${slide}`);
+  if (slideShown) showSlideImage(byId('pj-slide'), slideUrl(projector.session, slide), `Slide ${slide}`);
   byId('pj-position').classList.toggle('hidden', !slideShown);
   byId('pj-position').textContent = `Slide ${slide} of ${state.slide_count}`;
   byId('pj-title').querySelector('h1').textContent = state.title || state.course_title;
-  byId('pj-title').querySelector('p').textContent = !state.is_active ? 'This lecture has ended'
+  byId('pj-title').querySelector('p').textContent = !state.is_active ? 'The lecture has ended'
     : checkin ? 'Welcome. Scan the code to check in.' : 'Welcome';
   if (pollShown) drawProjectorPoll(poll);
 
   byId('pj-course').textContent = state.title ? `${state.course_title} · ${state.title}` : state.course_title;
   byId('pj-count').textContent = state.checked_in_count === 1 ? '1 student checked in' : `${state.checked_in_count} students checked in`;
   const switcher = byId('pj-switch');
-  switcher.classList.toggle('hidden', !(poll && state.slide_count));
+  switcher.classList.toggle('hidden', !(state.is_active && poll && state.slide_count));
   switcher.textContent = pollShown ? 'Show slide' : 'Show poll';
 }
 

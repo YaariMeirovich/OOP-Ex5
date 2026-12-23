@@ -66,9 +66,9 @@
         <h1>Make every class count.</h1>
         <p>Attendance, questions, polls and feedback for your lecture, on one simple screen.</p>
         <ul class="login-features">
-          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 18h2v2h-2zM14 18h2"/></svg><span><strong>Attendance in seconds</strong>Students scan the board, one photo confirms who is in the room.</span></li>
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 18h2v2h-2zM14 18h2"/></svg><span><strong>Attendance in seconds</strong>Students scan the board, the lecturer counts the room.</span></li>
           <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 5h14v10H9l-4 4z"/></svg><span><strong>Questions and polls</strong>Ask during class or after it, vote and see results live.</span></li>
-          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h9l4 4v14H6zM9 13l2 2 4-4"/></svg><span><strong>Summaries and reviews</strong>Lecture summaries and assignment feedback with AI, approved by the lecturer.</span></li>
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h9l4 4v14H6zM9 13l2 2 4-4"/></svg><span><strong>Summaries and reviews</strong>Lecture summaries, and assignment feedback your lecturer approves before you see it.</span></li>
         </ul>
       </div>
       <p class="login-foot">SmartClass · Ariel University demo · 2026</p>
@@ -87,16 +87,17 @@
           </div>
           <button id="otp-request" class="primary-btn auth-submit" type="button" onclick="requestOtp()">Request verification code <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
 
+          <p id="demo-code" class="demo-code hidden" role="status"></p>
           <div id="otp-box" class="otp-box hidden">
-            <input class="form-input" type="text" id="otp-input" autocomplete="one-time-code" inputmode="numeric" maxlength="8" placeholder="••••••••" aria-describedby="login-msg" aria-label="Verification code" />
+            <input class="form-input" type="text" id="otp-input" autocomplete="one-time-code" inputmode="numeric" maxlength="8" placeholder="8 digits" aria-describedby="demo-code login-msg" aria-label="Verification code, 8 digits" />
             <button class="primary-btn" id="otp-signin" type="button" onclick="verifyOtp()">Sign in</button>
           </div>
+          <p id="login-msg" aria-live="polite"></p>
           <div id="otp-timer-box" class="otp-timer-box hidden">
             <div class="timer-labels"><span>Verification code expires in</span><strong id="otp-timer-text">05:00</strong></div>
             <div class="timer-track"><div id="otp-timer-bar" class="timer-fill"></div></div>
             <button id="otp-resend" class="timer-resend" type="button" onclick="requestOtp()">↻ Request a new code</button>
           </div>
-          <p id="login-msg" aria-live="polite"></p>
 
           <div id="demo-note" class="demo-note hidden">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>
@@ -219,7 +220,8 @@ Documentation — 15%"></textarea><span class="hint">The rubric guides Gemini. T
         <span id="live-connection" class="live-connection hidden" role="status"></span>
       </div>
       <div class="page-actions">
-        <button id="btn-end-lecture" class="btn btn-danger-quiet hidden" type="button" onclick="closeSessionWithVision()">End lecture</button>
+        <button id="btn-project" class="btn btn-marker hidden" type="button" onclick="SCLive.project()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H4zM12 16v4M8 20h8"/></svg><span>Project</span></button>
+        <button id="btn-end-lecture" class="btn btn-danger-quiet hidden" type="button" onclick="endLecture()">End lecture</button>
         <button id="btn-delete-lecture" class="btn btn-danger-quiet hidden" type="button" onclick="deleteCurrentLecture()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>Delete lecture</button>
       </div>
     </header>
@@ -249,17 +251,18 @@ Documentation — 15%"></textarea><span class="hint">The rubric guides Gemini. T
         <ol class="att-steps" aria-label="Attendance steps"><li data-step="1"><b>1</b><span>Students check in</span></li><li data-step="2"><b>2</b><span>Count the room</span></li><li data-step="3"><b>3</b><span>Cross-check and approve</span></li></ol>
         <div class="sc-live-grid">
           <div class="sc-qr-card">
-            <div class="sc-card-eyebrow sc-qr-bar"><span>Step 1: Attendance QR</span><span class="sc-qr-actions"><button class="secondary-btn sc-project-btn" id="qr-project-button" type="button" onclick="toggleQrProjector()" aria-pressed="false" title="Show the QR on the whole screen for the projector"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg><span id="qr-project-label">Project full screen</span></button><button class="secondary-btn" id="qr-toggle-button" type="button" onclick="toggleAttendanceQr()">Pause QR</button></span></div><div class="sc-projector-head"><strong id="projector-course-title"></strong><span>Point your phone camera at the QR and open the link to check in</span></div>
+            <div class="sc-card-eyebrow sc-qr-bar"><span>Step 1: Attendance QR</span><span class="sc-qr-actions"><button class="secondary-btn" id="qr-toggle-button" type="button" onclick="toggleAttendanceQr()">Pause QR</button></span></div>
             <img id="live-qr-img" alt="Dynamic QR code for attendance" class="hidden" />
             <p id="live-qr-text" class="sc-qr-code">Loading…</p>
             <div class="timer-labels"><span>Next QR rotation</span><strong id="qr-timer-text">10s</strong></div>
             <div class="timer-track"><div id="qr-timer-bar" class="timer-fill green"></div></div>
-            <p class="sc-hint">Changes every 10 seconds. A phone camera or the scanner inside SmartClass can read it.</p><p class="sc-projector-count"><strong id="projector-checkin-count">0</strong> students checked in</p>
+            <p class="sc-hint">Changes every 10 seconds. A phone camera or the scanner inside SmartClass can read it.</p>
           </div>
           <div class="sc-attendance-card">
             <div class="sc-card-eyebrow">Live check-ins</div>
             <div class="sc-live-number"><strong id="live-checkin-count">0</strong><span>students checked in</span></div>
-            <div class="sc-checkin-list" id="live-checkin-list"><span class="sc-muted">Waiting for the first student…</span></div>
+            <button type="button" class="link-btn" id="checkin-names-button" aria-expanded="false" aria-controls="live-checkin-list" onclick="showCheckinNames(this.getAttribute('aria-expanded') !== 'true')">Show names</button>
+            <div class="sc-checkin-list hidden" id="live-checkin-list"><span class="sc-muted">Waiting for the first student…</span></div>
           </div>
           <div class="sc-photo-card">
             <div class="sc-card-head"><h3>Count the room</h3><button type="button" class="link-btn" onclick="reopenCheckins()">Reopen check-ins</button></div>
@@ -319,6 +322,7 @@ Documentation — 15%"></textarea><span class="hint">The rubric guides Gemini. T
             <label id="forum-about" class="fq-about hidden"><span>This question is</span><select id="forum-slide" class="field-control" onchange="forum.slidePicked = true"></select></label>
             <button class="btn btn-ink" type="submit">Post message</button>
           </form>
+          <p id="forum-name-note" class="sc-hint fq-name-note">Your name is shown with your question.</p>
           <div id="forum-filters" class="fq-filters"></div>
           <div id="session-forum-posts" class="dynamic-list forum-thread"></div>
         </section>
@@ -328,7 +332,7 @@ Documentation — 15%"></textarea><span class="hint">The rubric guides Gemini. T
           <form id="poll-compose-form" class="sc-compose-card hidden" onsubmit="createSessionPollFromForm(event)">
             <p id="poll-plan-note" class="pv-plan-note hidden"></p>
             <label class="field-label" for="poll-question">Poll question</label>
-            <input class="field-control" id="poll-question" maxlength="300" placeholder="What did you understand from today's lecture?" required />
+            <input class="field-control" id="poll-question" dir="auto" maxlength="300" placeholder="What did you understand from today's lecture?" required />
             <label class="field-label">Options</label>
             <div id="poll-options-list" class="poll-options-list"></div>
             <button type="button" class="sc-text-btn" id="poll-add-option" onclick="addPollOptionField('', true)">＋ Add option</button>
@@ -385,6 +389,7 @@ Documentation — 15%"></textarea><span class="hint">The rubric guides Gemini. T
           </div>
         </section>
       </div>
+      <div id="vote-bar" class="ls-vote-bar hidden"><span role="status">A poll is open</span><button class="btn btn-marker btn-sm" type="button" onclick="goToOpenPoll()">Vote now</button></div>
   </main>
 
   <!-- Assignment -->
@@ -472,7 +477,7 @@ Documentation — 15%"></textarea><span class="hint">The rubric guides Gemini. T
   <div id="submit-assignment-overlay" class="join-overlay hidden" role="presentation" onclick="if(event.target===this)closeSubmitPopup()">
     <section class="join-dialog submit-dialog" role="dialog" aria-modal="true" aria-labelledby="submit-popup-title">
       <button class="join-x" type="button" aria-label="Close" onclick="closeSubmitPopup()">×</button>
-      <h2 id="submit-popup-title">Submit assignment</h2>
+      <h2 id="submit-popup-title" dir="auto">Submit assignment</h2>
       <p id="submit-popup-meta">Add your files. The AI reviews your work right after you submit.</p>
       <div id="drop-zone" class="assignment-drop"><div class="drop-icon" aria-hidden="true">↥</div><strong>Click to add files, or drop them here</strong><p>PDF, Word, ZIP or code files · up to 10 files, 50 MB in total</p><input type="file" id="student-file-upload" class="sr-file" aria-label="Files to submit" multiple accept=".pdf,.docx,.txt,.md,.zip,.py,.java,.js,.ts,.html,.json,.cpp,.c,.cs,.sql"/><p id="file-name-display" class="drop-file"></p></div>
       <ul id="pending-files-list" class="pending-files"></ul>

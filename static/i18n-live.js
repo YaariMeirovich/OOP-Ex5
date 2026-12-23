@@ -27,6 +27,7 @@ Object.assign((window.SC_HE = window.SC_HE || {}), {
   'No questions here': 'אין כאן שאלות', 'Choose another slide or show all questions.': 'בחרו שקופית אחרת או הציגו את כל השאלות.',
   'No questions yet': 'עדיין אין שאלות', 'Ask the first one above. Everyone in the course can answer.': 'שאלו ראשונים למעלה. כל חברי הקורס יכולים לענות.',
   'Me too': 'גם אני', 'Sort by Me too': 'מיון לפי "גם אני"', 'Only the number is shown, not your name.': 'מוצג רק המספר, לא השם שלכם.',
+  'Your name is shown with your question.': 'השם שלכם מוצג ליד השאלה.',
   'Forum is unavailable.': 'הפורום לא זמין.',
   // ---- polls
   'Concept question': 'שאלת הבנה', 'Concept question: first vote': 'שאלת הבנה: הצבעה ראשונה', 'Concept question: second vote': 'שאלת הבנה: הצבעה שנייה',
@@ -45,12 +46,14 @@ Object.assign((window.SC_HE = window.SC_HE || {}), {
   'Add to practice': 'הוספה לתרגול', 'Edit practice': 'עריכת התרגול', 'In practice': 'בתרגול', 'Remove from practice': 'הסרה מהתרגול', 'Skip': 'דילוג', 'Save': 'שמירה',
   '✓ Added to practice': '✓ נוסף לתרגול', 'Why is this the answer?': 'למה זו התשובה?', 'Choose the correct answer': 'בחרו את התשובה הנכונה',
   'Students can try this question again on their own after class. They see your explanation once they solve it.': 'הסטודנטים יכולים לנסות את השאלה שוב לבד אחרי השיעור. הם רואים את ההסבר שלכם אחרי שהם פותרים אותה.',
+  'A poll is open': 'יש סקר פתוח', 'Vote now': 'להצבעה', 'Comments open after voting closes.': 'התגובות נפתחות אחרי סגירת ההצבעה.',
+  'Comments open after voting closes': 'התגובות נפתחות אחרי סגירת ההצבעה',
   'For your plan:': 'לתוכנית שלכם:',
   // ---- projector
   'Connecting…': 'מתחברים…', 'Connection lost. Reconnecting…': 'החיבור נותק. מתחברים מחדש…',
   'Scan to check in': 'סרקו כדי להירשם', 'Or type this code in SmartClass': 'או הקלידו את הקוד ב-SmartClass', 'Getting a new code…': 'מביאים קוד חדש…',
   'Check in': 'רישום נוכחות', 'Welcome. Scan the code to check in.': 'ברוכים הבאים. סרקו את הקוד כדי להירשם.', 'Welcome': 'ברוכים הבאים',
-  'This lecture has ended': 'ההרצאה הסתיימה', 'Full screen': 'מסך מלא', 'Exit full screen': 'יציאה ממסך מלא', 'Show slide': 'הצגת השקופית', 'Show poll': 'הצגת הסקר',
+  'The lecture has ended': 'ההרצאה הסתיימה', 'Full screen': 'מסך מלא', 'Exit full screen': 'יציאה ממסך מלא', 'Show slide': 'הצגת השקופית', 'Show poll': 'הצגת הסקר',
   'Vote now in SmartClass': 'הצביעו עכשיו ב-SmartClass', 'Think and vote on your own': 'חשבו והצביעו לבד',
   'Discuss with a classmate, then vote again': 'דברו עם מי שלידכם והצביעו שוב', 'Results appear after voting closes': 'התוצאות יוצגו אחרי סגירת ההצבעה',
   'Open this window with the Project button of a live lecture.': 'פתחו את החלון הזה בלחיצה על "הקרנה" בהרצאה חיה.',

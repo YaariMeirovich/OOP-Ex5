@@ -17,8 +17,8 @@
 .checkin-controls .checkin-code .field-control { min-height: 56px; font-size: 24px; }
 .checkin-picture { min-height: 44px; font-size: 15px; }
 
-/* The lecturer may leave the full-screen QR to work with slides and questions */
-#qr-project-button { display: inline-flex; }
+#checkin-names-button { justify-self: start; min-height: 44px; margin-top: 10px; }
+.sc-attendance-card .sc-checkin-list { margin-top: 8px; }
 
 #lecturer-active-tools[data-stage="verify"] .sc-live-grid { align-items: start; }
 

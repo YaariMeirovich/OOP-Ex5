@@ -104,6 +104,7 @@ function renderForum() {
     && (!forum.onlyOpen || isOpenQuestion(post) || isAnswering(post.id)));
   renderForumFilters();
   refreshSlideChoice();
+  byId('forum-name-note').classList.toggle('hidden', currentUser.role === 'lecturer');
   byId('forum-me-avatar').textContent = initialsOf(currentUser.name || currentUser.email);
   const nodes = [];
   if (forum.onlyOpen && forum.sorted) {
@@ -337,12 +338,12 @@ async function replyToSessionForum(postId, message) {
 }
 
 // ---- Polls ----
-const polls = {key: '', items: [], nodes: new Map(), votes: new Map(), request: 0, timer: null, busy: false};
+const polls = {key: '', items: [], shape: null, nodes: new Map(), votes: new Map(), request: 0, timer: null, busy: false};
 
 function openPollsOf(key) {
   if (polls.key === key) return;
   clearTimeout(polls.timer);
-  Object.assign(polls, {key, items: []});
+  Object.assign(polls, {key, items: [], shape: null});
   polls.nodes.clear(); polls.votes.clear();
   byId('session-polls-list').replaceChildren();
 }
@@ -375,10 +376,38 @@ function renderPolls(items) {
   const nodes = items.map(pollNode);
   if (!nodes.length) nodes.push(makeNode('div', 'course-empty', 'No polls yet. New polls will appear automatically.'));
   syncChildren(byId('session-polls-list'), nodes);
+  refreshVoteBar();
+  announcePollChange();
   // A timed poll closes by the clock, without a message from the server.
   clearTimeout(polls.timer);
   const waits = items.filter(poll => poll.is_active && poll.expires_at).map(poll => new Date(poll.expires_at) - Date.now());
   if (waits.length) polls.timer = setTimeout(loadSessionPolls, Math.min(Math.max(0, Math.min(...waits)) + 1500, 3600000));
+}
+
+// The first open poll this student has not answered in its current round. Unknown until my votes were loaded.
+function pollWaitingForMe() {
+  if (currentUser?.role !== 'student') return null;
+  return polls.items.find(poll => poll.is_active && polls.votes.has(poll.poll_id) && !myVotesIn(poll).length) || null;
+}
+
+function refreshVoteBar() { byId('vote-bar').classList.toggle('hidden', !pollWaitingForMe()); }
+
+function goToOpenPoll() {
+  const poll = pollWaitingForMe();
+  if (!poll) return refreshVoteBar();
+  setSessionTab('polls');
+  const card = polls.nodes.get(poll.poll_id).root;
+  card.scrollIntoView({block: 'start'});
+  card.querySelector('button.sc-poll-option')?.focus({preventScroll: true});
+}
+document.addEventListener('sc:leave', () => byId('vote-bar').classList.add('hidden'));
+
+// Tells the lecture plan card that a poll opened, moved to its second vote or closed.
+function announcePollChange() {
+  const shape = JSON.stringify(polls.items.map(poll => [poll.poll_id, poll.round, poll.is_active]));
+  const changed = polls.shape !== null && polls.shape !== shape;
+  polls.shape = shape;
+  if (changed) document.dispatchEvent(new CustomEvent('sc:polls-changed', {detail: {sessionId: currentSessionId}}));
 }
 
 function pollStatusText(poll) {
@@ -484,10 +513,11 @@ function createPollEntry(poll) {
     if (await postPollComment(poll.poll_id, message)) input.value = '';
     send.disabled = false;
   });
-  comments.append(title, list, composer);
+  const paused = makeNode('p', 'sc-hint', 'Comments open after voting closes.');
+  comments.append(title, list, composer, paused);
   const practice = makeNode('div', 'pv-practice hidden');
   root.append(userText('strong', '', poll.question), top, body, actions, practice, comments);
-  return {root, top, body, actions, practice, title, list, signature: '', commentSignature: ''};
+  return {root, top, body, actions, practice, title, list, composer, paused, signature: '', commentSignature: ''};
 }
 
 function pollNode(poll) {
@@ -499,6 +529,9 @@ function pollNode(poll) {
   const signature = JSON.stringify([shared, mine]);
   if (entry.signature !== signature) {
     entry.signature = signature;
+    // During a concept vote nobody can comment, so an answer is not given away.
+    [entry.title, entry.list, entry.composer].forEach(node => node.classList.toggle('hidden', Boolean(poll.comments_paused)));
+    entry.paused.classList.toggle('hidden', !poll.comments_paused);
     entry.top.replaceChildren();
     if (poll.is_concept) {
       entry.top.appendChild(makeNode('span', 'fq-chip', !poll.is_active ? 'Concept question'

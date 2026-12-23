@@ -13,28 +13,36 @@ function updateQrDisplay(codeText, qrText = codeText) {
   byId('live-qr-img').classList.remove('hidden');
 }
 
-// The server decides whether the lecture can end as is; its answer says what is missing.
-const CONFIRM_WITHOUT = {
-  NO_HEADCOUNT: 'There is no headcount for this lecture.\n\nEnd the lecture and export attendance without checking it against the room?',
-  MORE_CHECKINS: 'There are more check-ins than people you counted.\n\nEnd the lecture and export attendance anyway?'
+// One question before the lecture ends. It also says what is still missing in the attendance.
+const END_LECTURE = 'End this lecture? It cannot be reopened.';
+const END_WITHOUT = {
+  NO_HEADCOUNT: `${END_LECTURE}\n\nThere is no headcount. Attendance will be approved without comparing it with the room.`,
+  MORE_CHECKINS: `${END_LECTURE}\n\nThere are more check-ins than people you counted. Attendance will be approved with this mismatch.`
 };
 
-async function closeSessionWithVision(approveMismatch = false) {
-  if (!currentSessionId || currentUser.role !== 'lecturer') return;
+function missingBeforeEnd({attendance_approved, checked_in_count, crosscheck}) {
+  if (attendance_approved) return null;
+  if (crosscheck.status === 'more_checkins') return 'MORE_CHECKINS';
+  return crosscheck.status === 'no_count' && checked_in_count ? 'NO_HEADCOUNT' : null;
+}
+
+async function endLecture() {
+  const id = currentSessionId;
+  if (!id || currentUser.role !== 'lecturer') return;
+  const button = byId('btn-end-lecture');
+  button.disabled = true;
   try {
-    await loadLecturerLiveState();
-    await api(`/api/sessions/${currentSessionId}/close`, {method: 'POST', json: {approve_mismatch: Boolean(approveMismatch)}});
-    const people = lastAttendancePeople;
+    const missing = missingBeforeEnd(await api(`/api/sessions/${id}/live-state`));
+    if (id !== currentSessionId || !confirm(END_WITHOUT[missing] || END_LECTURE)) return;
+    const result = await api(`/api/sessions/${id}/close`, {method: 'POST', json: {approve_mismatch: missing !== null}});
+    if (id !== currentSessionId) return;
     goBackToCourse();  // after ending, the lecturer lands back on the course page
-    showToast(`Lecture finished · ${lastAttendanceScans} check-ins · ${people ?? 'no'} people counted`);
+    showToast(`Lecture finished · ${result.checked_in_count} check-ins · ${result.headcount ?? 'no'} people counted`);
   } catch (error) {
-    if (CONFIRM_WITHOUT[error.code] && !approveMismatch) {
-      if (confirm(CONFIRM_WITHOUT[error.code])) return closeSessionWithVision(true);
-      showToast('The lecture is still live. Count the room, then end it.');
-      return;
-    }
-    showToast(error.message, true);
-  }
+    // Somebody checked in while the question was open: nothing was ended, and the page shows the new numbers.
+    showToast(END_WITHOUT[error.code] ? 'A student just checked in. Look at the attendance, then end the lecture again.' : error.message, true);
+    loadLecturerLiveState();
+  } finally { button.disabled = false; }
 }
 
 function renderAttendanceCrosscheck(state) {
@@ -55,12 +63,12 @@ function renderAttendanceCrosscheck(state) {
   const actions = document.createElement('div'); actions.className = 'att-actions';
   const btn = (label, cls, fn) => { const b = document.createElement('button'); b.type = 'button'; b.className = cls; b.textContent = label; b.onclick = fn; actions.appendChild(b); };
   if (c.status === 'more_checkins') {
-    // Spec: (א) cancel & open a new attendance round, (ב) count again, (ג) approve & export
+    // Spec: (א) cancel & open a new attendance round, (ב) count again, (ג) approve anyway
     btn('(a) Cancel & open new attendance', 'danger-btn', confirmRestartAttendance);
     btn('(b) Count the room again', 'secondary-btn', recountRoom);
-    btn('(c) Approve anyway & export', 'success-btn', () => approveAttendance(true));
+    btn('(c) Approve anyway', 'success-btn', () => approveAttendance(true));
   } else if (c.status === 'more_people' || c.status === 'match') {
-    btn('✓ Approve & export', 'success-btn', () => approveAttendance(false));
+    btn('✓ Approve', 'success-btn', () => approveAttendance(false));
     btn('Count again', 'secondary-btn', recountRoom);
   }
   if (actions.childElementCount) box.appendChild(actions);
@@ -100,19 +108,6 @@ async function resetAttendanceFlow() {
   } catch (error) { showToast(error.message, true); }
 }
 
-function toggleQrProjector(force) {
-  const card = document.querySelector('.sc-qr-card');
-  if (!card) return;
-  const on = typeof force === 'boolean' ? force : !card.classList.contains('projecting');
-  if (on === card.classList.contains('projecting')) return;
-  card.classList.toggle('projecting', on);
-  document.body.classList.toggle('qr-projecting', on);
-  const button = byId('qr-project-button');
-  if (button) button.setAttribute('aria-pressed', String(on));
-  const label = byId('qr-project-label');
-  if (label) label.textContent = on ? 'Exit full screen' : 'Project full screen';
-}
-
 function updateQrToggleUI() {
   const button = byId('qr-toggle-button');
   if (!button) return;
@@ -138,7 +133,6 @@ async function toggleAttendanceQr() {
     qrIsEnabled = intended;
     updateQrToggleUI();
     if (qrIsEnabled) { loadMobilePhotoUrl(); await refreshQrCode(); showToast('Check-ins reopened'); }
-    else toggleQrProjector(false);
     await loadLecturerLiveState();
   } catch (error) { showToast(error.message, true); }
   finally { button.disabled = false; }
@@ -197,7 +191,7 @@ async function loadLecturerLiveState() {
     }
     renderAttendanceCrosscheck(state);
     renderPhotoEstimate(state.photo);
-    ['live-checkin-count', 'projector-checkin-count', 'verify-checkins'].forEach(name => { byId(name).textContent = state.checked_in_count; });
+    ['live-checkin-count', 'verify-checkins'].forEach(name => { byId(name).textContent = state.checked_in_count; });
     byId('live-headcount').textContent = people ?? '—';
     byId('lecturer-active-tools').dataset.photo = people === null ? '' : '1';  // step 2 is done
     renderCheckinList(state.students || []);
@@ -206,6 +200,14 @@ async function loadLecturerLiveState() {
     if (state.is_active) applyAttendanceStage(state);
     else renderAttendanceSummary(state);
   } catch (error) { console.warn('Could not update lecture attendance:', error); }
+}
+
+// This page may be on the classroom screen, so names stay hidden until the lecturer asks for them.
+function showCheckinNames(show) {
+  byId('live-checkin-list').classList.toggle('hidden', !show);
+  const button = byId('checkin-names-button');
+  button.setAttribute('aria-expanded', String(show));
+  button.textContent = show ? 'Hide names' : 'Show names';
 }
 
 function renderCheckinList(students) {
@@ -245,8 +247,7 @@ function applyAttendanceStage(state) {
   const previous = tools.dataset.stage;
   tools.dataset.stage = stage;
   tools.classList.toggle('hidden', stage === 'done');
-  // The QR fills the screen when check-ins open. "Exit full screen" gives the slides and questions back.
-  if (stage !== previous) toggleQrProjector(stage === 'qr');
+  if (stage !== previous) showCheckinNames(false);
   byId('session-attendance-summary').classList.toggle('hidden', stage !== 'done');
   if (stage === 'done') renderAttendanceSummary(state);
   if (previous === 'qr' && stage === 'verify') {

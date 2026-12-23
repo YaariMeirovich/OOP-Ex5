@@ -115,6 +115,13 @@ function setLoginMessage(message, isError = false) {
   const node = byId('login-msg');
   node.textContent = message;
   node.classList.toggle('error', isError);
+  if (isError) node.scrollIntoView({block: 'nearest'});  // short phone screens
+}
+
+// A demo server returns the code. It stays above the input until a new code or a sign-in, whatever goes wrong meanwhile.
+function showDemoCode(code) {
+  byId('demo-code').textContent = code ? `Demo mode: your verification code is ${code}` : '';
+  byId('demo-code').classList.toggle('hidden', !code);
 }
 
 function escapeHtml(value) {
@@ -186,8 +193,8 @@ async function requestOtp() {
     otpResendAt = Date.now() + OTP_RESEND_MS;
     showOtpBox();
     startOtpTimer(data.expires_in_seconds);
-    // Only a demo server returns the code; a real server sends it by email.
-    setLoginMessage(data.demo_code ? `Demo mode: your verification code is ${data.demo_code}`
+    showDemoCode(data.demo_code);
+    setLoginMessage(data.demo_code ? ''
       : 'Check your inbox. If this email is registered, an 8-digit code is on its way.');
   } catch (error) {
     if (error.status === 429) { otpEmail = email; showOtpBox(); }  // a code sent before a page reload still works
@@ -231,6 +238,7 @@ function enterApp(user) {
   try { localStorage.setItem('smartclass-signed-in', '1'); } catch (e) {}
   const isLecturer = user.role === 'lecturer';
   stopOtpTimer();
+  showDemoCode(null);
   otpEmail = ''; otpResendAt = 0;
   ['login-section', 'otp-timer-box', 'otp-box'].forEach(id => byId(id).classList.add('hidden'));
   ['sync-controls', 'notification-wrap', 'user-badge', 'logout-btn'].forEach(id => byId(id).classList.remove('hidden'));
@@ -281,8 +289,6 @@ function announceCourse() { announcePage('sc:course', {courseId: currentCourseId
 function hideAllSections() {
   announcePage('sc:leave');
   if (!byId('camera-overlay').classList.contains('hidden')) closeClassCamera();
-  document.body.classList.remove('qr-locked');
-  toggleQrProjector(false);
   window.SCLive?.close();
   requestAnimationFrame(updateSideNav);
   if (qrInterval) { clearInterval(qrInterval); qrInterval = null; }
@@ -672,7 +678,6 @@ document.addEventListener('keydown', event => {
   toggleNotificationPanel(false);
   hidePhoneQrLarge();
   if (!byId('camera-overlay').classList.contains('hidden')) closeClassCamera();
-  if (!document.body.classList.contains('qr-locked')) toggleQrProjector(false);
 });
 
 async function loadRealSessionsForCourse() {
@@ -762,7 +767,6 @@ function openSessionView(sessionId, isActive) {
   setLectureTitle(null);
   byId('btn-rename-lecture').classList.toggle('hidden', currentUser.role !== 'lecturer');
   byId('session-course-name').textContent = currentCourseTitle || '';
-  byId('projector-course-title').textContent = currentCourseTitle || 'Attendance';
   setSessionTab(isActive ? 'polls' : 'summary');
   byId('student-active-tools').classList.toggle('hidden', !isActive || currentUser.role !== 'student');
   byId('lecturer-active-tools').classList.toggle('hidden', !isActive || currentUser.role !== 'lecturer');
@@ -773,7 +777,8 @@ function openSessionView(sessionId, isActive) {
   byId('summary-editor-box').classList.toggle('hidden', currentUser.role !== 'lecturer');
   byId('session-header').classList.toggle('live', Boolean(isActive));
   byId('btn-delete-lecture').classList.toggle('hidden', Boolean(isActive) || currentUser.role !== 'lecturer');
-  byId('btn-end-lecture').classList.toggle('hidden', !isActive || currentUser.role !== 'lecturer');
+  ['btn-project', 'btn-end-lecture'].forEach(id => byId(id).classList.toggle('hidden', !isActive || currentUser.role !== 'lecturer'));
+  showCheckinNames(false);
   byId('lecturer-active-tools').dataset.stage = '';
   byId('session-status-text').textContent = isActive
     ? '● Live now'
@@ -924,7 +929,7 @@ async function loadNotifications() {
     const ids = new Set((data.items || []).map(n => n.id));
     if (notificationInitialized) {
       const latest = (data.items || []).find(n => !n.read && !lastNotificationIds.has(n.id));
-      if (latest) showToast('🔔 ' + latest.title);
+      if (latest) showToast('🔔 ' + SC_I18N.t(latest.title));
       if ((data.items || []).some(n => n.kind === 'enrolled' && !lastNotificationIds.has(n.id))) loadCourses();
     }
     lastNotificationIds = ids;

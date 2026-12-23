@@ -103,8 +103,7 @@ function showSlideImage(image, url, label) {
 }
 
 const LIVE_ICONS = {
-  back: '<path d="M15 6l-6 6 6 6"/>', next: '<path d="M9 6l6 6-6 6"/>',
-  screen: '<path d="M4 5h16v11H4zM12 16v4M8 20h8"/>'
+  back: '<path d="M15 6l-6 6 6 6"/>', next: '<path d="M9 6l6 6-6 6"/>'
 };
 function iconButton(className, icon, text, onClick, iconLast = false) {
   const button = makeButton(className, '', onClick);
@@ -254,7 +253,6 @@ window.SCLive = (() => {
     made.actions = actions;
     made.zoom = makeNode('span', 'ls-zoom');
     actions.appendChild(made.zoom);
-    if (live && staff()) actions.appendChild(iconButton('btn btn-ink btn-sm', 'screen', 'Project', openProjector));
     made.nodes.push(head);
 
     const body = makeNode('div', 'ls-body');
@@ -268,8 +266,9 @@ window.SCLive = (() => {
       made.back = iconButton('btn btn-quiet', 'back', 'Previous', () => step(-1));
       made.next = iconButton('btn btn-quiet', 'next', 'Next', () => step(1), true);
       nav.append(made.back, made.position, made.next);
-      main.append(board, nav, makeNode('p', 'sc-hint ls-keys', live && !staff()
-        ? 'You can look back at earlier slides. Nobody else moves with you.' : 'The left and right arrow keys also change the slide.'));
+      main.append(board, nav, live && !staff()
+        ? makeNode('p', 'sc-hint ls-nav-note', 'You can look back at earlier slides. Nobody else moves with you.')
+        : makeNode('p', 'sc-hint ls-nav-note ls-keys', 'The left and right arrow keys also change the slide.'));
       body.appendChild(main);
     } else if (staff()) body.appendChild(uploadBox());
 
@@ -440,20 +439,20 @@ window.SCLive = (() => {
     }
   }
 
-  function openProjector() {
+  function project() {
+    if (!id) return;
     const screen = window.open(`/projector#${id}`, 'smartclass-projector', 'popup,width=1280,height=720');
     if (screen) screen.focus();
     else showToast('The browser blocked the projector window. Allow pop-ups for this site.', true);
   }
 
   document.addEventListener('keydown', event => {
-    if (!state || !parts?.back || document.body.classList.contains('qr-projecting')
-      || document.querySelector('.join-overlay:not(.hidden)')) return;
+    if (!state || !parts?.back || document.querySelector('.join-overlay:not(.hidden)')) return;
     const by = slideStep(event);
     if (by) { event.preventDefault(); step(by); }
   });
   document.addEventListener('sc:forum-filter', () => { if (state) draw(); });
 
-  return {open, close, show, get connected() { return connected; },
+  return {open, close, show, project, get connected() { return connected; },
           view: () => ({slide: slideNow(), slideCount: state?.slide_count || 0})};
 })();

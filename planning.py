@@ -1,0 +1,438 @@
+"""The learning loop around a class: what a student does next, preparation, and the lecturer's next-class plan.
+
+The lecturer gets evidence as counts with their base, never names. Totals about needs and answers stay hidden
+below common.MIN_GROUP students."""
+import re
+from collections import Counter
+from datetime import date
+from itertools import chain, zip_longest
+from typing import Annotated, Literal
+from urllib.parse import urlsplit
+
+from fastapi import APIRouter
+from pydantic import BaseModel, Field, StrictInt, StringConstraints
+from sqlalchemy import and_, func, or_
+from sqlalchemy.orm import joinedload, selectinload
+
+import auth
+import models
+from common import (MIN_GROUP, course_members, lecture_for_lecturer, lecturer_course, member_course, notify,
+                    require)
+from courses import refuse, write_lock
+from discussion import question_status
+
+router = APIRouter(prefix="/api", tags=["planning"])
+
+RECENT_LECTURES = 5
+MAX_SUGGESTIONS = 12
+DONE_SHOWN = 10
+WEAK = 0.7  # a concept question is suggested again when fewer than 70% were correct
+FEW = {"few": True}
+
+
+def words(limit: int):
+    return Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=limit)]
+
+
+class PrepBody(BaseModel):
+    goal: Annotated[str, StringConstraints(strip_whitespace=True, max_length=300)] = ""
+    resource_url: str | None = Field(None, max_length=500)
+    topics: list[words(120)] = Field(default_factory=list, max_length=4)
+
+
+class PrepAnswer(BaseModel):
+    prep_id: int
+    needs: list[StrictInt] = Field(default_factory=list, max_length=4)
+
+
+class NewPlanItem(BaseModel):
+    kind: Literal["question", "poll", "lost", "prep", "practice", "own"]
+    source_id: str | None = Field(None, max_length=40)
+    label: words(200)
+
+
+class PlanChange(BaseModel):
+    label: words(200) | None = None
+    done: bool | None = None
+
+
+def lecture_title(lecture) -> str | None:
+    return lecture and (lecture.title or f"Lecture #{lecture.id}")
+
+
+# ---- Preparation ----
+def clean_link(url: str | None) -> str | None:
+    """Students click this link, so only a plain https address is accepted."""
+    url = (url or "").strip()
+    if not url:
+        return None
+    try:
+        parts = urlsplit(url)
+        parts.port  # raises ValueError when the port is not a number
+        valid = (parts.scheme == "https" and "." in (parts.hostname or "") and "@" not in parts.netloc
+                 and not re.search(r"[\s\\<>\"\x00-\x1f\x7f]", url))
+    except ValueError:
+        valid = False
+    if not valid:
+        refuse(400, "BAD_LINK", "Use a full link that starts with https://")
+    return url
+
+
+def open_prep(db, course_id: str) -> models.Prep | None:
+    return db.query(models.Prep).filter_by(course_id=course_id, is_open=True).order_by(models.Prep.id.desc()).first()
+
+
+def prep_totals(prep: models.Prep) -> dict:
+    """Counts every stored answer, also of students removed later, so removing somebody reveals nothing."""
+    answered = len(prep.responses)
+    visible = answered >= MIN_GROUP
+    needs = Counter(index for row in prep.responses for index in set(row.needs))
+    return {"id": prep.id, "goal": prep.goal, "resource_url": prep.resource_url,
+            "topics": [{"text": text, "needs": needs[index] if visible else None}
+                       for index, text in enumerate(prep.topics)],
+            "answered": answered if visible or not answered else None, "totals_visible": visible,
+            "topics_locked": answered > 0, **({} if visible or not answered else FEW)}
+
+
+def attach_prep(db, course_id: str, session_id: int):
+    """Called inside the transaction that starts a lecture: the open preparation belongs to that lecture now."""
+    prep = open_prep(db, course_id)
+    if prep:
+        prep.is_open, prep.session_id = False, session_id
+
+
+@router.put("/courses/{course_id}/prep")
+def save_prep(course_id: str, body: PrepBody, user: auth.CurrentUser, db: auth.Db):
+    link = clean_link(body.resource_url)
+    require(body.goal or body.topics, 400, "Write a goal or at least one topic")
+    require(len(set(body.topics)) == len(body.topics), 400, "Each topic must be different")
+    with write_lock(db):
+        course = lecturer_course(db, course_id, user)
+        prep = open_prep(db, course_id)
+        if prep and prep.topics != body.topics:
+            if prep.responses:
+                refuse(409, "PREP_ANSWERED", "Students already answered, so the topics cannot change. "
+                                             "You can still change the goal and the link")
+            # A new row: an answer from a page that still shows the old topics is refused, not misread.
+            prep.is_open = False
+            replacement = models.Prep(course_id=course_id, goal=body.goal, topics=body.topics)
+            db.add(replacement)
+            prep = replacement
+        elif not prep:
+            prep = models.Prep(course_id=course_id, goal=body.goal, topics=body.topics)
+            db.add(prep)
+            notify(db, course_members(db, course_id), course_id, "new_prep", "Prepare for the next class",
+                   body.goal or course.title)
+        prep.goal, prep.resource_url = body.goal, link
+        db.flush()
+        result = prep_totals(prep)
+    return result
+
+
+@router.delete("/courses/{course_id}/prep")
+def close_prep(course_id: str, user: auth.CurrentUser, db: auth.Db):
+    with write_lock(db):
+        lecturer_course(db, course_id, user)
+        prep = open_prep(db, course_id)
+        require(prep, 404, "There is no open preparation")
+        prep.is_open = False
+    return {"closed": True}
+
+
+@router.post("/courses/{course_id}/prep/answer")
+def answer_prep(course_id: str, body: PrepAnswer, user: auth.CurrentUser, db: auth.Db):
+    with write_lock(db):
+        member_course(db, course_id, user)
+        require(user.role == "student", 403, "Only students can do that")
+        prep = db.query(models.Prep).filter_by(id=body.prep_id, course_id=course_id).first()
+        require(prep, 404, "Preparation not found")
+        if not prep.is_open:
+            refuse(409, "PREP_CLOSED", "This preparation changed or closed. Check the page again")
+        needs = sorted(set(body.needs))
+        require(all(0 <= index < len(prep.topics) for index in needs), 400, "Invalid topic")
+        mine = db.query(models.PrepResponse).filter_by(prep_id=prep.id, student_email=user.email).first()
+        if not mine:
+            mine = models.PrepResponse(prep_id=prep.id, student_email=user.email)
+            db.add(mine)
+        mine.needs = needs
+    return {"my_needs": needs}
+
+
+# ---- Evidence for the plan ----
+def last_round(poll: models.Poll) -> dict:
+    """Correct answers in the poll's last vote. A concept question has one vote per student and round."""
+    votes = [vote for vote in poll.votes if vote.round == poll.round]
+    if len(votes) < MIN_GROUP:
+        return {"correct": None, "voters": None, **FEW}
+    return {"correct": sum(vote.option == poll.correct_option for vote in votes), "voters": len(votes)}
+
+
+def both_rounds(poll: models.Poll) -> dict | None:
+    """First and second answers of the same people: only students who voted twice are compared."""
+    if poll.round != 2:
+        return None
+    first, second = ({v.student_email: v.option for v in poll.votes if v.round == number} for number in (1, 2))
+    same = first.keys() & second.keys()
+    if len(same) < MIN_GROUP:
+        return FEW
+    return {"voters": len(same), "before": sum(first[email] == poll.correct_option for email in same),
+            "after": sum(second[email] == poll.correct_option for email in same)}
+
+
+def closed_concept():
+    """Condition for a query that joins Poll and Session: the answer was already shown in class."""
+    return and_(models.Poll.is_concept, models.Poll.correct_option.is_not(None),
+                or_(models.Poll.is_active.is_(False), models.Session.is_active.is_(False)))
+
+
+def candidate(kind, source_id, lecture, slide, label, strength, **evidence) -> dict:
+    """strength is None when the evidence is too weak to suggest. It only orders one kind, and is never sent."""
+    return {"kind": kind, "source_id": str(source_id), "session_id": lecture and lecture.id,
+            "lecture_title": lecture_title(lecture), "slide": slide, "label": label[:200],
+            "evidence": {"type": kind, **evidence}, "strength": strength}
+
+
+def share(correct, base):
+    """How many were wrong out of the base; None when the group is small or most were right."""
+    return 1 - correct / base if base and correct / base < WEAK else None
+
+
+def find_evidence(db, course, recent=(), wanted=()) -> dict:
+    """{(kind, source_id): candidate} for the recent lectures and for the wanted sources of plan items.
+
+    One query per table whatever the number of lectures. A source outside the course is never found."""
+    ids = {"question": [], "poll": [], "practice": [], "prep": [], "lost": []}
+    for kind, source in wanted:
+        if re.fullmatch(r"\d{1,15}(:\d{1,6})?", source or "") and kind in ids:
+            ids[kind].append(int(source.split(":")[0]))
+    in_course = models.Session.course_id == course.course_id
+    found = []
+
+    posts = (db.query(models.ForumPost).join(models.Session)
+             .options(joinedload(models.ForumPost.session), selectinload(models.ForumPost.replies),
+                      selectinload(models.ForumPost.supports))
+             .filter(in_course, models.ForumPost.student_email != course.lecturer_email,
+                     or_(models.Session.id.in_(recent), models.ForumPost.id.in_(ids["question"]))))
+    for post in posts:
+        status, me_too = question_status(post), len(post.supports)
+        found.append(candidate("question", post.id, post.session, post.slide, post.message,
+                               me_too if status in ("unanswered", "unclear") else None, me_too=me_too, status=status))
+
+    polls = (db.query(models.Poll).join(models.Session)
+             .options(joinedload(models.Poll.session), selectinload(models.Poll.votes),
+                      selectinload(models.Poll.practice_attempts))
+             .filter(in_course, closed_concept(),
+                     or_(models.Session.id.in_(recent), models.Poll.id.in_(ids["poll"] + ids["practice"]))))
+    for poll in polls:
+        result = last_round(poll)
+        found.append(candidate("poll", poll.id, poll.session, poll.slide, poll.question,
+                               share(result["correct"], result["voters"]), **result, both=both_rounds(poll)))
+        if poll.in_practice:
+            tried = len(poll.practice_attempts)
+            right = sum(a.first_option == poll.correct_option for a in poll.practice_attempts)
+            numbers = {"correct": right, "students": tried} if tried >= MIN_GROUP else {
+                "correct": None, "students": None, **FEW}
+            found.append(candidate("practice", poll.id, poll.session, poll.slide, poll.question,
+                                   share(numbers["correct"], numbers["students"]), **numbers))
+
+    pulses = (db.query(models.SlidePulse).join(models.Session).options(joinedload(models.SlidePulse.session))
+              .filter(in_course, or_(models.Session.id.in_(recent), models.Session.id.in_(ids["lost"]))))
+    for pulse in pulses:
+        found.append(candidate("lost", f"{pulse.session_id}:{pulse.slide}", pulse.session, pulse.slide,
+                               f"Slide {pulse.slide}", pulse.peak, peak=pulse.peak))
+
+    # The open preparation counts too: its needs are what the next class is about.
+    preps = (db.query(models.Prep).options(selectinload(models.Prep.responses))
+             .filter(models.Prep.course_id == course.course_id,
+                     or_(models.Prep.session_id.in_(recent), models.Prep.is_open, models.Prep.id.in_(ids["prep"]))))
+    lectures = {s.id: s for s in db.query(models.Session).join(
+        models.Prep, models.Prep.session_id == models.Session.id).filter(in_course)}
+    for prep in preps:
+        totals = prep_totals(prep)
+        for index, topic in enumerate(totals["topics"]):
+            few = {} if totals["totals_visible"] else FEW
+            found.append(candidate("prep", f"{prep.id}:{index}", lectures.get(prep.session_id), None, topic["text"],
+                                   topic["needs"] or None, needs=topic["needs"], answered=totals["answered"], **few))
+    return {(item["kind"], item["source_id"]): item for item in found}
+
+
+def suggestions(found: dict, recent, planned: set) -> list[dict]:
+    """The strongest of each kind in turn. The kinds are not comparable, so there is no common score."""
+    groups = []
+    for kind in ("question", "poll", "lost", "prep", "practice"):
+        items = [item for key, item in found.items() if item["kind"] == kind and key not in planned
+                 and item["strength"] is not None and (item["session_id"] in recent or kind == "prep")]
+        groups.append(sorted(items, key=lambda item: (item["strength"], item["session_id"] or 0), reverse=True))
+    mixed = [item for item in chain.from_iterable(zip_longest(*groups)) if item]
+    return [{key: value for key, value in item.items() if key != "strength"} for item in mixed[:MAX_SUGGESTIONS]]
+
+
+def plan_view(db, items, found: dict) -> list[dict]:
+    """before = the source question in class; now = the newest closed question asked from this plan item."""
+    ids = [item.id for item in items]
+    checks = {poll.plan_item_id: poll for poll in db.query(models.Poll).join(models.Session)
+              .options(selectinload(models.Poll.votes))
+              .filter(models.Poll.plan_item_id.in_(ids), closed_concept()).order_by(models.Poll.id)}
+    lecture_ids = {item.session_id for item in items}
+    titles = {s.id: lecture_title(s) for s in db.query(models.Session).filter(models.Session.id.in_(lecture_ids))}
+    view = []
+    for item in items:
+        source = found.get((item.kind, item.source_id))
+        evidence = source and source["evidence"]
+        before = evidence and item.kind == "poll" and {
+            key: evidence[key] for key in ("correct", "voters", "few") if key in evidence}
+        view.append({"id": item.id, "kind": item.kind, "label": item.label, "session_id": item.session_id,
+                     "lecture_title": titles.get(item.session_id), "slide": item.slide, "done": item.done,
+                     "evidence": evidence, "before": before or None,
+                     "now": last_round(checks[item.id]) if item.id in checks else None})
+    return view
+
+
+# ---- The lecturer's plan ----
+@router.get("/courses/{course_id}/next-class")
+def next_class(course_id: str, user: auth.CurrentUser, db: auth.Db):
+    course = lecturer_course(db, course_id, user)
+    recent = [row.id for row in db.query(models.Session.id).filter_by(course_id=course_id, is_active=False)
+              .order_by(models.Session.id.desc()).limit(RECENT_LECTURES)]
+    items = db.query(models.PlanItem).filter_by(course_id=course_id).order_by(models.PlanItem.id.desc()).all()
+    shown = ([item for item in reversed(items) if not item.done]
+             + [item for item in items if item.done][:DONE_SHOWN])
+    planned = {(item.kind, item.source_id) for item in items}
+    found = find_evidence(db, course, recent, {(item.kind, item.source_id) for item in shown})
+    prep = open_prep(db, course_id)
+    return {"prep": prep and prep_totals(prep), "plan": plan_view(db, shown, found),
+            "suggestions": suggestions(found, recent, planned)}
+
+
+@router.post("/courses/{course_id}/plan")
+def add_to_plan(course_id: str, body: NewPlanItem, user: auth.CurrentUser, db: auth.Db):
+    with write_lock(db):
+        course = lecturer_course(db, course_id, user)
+        item = models.PlanItem(course_id=course_id, kind=body.kind, label=body.label)
+        if body.kind == "own":
+            require(body.source_id is None, 400, "Your own topic has no source")
+        else:
+            source = find_evidence(db, course, wanted=[(body.kind, body.source_id)]).get((body.kind, body.source_id))
+            require(source, 404, "This topic is no longer available")
+            old = db.query(models.PlanItem).filter_by(
+                course_id=course_id, kind=body.kind, source_id=body.source_id).first()
+            if old:  # a double click
+                return {"id": old.id, "already": True}
+            item.source_id, item.session_id, item.slide = body.source_id, source["session_id"], source["slide"]
+        db.add(item)
+        db.flush()
+        result = {"id": item.id, "already": False}
+    return result
+
+
+def plan_item(db, item_id: int, user) -> models.PlanItem:
+    item = db.get(models.PlanItem, item_id)
+    require(item, 404, "Plan topic not found")
+    lecturer_course(db, item.course_id, user)
+    return item
+
+
+@router.patch("/plan/{item_id}")
+def change_plan_item(item_id: int, body: PlanChange, user: auth.CurrentUser, db: auth.Db):
+    with write_lock(db):
+        item = plan_item(db, item_id, user)
+        if body.label is not None:
+            item.label = body.label
+        if body.done is not None:
+            item.done = body.done
+        result = {"id": item.id, "label": item.label, "done": item.done}
+    return result
+
+
+@router.delete("/plan/{item_id}")
+def remove_plan_item(item_id: int, user: auth.CurrentUser, db: auth.Db):
+    with write_lock(db):
+        db.delete(plan_item(db, item_id, user))
+    return {"removed": True}
+
+
+@router.get("/sessions/{session_id}/plan")
+def lecture_plan(session_id: int, user: auth.CurrentUser, db: auth.Db):
+    """What the lecturer sees while teaching: the open topics and what students said they need."""
+    lecture = lecture_for_lecturer(db, session_id, user)
+    items = (db.query(models.PlanItem).filter_by(course_id=lecture.course_id, done=False)
+             .order_by(models.PlanItem.id).all())
+    found = find_evidence(db, lecture.course, wanted={(item.kind, item.source_id) for item in items})
+    prep = db.query(models.Prep).filter_by(session_id=session_id).order_by(models.Prep.id.desc()).first()
+    return {"plan": plan_view(db, items, found), "prep": prep and prep_totals(prep)}
+
+
+# ---- The student's next steps ----
+def step(kind, title, detail, target_type, target_id=None, **extra) -> dict:
+    return {"kind": kind, "title": title, "detail": detail, "target_type": target_type, "target_id": target_id,
+            **extra}
+
+
+@router.get("/courses/{course_id}/my-steps")
+def my_steps(course_id: str, user: auth.CurrentUser, db: auth.Db):
+    """Only the caller's own data. The number of queries does not grow with the course, and nothing is written.
+
+    "Late" compares with the date of the server, so it can be some hours off for a student in another time zone."""
+    member_course(db, course_id, user)
+    require(user.role == "student", 403, "Only students can do that")
+    today, email = date.today().isoformat(), user.email
+    in_course = models.Session.course_id == course_id
+    sessions = db.query(models.Session).filter(in_course).order_by(models.Session.id.desc()).all()
+    checked_in = {row.session_id for row in db.query(models.AttendanceRecord.session_id).join(models.Session)
+                  .filter(in_course, models.AttendanceRecord.student_email == email)}
+    notes = dict(db.query(models.Note.session_id, func.count()).join(models.Session)
+                 .filter(in_course, models.Note.student_email == email).group_by(models.Note.session_id).all())
+    total, solved = Counter(), Counter()
+    for session_id, done in (
+            db.query(models.Poll.session_id, models.PracticeAttempt.solved)
+            .select_from(models.Poll).join(models.Session)
+            .outerjoin(models.PracticeAttempt, and_(models.PracticeAttempt.poll_id == models.Poll.id,
+                                                    models.PracticeAttempt.student_email == email))
+            .filter(in_course, models.Poll.in_practice, closed_concept())):
+        total[session_id] += 1
+        solved[session_id] += bool(done)
+
+    steps = [step("live", lecture_title(s), "You are checked in" if s.id in checked_in else "Open it to check in",
+                  "session", s.id) for s in sessions if s.is_active]
+
+    homework = (db.query(models.Assignment, models.Submission)
+                .outerjoin(models.Submission, and_(models.Submission.assignment_id == models.Assignment.id,
+                                                   models.Submission.student_email == email))
+                .filter(models.Assignment.course_id == course_id)
+                .order_by(models.Assignment.due_date, models.Assignment.id).all())
+    late, due = [], []
+    for assignment, submission in homework:
+        if not submission:
+            is_late = assignment.due_date < today
+            (late if is_late else due).append(step(
+                "overdue" if is_late else "due", assignment.title, f"Due {assignment.due_date}",
+                "assignment", assignment.id, due_date=assignment.due_date))
+        elif submission.revision and submission.final_grade_approved:  # a new upload waits for the lecturer
+            until = submission.revision.get("due_date")
+            steps.append(step("revision", assignment.title, f"Due {until}" if until else "Your lecturer asked for changes",
+                              "assignment", assignment.id, due_date=until))
+    steps += late
+
+    prep = open_prep(db, course_id)
+    mine = prep and db.query(models.PrepResponse).filter_by(prep_id=prep.id, student_email=email).first()
+    if prep and not mine:
+        steps.append(step("prep", prep.goal or "Prepare for the next class",
+                          "Say which topics you need help with" if prep.topics else "Tell your lecturer you are ready",
+                          "prep", prep.id))
+    steps += due
+
+    answered = (db.query(models.ForumPost).join(models.Session)
+                .filter(in_course, models.ForumPost.student_email == email, models.ForumPost.asker_status.is_(None),
+                        models.ForumPost.replies.any(models.ForumReply.author_email != email))
+                .order_by(models.ForumPost.id.desc()))
+    steps += [step("confirm", post.message[:120], "Your question has an answer. Is it clear now?",
+                   "question", post.session_id, slide=post.slide) for post in answered]
+
+    left = total.total() - solved.total()
+    if left:
+        steps.append(step("practice", "Practice questions", f"{left} left to solve", "practice"))
+    return {"steps": steps,
+            "prep": prep and {"id": prep.id, "goal": prep.goal, "resource_url": prep.resource_url,
+                              "topics": prep.topics, "my_needs": mine.needs if mine else None},
+            "lectures": {s.id: {"checked_in": s.id in checked_in, "notes": notes.get(s.id, 0),
+                                "practice_done": solved[s.id], "practice_total": total[s.id]} for s in sessions}}

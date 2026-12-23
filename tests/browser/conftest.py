@@ -38,6 +38,9 @@ class Server:
             probe.bind(("127.0.0.1", 0))
             self.port = probe.getsockname()[1]
         self.url = f"http://localhost:{self.port}"
+        # The same tests run on both looks: TEST_THEME=classic or future.
+        subprocess.run([sys.executable, "theme.py", os.getenv("TEST_THEME", "future")], cwd=ROOT, env=self.env,
+                       check=True, capture_output=True)
         self.start()  # loads the demo roster into the empty database
         subprocess.run([sys.executable, "auth.py", str(roster)], cwd=ROOT, env=self.env, check=True,
                        capture_output=True)

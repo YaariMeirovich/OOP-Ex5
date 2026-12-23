@@ -1,10 +1,12 @@
 """Signing in, courses, attendance and live updates as people see them."""
 import re
+import subprocess
+import sys
 import time
 
 import pytest
 
-from .conftest import COURSE, open_lecture, read_qr, sideways
+from .conftest import COURSE, ROOT, open_lecture, read_qr, sideways
 
 
 @pytest.mark.parametrize("phone", [False, True], ids=["desktop", "phone"])
@@ -14,11 +16,15 @@ def test_sign_in_with_code(people, phone, hebrew):
     page.fill("#email-input", "student@example.com")
     page.keyboard.press("Enter")
     page.wait_for_selector("#otp-box:not(.hidden)")
-    code = re.search(r"\b\d{8}\b", page.inner_text("#login-section")).group()
+    code = re.search(r"\b\d{8}\b", page.inner_text("#demo-code")).group()
     page.fill("#otp-input", "00000000" if code != "00000000" else "11111111")
     page.keyboard.press("Enter")
     page.wait_for_function("document.querySelector('#login-msg').textContent.trim().length > 5")
     assert page.is_hidden("#dashboard-section")
+    assert code in page.inner_text("#demo-code")  # the demo code and the error are both on the screen
+    for part in ("#demo-code", "#otp-input", "#login-msg"):
+        box = page.locator(part).bounding_box()
+        assert 0 <= box["y"] and box["y"] + box["height"] <= page.viewport_size["height"], part
     page.fill("#otp-input", code)
     page.keyboard.press("Enter")
     page.wait_for_selector("#dashboard-section:not(.hidden)")
@@ -103,3 +109,92 @@ def test_projector_shows_no_names(people, api, classroom):
     assert seen and names
     for secret in ["example.com", "Private wording", *names]:
         assert secret not in text, secret
+
+
+def test_look_switches_while_the_lecture_runs(people, api, server, classroom):
+    """python theme.py classic|future changes only the look: same server, same sign-in, same data."""
+    page = classroom.lecturer
+
+    def switch(name):
+        subprocess.run([sys.executable, "theme.py", name], cwd=ROOT, env=server.env, check=True, capture_output=True)
+        page.reload()
+        page.wait_for_selector("#dashboard-section:not(.hidden), #session-view-section:not(.hidden)")
+        open_lecture(page, classroom.id)
+        assert "#checkin=" in read_qr(page, "#live-qr-img")
+        return page.evaluate("getComputedStyle(document.body).backgroundColor + getComputedStyle(document.body).fontFamily")
+    first = switch("classic")
+    future = switch("future")
+    assert switch("classic") == first != future
+    assert api(page, "GET", f"/api/sessions/{classroom.id}/status")["session_id"] == classroom.id
+
+
+def test_lecturer_page_hides_names_and_ends_once(people, api, classroom):
+    board, questions = classroom.lecturer, []
+    board.on("dialog", lambda dialog: questions.append(dialog.message))
+    open_lecture(board, classroom.id)
+    link = read_qr(board, "#live-qr-img")
+    assert board.locator("button:visible", has_text="Project").count() == 1
+    student = people("student@example.com", phone=True, path="/" + link.split("/", 3)[3])
+    student.wait_for_selector(".ok")
+    board.wait_for_function("document.querySelector('#live-checkin-count').textContent === '1'")
+    assert "Noa Student" not in board.inner_text("body")
+    board.click("#checkin-names-button")
+    assert "Noa Student" in board.inner_text("#live-checkin-list")
+    board.click("#qr-toggle-button")  # ending attendance closes the list again
+    board.wait_for_selector("#lecturer-active-tools[data-stage=verify]")
+    assert "Noa Student" not in board.inner_text("body")
+    with board.context.expect_page() as window:
+        board.click("#btn-project")
+    assert window.value.url.endswith(f"/projector#{classroom.id}")
+    questions.clear()
+    board.click("#btn-end-lecture")
+    board.wait_for_selector("#course-view-section:not(.hidden)")
+    assert len(questions) == 1 and "cannot be reopened" in questions[0] and "headcount" in questions[0]
+    window.value.wait_for_selector("text=The lecture has ended")
+
+
+@pytest.mark.parametrize("hebrew", [False, True], ids=["en", "he"])
+def test_open_poll_calls_for_a_vote(people, api, classroom, hebrew):
+    api(classroom.lecturer, "POST", f"/api/sessions/{classroom.id}/polls",
+        {"question": "Which end does pop use?", "options": ["Top", "Bottom"], "is_concept": True})
+    poll_id = api(classroom.lecturer, "GET", f"/api/sessions/{classroom.id}/polls")[0]["poll_id"]
+    student = people("student@example.com", phone=True, hebrew=hebrew)
+    open_lecture(student, classroom.id)
+    bar, option = student.locator("#vote-bar"), student.locator("#session-polls-list button.sc-poll-option").first
+    student.wait_for_selector("#vote-bar:not(.hidden)")
+    box = bar.bounding_box()
+    assert box["y"] >= 0 and box["y"] + box["height"] <= 780 and sideways(student) <= 0
+    student.click("#tab-forum")
+    bar.locator("button").click()
+    student.wait_for_function("""() => {  // the page scrolls smoothly until the first answer is above the bar
+        const answer = document.querySelector('#session-polls-list button.sc-poll-option').getBoundingClientRect();
+        return answer.top > 60 && answer.bottom < document.querySelector('#vote-bar').getBoundingClientRect().top;
+    }""")
+    # Nobody can give the answer away while the class votes.
+    assert student.locator(".sc-comment-compose").is_hidden()
+    assert ("Comments open after voting closes." in student.inner_text(".sc-poll-comments")) != hebrew
+    option.click()
+    student.wait_for_selector("#vote-bar.hidden", state="attached")
+    student.evaluate("document.addEventListener('sc:polls-changed', () => { window.pollChanges = (window.pollChanges || 0) + 1; })")
+    api(classroom.lecturer, "POST", f"/api/polls/{poll_id}/revote")
+    student.wait_for_selector("#vote-bar:not(.hidden)")
+    api(classroom.lecturer, "POST", f"/api/polls/{poll_id}/close")
+    student.wait_for_selector("#vote-bar.hidden", state="attached")
+    assert student.evaluate("window.pollChanges") == 2
+    assert student.locator(".sc-comment-compose").is_visible()
+
+
+def test_projector_fills_the_screen_and_ends(people, api, classroom):
+    classroom.slides(2)
+    board = classroom.lecturer
+    api(board, "POST", f"/api/sessions/{classroom.id}/qr-control", {"enabled": False})
+    screen = board.context.new_page()
+    screen.set_viewport_size({"width": 1920, "height": 1080})
+    screen.goto(board.url.split("/#")[0].rstrip("/") + f"/projector#{classroom.id}")
+    screen.wait_for_function("document.querySelector('#pj-slide').naturalWidth > 0")
+    assert screen.locator("#pj-slide").bounding_box()["width"] == 1920
+    api(board, "POST", f"/api/sessions/{classroom.id}/polls", {"question": "Last poll", "options": ["A", "B"]})
+    screen.wait_for_selector("#pj-poll:not(.hidden)")
+    api(board, "POST", f"/api/sessions/{classroom.id}/close", {"approve_mismatch": True})
+    screen.wait_for_selector("text=The lecture has ended")
+    assert screen.is_hidden("#pj-poll") and screen.is_hidden("#pj-slide") and screen.is_hidden("#pj-checkin")

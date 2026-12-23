@@ -38,12 +38,12 @@ What we added to Ex2, which ideas we considered, and why we rejected some of the
 | Feature | Ex2 before | Now | Why | Evidence | Limit |
 |---|---|---|---|---|---|
 | Live updates | Refresh every 5 s | WebSocket with reconnect | Slides and votes must move together | `test_slide_sync_and_reconnect`, `load_test.py` | One worker |
-| Slides | Nothing | PDF / PPTX on every phone | Gives questions and notes a place | `test_upload_slides` | One deck per lecture, no animations. PPTX: RESULT_PENDING(PPTX test in GitHub Actions) |
+| Slides | Nothing | PDF / PPTX on every phone | Gives questions and notes a place | `test_upload_slides` | One deck per lecture, no animations. PPTX: tested only in GitHub Actions |
 | Projector | Full-screen QR | Separate window without personal data | Names must not appear on a wall | `test_projector_shows_no_personal_or_forum_content` | The lecturer's own screen must not be mirrored |
 | "I'm lost" | Nothing | One button, only a number is shown | Many students will not ask aloud | `test_lost_is_an_anonymous_count` | A feeling, not a measure. See [privacy](SRS.md#4-privacy-what-is-kept) |
 | Lost slides after class | Nothing | Highest number per slide, from 3 up | A silent hard slide looked fine | `test_lost_peak_is_remembered_for_the_lecturer` | Accidental taps count too |
 | Look back | Nothing | Earlier slides, then "Return to live" | One missed slide should not cost the rest | `test_students_cannot_look_ahead_during_the_lecture` | Only slides already shown |
-| Private notes | Nothing | Note and bookmark per slide, search, export | Notes stay next to the slide | RESULT_PENDING(notes tests) | Text only. Stored as plain text in the database |
+| Private notes | Nothing | Note and bookmark per slide, search, export | Notes stay next to the slide | `test_second_tab_never_overwrites_the_first` | Text only. Stored as plain text in the database |
 
 ### Questions, polls and practice
 | Feature | Ex2 before | Now | Why | Evidence | Limit |
@@ -52,7 +52,7 @@ What we added to Ex2, which ideas we considered, and why we rejected some of the
 | Closing a question | Nothing | "Got it" / "Still unclear" by the asker | An answer is not always understood | `test_only_the_asker_confirms_and_a_new_answer_resets_it` | Silence stays "Not confirmed" |
 | "Me too" | Nothing | One tap, number only | Fewer repeated questions, clear priority | `test_me_too_counts_each_student_once`, `test_me_too_never_names_the_supporter` | The database knows who, so it can count once |
 | Vote, discuss, vote again | One vote | Two rounds, results hidden until the end | Students explain to each other | `test_concept_results_do_not_leak_through_any_screen` | Shows a change after discussion, not learning. Needs class time |
-| Practice | Nothing | Approved questions with explanation and link to the slide | A second chance at home | RESULT_PENDING(practice tests) | Self-study, not a test. The class already saw the answer |
+| Practice | Nothing | Approved questions with explanation and link to the slide | A second chance at home | `test_missed_question_to_its_slide_and_back_until_solved` | Self-study, not a test. The class already saw the answer |
 
 ### Improve and plan
 | Feature | Ex2 before | Now | Why | Evidence | Limit |
@@ -151,15 +151,32 @@ This time two challengers attacked the plan before the code was written.
 - *Look back (R5)* was rejected because a second slide position could confuse sync and "I'm lost". It was accepted with rules: only slides already shown, a clear "Return to live", "I'm lost" hidden while looking back, and a question belongs to the slide on the screen.
 - *Open questions from last time (R4)* repeated existing data. Inside the plan it leads to a decision.
 
-**Status and evidence:** RESULT_PENDING(round 3: what is finished, test names, what was cut)
+**Status and evidence:** all parts of the loop are built. The whole path is clicked through in `test_topic_from_plan_to_practice`, and the parts are tested in `test_planning.py`, `test_study.py` and `test_assignments.py`. Not built: the "Use median" button and a separate catch-up page.
 
-## 6. What we do not claim
+## 6. Round 4: a new look and an outside review
+**Look.** The classic Ex2 look is kept exactly and stays one command away. The new one is a separate stylesheet on top of it, so a design change cannot break a feature. We studied four example sites at [claudecms.com/examples](https://claudecms.com/examples/) and took principles, not designs:
+
+| Example | Principle we used |
+|---|---|
+| Pulseboard | Deep dark background, data that is easy to compare |
+| SIGNAL | Confident headings and small technical status labels |
+| Grain City | Restraint: thin lines, little decoration |
+| Tarn Fusion | One bright colour, only for what matters |
+
+**Review.** Independent agents checked security, correctness and usability without seeing each other's results. The defects and their tests are in the [Testing Strategy](Testing%20Strategy.md#bugs-we-found-and-fixed-with-a-test). Two findings changed the product:
+
+| Finding | What changed |
+|---|---|
+| The lecturer's own page became the projector, so one click could show names to the class | The projector is always a separate window, and names are hidden until "Show names" |
+| Practice told a student what was missed, but not what to do next | A private next step opens the slide, returns to the question, and disappears once solved |
+
+## 7. What we do not claim
 - No proof that students learn more. "Before" and "after" are answers, sometimes to different questions and from different students.
 - No accuracy for Gemini. It was not measured in this project.
 - No proof that three photos are better than one. `evaluate_counts.py` can compare them on real paired counts later.
 - No proof of presence. The QR limits sharing to about 20 seconds, and the lecturer's count is the check.
 
-## 7. Possible future work
+## 8. Possible future work
 | Idea | What must be solved first |
 |---|---|
 | Try it with a real class and ask students and lecturers | Permission, real accounts, HTTPS |

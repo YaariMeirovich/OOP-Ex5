@@ -1,5 +1,8 @@
 """Homework with a revision, and attendance from the count to the Excel file."""
+import contextlib
 import io
+import sqlite3
+from pathlib import Path
 
 import openpyxl
 import pytest
@@ -149,3 +152,25 @@ def test_changed_or_withdrawn_request_keeps_what_the_student_prepared(people, ap
     answer = api(lecturer, "GET", path)[0]["previous"]["revision"]
     assert answer["note"] == "Three new tests"
     assert [item["text"] for item in answer["items"] if item["done"]] == ["Add tests"]
+
+
+def test_number_outside_the_photo_range_asks_first(people, api, server, classroom):
+    """The estimate is written into the database: no photo is sent anywhere."""
+    with contextlib.closing(sqlite3.connect(Path(server.data, "demo", "smartclass.db"))) as db, db:
+        db.execute("UPDATE sessions SET photo_counts = '[30, 31, 33]', photo_counted_at = '2030-01-01 10:00:00' WHERE id = ?",
+                   (classroom.id,))
+    board = classroom.lecturer
+    open_lecture(board, classroom.id)
+    board.click("#qr-toggle-button")
+    board.wait_for_selector("#lecturer-active-tools[data-stage=verify]")
+
+    def type_count(number, agree):
+        board.evaluate("agree => { window.confirm = text => { window.asked = text; return agree; }; }", agree)
+        board.fill("#manual-people-count", number)
+        board.press("#manual-people-count", "Enter")
+        board.wait_for_function("window.asked")
+        board.wait_for_timeout(500)
+        assert "30-33" in board.evaluate("() => { const text = window.asked; window.asked = null; return text; }")
+        return api(board, "GET", f"/api/sessions/{classroom.id}/live-state")["crosscheck"]["people"]
+    assert type_count("12", agree=False) is None
+    assert type_count("12", agree=True) == 12

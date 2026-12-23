@@ -49,19 +49,19 @@ Test names are in the `tests` folder. "Browser" means the browser tests in `test
 | FR-21 | More check-ins than people: restart, count again, or approve with the difference recorded. No headcount also needs an explicit choice. | M | ◐ | `test_more_check_ins_than_people_needs_an_explicit_choice`, `test_missing_headcount_needs_an_explicit_choice` |
 | FR-22 | After approval, download Excel or CSV with every course student: name, email, time, Present / Absent. | M | ◐ | `test_report_has_the_whole_roster`, `test_report_neutralises_formulas`, `test_report_keeps_hebrew_and_drops_control_characters` |
 | FR-23 | Optional: 1–3 photos of the **same whole** room (front, left side, right side). One estimate per photo, with median and range. They are never added together and never become the headcount. | C | ◐ | `test_counts_are_never_added_and_never_become_the_headcount`, `test_estimate_does_not_replace_a_headcount` |
-| FR-24 | When the photos differ a lot, the app asks to count by hand. A typed number outside the photo range asks "save anyway?" and never blocks. | C | ● | `test_photos_that_disagree` (warning). "Save anyway?": RESULT_PENDING(browser check of the headcount confirmation) |
+| FR-24 | When the photos differ a lot, the app asks to count by hand. A typed number outside the photo range asks "save anyway?" and never blocks. | C | ● | `test_photos_that_disagree` (warning). "Save anyway?": `test_number_outside_the_photo_range_asks_first` |
 | FR-25 | Photos need confirmed consent. They can be sent from the lecturer's phone with a link that works only for this lecture and stops at approval. | C | ◐ | `test_consent_is_required`, `test_phone_link_belongs_to_one_lecture`, `test_phone_link_dies_with_the_round` |
 
 ### Follow
 | ID | Requirement | P | New | Verified by |
 |---|---|---|---|---|
-| FR-26 | Open screens update by WebSocket. After a disconnect they reconnect and receive the full current state. | M | ● | `test_slide_sync_and_reconnect`, `load_test.py` |
+| FR-26 | Open lecture screens update by WebSocket. Other pages refresh every 5 seconds. After a disconnect they reconnect and receive the full current state. | M | ● | `test_slide_sync_and_reconnect`, `load_test.py` |
 | FR-27 | The lecturer uploads one PDF or PPTX per lecture (20 MB, 100 slides). Phones follow the lecturer's slide. | M | ● | `test_upload_slides`, `test_real_pdf_and_failed_upload`, `test_pptx` (simulated converter) |
 | FR-28 | During the lecture a student can look back at slides already shown and return to live with one tap. Slides not shown yet are refused by the server. All slides open after class. | S | ● | `test_students_cannot_look_ahead_during_the_lecture` |
 | FR-29 | The projector window shows the slide, QR, check-in count and poll. It receives no names, emails, comments or questions. | M | ● | `test_projector_shows_no_personal_or_forum_content` |
 | FR-30 | A student can press "I'm lost". The lecturer sees only a number, and it clears when the slide changes. | S | ● | `test_lost_is_an_anonymous_count`, `test_late_tap_is_not_credited_to_the_next_slide` |
 | FR-31 | For a lecture with slides, the highest "I'm lost" number of a slide is kept for the lecturer, only from 3 students up. The student is told before pressing. | S | ● | `test_lost_peak_is_remembered_for_the_lecturer`, `test_lost_without_slides_stores_nothing` |
-| FR-32 | A student writes private notes and bookmarks per slide, searches them in the course and exports them. No lecturer route returns them. Two open tabs cannot silently overwrite each other. | S | ● | RESULT_PENDING(notes tests) |
+| FR-32 | A student writes private notes and bookmarks per slide, searches them in the course and exports them. No lecturer route returns them. Two open tabs cannot silently overwrite each other. | S | ● | `test_study.py`, browser: `test_two_tabs_keep_both_texts`, `test_draft_stays_with_its_slide_during_class_and_a_restart` |
 
 ### Questions
 | ID | Requirement | P | New | Verified by |
@@ -79,7 +79,7 @@ Test names are in the `tests` folder. "Browser" means the browser tests in `test
 | FR-39 | A live poll closes with the lecture. A poll on a past lecture has a time limit. | M | | `test_close_ends_live_polls_and_keeps_timed_ones`, `test_poll_after_the_lecture_has_a_deadline` |
 | FR-40 | Concept question: vote, discuss, vote again. One vote per student in each round. Afterwards both rounds are shown with the number of voters. | S | ● | `test_parallel_votes_count_once_per_student_and_round`, `test_concept_poll_hides_results_until_closed` |
 | FR-41 | Until a concept question closes, students and the projector receive no results and no correct answer from any route. | M | ● | `test_concept_results_do_not_leak_through_any_screen`, `load_test.py` |
-| FR-42 | The lecturer can approve a closed concept question for practice, with an explanation. A student can try again, and a wrong answer links to the slide. The answer is sent only after it is solved, or revealed after a wrong try. | S | ● | RESULT_PENDING(practice tests) |
+| FR-42 | The lecturer can approve a closed concept question for practice, with an explanation. A student can try again, and a wrong answer links to the slide. The answer is sent only after it is solved, or revealed after a wrong try. | S | ● | `test_answer_leaves_the_server_only_when_solved_or_asked_for`, browser: `test_missed_question_to_its_slide_and_back_until_solved` |
 
 ### Improve: homework
 | ID | Requirement | P | New | Verified by |

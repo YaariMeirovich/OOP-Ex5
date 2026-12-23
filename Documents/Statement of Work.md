@@ -41,8 +41,8 @@ Turn our Ex2 website into a tool for the whole life of a lecture. A topic that t
 | 3 | Attendance, approval, reports, optional photo estimate | ✓ |
 | 4 | Live lecture: WebSocket, slides, questions, polls | ✓ |
 | 5 | Summaries, homework, optional Zoom | ✓ |
-| 6 | Learning loop: preparation, notes, practice, revision, plan | RESULT_PENDING(milestone 6 done?) |
-| 7 | Tests, load test, independent review and fixes | RESULT_PENDING(milestone 7 done?) |
+| 6 | Learning loop: preparation, notes, practice, revision, plan | ✓ |
+| 7 | Tests, load test, independent review and fixes | ✓ Real phones and real services were not tested |
 | 8 | Demo in class and conclusions | After the presentation |
 
 ## Team

@@ -6,7 +6,7 @@ This report lists only trials that really happened. Trials from Ex2 are marked a
 | Option | Result |
 |---|---|
 | Refresh every 5 seconds (Ex2) | Simple, but a slide change could reach a phone up to 5 seconds late |
-| **WebSocket** ✓ | One open connection per screen. The server sends the full state after every change |
+| **WebSocket** ✓ | One open connection per lecture screen. The server sends the full state after every change |
 
 **Trial with our first prototype:** 100 simulated students on one Windows computer, server and clients together.
 
@@ -20,7 +20,7 @@ This measures our server, not classroom Wi-Fi. Results of the final version are 
 
 **Problems we found in review:** one frozen phone could delay the update for the whole class, a failed database read was not tried again, and counting the online students could crash while somebody joined. Each screen now has its own sender, only the newest state waits for it, and failed reads are retried. All three have a test in `tests/test_hub.py`.
 
-**Choice:** WebSocket inside FastAPI, one room per lecture, in the memory of one worker. No Redis, because one class does not need it.
+**Choice:** both, each where it fits. The live lecture uses a WebSocket inside FastAPI, one room per lecture, in the memory of one worker. No Redis, because one class does not need it. Pages where 5 seconds do not matter (courses, homework, notifications, the check-in list) keep the simple Ex2 refresh every 5 seconds.
 
 ## 2. QR codes
 | Tool | Used for | What we saw |
@@ -37,7 +37,7 @@ This measures our server, not classroom Wi-Fi. Results of the final version are 
 | Tool | Result |
 |---|---|
 | **PDFium** (`pypdfium2`) ✓ | Renders a PDF to one image per slide and reads its text. Installed by `pip`, no other program. Tested with a real 3-page PDF |
-| LibreOffice | Converts PPTX to PDF. Large, so it is optional and included only in the Docker image. Not installed on our computers. A test with a real PPTX runs only where LibreOffice exists: RESULT_PENDING(PPTX test in GitHub Actions) |
+| LibreOffice | Converts PPTX to PDF. Large, so it is optional and included only in the Docker image. Not installed on our computers. A test with a real PPTX runs only where LibreOffice exists, such as GitHub Actions |
 
 PDFium is not safe for two threads at once, so decks are rendered one at a time. Every phone gets the same images, but animations are lost.
 
@@ -76,8 +76,8 @@ Hard topics are not chosen by AI either. The app shows numbers such as "9 of 14"
 | Sending email (SMTP) | Simulated in tests |
 | Gemini in this project | Simulated in tests |
 | Zoom API and webhook | Simulated in tests |
-| PPTX conversion | Simulated in local tests. One real test is ready for GitHub Actions: RESULT_PENDING(PPTX test in GitHub Actions) |
-| Docker image | Not built on our computers. GitHub Actions builds it: RESULT_PENDING(Docker job status) |
+| PPTX conversion | Simulated in local tests. One test converts a real PPTX in [GitHub Actions](https://github.com/YaariMeirovich/OOP-Ex5/actions), where LibreOffice is installed |
+| Docker image | Not built on our computers. [GitHub Actions](https://github.com/YaariMeirovich/OOP-Ex5/actions) builds it, starts it and checks the health page |
 
 ## Summary
 | Need | Tool |

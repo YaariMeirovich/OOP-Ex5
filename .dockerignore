@@ -1,0 +1,12 @@
+.git
+.github
+.venv
+venv
+.env*
+data
+tests
+Documents
+test-results
+**/__pycache__
+.pytest_cache
+legacy_prototype

@@ -1,0 +1,45 @@
+name: tests
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+          cache: pip
+          cache-dependency-path: requirements*.txt
+      - run: pip install -r requirements-dev.txt
+      - name: LibreOffice for the real PPTX test
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libreoffice-impress
+      - name: Unit and API tests
+        run: pytest -q -rs --ignore=tests/browser
+      - run: playwright install --with-deps chromium
+      - name: Browser tests (English, Hebrew, desktop, phone, QR)
+        run: pytest -q tests/browser
+        env:
+          REQUIRE_BROWSER: "1"
+      - name: 100-student load test
+        run: python load_test.py
+
+  docker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t smartclass-live .
+      - name: Start the container and check it
+        run: |
+          docker run -d --name app -e DEMO=1 -p 8000:8000 smartclass-live
+          for i in $(seq 30); do curl -fs localhost:8000/api/health && break; sleep 1; done
+          curl -f localhost:8000/api/health
+          docker exec app soffice --version

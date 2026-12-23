@@ -1,0 +1,5 @@
+email,name,course_id,course_title,role
+lecturer@example.com,Dana Lecturer,CRS-101,Introduction to Computer Science,lecturer
+student@example.com,Noa Student,CRS-101,Introduction to Computer Science,student
+student2@example.com,Omer Student,CRS-101,Introduction to Computer Science,student
+student3@example.com,Lior Student,CRS-101,Introduction to Computer Science,student

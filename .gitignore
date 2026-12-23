@@ -1,0 +1,28 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+
+# Runtime data and personal information
+data/
+*.db*
+*.sqlite*
+*.csv
+!demo.csv
+*.xlsx
+*.log
+
+# Secrets
+.env*
+!.env.example
+
+# Test output and editors
+test-results/
+.DS_Store
+.idea/
+.vscode/
+
+# Old prototype, kept only on this computer
+legacy_prototype/

@@ -1,0 +1,112 @@
+"""SmartClass Live: application setup. Each feature lives in its own module."""
+import logging
+import os
+import re
+from contextlib import asynccontextmanager
+from pathlib import Path
+from urllib.parse import urlsplit
+
+from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import FileResponse, JSONResponse
+from fastapi.staticfiles import StaticFiles
+
+import ai
+import assignments
+import attendance
+import auth
+import count
+import courses
+import database
+import discussion
+import hub
+import live
+import media
+import models  # noqa: F401  (registers the tables)
+import planning
+import study
+import summaries
+
+STATIC = Path(__file__).with_name("static")
+
+
+@asynccontextmanager
+async def lifespan(_app):
+    database.Base.metadata.create_all(database.engine)
+    auth.init()
+    hub.start()
+    yield
+    await hub.stop()
+
+
+app = FastAPI(title="SmartClass Live", version="3.0", lifespan=lifespan,
+              max_body_size=1_000_000,  # upload routes raise it: they check the person before they read the file
+              openapi_url="/openapi.json" if auth.demo() else None)  # no public API pages outside the demo
+
+
+class PrivateLog(logging.Filter):
+    """The access log keeps the path, without search words, tokens or email addresses."""
+    def filter(self, record):
+        if isinstance(record.args, tuple) and len(record.args) == 5:
+            client, method, path, *rest = record.args
+            record.args = (client, method, re.sub(r"[^/]+(@|%40)[^/]+", "[email]", path.split("?")[0]), *rest)
+        return True
+
+
+logging.getLogger("uvicorn.access").addFilter(PrivateLog())
+
+
+@app.exception_handler(RequestValidationError)
+def invalid(_request, error):
+    """Says what is wrong without repeating what was sent."""
+    return JSONResponse({"detail": [{key: item[key] for key in ("type", "loc", "msg")} for item in error.errors()]}, 422)
+
+
+@app.exception_handler(OverflowError)
+def too_big(_request, _error):
+    return JSONResponse({"detail": "The number is too large"}, 422)
+
+
+def allowed_origin(origin: str, host: str | None) -> bool:
+    public = os.getenv("PUBLIC_URL", "")
+    return urlsplit(origin).netloc in {host, urlsplit(public).netloc} - {None, ""}
+
+
+@app.middleware("http")
+async def protect(request: Request, call_next):
+    origin = request.headers.get("origin")
+    if request.method not in ("GET", "HEAD", "OPTIONS") and origin and not allowed_origin(
+            origin, request.headers.get("host")):
+        return JSONResponse({"detail": "Cross-site request blocked"}, 403)
+    response = await call_next(request)
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["Referrer-Policy"] = "no-referrer"
+    response.headers["X-Frame-Options"] = "DENY"
+    # The pages use inline handlers from Ex2, so scripts are not limited here; every user text is escaped instead.
+    response.headers["Content-Security-Policy"] = ("object-src 'none'; base-uri 'none'; frame-ancestors 'none'; "
+                                                   "form-action 'self'")
+    if request.url.path.startswith("/api/"):
+        response.headers.setdefault("Cache-Control", "no-store")
+    return response
+
+
+for module in (auth, courses, attendance, count, discussion, live, media, summaries, assignments,
+               planning, study):
+    app.include_router(module.router)
+
+
+@app.get("/api/health", tags=["status"])
+def health():
+    """Which optional services are configured. Never returns a key."""
+    return {"ok": True, "demo": auth.demo(), "email": auth.email_ready(),
+            "gemini": ai.ready(), "zoom": media.zoom_ready()}
+
+
+def page(name: str):
+    return lambda: FileResponse(STATIC / name, headers={"Cache-Control": "no-cache"})
+
+
+app.add_api_route("/", page("index.html"), include_in_schema=False)
+app.add_api_route("/projector", page("projector.html"), include_in_schema=False)
+app.add_api_route("/mobile-photo", page("mobile-photo.html"), include_in_schema=False)
+app.mount("/static", StaticFiles(directory=STATIC), name="static")

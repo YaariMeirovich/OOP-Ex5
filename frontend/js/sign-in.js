@@ -232,7 +232,7 @@ function enterApp(user, reloaded = false) {
   notificationInitialized = false;
   loadNotifications();
   startAutoSync();
-  if (!reloaded) history.replaceState({page: {home: true}}, '');  // a new sign-in starts at home
+  if (!reloaded || !history.state?.page) history.replaceState({page: {home: true}}, '');  // a new sign-in starts at home
   movingInHistory = true;  // after a reload the page that was open comes next
   goHome();
   movingInHistory = false;

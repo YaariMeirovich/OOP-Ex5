@@ -43,15 +43,15 @@ python manage.py load-test
 | Test accounts | What a visitor can and cannot do, and that no way leads to real data | [test_public_instructor.py](../tests/test_public_instructor.py), [browser](../tests/browser/test_invite.py) |
 | Membership files | Preview, apply, switching off and on, sync over HTTPS | [test_members.py](../tests/test_members.py) |
 | Demo and its example | A ready course in a temporary folder. The example is added once, and the lecturer's own changes stay | [test_demo.py](../tests/test_demo.py), [test_example.py](../tests/test_example.py) |
-| Last independent review | One test for each problem it proved | [test_review_fixes.py](../tests/test_review_fixes.py) |
-| Limits, demo safety | Large bodies, private words in the log, keys of the computer ignored | [test_limits.py](../tests/test_limits.py), [test_review_findings.py](../tests/test_review_findings.py) |
+| Problems found in reviews | One test for each problem that was proved | [test_regressions.py](../tests/test_regressions.py) |
+| Limits, demo safety | Large bodies, private words in the log, keys of the computer ignored | [test_limits.py](../tests/test_limits.py), [test_security.py](../tests/test_security.py) |
 
 ## Bugs we found and fixed (with a test)
 | Bug | Where | Test |
 |---|---|---|
 | Any student could read the current QR code from the server and check in from home | Ex2 | `test_student_never_receives_the_code` |
 | The server trusted the email in the URL, so one student could act as another | Ex2 | `test_client_cannot_choose_an_identity` |
-| Knowing or guessing a Course ID was enough to enter a course | Ex2 and our prototype | `test_outsider_who_guessed_the_course_id_gets_nothing` |
+| Knowing or guessing a course code was enough to enter a course | Ex2 and our prototype | `test_outsider_who_guessed_the_course_id_gets_nothing` |
 | The one-minute limit answered differently for registered emails and revealed who is registered | This project | `test_unregistered_email_gets_the_same_answers` |
 | One frozen phone delayed updates for the class | This project | `test_slow_phone_does_not_delay_the_class` |
 | After a failed database read, screens stayed old until the next change | This project | `test_failed_snapshot_is_retried` |

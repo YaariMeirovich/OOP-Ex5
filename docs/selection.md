@@ -84,7 +84,7 @@ lecture, open **Project** and press **Start this part**, then **Start the task**
 (5) End the lecture: the break that was not reached is already in the next plan.
 
 **Answers still coming.** (1) A student asks something. (2) The lecturer presses **Save for follow-up**. (3) At **End
-lecture** the dialog says that one question was saved for follow-up. (4) The lecturer writes it on the page of the lecture. (5) The
+lecture** the dialog says that one question was saved for follow-up. (4) The lecturer writes the answer on the page of the lecture. (5) The
 student gets a notification that opens the question itself.
 
 **At home, late or without a phone.** (1) The lecturer opens the card and reads the 4-digit number aloud. (2) The student

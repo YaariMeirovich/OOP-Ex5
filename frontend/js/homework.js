@@ -329,7 +329,7 @@ async function deleteCurrentAssignment() {
     const data = await api(`/api/assignments/${currentAssignmentId}`, {method: 'DELETE'});
     currentAssignmentId = null;
     goBackToCourse();
-    showToast(`✓ Assignment deleted${data.deleted_submissions ? ` (with ${data.deleted_submissions} submissions)` : ''}.`);
+    showToast(`✓ Assignment deleted${data.deleted_submissions ? ` (with ${data.deleted_submissions} submission${data.deleted_submissions === 1 ? '' : 's'})` : ''}.`);
   } catch (e) { showToast(e.message, true); }
 }
 

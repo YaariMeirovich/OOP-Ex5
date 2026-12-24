@@ -106,7 +106,6 @@ AI agents played students, lecturers, a QA engineer and a strict grader, and use
 |---|---|---|---|---|
 | 1 | 79 (English), 81 (Hebrew, accessibility) | 78, and 80 on a first visit | 79 | 84 |
 | 2, after about 45 fixes | 85 | 85 | 86 | 89 |
-
 | 3, two fresh agents | 87 | 88 | 83 | 87 |
 
 Each round found more defects, and they were fixed after its scores. Nobody scored the version after round 3. The lowest score of round 3 came from a mistake in the fixes of round 2: a reload added steps to the Back button. `test_back_and_reload_stay_inside_the_app` now counts the steps.

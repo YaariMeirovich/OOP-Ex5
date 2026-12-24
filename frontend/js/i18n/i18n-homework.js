@@ -27,7 +27,7 @@ Object.assign((window.SC_HE = window.SC_HE || {}), {
   "What to improve: one item per line, up to 5": "מה לשפר: סעיף בכל שורה, עד 5",
   "Revision due date (optional)": "תאריך הגשה לתיקון (לא חובה)",
   "Write 1 to 5 items, one per line, up to 300 characters each.": "כתבו 1 עד 5 סעיפים, אחד בכל שורה, עד 300 תווים לסעיף.",
-  "✓ Grade approved and revision requested. Student notified.": "✓ הציון אושר והתבקש תיקון. הסטודנט קיבל הודעה.",
+  "✓ Grade approved and revision requested. Student notified.": "✓ הציון אושר והתבקש תיקון. הסטודנט קיבל התראה.",
   "Compare with the previous version": "השוואה לגרסה הקודמת",
   "Revision checklist, as the student marked it": "רשימת התיקונים, כפי שהסטודנט סימן",
   "Previous version": "הגרסה הקודמת",

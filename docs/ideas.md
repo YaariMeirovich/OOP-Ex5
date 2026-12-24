@@ -192,7 +192,7 @@ A professor, a lecturer and a student (played by an AI reviewer) judged the fini
 | Wonder Lab | The subject's name is the largest thing on its card | Course cards |
 | Ashcombe Vale | Remove what does not help | One short line instead of a card for a closed check-in |
 
-**Then calmer.** Blue for actions and yellow for live things still competed, and every card had a shadow. The light look now follows four rules:
+**Then calmer.** Blue for actions and yellow for live things still competed, and every card had a shadow. The light look then followed four rules (round 7 replaced them):
 
 - One accent, a steel blue (`#1f5280`). It means live, checked in or covered. The next step is a black button. (An earlier version used green.)
 - Lines of 1px instead of shadows. Only menus and dialogs float.
@@ -236,7 +236,7 @@ Then eight agents looked for problems and proposed 24 ideas, and ten other agent
 | Phone remote (D2), offline actions (D1) | Clear rules for two controls and for late votes |
 | Several workers | A shared message service instead of memory |
 
-## 9. Round 7: a new identity
+## 11. Round 7: a new identity
 The calm grey look was correct but had no face, so the light look was drawn again from an empty page. Features, data and server stayed the same.
 
 Three separate directions were drawn, and a simulated student and a simulated lecturer chose between them. "The Lit Room" won: the product is one lecture hall, from the sign-in page to the projector.

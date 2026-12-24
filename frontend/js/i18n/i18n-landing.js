@@ -35,12 +35,12 @@ Object.assign((window.SC_HE = window.SC_HE || {}), {
   'Scan the QR or type its 8 digits.': 'סורקים את ה-QR או מקלידים את 8 הספרות שלו.',
   'Follow': 'לעקוב', 'Moves the slides, and sees how many are lost and what they ask.': 'מעביר שקופיות, ורואה כמה לא הבינו ומה שואלים.',
   'Get every slide on the phone. Look back and return to live, write a private note, ask, add "Me too", or press "I\'m lost".':
-    'מקבלים כל שקופית בטלפון. אפשר לדפדף אחורה ולחזור לשידור החי, לכתוב הערה פרטית, לשאול, להוסיף "גם אני" או ללחוץ "לא הבנתי".',
+    'מקבלים כל שקופית בטלפון. אפשר לדפדף אחורה ולחזור לשקופית של הכיתה, לכתוב הערה פרטית, לשאול, להוסיף "גם אני" או ללחוץ "לא הבנתי".',
   'Asks a question, lets the class discuss, and asks again. Chooses what stays for practice.':
     'שואל שאלה, נותן לכיתה לדון ושואל שוב. בוחר מה נשאר לתרגול.',
   'Vote twice in class, and practise after it. A missed question becomes a private next step.': 'מצביעים פעמיים בשיעור ומתרגלים אחריו. שאלה שלא הצליחו הופכת לצעד הבא, שרק הם רואים.',
   'Improve': 'לשפר', 'Reads the feedback that Gemini suggests and decides. Can ask for a revision with a short checklist, and compare versions.':
-    'קורא את המשוב ש-Gemini מציע, וההחלטה שלו. יכול לבקש תיקון עם רשימה קצרה ולהשוות בין הגרסאות.',
+    'קורא את המשוב ש-Gemini מציע ומחליט. יכול לבקש תיקון עם רשימה קצרה ולהשוות בין הגרסאות.',
   'See what to fix, and submit a better version.': 'רואים מה לתקן ומגישים גרסה טובה יותר.',
   'Plan the next class': 'לתכנן את השיעור הבא', 'Chooses from open questions, hard polls and slides where students got lost.':
     'בוחר מתוך שאלות פתוחות, סקרים קשים ושקופיות שסטודנטים לא הבינו.',

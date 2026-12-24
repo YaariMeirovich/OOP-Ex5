@@ -100,7 +100,7 @@
   const places = el('nav', 'places'), art = el('div', 'cover-art');
   places.setAttribute('aria-label', 'Places in this course');
   const PLACES = {
-    overview: ['Overview', null], timeline: ['Timeline', 'lecturer'], practice: ['Practise', 'student'],
+    overview: ['Overview', null], timeline: ['Timeline', 'lecturer'], practice: ['Practice', 'student'],
     lectures: 0, work: 1, students: 2  // the three buttons that the page already has
   };
   const keys = {};

@@ -57,7 +57,7 @@ In this project we made **no new trial with Gemini and measured no accuracy**. W
 ## 5. Sign-in
 - **PyJWT** signs the session cookie. A table of open sessions lets the server end one before it expires, which a JWT alone cannot do.
 - **smtplib**, part of Python, sends the code with STARTTLS. Tested only against a simulated mail server.
-- **Brevo or Resend** send the code over HTTPS, with `httpx`. We added them because Railway blocks SMTP on its Hobby plan. Brevo needs one verified sender address, and Resend needs an own domain to write to other people. Tests use prepared answers.
+- **Brevo or Resend** send the code over HTTPS, with `httpx`. We added them because Railway blocks SMTP on its Hobby plan. Brevo needs one verified sender address, and Resend needs your own domain to write to other people. Tests use prepared answers.
 
 ## 6. Server and data
 **FastAPI + SQLAlchemy + SQLite**, as in Ex2. SQLite allows one writer at a time. Votes, check-ins and approvals take the write lock before they read, so two quick taps cannot count twice. `openpyxl` creates the Excel file.

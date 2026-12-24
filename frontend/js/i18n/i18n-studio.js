@@ -3,7 +3,6 @@ Object.assign((window.SC_HE = window.SC_HE || {}), {
   "Places in this course": "אזורים בקורס",
   "Overview": "מבט כללי",
   "Timeline": "ציר הזמן",
-  "Practise": "תרגול",
   "Parts of the control room": "אזורים במסך ההרצאה",
   "Plan": "מהלך",
   "Lesson": "השיעור",

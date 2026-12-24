@@ -76,7 +76,7 @@ Everything works in **English and Hebrew** (right to left), on desktop and phone
 | One photo decides the count | The lecturer's own headcount decides. 1–3 photos are optional advice |
 | Homework ends with a grade | The lecturer can ask for a focused revision and compare versions |
 | A student who could not scan was simply absent | At home, late or without a phone: the lecturer decides, and the report says which |
-| A question without an answer was forgotten | A follow-up question comes back until it is written |
+| A question without an answer was forgotten | A follow-up question comes back until its answer is written |
 | Each lecture stands alone | Hard topics move from one lecture to the next |
 
 The full comparison, with the reason and the limit of every addition, is in [Ideas](docs/ideas.md).
@@ -183,7 +183,7 @@ The results, the bugs we found and the demo script are in the [Testing Strategy]
 - **Invite codes are for a test site.** They prove that somebody has the code, not who the person is.
 - **One browser holds one account.** Open the second role in a private window or on a phone.
 - Email, Gemini, Zoom and PowerPoint conversion were not tested with the real services in this project.
-- Fonts load from Google Fonts. Without internet the page works with system fonts.
+- The light look has its fonts in the project. The other two looks load fonts from Google, and without internet they use system fonts.
 
 ## Documents
 

@@ -34,6 +34,8 @@ function liveSocket(path, {onMessage, onConnection, onStop}) {
     connect();
   }
   function onOnline() { reconnect(); }
+  // A dead connection can look open for minutes. Trying again shows at once whether the server is still there.
+  function onOffline() { if (!stopped) { onConnection(false); reconnect(); } }
   function onVisibility() {
     // A phone that slept can hold a dead connection that still looks open.
     if (document.hidden) hiddenSince = Date.now();
@@ -43,10 +45,12 @@ function liveSocket(path, {onMessage, onConnection, onStop}) {
     stopped = true;
     clearTimeout(timer);
     window.removeEventListener('online', onOnline);
+    window.removeEventListener('offline', onOffline);
     document.removeEventListener('visibilitychange', onVisibility);
     if (socket) socket.close();
   }
   window.addEventListener('online', onOnline);
+  window.addEventListener('offline', onOffline);
   document.addEventListener('visibilitychange', onVisibility);
   connect();
   return {stop};
@@ -159,6 +163,7 @@ window.SCLive = (() => {
   function setConnected(value) {
     if (connected === value) { if (!value) announce('sc:connection', {connected}); return; }
     connected = value;
+    if (state) draw();
     announce('sc:connection', {connected});
   }
 
@@ -206,8 +211,9 @@ window.SCLive = (() => {
     if (parts.online) {
       parts.online.textContent = String(state.online);
       parts.lost.textContent = String(state.lost_count);
-      parts.lostOf.textContent = `of ${state.online} online`;
+      parts.lostOf.textContent = state.online < state.lost_count ? '' : `of ${state.online} online`;  // somebody just left
     }
+    parts.offline?.classList.toggle('hidden', connected);
     drawReturnBar(slide);
     if (parts.pulse) {
       parts.pulseBox.classList.toggle('hidden', lookingBack());  // the signal is about the slide of the class
@@ -247,6 +253,11 @@ window.SCLive = (() => {
 
   function build(live, slides) {
     const made = {nodes: []};
+    if (live) {
+      made.offline = makeNode('p', 'ls-offline hidden', 'Connection lost. Reconnecting…');
+      made.offline.setAttribute('role', 'status');
+      made.nodes.push(made.offline);
+    }
     const head = makeNode('div', 'ls-head');
     const actions = makeNode('div', 'ls-actions');
     head.append(makeNode('h2', '', slides || staff() ? 'Slides' : 'Live lecture'), actions);
@@ -283,7 +294,7 @@ window.SCLive = (() => {
           return [node, value];
         };
         made.online = cell('Students online')[1];
-        const [node, value] = cell('Asked for clarification');
+        const [node, value] = cell('Lost right now');
         made.lost = value;
         made.lostOf = makeNode('small');
         node.appendChild(made.lostOf);

@@ -31,7 +31,7 @@ Object.assign((window.SC_HE = window.SC_HE || {}), {
   'From your last lectures': 'מההרצאות האחרונות שלכם', 'More evidence': 'עוד ממצאים', 'Show less': 'הצגת פחות',
   'Remove from plan': 'הסרה מהתוכנית', 'Covered': 'נלמד', 'Class plan': 'תוכנית השיעור', 'What students prepared': 'מה הסטודנטים הכינו',
   'Ask a concept question': 'לשאול שאלת הבנה',
-  'Question': 'שאלה', 'Lost students': 'סטודנטים שהלכו לאיבוד', 'Preparation': 'הכנה', 'Practice': 'תרגול', 'My topic': 'נושא שלי',
+  'Question': 'שאלה', 'Lost students': 'סטודנטים שאיבדו את החוט', 'Preparation': 'הכנה', 'Practice': 'תרגול', 'My topic': 'נושא שלי',
   'Fewer than 3 students, so numbers are hidden': 'פחות מ-3 סטודנטים, ולכן המספרים מוסתרים', '1 more student asked this': 'עוד סטודנט אחד שאל את זה',
   'Different questions and possibly different voters.': 'שאלות שונות, ואולי גם מצביעים שונים.',
   // ---- answers of the server
@@ -44,7 +44,9 @@ Object.assign((window.SC_HE = window.SC_HE || {}), {
 });
 (window.SC_HE_PATTERNS = window.SC_HE_PATTERNS || []).push(
   [/^Show all (\d+) steps$/, 'הצגת כל $1 הצעדים'],
-  [/^Due (\d{4}-\d\d-\d\d)$/, 'להגשה עד $1'],
+  [/^Due (\d{4}-\d\d-\d\d)$/, (m, day) => `להגשה עד ${SC_I18N.day(day)}`],
+  [/^Slide (\d+):$/, 'שקופית $1:'],
+  [/^Slide (\d+) of$/, 'שקופית $1 מתוך'],
   [/^Look at slide (\d+), then try again$/, 'הסתכלו בשקופית $1 ונסו שוב'],
   [/^1 left to solve$/, 'נשארה שאלה אחת'],
   [/^(\d+) left to solve$/, 'נשארו $1 שאלות'],
@@ -56,11 +58,17 @@ Object.assign((window.SC_HE = window.SC_HE || {}), {
   [/^(\d+) more students asked this$/, 'עוד $1 סטודנטים שאלו את זה'],
   [/^(\d+) of (\d+) correct in class$/, '$1 מתוך $2 ענו נכון בכיתה'],
   [/^(\d+) voted twice: (\d+) correct, then (\d+)$/, '$1 הצביעו פעמיים: $2 נכונות, ואז $3'],
-  [/^Up to (\d+) students were lost at the same time$/, 'עד $1 סטודנטים הלכו לאיבוד בו-זמנית'],
+  [/^Up to (\d+) students were lost at the same time$/, 'עד $1 סטודנטים איבדו את החוט בו-זמנית'],
   [/^(\d+) of (\d+) correct on the first try$/, '$1 מתוך $2 ענו נכון בניסיון הראשון'],
   [/^Before: (\d+) of (\d+) correct$/, 'לפני: $1 מתוך $2 נכונות'],
   [/^Now: (\d+) of (\d+) correct$/, 'עכשיו: $1 מתוך $2 נכונות'],
   [/^Before: fewer than 3 voters$/, 'לפני: פחות מ-3 מצביעים'],
+  [/^Before: fewer than 3 students$/, 'לפני: פחות מ-3 סטודנטים'],
+  [/^Before: a student asked this$/, 'לפני: סטודנט אחד שאל את זה'],
+  [/^Before: (\d+) students asked this$/, 'לפני: $1 סטודנטים שאלו את זה'],
+  [/^Before: up to (\d+) students lost at the same time$/, 'לפני: עד $1 סטודנטים איבדו את החוט בו-זמנית'],
+  [/^Before: (\d+) of (\d+) need help$/, 'לפני: $1 מתוך $2 צריכים עזרה'],
+  [/^Before: (\d+) of (\d+) correct on the first try$/, 'לפני: $1 מתוך $2 ענו נכון בניסיון הראשון'],
   [/^Now: fewer than 3 voters$/, 'עכשיו: פחות מ-3 מצביעים'],
   [/^(\d+) of (\d+) covered$/, 'נלמדו $1 מתוך $2'],
 );

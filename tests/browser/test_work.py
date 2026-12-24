@@ -38,7 +38,9 @@ def test_homework_revision(people, api, server, hebrew):
     open_homework(lecturer)
     card = lecturer.locator(".student-submission-card")
     card.locator(".grade-input").fill("70")
+    card.locator("[id^=feedback-]").fill("Good start.\nLook at pop again.")
     card.locator(".revision-toggle input").check()
+    card.locator("input[type=date]").fill("2030-04-09")
     card.locator(".revision-fields textarea").fill("Add a pop method\nAdd tests")
     card.locator("button", has_text="אישור ציון" if hebrew else "Approve grade").click()
     lecturer.wait_for_selector(".student-submission-card.approved")
@@ -47,10 +49,16 @@ def test_homework_revision(people, api, server, hebrew):
     student.wait_for_selector("#dashboard-section:not(.hidden), #assignment-view-section:not(.hidden)")
     open_homework(student)
     student.wait_for_selector(".revision-card:has-text('Add a pop method')")
+    assert student.inner_text(".lecturer-words") == "Good start.\nLook at pop again."
+    assert ("9.4.2030" if hebrew else "2030-04-09") in student.inner_text("#assignment-due")
+    assert ("1.3.2030" if hebrew else "2030-03-01") in student.inner_text("#assignment-original-due")
     student.click("#open-submit-popup")
+    assert ("9.4.2030" if hebrew else "2030-04-09") in student.inner_text("#submit-popup-meta")
     student.locator("#submit-revision-items input").first.check()
     student.fill("#submit-revision-note", "Added pop")
-    student.set_input_files("#student-file-upload", upload("stack2.py", SECOND))
+    student.set_input_files("#student-file-upload", upload("a_very_long_name_" * 9 + ".py", SECOND))
+    remove, dialog = (student.locator(s).bounding_box() for s in ("#pending-files-list button", ".submit-dialog"))
+    assert dialog["x"] <= remove["x"] and remove["x"] + remove["width"] <= dialog["x"] + dialog["width"]
     assert sideways(student) <= 0
     student.click("#submit-assignment-button")
     student.wait_for_selector(".my-waiting")
@@ -66,6 +74,21 @@ def test_homework_revision(people, api, server, hebrew):
     student.wait_for_selector("#dashboard-section:not(.hidden), #assignment-view-section:not(.hidden)")
     open_homework(student)
     student.wait_for_selector(".my-grade:has-text('90')")
+
+
+def test_homework_opens_at_its_top(people, server):
+    lecturer, student = people("lecturer@example.com", phone=True), people("student@example.com", phone=True)
+    for number in range(12):
+        lecturer.request.post(f"{server.url}/api/courses/{COURSE}/assignments", multipart={
+            "title": f"Exercise {number}", "description": "Write a stack\n" * 40, "due_date": "2030-03-01"})
+    for page in (lecturer, student):
+        page.evaluate("id => openCourseView(id)", COURSE)
+        page.click(".course-assignment-tile >> nth=11")  # far down the page
+        if page is student:  # nothing was sent yet, so the upload dialog opens on the course page
+            page.click(".submit-dialog .join-cancel")
+            page.evaluate("openAssignmentView(1, 'Exercise 0')")
+        page.wait_for_selector("#assignment-instructions:has-text('Write a stack')")
+        assert page.evaluate("scrollY") == 0
 
 
 def test_count_approve_and_download(people, api, classroom):

@@ -76,15 +76,17 @@ let lastNotificationIds = new Set();
 const byId = (id) => document.getElementById(id);
 /* One entry point for server calls. The session cookie identifies the user, so no call sends an email or role.
    Errors carry .status and, when the server sends one, a stable .code (for example QR_EXPIRED). */
+let failedLoads = 0;  // most loaders keep the old content after an error, so "Refresh" looks here
 async function api(path, {method = 'GET', json, form} = {}) {
   const options = {method, cache: 'no-store'};
   if (json !== undefined) { options.body = JSON.stringify(json); options.headers = {'Content-Type': 'application/json'}; }
   if (form) options.body = form;
   let response;
   try { response = await fetch(path, options); }
-  catch (e) { throw new Error('Unable to reach SmartClass. Please try again.'); }  // no .status: the server never answered
+  catch (e) { if (method === 'GET') failedLoads++; throw new Error('Unable to reach SmartClass. Please try again.'); }  // no .status: the server never answered
   const data = await response.json().catch(() => ({}));
   if (response.ok) return data;
+  if (method === 'GET' && response.status >= 500) failedLoads++;
   throw apiError(response.status, data.detail);
 }
 function apiError(status, detail) {
@@ -245,7 +247,7 @@ function enterApp(user) {
   byId('badge-name').textContent = user.name;
   byId('badge-role').textContent = user.role;
   byId('badge-avatar').textContent = user.name.split(/\s+/).map(part => part[0]).slice(0, 2).join('').toUpperCase();
-  byId('dashboard-user-name').textContent = isLecturer && !/^dr\.?\s/i.test(user.name) ? `Dr. ${user.name}` : user.name;
+  byId('dashboard-user-name').textContent = user.name;
   byId('account-type').textContent = isLecturer ? 'Lecturer account' : 'Student account';
   byId('dashboard-role-copy').textContent = isLecturer
     ? 'Manage your courses, start classroom sessions, and organize assignments.'
@@ -294,6 +296,17 @@ function hideAllSections() {
   if (qrInterval) { clearInterval(qrInterval); qrInterval = null; }
   ['dashboard-section', 'course-view-section', 'session-view-section', 'assignment-view-section'].forEach(id => byId(id).classList.add('hidden'));
   stopCameraScanner();
+  queueMicrotask(startNewPageAtTop);  // once the caller has shown its section
+}
+
+/* A new page starts at its top. The same page drawn again (a lecture that just ended) keeps its place. */
+let shownPage = '';
+function startNewPageAtTop() {
+  const section = ['dashboard-section', 'course-view-section', 'session-view-section', 'assignment-view-section']
+    .find(id => !byId(id).classList.contains('hidden'));
+  const page = JSON.stringify([section, currentCourseId, currentSessionId, currentAssignmentId]);
+  if (page !== shownPage) window.scrollTo({top: 0, behavior: 'instant'});
+  shownPage = page;
 }
 
 function goHome() {
@@ -326,6 +339,7 @@ async function openCourseView(courseId, title, description = '') {
   byId('course-role-chip').textContent = currentUser.role === 'lecturer' ? 'Lecturer view' : 'Student view';
   const isLecturer = currentUser.role === 'lecturer';
   byId('btn-start-session').classList.toggle('hidden', !isLecturer);
+  showLiveLecture(null);
   byId('btn-rename-course').classList.toggle('hidden', !isLecturer);
   byId('btn-create-assignment').classList.toggle('hidden', !isLecturer);
   byId('btn-add-student').classList.toggle('hidden', !isLecturer);
@@ -502,7 +516,7 @@ function renderCoursesList(courses) {
     card.innerHTML = `
       <div class="course-card-top">
         <span class="course-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m3 9 9-5 9 5-9 5-9-5Z"/><path d="M7 11.3v5.1c2.9 2.2 7.1 2.2 10 0v-5.1M21 9v6"/></svg></span>
-        <span class="course-notice-count hidden" title="Unread notifications" data-no-translate></span>
+        <span class="course-notice-count hidden" title="Unread notifications"></span>
         ${isLecturer ? `<div class="course-card-tools"><button class="course-menu-btn" type="button" aria-label="Course options" aria-expanded="false">⋯</button><div class="course-menu hidden"><button type="button" class="rename-course-action">Rename course</button><button type="button" class="delete-course-action">Delete course</button></div></div>` : ''}
       </div>
       <button type="button" class="course-title" data-no-translate dir="auto"></button>
@@ -536,8 +550,8 @@ function renderCoursesList(courses) {
         menu.classList.toggle('hidden', !willOpen);
         menuButton.setAttribute('aria-expanded', String(willOpen));
       });
-      card.querySelector('.rename-course-action').addEventListener('click', (event) => { event.stopPropagation(); menu.classList.add('hidden'); renameCourse(course); });
-      card.querySelector('.delete-course-action').addEventListener('click', (event) => { event.stopPropagation(); menu.classList.add('hidden'); deleteCourse(course); });
+      card.querySelector('.rename-course-action').addEventListener('click', (event) => { event.stopPropagation(); closeCourseMenu(); renameCourse(course); });
+      card.querySelector('.delete-course-action').addEventListener('click', (event) => { event.stopPropagation(); closeCourseMenu(); deleteCourse(course); });
     }
     container.appendChild(card);
   });
@@ -647,6 +661,14 @@ function promptEnrollCourse() {
   byId('join-course-id').value = '';
   openDialog('join-course-overlay', 'join-course-id');
 }
+function closeCourseMenu() {
+  const menu = document.querySelector('.course-menu:not(.hidden)');
+  if (!menu) return;
+  menu.classList.add('hidden');
+  const button = menu.parentElement.querySelector('.course-menu-btn');
+  button.setAttribute('aria-expanded', 'false');
+  button.focus();
+}
 function closeJoinCourseDialog() { closeDialog('join-course-overlay'); }
 async function submitJoinCourse(event) {
   event.preventDefault();
@@ -672,6 +694,7 @@ async function submitJoinCourse(event) {
 }
 document.addEventListener('keydown', event => {
   if (event.key !== 'Escape') return;
+  closeCourseMenu();
   closeJoinCourseDialog();
   closeEditAssignment();
   closeSubmitPopup();
@@ -694,6 +717,7 @@ async function loadRealSessionsForCourse() {
     lastCoursePayload = signature;
     const active = sessions.filter(s => s.is_active);
     const finished = sessions.filter(s => !s.is_active);
+    showLiveLecture(active[0] || null);
     byId('live-sessions-count').textContent = `${active.length} live`;
     byId('past-sessions-count').textContent = `${finished.length} past`;
     const render = (container, items, isLive) => {
@@ -736,6 +760,16 @@ async function loadRealSessionsForCourse() {
   }
 }
 
+// While a lecture is live, opening it is the main action of the course page and starting another one is not.
+function showLiveLecture(session) {
+  const staff = currentUser.role === 'lecturer', open = byId('btn-open-live'), start = byId('btn-start-session');
+  byId('live-now').classList.toggle('hidden', !session);
+  open.classList.toggle('hidden', !session || !staff);
+  open.onclick = () => openSessionView(session.id, true);
+  start.classList.toggle('btn-marker', !session);
+  start.classList.toggle('btn-quiet', Boolean(session));
+}
+
 async function startSession() {
   if (!currentCourseId) return;
   const btn = byId('btn-start-session');
@@ -743,6 +777,7 @@ async function startSession() {
   try {
     const data = await api('/api/sessions/start', {method: 'POST', json: {course_id: currentCourseId}});
     openSessionView(data.session_id, true);
+    if (data.already_active) showToast('This lecture is still live. End it before you start a new one.');
   } catch (error) { showToast(error.message, true); }
   finally { btn.disabled = false; }
 }
@@ -916,7 +951,8 @@ function toggleNotificationPanel(force = null) {
 function formatNoticeTime(iso) {
   if (!iso) return '';
   const value = new Date(iso);
-  return Number.isNaN(value.valueOf()) ? '' : value.toLocaleString();
+  return Number.isNaN(value.valueOf()) ? ''
+    : value.toLocaleString(SC_I18N.lang === 'he' ? 'he-IL' : [], {dateStyle: 'short', timeStyle: 'short'});
 }
 
 async function loadNotifications() {
@@ -929,7 +965,7 @@ async function loadNotifications() {
     const ids = new Set((data.items || []).map(n => n.id));
     if (notificationInitialized) {
       const latest = (data.items || []).find(n => !n.read && !lastNotificationIds.has(n.id));
-      if (latest) showToast('🔔 ' + SC_I18N.t(latest.title));
+      if (latest) showToast('🔔 ' + latest.title);
       if ((data.items || []).some(n => n.kind === 'enrolled' && !lastNotificationIds.has(n.id))) loadCourses();
     }
     lastNotificationIds = ids;
@@ -1163,6 +1199,7 @@ async function refreshCurrentView(manual = false) {
   const watchdog = setTimeout(() => { refreshInProgress = false; }, 20000);
   if (manual) { byId('refresh-btn').disabled = true; byId('refresh-btn').classList.add('busy'); }
   try {
+    const failedBefore = failedLoads;
     await loadNotifications();
     if (!currentUser) return;
     if (currentCourseId && !(await verifyCurrentCourseAccess())) return;
@@ -1181,10 +1218,11 @@ async function refreshCurrentView(manual = false) {
       if (!(await verifyCurrentAssignmentExists())) return;
       await Promise.all([currentUser.role === 'lecturer' ? loadAssignmentSubmissions() : loadMyAssignmentSubmission(),loadAssignmentFeedbackForum()]);
     }
-    if (manual) showToast('✓ Updated now');
+    if (manual && failedLoads > failedBefore) showToast('Could not update. Check your connection.', true);
+    else if (manual) showToast('✓ Updated now');
   } catch (error) {
     console.error('Auto sync:', error);
-    if (manual) showToast('Update failed. Check your connection.', true);
+    if (manual) showToast('Could not update. Check your connection.', true);
   } finally {
     clearTimeout(watchdog);
     refreshInProgress = false;

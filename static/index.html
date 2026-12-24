@@ -149,9 +149,15 @@
         </div>
       </div>
       <div class="page-actions">
+        <button id="btn-open-live" class="btn btn-marker btn-lg hidden" type="button">Open live lecture</button>
         <button id="btn-start-session" class="btn btn-marker btn-lg hidden" type="button" onclick="startSession()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Start new lecture</button>
       </div>
     </header>
+
+    <section id="live-now" class="panel live-now hidden" aria-labelledby="live-lectures-heading">
+      <div class="panel-top"><h2 id="live-lectures-heading"><span class="dot-live" aria-hidden="true"></span>Live now</h2><span class="count-chip" id="live-sessions-count">0 live</span></div>
+      <div id="live-sessions-list" class="course-lecture-stack"><div class="course-empty">Loading lectures…</div></div>
+    </section>
 
     <section id="course-next" class="hidden"></section>
 
@@ -183,10 +189,6 @@ Documentation — 15%"></textarea><span class="hint">The rubric guides Gemini. T
 
     <div class="course-layout">
       <div class="col-main">
-        <section class="panel" aria-labelledby="live-lectures-heading">
-          <div class="panel-top"><h2 id="live-lectures-heading"><span class="dot-live" aria-hidden="true"></span>Live now</h2><span class="count-chip" id="live-sessions-count">0 live</span></div>
-          <div id="live-sessions-list" class="course-lecture-stack"><div class="course-empty">Loading lectures…</div></div>
-        </section>
         <section class="panel" aria-labelledby="past-lectures-heading">
           <div class="panel-top"><h2 id="past-lectures-heading">Lecture history</h2><span class="count-chip" id="past-sessions-count">0 past</span></div>
           <p class="panel-sub">Finished lectures keep their questions, polls, attendance and summary.</p>
@@ -404,7 +406,7 @@ Documentation — 15%"></textarea><span class="hint">The rubric guides Gemini. T
         <button type="button" class="btn btn-danger-quiet" onclick="deleteCurrentAssignment()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>Delete</button>
       </div>
     </header>
-      <div id="assignment-intro" class="assignment-intro"><span class="due" id="assignment-due">ASSIGNMENT DETAILS</span><p id="assignment-instructions">Loading assignment requirements…</p><p id="assignment-rubric-text" class="rubric hidden"></p><a id="assignment-reference-link" href="#" class="assignment-reference-link hidden" target="_blank" rel="noopener">↓ Download official assignment brief</a></div>
+      <div id="assignment-intro" class="assignment-intro"><span class="due" id="assignment-due">ASSIGNMENT DETAILS</span> <span class="due hidden" id="assignment-original-due"></span><p id="assignment-instructions">Loading assignment requirements…</p><p id="assignment-rubric-text" class="rubric hidden"></p><a id="assignment-reference-link" href="#" class="assignment-reference-link hidden" target="_blank" rel="noopener">↓ Download official assignment brief</a></div>
       <div class="assignment-detail-grid">
         <div>
           <section id="student-assignment-tools" class="assignment-detail-card hidden">
@@ -462,9 +464,9 @@ Documentation — 15%"></textarea><span class="hint">The rubric guides Gemini. T
         <label for="edit-assignment-date">DUE DATE</label>
         <input id="edit-assignment-date" type="date" required>
         <label for="edit-assignment-description">INSTRUCTIONS</label>
-        <textarea id="edit-assignment-description" rows="4"></textarea>
+        <textarea id="edit-assignment-description" dir="auto" rows="4"></textarea>
         <label for="edit-assignment-rubric">EVALUATION RUBRIC (OPTIONAL)</label>
-        <textarea id="edit-assignment-rubric" rows="3"></textarea>
+        <textarea id="edit-assignment-rubric" dir="auto" rows="3"></textarea>
         <label for="edit-assignment-file">ASSIGNMENT FILE</label>
         <p id="edit-assignment-current-file" class="edit-file-note"></p>
         <label class="edit-remove-file hidden" id="edit-remove-file-row"><input type="checkbox" id="edit-assignment-remove-file"> Remove the current file</label>

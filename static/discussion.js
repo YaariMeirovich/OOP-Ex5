@@ -435,8 +435,8 @@ function pollOptionNodes(poll, {mine = [], onVote = null} = {}) {
   if (compare) {
     const head = makeNode('div', 'pv-compare-head');
     head.append(makeNode('strong', '', 'Change after discussion'),
-      makeNode('span', 'pv-key pv-key-first', `First vote: ${poll.first_total_votes} voters`),
-      makeNode('span', 'pv-key pv-key-second', `After discussion: ${poll.total_votes} voters`));
+      makeNode('span', 'pv-key pv-key-first', `First vote: ${poll.first_total_votes} ${poll.first_total_votes === 1 ? 'voter' : 'voters'}`),
+      makeNode('span', 'pv-key pv-key-second', `After discussion: ${poll.total_votes} ${poll.total_votes === 1 ? 'voter' : 'voters'}`));
     nodes.push(head);
   }
   // Only people who voted twice, so nobody who left or joined between the votes changes this comparison.

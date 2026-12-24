@@ -251,6 +251,7 @@ body:has(#user-badge.hidden) .topbar { display: none; }
 .block-head h2 { font-size: 24px; font-weight: 700; }
 .panel { padding: 22px 24px; border: 1px solid var(--rule); border-radius: var(--r-lg); background: var(--sheet); box-shadow: var(--shadow); }
 .panel + .panel { margin-top: 18px; }
+.panel.live-now { margin-bottom: 28px; padding: 0; border: 0; background: none; box-shadow: none; }
 .panel-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
 .panel-top h2 { display: flex; align-items: center; gap: 9px; font-size: 20px; font-weight: 700; }
 .panel-sub { margin: -6px 0 14px; color: var(--ink-3); font-size: 14px; }
@@ -444,7 +445,9 @@ body:has(#user-badge.hidden) .topbar { display: none; }
 .att-check strong { display: block; margin-bottom: 4px; font-size: 15px; color: var(--ink); }
 .att-check.more_checkins { background: var(--red-tint); border-color: rgba(255,128,119,.4); color: #ffb3ad; }
 .att-check.more_checkins strong { color: var(--red); }
-.att-check.more_people, .att-check.match, .att-check.approved { background: var(--live-tint); border-color: rgba(82,199,138,.45); color: var(--live-dark); }
+.att-check.more_people { background: var(--amber-tint); border-color: var(--amber-ink); }
+.att-check.more_people strong { color: var(--amber-ink); }
+.att-check.match, .att-check.approved { background: var(--live-tint); border-color: rgba(82,199,138,.45); color: var(--live-dark); }
 .att-check .att-nums { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; font-weight: 600; }
 .att-check .att-nums span { padding: 5px 10px; border-radius: 8px; background: rgba(0,0,0,.22); font-size: 13.5px; }
 .att-check .att-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
@@ -1014,3 +1017,19 @@ html[dir="rtl"] :is(.course-card-footer, .auth-submit) svg { transform: scaleX(-
 html[dir="rtl"] .join-request-who > * { justify-self: start; }
 .join-request .btn-sm { min-height: 40px; }
 @media (max-width: 640px) { .join-request-who { flex-basis: 100%; } }
+
+/* An empty field with dir="auto" has no text to take a direction from: its placeholder follows the page. */
+html[dir="rtl"] :is(input, textarea)[dir="auto"]:placeholder-shown { direction: rtl; text-align: right; }
+
+.live-now .lecture-tile-text strong { white-space: normal; overflow-wrap: anywhere; }
+
+/* Room for a thumb on phones */
+@media (max-width: 640px), (pointer: coarse) {
+  .btn, .btn-sm, .primary-btn, .secondary-btn, .success-btn, .danger-btn, .link-btn, .sc-text-btn, .fq-filter, .att-check .att-actions button, .field-control, .crumb, .session-tabs button, .logout-btn { min-height: 44px; }
+  .notice-button, .refresh-btn, .rename-btn, .poll-option-row button { min-width: 44px; min-height: 44px; }
+  .brand { min-width: 44px; min-height: 44px; }
+  .poll-multi-toggle, .photo-consent { min-height: 44px; align-items: center; margin-block: 6px; }
+  .poll-multi-toggle input { width: 22px; height: 22px; }
+  .sc-text-btn { padding-inline: 12px; }
+  #mobile-photo-link { display: inline-flex; align-items: center; min-height: 44px; }
+}

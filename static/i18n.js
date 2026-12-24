@@ -23,16 +23,17 @@
     // ---- navigation / header
     'Learning workspace': 'סביבת למידה', 'Navigate': 'ניווט', 'My courses': 'הקורסים שלי', 'Notifications': 'התראות', 'Refresh': 'רענון', '↻ Refresh': '↻ רענון',
     'Sign out': 'יציאה', 'Lecturer': 'מרצה', 'Student': 'סטודנט', 'lecturer': 'מרצה', 'student': 'סטודנט',
-    'Mark all read': 'סימון הכול כנקרא', 'Delete all messages': 'מחיקת כל ההודעות', 'No notifications yet.': 'אין התראות עדיין.',
+    'Mark all read': 'סימון הכול כנקרא', 'Delete all messages': 'מחיקת כל ההתראות', 'No notifications yet.': 'אין התראות עדיין.',
     'Notifications panel': 'חלונית התראות', 'Refresh this view': 'רענון המסך', 'SmartClass home': 'דף הבית של SmartClass', 'Main': 'ראשי',
-    '✓ Updated now': '✓ עודכן', 'Update failed. Check your connection.': 'העדכון נכשל. בדקו את החיבור.', 'All notification messages deleted': 'כל ההודעות נמחקו',
-    'New assignment published': 'פורסמה מטלה חדשה', 'New lecture started': 'התחילה הרצאה חדשה', 'A live lecture is now available in your course': 'יש עכשיו הרצאה חיה בקורס שלך',
+    '✓ Updated now': '✓ עודכן', 'Could not update. Check your connection.': 'העדכון נכשל. בדקו את החיבור.',
+    'Open live lecture': 'כניסה להרצאה המתקיימת', 'This lecture is still live. End it before you start a new one.': 'ההרצאה הזאת עדיין מתקיימת. סיימו אותה לפני שתתחילו חדשה.', 'All notification messages deleted': 'כל ההתראות נמחקו',
+    'New assignment published': 'פורסמה מטלה חדשה', 'New lecture started': 'התחילה הרצאה חדשה', 'A live lecture is now available in your course': 'יש עכשיו הרצאה חיה בקורס שלכם',
     'New class poll': 'סקר חדש בכיתה', 'New lecture summary available': 'סיכום הרצאה חדש', 'A recording summary is ready to read': 'סיכום ההקלטה מוכן לקריאה',
     'New assignment submission': 'הגשה חדשה', 'Assignment grade approved': 'הציון במטלה אושר', 'Added to a course': 'נוספת לקורס',
     'AI review ready': 'סקירת ה-AI מוכנה', 'Assignment updated': 'המטלה עודכנה', 'Assignment removed': 'המטלה הוסרה', 'New poll discussion reply': 'תגובה חדשה בדיון על סקר',
     'Course name updated': 'שם הקורס עודכן',
     // ---- dashboard
-    'Your workspace': 'סביבת העבודה שלך', 'Welcome back,': 'ברוכים השבים,', 'Your courses': 'הקורסים שלך',
+    'Your workspace': 'סביבת העבודה שלכם', 'Welcome back,': 'ברוכים השבים,', 'Your courses': 'הקורסים שלכם',
     'Manage your courses, start classroom sessions, and organize assignments.': 'נהלו את הקורסים, פתחו הרצאות וארגנו מטלות.',
     'Pick up where you left off and keep your learning moving forward.': 'ממשיכים מאיפה שעצרתם.', 'Your courses and classroom activities, all in one place.': 'הקורסים והפעילות בכיתה, במקום אחד.',
     'Create course': 'יצירת קורס', 'New course name': 'שם הקורס החדש', 'Course title': 'שם הקורס', 'account': 'חשבון', 'Lecturer account': 'חשבון מרצה', 'Student account': 'חשבון סטודנט',
@@ -48,7 +49,7 @@
     'Course': 'קורס', 'Course workspace': 'סביבת הקורס', 'Lecturer view': 'תצוגת מרצה', 'Student view': 'תצוגת סטודנט',
     'Course code · tap to copy': 'קוד הקורס · הקשה להעתקה', 'Copy the course code to share with students': 'העתקת קוד הקורס לשיתוף עם הסטודנטים',
     'Start new lecture': 'התחלת הרצאה חדשה', 'Lectures': 'הרצאות', 'Students': 'סטודנטים', 'Assignments': 'מטלות', 'Course activity': 'פעילות הקורס',
-    'Live now': 'עכשיו בשידור', 'Lecture history': 'היסטוריית הרצאות', 'Finished lectures keep their questions, polls, attendance and summary.': 'הרצאות שהסתיימו שומרות את השאלות, הסקרים, הנוכחות והסיכום.',
+    'Live now': 'מתקיימת עכשיו', 'Lecture history': 'היסטוריית הרצאות', 'Finished lectures keep their questions, polls, attendance and summary.': 'הרצאות שהסתיימו שומרות את השאלות, הסקרים, הנוכחות והסיכום.',
     'Loading lectures…': 'טוענים הרצאות…', 'Loading lecture history…': 'טוענים היסטוריה…',
     'No summary yet': 'אין סיכום עדיין', 'Summary available': 'יש סיכום', 'Finished': 'הסתיימה', 'Live': 'חי', 'live': 'חי', 'Open it for attendance, polls and questions': 'כניסה לנוכחות, סקרים ושאלות',
     'Add': 'הוספה', 'New': 'חדשה', 'Remove from course': 'הסרה מהקורס', 'Institutional email of the student to add:': 'המייל המוסדי של הסטודנט שרוצים להוסיף:',
@@ -78,7 +79,7 @@
     'Back to course': 'חזרה לקורס', 'Assignment': 'מטלה', 'ASSIGNMENT DETAILS': 'פרטי המטלה', 'Loading assignment requirements…': 'טוענים את דרישות המטלה…',
     'Loading official assignment requirements…': 'טוענים את דרישות המטלה…', '↓ Download official assignment brief': '↓ הורדת קובץ המטלה',
     'Instructions are included in the attached official brief.': 'ההנחיות נמצאות בקובץ המצורף.',
-    'Submit assignment': 'הגשת מטלה', 'Submit a new version': 'הגשת גרסה חדשה', 'You have not submitted this assignment yet.': 'עדיין לא הגשת את המטלה.',
+    'Submit assignment': 'הגשת מטלה', 'Submit a new version': 'הגשת גרסה חדשה', 'You have not submitted this assignment yet.': 'עדיין לא הגשתם את המטלה.',
     'Add your files. The AI reviews your work right after you submit.': 'הוסיפו את הקבצים. ה-AI יבדוק את העבודה מיד אחרי ההגשה.',
     'Click to add files, or drop them here': 'לחצו להוספת קבצים, או גררו אותם לכאן', 'PDF, Word, ZIP or code files · up to 10 files, 50 MB in total': 'PDF, Word, ZIP או קובצי קוד · עד 10 קבצים, 50MB בסך הכול',
     'Submitting again replaces your previous files, review and grade.': 'הגשה נוספת מחליפה את הקבצים, הסקירה והציון הקודמים.', 'Submit': 'הגשה', 'Submitting…': 'מגישים…',
@@ -126,7 +127,7 @@
     'Attendance for this lecture is closed. You did not check in — contact your lecturer if this is a mistake.': 'הנוכחות להרצאה נסגרה ולא נרשמת. אם זו טעות, פנו למרצה.',
     'Questions': 'שאלות', 'Polls': 'סקרים', 'Summary': 'סיכום', 'Lecture sections': 'חלקי ההרצאה',
     'Class forum': 'פורום הכיתה', 'Questions and answers stay available after the lecture.': 'השאלות והתשובות נשארות זמינות גם אחרי ההרצאה.',
-    'Write a question or share an idea…': 'כתבו שאלה או רעיון…', 'Post message': 'פרסום', '↳ Reply': '↳ תגובה', 'Send reply': 'שליחת תגובה', 'Write a helpful reply…': 'כתבו תגובה…',
+    'Write a question or share an idea…': 'כתבו שאלה או רעיון…', 'Post message': 'פרסום', '↳ Reply': '↲ תגובה', 'Send reply': 'שליחת תגובה', 'Write a helpful reply…': 'כתבו תגובה…',
     'Unable to post question.': 'לא ניתן לפרסם את השאלה.', 'Unable to reply.': 'לא ניתן להגיב.',
     'Class polls': 'סקרים בכיתה', 'Live votes, result charts and class discussion update automatically.': 'ההצבעות, התוצאות והדיון מתעדכנים אוטומטית.', '＋ New poll': '＋ סקר חדש',
     'Poll question': 'שאלת הסקר', "What did you understand from today's lecture?": 'מה הבנתם מההרצאה היום?', 'Options': 'אפשרויות', '＋ Add option': '＋ הוספת אפשרות',
@@ -208,7 +209,7 @@
     "Grades approved": "ציונים אושרו",
     "Average AI grade": "ציון AI ממוצע",
     "Most similar text": "הטקסטים הדומים ביותר",
-    "Waiting for your approval": "ממתין לאישור שלך",
+    "Waiting for your approval": "ממתין לאישור שלכם",
     "AI busy · retrying": "ה-AI עמוס · מנסה שוב",
     "File unreadable": "הקובץ לא נקרא",
     "AI review pending": "סקירת AI בהמתנה",
@@ -226,7 +227,7 @@
     'Check your inbox. If this email is registered, an 8-digit code is on its way.': 'בדקו את תיבת המייל. אם הכתובת רשומה, קוד בן 8 ספרות בדרך אליכם.',
     'Enter the 8-digit code to continue.': 'הזינו את הקוד בן 8 הספרות כדי להמשיך.', 'Your session ended. Sign in again to continue.': 'החיבור הסתיים. היכנסו שוב כדי להמשיך.',
     'Could not sign out. Check your connection and try again.': 'היציאה לא הצליחה. בדקו את החיבור ונסו שוב.',
-    '● Live now': '● בשידור חי', 'Live updates': 'מתעדכן בזמן אמת', 'Reconnecting…': 'מתחברים מחדש…',
+    '● Live now': '● מתקיימת עכשיו', 'Live updates': 'מתעדכן בזמן אמת', 'Reconnecting…': 'מתחברים מחדש…',
     'This lecture has already ended.': 'ההרצאה הזו כבר הסתיימה.', 'This lecture was deleted by the lecturer.': 'המרצה מחק את ההרצאה הזו.', 'This assignment was deleted by the lecturer.': 'המרצה מחק את המטלה הזו.',
     // ---- dashboard and course page
     'Could not load courses': 'לא ניתן לטעון את הקורסים', 'Please refresh the page and try again.': 'רעננו את העמוד ונסו שוב.', 'Your teaching space is ready': 'סביבת ההוראה שלכם מוכנה',
@@ -246,7 +247,7 @@
     'Send request': 'שליחת בקשה', 'Request sent. You can open the course after your lecturer approves it.': 'הבקשה נשלחה. אפשר יהיה להיכנס לקורס אחרי שהמרצה יאשר אותה.',
     'You are already enrolled': 'כבר נרשמתם לקורס הזה', 'Your request was declined. Please speak to your lecturer': 'הבקשה נדחתה. פנו למרצה', 'This request was already answered': 'הבקשה כבר טופלה',
     'Approve': 'אישור', 'Decline': 'דחייה', 'Request declined': 'הבקשה נדחתה', 'Request approved': 'הבקשה אושרה', 'New request to join': 'בקשת הצטרפות חדשה',
-    'Your request to join a course was declined. Please speak to your lecturer': 'הבקשה שלך להצטרף לקורס נדחתה. אפשר לפנות למרצה',
+    'Your request to join a course was declined. Please speak to your lecturer': 'הבקשה שלכם להצטרף לקורס נדחתה. אפשר לפנות למרצה',
     // ---- server messages: sign-in and permissions
     'Something went wrong on the server. Please try again.': 'משהו השתבש בשרת. נסו שוב.', 'Please check what you entered and try again.': 'בדקו את מה שהזנתם ונסו שוב.', 'Invalid or expired code': 'הקוד שגוי או שפג תוקפו', 'Wait one minute before requesting a new code': 'חכו דקה לפני בקשת קוד חדש',
     'Too many sign-in requests. Try again in a few minutes': 'יותר מדי בקשות כניסה. נסו שוב בעוד כמה דקות', 'Email delivery is not configured on the server': 'שליחת מיילים לא מוגדרת בשרת',
@@ -268,15 +269,16 @@
     // ---- symbols that point in reading direction
     '›': '‹', '‹': '›', '→': '←', '←': '→',
   };
+  const day = date => date.replace(/^(\d{4})-0?(\d+)-0?(\d+)$/, '$3.$2.$1');  // 2027-01-09 is 9.1.2027 in Hebrew
   const PATTERNS = [
     [/^(\d+) courses?$/, (m, n) => n === '1' ? 'קורס אחד' : `${n} קורסים`],
     [/^(\d+) live$/, (m, n) => n === '1' ? 'הרצאה חיה' : `${n} פעילות`],
     [/^(\d+) (past|ended)$/, (m, n) => n === '1' ? 'הרצאה אחת הסתיימה' : `${n} הסתיימו`],
-    [/^Due: (.+)$/, (m, d) => `להגשה עד: ${d}`],
-    [/^DUE · (.+)$/, (m, d) => `להגשה עד · ${d}`],
-    [/^Due (.+?)\. (.*)$/, (m, d, rest) => `להגשה עד ${d}. ${t(rest)}`],
+    [/^Due: (.+)$/, (m, d) => `להגשה עד: ${day(d)}`],
+    [/^DUE · (.+)$/, (m, d) => `להגשה עד · ${day(d)}`],
+    [/^Due (.+?)\. (.*)$/, (m, d, rest) => `להגשה עד ${day(d)}. ${t(rest)}`],
     [/^Lecture #(\d+)$/, (m, n) => `הרצאה #${n}`],
-    [/^Lecture #(\d+) is live$/, (m, n) => `הרצאה #${n} בשידור חי`],
+    [/^Lecture #(\d+) is live$/, (m, n) => `הרצאה #${n} מתקיימת עכשיו`],
     [/^Lecture #(\d+) · live$/, (m, n) => `הרצאה #${n} · חי`],
     [/^Lecture #(\d+) deleted$/, (m, n) => `הרצאה #${n} נמחקה`],
     [/^Delete lecture #(\d+)$/, (m, n) => `מחיקת הרצאה #${n}`],
@@ -310,11 +312,11 @@
     [/^(Approve|Decline) (.+)$/, (m, what, who) => `${what === 'Approve' ? 'אישור' : 'דחייה'}: ${who}`],
     [/^Decline the request of (.+)\?$/, (m, who) => `לדחות את הבקשה של ${who}?`],
     [/^(.+) submitted (.+)$/, (m, who, what) => `הגשה של ${who}: ${what}`],
-    [/^Your grade for (.+) is available$/, (m, what) => `הציון שלך במטלה ${what} זמין`],
+    [/^Your grade for (.+) is available$/, (m, what) => `הציון שלכם במטלה ${what} זמין`],
     [/^Course is now called (.+)$/, (m, c) => `שם הקורס החדש: ${c}`],
     [/^(.+) was removed by the lecturer$/, (m, x) => `המרצה הסיר את ${x}`],
     [/^The AI review of (.+) for (.+) is ready$/, (m, who, what) => `סקירת ה-AI של ${who} למטלה ${what} מוכנה`],
-    [/^(.+) · due (.+)$/, (m, x, d) => `${x} · להגשה עד ${d}`],
+    [/^(.+) · due (.+)$/, (m, x, d) => `${x} · להגשה עד ${day(d)}`],
     [/^Slide (\d+)$/, (m, n) => `שקופית ${n}`],
     [/^Remove (.+) from this course\?$/, (m, e) => `להסיר את ${e} מהקורס?`],
     [/^✓ Assignment deleted(.*)\.$/, (m, rest) => `✓ המטלה נמחקה${rest.replace(/ \(with (\d+) submissions\)/, ' (כולל $1 הגשות)')}.`],
@@ -351,7 +353,7 @@
     const found = lookup(core);
     if (found !== undefined) return lead + found + trail;
     // "✓ Something", "✕ Something", "⚠ …": translate after the symbol
-    const sym = core.match(/^([✓✕⚠↓↻＋✧✎●○■▶×]\s*)(.+)$/s);
+    const sym = core.match(/^((?:[✓✕⚠↓↻＋✧✎●○■▶×]|🔔)\s*)(.+)$/s);
     const rest = sym && lookup(sym[2]);
     if (rest !== undefined && rest !== null) return lead + sym[1] + rest + trail;
     // composite strings joined with " · "
@@ -434,7 +436,7 @@
     return /^he\b/i.test(navigator.language || '') ? 'he' : 'en';
   }
 
-  window.SC_I18N = { t: s => (lang === 'he' ? t(s) : s), toggle: () => apply(lang === 'he' ? 'en' : 'he'), get lang() { return lang; } };
+  window.SC_I18N = { day, t: s => (lang === 'he' ? t(s) : s), toggle: () => apply(lang === 'he' ? 'en' : 'he'), get lang() { return lang; } };
   document.addEventListener('DOMContentLoaded', () => {
     document.querySelectorAll('.lang-toggle').forEach(b => b.setAttribute('data-no-translate', ''));
     apply(initialLang());

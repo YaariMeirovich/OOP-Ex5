@@ -34,6 +34,7 @@ html[dir="rtl"] :is(#slide-notes, #course-study) :not(input, textarea)[dir="auto
 .sn-buttons .btn { min-height: 44px; }
 .sn-back { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 14px; padding: 10px 16px; border-bottom: 1px solid var(--rule); border-radius: var(--r) var(--r) 0 0; background: var(--board); font-size: 14.5px; }
 .sn-back .btn { min-height: 44px; }
+.ls-board + .sn-back { margin-top: 10px; border-bottom: 0; border-radius: var(--r); }
 
 /* ---------- Course page: two lines that open ---------- */
 #course-study:not(:empty) { margin-bottom: 24px; }

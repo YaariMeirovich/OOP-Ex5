@@ -175,7 +175,7 @@ window.SCStudy = (() => {
     root.setAttribute('aria-label', 'My note');
     const own = ui = {};  // leaving the page clears ui, and only then does the text box lose focus
     if (back) {
-      const bar = makeNode('div', 'sn-back');
+      const bar = ui.back = makeNode('div', 'sn-back');
       bar.append(makeNode('span', '', 'You came here from a practice question.'),
         makeButton('btn btn-marker btn-sm', 'Back to the question', () => {
           const {course: id, poll} = back;
@@ -217,6 +217,12 @@ window.SCStudy = (() => {
     drawNote();
   }
 
+  // The way back stands directly under the slide. Without slides it stays above the note.
+  function placeBack() {
+    const board = document.querySelector('#live-stage .ls-board');
+    if (ui.back && board && board.nextElementSibling !== ui.back) board.after(ui.back);
+  }
+
   function chevron() {
     const icon = makeNode('span', 'st-chevron');
     icon.setAttribute('aria-hidden', 'true');
@@ -235,6 +241,7 @@ window.SCStudy = (() => {
 
   function drawNote() {
     if (!lecture || !ui) return;
+    placeBack();
     const {slide, slideCount} = SCLive.view();
     const entry = ui.entry = shownEntry();
     const place = entry.slide ? `My note on slide ${entry.slide}` : 'My note on the whole lecture';

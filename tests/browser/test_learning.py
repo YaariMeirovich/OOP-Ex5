@@ -3,7 +3,7 @@ import re
 
 import pytest
 
-from .conftest import COURSE, open_lecture, sideways
+from .conftest import COURSE, ROOT, open_lecture, sideways
 
 STUDENTS = ["student@example.com", "student2@example.com", "student3@example.com"]
 
@@ -170,3 +170,76 @@ def test_plan_card_shows_the_new_result_without_reload(people, api, hebrew):
     assert lecturer.evaluate("window.sameLoad && document.querySelector('#lecture-plan details').open")
     assert other.count() == 1 and other.locator("input").is_checked()  # covered in this class, still on the card
     assert sideways(lecturer) <= 0
+
+
+@pytest.mark.parametrize("hebrew", [False, True], ids=["en", "he"])
+def test_lost_slide_from_class_to_covered_and_never_back(people, api, server, hebrew):
+    """The whole circle with the real slide words: lost, planned, prepared, asked, solved, covered."""
+    lecturer = people("lecturer@example.com", hebrew=hebrew)
+    students = [people(email, phone=True, hebrew=hebrew) for email in STUDENTS]
+    first = api(lecturer, "POST", "/api/sessions/start", {"course_id": COURSE})["session_id"]
+    deck = (ROOT / "demo.pdf").read_bytes()
+    assert lecturer.request.post(f"{server.url}/api/sessions/{first}/slides", multipart={
+        "file": {"name": "slides.pdf", "mimeType": "application/pdf", "buffer": deck}}).ok
+    api(lecturer, "POST", f"/api/sessions/{first}/slide", {"slide": 3})
+    for page in students:
+        open_lecture(page, first)
+        page.click(".ls-pulse")
+        page.wait_for_selector(".ls-pulse[aria-pressed=true]")
+    open_lecture(lecturer, first)
+    lecturer.wait_for_function("/3/.test(document.querySelector('.ls-readouts')?.innerText || '')")
+    api(lecturer, "POST", f"/api/sessions/{first}/close", {})
+    # The suggestion says what the slide is about, and goes into the plan.
+    open_course(lecturer)
+    row = lecturer.locator(".pl-suggestions li")
+    row.wait_for()
+    label = api(lecturer, "GET", f"/api/courses/{COURSE}/next-class")["suggestions"][0]["label"]
+    words = label.split(": ", 1)[1]
+    shown = f"שקופית 3: {words}" if hebrew else label
+    assert row.locator("strong").inner_text() == shown
+    row.locator("button").click()
+    lecturer.wait_for_selector(".pl-plan li")
+    row.wait_for(state="detached")
+    # The big button brings the plan into the preparation.
+    lecturer.click(".pl-class .btn-marker")
+    assert lecturer.input_value("#pl-topic0") == shown
+    lecturer.click(".pl-form button[type=submit]")
+    lecturer.wait_for_selector(".pl-totals")
+    assert lecturer.locator("[data-key=use]").count() == 1
+    for page in students:
+        open_course(page)
+        assert page.locator(".pl-check").inner_text().strip() == shown
+        assert sideways(page) <= 0
+        page.click(".pl-check")
+        page.click(".pl-prep .btn-marker")
+        page.wait_for_selector(".pl-done")
+    assert api(lecturer, "GET", f"/api/courses/{COURSE}/next-class")["suggestions"] == []  # no second copy
+    # In class: asked from the card, everybody is right, and the earlier evidence stays beside the result.
+    second = api(lecturer, "POST", "/api/sessions/start", {"course_id": COURSE})["session_id"]
+    open_lecture(lecturer, second)
+    lecturer.wait_for_selector("#lecture-plan summary", state="attached")
+    if lecturer.locator(".projecting").count():
+        lecturer.click("#qr-project-button")
+    lecturer.click("#lecture-plan summary")
+    lecturer.click("#lecture-plan .pl-plan button")
+    assert lecturer.input_value("#poll-question") == shown
+    for number, text in enumerate(("Wrong", "Right")):
+        lecturer.fill(f"#poll-options-list input >> nth={number}", text)
+    lecturer.select_option("#poll-correct", "Right")
+    lecturer.click("#poll-compose-form button[type=submit]")
+    for page in students:
+        open_lecture(page, second)
+        page.click("#tab-polls")
+        vote(page, 1)
+    lecturer.click("button:has-text('%s')" % ("סגירת הה" if hebrew else "Close voting"))
+    trend = lecturer.locator("#lecture-plan .pl-trend")
+    trend.wait_for()
+    assert re.findall(r"\d", trend.inner_text()) == ["3", "3", "3"], trend.inner_text()
+    lecturer.click("#lecture-plan .pl-covered")
+    lecturer.wait_for_selector("#lecture-plan li.done")
+    api(lecturer, "POST", f"/api/sessions/{second}/close", {})
+    # Covered: neither the slide nor the preparation nor the question suggests it again.
+    open_course(lecturer)
+    lecturer.wait_for_selector(".pl-plan li.done")
+    assert re.findall(r"\d", lecturer.locator(".pl-class .pl-trend").inner_text()) == ["3", "3", "3"]
+    assert lecturer.locator(".pl-suggestions").count() == 0

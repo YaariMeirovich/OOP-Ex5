@@ -29,7 +29,27 @@
     return node;
   }
   const isDefault = text => /^(Lecture #|Slide )\d+$/.test(text) || text === PRACTICE_TITLE || text === PREP_TITLE;
-  const title = (tag, className, text) => (isDefault(text) ? el : userText)(tag, className, text);
+  /* "Slide 3: What if I go offline?" is half ours: only "Slide 3:" is translated. It is always stored in English,
+     so students and lecturers in both languages read the same topic. */
+  const SLIDE_TOPIC = /^(Slide \d+(?::| of)) (.+)$/s;
+  function title(tag, className, text) {
+    const slide = SLIDE_TOPIC.exec(text);
+    if (!slide) return (isDefault(text) ? el : userText)(tag, className, text);
+    const node = el(tag, className);
+    node.append(el('span', '', slide[1]), ' ', title('bdi', '', slide[2]));
+    return node;
+  }
+  // The same label inside a text field, and back.
+  function shownLabel(text) {
+    const slide = SLIDE_TOPIC.exec(text);
+    if (slide) return `${SC_I18N.t(slide[1])} ${shownLabel(slide[2])}`;
+    return isDefault(text) ? SC_I18N.t(text) : text;
+  }
+  function storedLabel(text) {
+    const slide = /^שקופית (\d+)(:| מתוך) (.+)$/s.exec(text.trim());
+    if (slide) return `Slide ${slide[1]}${slide[2] === ':' ? ':' : ' of'} ${slide[3].replace(/^הרצאה #(\d+)$/, 'Lecture #$1')}`;
+    return text.trim();
+  }
   function button(className, text, key, onClick) {
     const node = el('button', className, text);
     node.type = 'button'; node.dataset.key = key;  // the key brings focus back after drawing again
@@ -134,7 +154,7 @@
       box.append(done);
       if (prep.my_needs.length) {
         const chosen = el('ul', 'pl-chosen');
-        prep.my_needs.forEach(index => chosen.append(userText('li', '', prep.topics[index])));
+        prep.my_needs.forEach(index => chosen.append(title('li', '', prep.topics[index])));
         box.append(chosen);
       }
       if (prep.topics.length) box.append(button('sc-text-btn', 'Change my answer', 'change', () => { answer.open = true; draw(); }));
@@ -155,7 +175,7 @@
         const row = el('label', 'pl-check'), box = el('input');
         box.type = 'checkbox'; box.checked = answer.needs.has(index); box.dataset.key = `topic${index}`;
         box.addEventListener('change', () => { answer.needs[box.checked ? 'add' : 'delete'](index); label(); });
-        row.append(box, userText('span', '', topic));
+        row.append(box, title('span', '', topic));
         group.append(row);
       });
       box.append(group);
@@ -191,10 +211,12 @@
     columns.append(prep, plan);
     return [head, columns];
   }
+  const planTopics = () => data.plan.filter(item => !item.done).slice(0, 4).map(item => item.label);
   function openPrepForm(topics) {
     const prep = data.prep || {goal: '', resource_url: '', topics: []};
+    const {goal, resource_url} = prepForm || prep;  // what is already typed stays
     const texts = topics || prep.topics.map(topic => topic.text);
-    prepForm = {goal: prep.goal, resource_url: prep.resource_url || '', topics: [0, 1, 2, 3].map(i => (texts[i] || '').slice(0, 120)),
+    prepForm = {goal, resource_url: resource_url || '', topics: [0, 1, 2, 3].map(i => shownLabel(texts[i] || '').slice(0, 120)),
       locked: Boolean(prep.topics_locked)};
     draw();
     byId('pl-goal').focus();
@@ -202,7 +224,7 @@
   function prepSummary(prep) {
     if (!prep) return [
       el('p', 'pl-empty', 'Share a goal, a link or up to 4 topics. Students say what they need help with before class.'),
-      button('btn btn-marker', 'Prepare the class', 'prep', () => openPrepForm())];
+      button('btn btn-marker', 'Prepare the class', 'prep', () => openPrepForm(planTopics()))];
     const nodes = [];
     if (prep.goal) nodes.push(userText('p', 'pl-goal', prep.goal));
     if (prep.resource_url) nodes.push(link(prep.resource_url));
@@ -226,7 +248,7 @@
       const list = el('ul', 'pl-totals');
       prep.topics.forEach(topic => {
         const row = el('li');
-        row.append(userText('span', '', topic.text));
+        row.append(title('span', '', topic.text));
         if (topic.needs !== null) {
           row.append(el('strong', '', `${topic.needs} of ${prep.answered} need help`));
           row.style.setProperty('--share', `${100 * topic.needs / prep.answered}%`);
@@ -268,7 +290,7 @@
       event.preventDefault();
       error.textContent = '';
       run(save, async () => {
-        const topicTexts = prepForm.topics.map(text => text.trim()).filter(Boolean);
+        const topicTexts = prepForm.topics.map(storedLabel).filter(Boolean);
         try { await api(coursePath('prep'), {method: 'PUT', json: {goal: prepForm.goal, resource_url: prepForm.resource_url, topics: topicTexts}}); }
         catch (problem) {
           error.textContent = problem.message;
@@ -303,6 +325,14 @@
     if (evidence.type === 'practice') parts.push(`${evidence.correct} of ${evidence.students} correct on the first try`);
     return parts.join(' · ');
   }
+  // Why the topic came into the plan, next to the new result. Kinds of evidence keep their own words.
+  function beforeText(evidence) {
+    if (!evidence) return '';
+    if (evidence.few) return 'fewer than 3 students';
+    if (evidence.type === 'question') return evidence.me_too ? `${evidence.me_too + 1} students asked this` : 'a student asked this';
+    if (evidence.type === 'lost') return `up to ${evidence.peak} students lost at the same time`;
+    return evidenceText(evidence);
+  }
   const KIND_NAMES = {question: 'Question', poll: 'Concept question', lost: 'Lost students', prep: 'Preparation', practice: 'Practice', own: 'My topic'};
   function topicText(item) {
     const text = el('div', 'pl-topic-text');
@@ -310,13 +340,14 @@
     meta.append(el('span', '', KIND_NAMES[item.kind]));
     // The separators stay outside the titles, because a title in the other direction would move them.
     if (item.lecture_title) meta.append(' · ', title('bdi', '', item.lecture_title));
-    if (item.slide && item.label !== `Slide ${item.slide}`) meta.append(' · ', el('span', '', `Slide ${item.slide}`));
+    if (item.slide && !new RegExp(`^Slide ${item.slide}(:| of |$)`).test(item.label)) meta.append(' · ', el('span', '', `Slide ${item.slide}`));
     text.append(title('strong', '', item.label), meta);
     const evidence = evidenceText(item.evidence);
     if (evidence && !item.now) text.append(el('small', 'pl-evidence', evidence));
     if (item.now) {
       const trend = el('div', 'pl-trend');
       if (item.before) trend.append(result('Before', item.before));
+      else if (beforeText(item.evidence)) trend.append(el('span', '', `Before: ${beforeText(item.evidence)}`));
       trend.append(result('Now', item.now));
       text.append(trend);
       if (item.before) text.append(el('small', 'pl-note', 'Different questions and possibly different voters.'));
@@ -345,9 +376,10 @@
       run(add, async () => { await api(coursePath('plan'), {method: 'POST', json: {kind: 'own', label: input.value}}); input.value = ''; await load(); });
     });
     nodes.push(own);
-    const open = data.plan.filter(item => !item.done);
-    if (open.length && !prepForm && !(data.prep && data.prep.topics_locked))
-      nodes.push(button('sc-text-btn', 'Ask students about these topics before class', 'use', () => openPrepForm(open.slice(0, 4).map(item => item.label))));
+    if (planTopics().length) nodes.push(button('sc-text-btn', 'Ask students about these topics before class', 'use', () => {
+      if (data.prep && data.prep.topics_locked) return showToast('Students already answered, so the topics stay as they are.');
+      openPrepForm(planTopics());
+    }));
     if (data.suggestions.length) nodes.push(...suggestionList());
     return nodes;
   }
@@ -373,7 +405,7 @@
   }
   function renameRow(item) {
     const row = el('li', 'editing'), form = el('form', 'pl-rename');
-    let label = item.label;
+    let label = shownLabel(item.label);
     const [, input] = field('pl-rename', '', label, 200, v => { label = v; });
     input.setAttribute('aria-label', 'Topic');
     const finish = async () => { editing = null; await load(); draw(); };
@@ -387,7 +419,7 @@
     form.addEventListener('submit', event => {
       event.preventDefault();
       if (!label.trim()) return input.focus();
-      run(save, async () => { await api(`/api/plan/${item.id}`, {method: 'PATCH', json: {label}}); await finish(); });
+      run(save, async () => { await api(`/api/plan/${item.id}`, {method: 'PATCH', json: {label: storedLabel(label)}}); await finish(); });
     });
     form.addEventListener('keydown', event => { if (event.key === 'Escape') { event.stopPropagation(); editing = null; draw(); } });
     row.append(form);
@@ -398,8 +430,7 @@
     data.suggestions.slice(0, moreEvidence ? undefined : SUGGESTIONS_SHOWN).forEach(item => {
       const row = el('li');
       const add = button('btn btn-quiet btn-sm', 'Add', `add${item.kind}${item.source_id}`, () => run(add, async () => {
-        const label = isDefault(item.label) ? SC_I18N.t(item.label) : item.label;
-        await api(coursePath('plan'), {method: 'POST', json: {kind: item.kind, source_id: item.source_id, label}});
+        await api(coursePath('plan'), {method: 'POST', json: {kind: item.kind, source_id: item.source_id, label: item.label}});
         await load();
       }));
       row.append(topicText(item), add);
@@ -455,7 +486,7 @@
       }));
       const actions = el('div', 'pl-actions');
       actions.append(check, button('btn btn-quiet btn-sm', 'Ask a concept question', `ask${item.id}`, () =>
-        announcePage('sc:ask-concept', {planItemId: item.id, label: item.label})));
+        announcePage('sc:ask-concept', {planItemId: item.id, label: shownLabel(item.label)})));
       row.append(topicText(item), actions);
       list.append(row);
     });

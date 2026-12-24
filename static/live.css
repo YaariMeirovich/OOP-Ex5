@@ -41,12 +41,19 @@ html[dir="rtl"] .ls-nav .btn svg { transform: scaleX(-1); }
 .ls-return { position: sticky; top: 0; z-index: 30; display: flex; align-items: center; justify-content: space-between; gap: 10px 16px; margin-top: 18px; padding: 10px 16px; border: 1px solid var(--marker); border-radius: var(--r); background: var(--board-2); box-shadow: var(--shadow); font-weight: 600; }
 .ls-return p { display: flex; flex-wrap: wrap; column-gap: 6px; }
 .ls-return span + span { color: var(--marker-hi); }
-@media (max-width: 1023px) { .ls-return { top: 62px; } }
+@media (max-width: 1023px) { .ls-return { top: 62px; } .live-stage .ls-offline { top: 70px; } .ls-return ~ .live-stage .ls-offline { top: 142px; } }
 
 /* A poll waits for this student's vote. Kept at the bottom of the screen; "Return to live" is at the top. */
 .ls-vote-bar { position: sticky; bottom: max(12px, env(safe-area-inset-bottom)); z-index: 30; display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 18px; padding: 10px 10px 10px 18px; border: 1px solid var(--marker); border-radius: var(--r); background: var(--board-2); box-shadow: var(--shadow); font-weight: 600; }
 html[dir="rtl"] .ls-vote-bar { padding: 10px 18px 10px 10px; }
 .poll-card { scroll-margin-top: 84px; }
+/* Out of the way while somebody writes: the keyboard leaves little room. The space of the bar stays, so nothing jumps. */
+#session-view-section:has(:is(textarea, select, input:not([type="checkbox"], [type="file"])):focus, form:focus-within) .ls-vote-bar { visibility: hidden; }
+html:has(.ls-vote-bar:not(.hidden)) { scroll-padding-bottom: 96px; }
+
+/* Shown over the slides while the connection is lost */
+.ls-offline { position: sticky; top: 8px; z-index: 29; width: fit-content; max-width: 100%; margin: 0 auto 12px; padding: 8px 16px; border: 1px solid var(--amber-ink); border-radius: var(--r); background: var(--board-2); color: var(--amber-ink); font-size: 14px; font-weight: 600; }
+.ls-return ~ .live-stage .ls-offline { top: 78px; }
 
 /* ---------- Question heatmap ---------- */
 .ls-heat { margin-top: 22px; padding-top: 20px; border-top: 1px solid var(--rule); }
@@ -119,7 +126,6 @@ html[dir="rtl"] :is(.forum-post, .poll-card, .pj-poll) > [dir="auto"], html[dir=
 .pv-practice .sc-compose-card { margin-bottom: 0; }
 .pv-correct-select { width: 100%; }
 .pv-plan-note { margin-bottom: 12px; color: var(--ink-2); font-size: 14px; }
-.pj-poll .pv-both { font-size: clamp(16px, 1.4vw, 24px); }
 
 /* ---------- Projector window ---------- */
 body.projector { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; height: 100vh; overflow: hidden; background: var(--board); color: var(--chalk); }
@@ -144,13 +150,22 @@ body.projector { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; he
 .pj-poll h1 { margin-bottom: 1.5vh; font-size: clamp(26px, 3vw, 54px); overflow-wrap: anywhere; }
 .pj-poll .sc-poll-option { margin-top: 1.2vh; padding: 1.2vh 18px; border: 2px solid var(--chalk-dim); background: var(--board-2); font-size: clamp(18px, 1.8vw, 32px); }
 .pj-poll .sc-poll-option.pv-is-correct { border-color: var(--live); }
-.pj-poll .pv-tag { font-size: .7em; }
-.pj-poll .sc-poll-votes, .pj-poll .pv-round, .pj-poll .pv-round .sc-poll-votes { color: var(--chalk); font-size: clamp(16px, 1.4vw, 24px); }
+.pj-poll .sc-poll-votes, .pj-poll .pv-round, .pj-poll .pv-round .sc-poll-votes { color: var(--chalk); }
 .pj-poll .sc-poll-results { height: 14px; background: rgba(238,242,246,.16); }
-.pj-poll .pv-round { grid-template-columns: 5em minmax(0, 1fr) 6em; }
-.pj-poll .pv-compare-head { font-size: clamp(16px, 1.4vw, 24px); }
-.pj-poll .pv-compare-head strong { font-size: 1.15em; }
-.pj-hidden-note { margin-top: 2vh; font-size: clamp(18px, 1.6vw, 28px); }
+.pj-hidden-note { margin-top: 2vh; }
+/* Nothing about a poll is smaller than 1.5% of the screen width (29px at 1920), so the last row can read it. */
+body.projector .pj-poll { width: min(100%, 1640px); }
+body.projector .pj-poll :is(.pj-poll-top, .pj-hidden-note, .pv-both, .pv-tag, .sc-poll-votes, .pv-round, .pv-compare-head, .pv-compare-head strong) { font-size: max(15px, 1.5vw); }
+body.projector .pj-poll div.sc-poll-option { min-height: 0; margin-top: 1.4vh; font-size: max(17px, 1.8vw); line-height: 1.25; }
+body.projector .pj-poll .pv-tag { padding: 0 .6em; line-height: 1.35; }
+body.projector .pj-poll .sc-poll-results { height: 1.5vh; margin: .5vh 0 0; }
+/* After a revote: every answer over its two bars, side by side, so six answers fit on one screen */
+.pj-poll .pv-options:has(.pv-round) { display: grid; grid-template-columns: 1fr 1fr; column-gap: 3vw; }
+.pj-poll .pv-options:has(.pv-round) > :not(.pv-round) { grid-column: 1 / -1; }
+body.projector .pj-poll .pv-round { grid-template-columns: max-content minmax(0, 1fr) max-content; padding-inline: 0; }
+body.projector .pj-poll .pv-both { margin-top: 0; }
+body.projector .pj-poll .pv-options:has(.pv-round) div.sc-poll-option { margin-top: .9vh; padding-block: .3vh; }
+.pj-poll .pv-compare-head strong { flex-basis: auto; }
 .pj-foot { grid-row: 3; display: flex; align-items: center; flex-wrap: wrap; gap: 6px 22px; padding: 10px 24px; border-top: 8px solid var(--tray); font-size: clamp(15px, 1.4vw, 24px); font-weight: 600; }
 .pj-course { flex: 1 1 200px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pj-count { color: var(--marker); }

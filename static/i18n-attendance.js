@@ -51,7 +51,7 @@ Object.assign((window.SC_HE = window.SC_HE || {}), {
   "Check-ins closed. Now count the people in the room.": "הרישום נסגר. עכשיו ספרו את האנשים בחדר.",
   "Waiting for your headcount": "מחכים לספירה שלך",
   "⚠ More check-ins than people in the room": "⚠ יותר רישומים מאנשים בחדר",
-  "✓ More people in the room than check-ins": "✓ יותר אנשים בחדר מרישומים",
+  "More people in the room than check-ins": "יותר אנשים בחדר מרישומים",
   "✓ Check-ins match your headcount": "✓ הרישומים תואמים לספירה שלך",
   "(b) Count the room again": "(ב) ספירה חוזרת",
   "(c) Approve anyway": "(ג) אישור בכל זאת",
@@ -144,7 +144,7 @@ Object.assign((window.SC_HE = window.SC_HE || {}), {
   [/^Photo (\d+): (\d+)$/, (m, n, people) => `תמונה ${n}: ${people}`],
   [/^(\d+) checked in but (\d+) counted in the room\. Restart attendance, count again, or approve with the discrepancy noted\.$/,
     (m, a, b) => `${a} נרשמו, אבל נספרו ${b} בחדר. התחילו נוכחות מחדש, ספרו שוב, או אשרו עם ציון הפער.`],
-  [/^(\d+) counted in the room and (\d+) checked in\. Some people did not check in\.$/,
-    (m, a, b) => `נספרו ${a} בחדר ו-${b} נרשמו. חלק מהנוכחים לא נרשמו.`],
+  [/^(\d+) in the room, (\d+) checked in\. (\d+) (?:person|people) did not check in\.$/,
+    (m, a, b, n) => `${a === '1' ? 'אדם אחד' : a} בחדר, ${b === '1' ? 'אחד נרשם' : `${b} נרשמו`}. ${n === '1' ? 'אדם אחד לא נרשם' : `${n} אנשים לא נרשמו`}.`],
   [/^(\d+) check-ins match the headcount\.$/, (m, n) => `${n} רישומים תואמים לספירה.`]
 );

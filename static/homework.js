@@ -16,7 +16,7 @@ async function loadAssignmentsForCourse() {
       item.className = 'course-assignment-tile';
       item.innerHTML = '<span style="display:flex;align-items:center;gap:10px;min-width:0;"><span class="assignment-mini-icon">▧</span><span style="min-width:0;"><strong class="course-assignment-title" data-no-translate dir="auto"></strong><small class="course-assignment-due" style="display:block;"></small></span></span><span class="tile-chevron" aria-hidden="true">›</span>';
       item.querySelector('.course-assignment-title').textContent = assignment.title;
-      item.querySelector('.course-assignment-due').textContent = `Due: ${assignment.due_date}`;
+      item.querySelector('.course-assignment-due').textContent = `${assignment.my_submission?.revision ? 'Original due date' : 'Due'}: ${assignment.due_date}`;
       if (currentUser.role === 'student') {
         const mine = assignment.my_submission;
         const chip = document.createElement('span');
@@ -97,6 +97,7 @@ function openAssignmentView(assignmentId, title) {
   byId('lecturer-assignment-tools').classList.toggle('hidden', isStudent);
   byId('assignment-lecturer-actions').classList.toggle('hidden', isStudent);
   currentAssignmentDetails = null;
+  byId('assignment-original-due').classList.add('hidden');
   byId('assignment-instructions').textContent = 'Loading official assignment requirements…';
   byId('assignment-reference-link').classList.add('hidden');
   byId('assignment-rubric-text').classList.add('hidden');
@@ -110,13 +111,24 @@ function openAssignmentView(assignmentId, title) {
   loadAssignmentFeedbackForum();
 }
 
+// An open revision has its own date; the first one stays beside it with its own name.
+function showDueDates() {
+  const original = currentAssignmentDetails && currentAssignmentDetails.due_date;
+  if (!original) return;
+  const mine = mySubmission && mySubmission.assignmentId === currentAssignmentId ? mySubmission : null;
+  const revision = (askedRevision(mine) || {}).due_date;
+  byId('assignment-due').textContent = revision ? `Revision due · ${revision}` : `DUE · ${original}`;
+  byId('assignment-original-due').textContent = revision ? `Original due date · ${original}` : '';
+  byId('assignment-original-due').classList.toggle('hidden', !revision);
+}
+
 async function loadAssignmentDetails() {
   const id = currentAssignmentId;
   try {
     const data = await api(`/api/assignments/${id}`);
     if (id !== currentAssignmentId) return;
     currentAssignmentDetails = data;
-    byId('assignment-due').textContent = `DUE · ${data.due_date}`;
+    showDueDates();
     byId('assignment-instructions').textContent = data.description || 'Instructions are included in the attached official brief.';
     const rubric = byId('assignment-rubric-text');
     rubric.classList.toggle('hidden',!data.rubric);
@@ -195,6 +207,10 @@ function answeredChecklist(revision) {
   return box;
 }
 
+function lecturerWords(version) {
+  return version.feedback ? [el('h4', '', 'Feedback from your lecturer'), el('p', 'my-review-text lecturer-words', version.feedback, true)] : [];
+}
+
 function displayMySubmission(data) {
   const box = byId('student-feedback-box');
   // Once submitted, the result comes first; the upload area becomes "Submit a new version".
@@ -222,7 +238,7 @@ function displayMySubmission(data) {
     wait.classList.toggle('problem', unreadable);
     box.appendChild(wait);
     if (!previous) return;
-    box.appendChild(gradeCard(previous.grade, 'Current grade, from your previous version', previous.file_url));
+    box.appendChild(gradeCard(previous.grade, 'Current grade, from your previous version', previous.file_url), ...lecturerWords(previous));
     if (previous.revision) box.append(el('h4', '', 'Your answer to the revision request'), answeredChecklist(previous.revision));
     const review = parseReview(previous.review);
     if (review) {
@@ -232,12 +248,12 @@ function displayMySubmission(data) {
     }
     return;
   }
-  box.appendChild(gradeCard(data.llm_grade, 'Final grade, approved by your lecturer', data.file_url));
+  box.append(gradeCard(data.llm_grade, 'Final grade, approved by your lecturer', data.file_url), ...lecturerWords(data));
   if (previous) box.appendChild(el('p', 'my-earlier', `Grade of your previous version: ${previous.grade}`));
   if (data.revision) {
     const card = el('section', 'revision-card'), list = el('ul', 'revision-list');
     card.append(el('h4', '', 'Your lecturer asks for a revision'));
-    if (data.revision.due_date) card.append(el('p', 'revision-due', `Due: ${data.revision.due_date}`));
+    if (data.revision.due_date) card.append(el('p', 'revision-due', `Revision due: ${data.revision.due_date}`));
     data.revision.items.forEach(item => {
       const li = el('li'), mark = el('span', 'revision-mark', '○'); mark.setAttribute('aria-hidden', 'true');
       li.append(mark, el('span', '', item.text, true)); list.appendChild(li);
@@ -310,6 +326,7 @@ async function loadMyAssignmentSubmission() {
     const data=await api(`/api/assignments/${id}/my-submission`);
     if (currentAssignmentId!==id) return;
     mySubmission = {assignmentId: id, ...data};
+    showDueDates();
     if (data.submitted) displayMySubmission(data);
     else { byId('student-not-submitted').classList.remove('hidden'); if (currentAssignmentMeta) currentAssignmentMeta.submitted = false; }
   } catch(e) {console.warn('My submission:',e);}
@@ -327,7 +344,7 @@ function openSubmitPopup(meta = null) {
   const mine = mySubmission && mySubmission.assignmentId === m.id ? mySubmission : null;
   const revision = askedRevision(mine);
   const due = (revision && revision.due_date) || m.due_date;
-  byId('submit-popup-meta').textContent = (due ? `Due ${due}. ` : '') + (serverFeatures.gemini
+  byId('submit-popup-meta').textContent = (due ? `${revision && revision.due_date ? 'Revision due' : 'Due'} ${due}. ` : '') + (serverFeatures.gemini
     ? 'Add your files. The AI reviews your work right after you submit.' : 'Add your files. Your lecturer reviews your work.');
   const keepsGrade = Boolean(mine && (mine.final_grade_approved || mine.previous));
   byId('submit-replace-note').classList.toggle('hidden', !m.submitted);
@@ -372,7 +389,7 @@ function renderRevisionForm(assignmentId, revision, changed = false) {
 // The server refused because the request is not the one in the dialog. Nothing the student prepared is lost.
 async function showChangedRevision(assignmentId) {
   const mine = {assignmentId, ...await api(`/api/assignments/${assignmentId}/my-submission`)};
-  if (currentAssignmentId === assignmentId) { mySubmission = mine; if (mine.submitted) displayMySubmission(mine); }
+  if (currentAssignmentId === assignmentId) { mySubmission = mine; showDueDates(); if (mine.submitted) displayMySubmission(mine); }
   renderRevisionForm(assignmentId, askedRevision(mine), true);
   byId('submit-revision').scrollIntoView({block: 'nearest'});
 }
@@ -395,7 +412,7 @@ function renderPendingFiles() {
   const ul = byId('pending-files-list'); ul.replaceChildren();
   pendingFiles.forEach((f, i) => {
     const li = document.createElement('li');
-    const name = document.createElement('span'); name.textContent = f.name;
+    const name = el('span', 'file-name', f.name); name.title = f.name; name.setAttribute('data-no-translate', '');
     const size = document.createElement('small'); size.textContent = f.size < 1048576 ? `${Math.max(1, Math.round(f.size / 1024))} KB` : `${(f.size / 1048576).toFixed(1)} MB`;
     const x = document.createElement('button'); x.type = 'button'; x.textContent = '×'; x.setAttribute('aria-label', `Remove ${f.name}`);
     x.onclick = () => { pendingFiles.splice(i, 1); renderPendingFiles(); };
@@ -493,7 +510,7 @@ async function loadAssignmentSubmissions() {
       const h=document.createElement('strong');h.className='cmp-sub';h.textContent='Most similar text';insights.appendChild(h);
       pairs.forEach(pair=>{
         const line=document.createElement('div');line.className='cmp-pair';
-        const who=document.createElement('span');who.textContent=`${pair.student_a} / ${pair.student_b}`;
+        const who=document.createElement('span');who.append(el('span','',pair.student_a),' / ',el('span','',pair.student_b));
         const pc=document.createElement('b');pc.textContent=`${pair.token_overlap_percent}%`;
         line.append(who,pc);insights.appendChild(line);
       });
@@ -513,8 +530,10 @@ async function loadAssignmentSubmissions() {
       insights.append(h,report);
     }
     if (pairs.length || comparison.ai_comparison_report) {  // who is behind each numbered label; only the lecturer gets this
-      const list=document.createElement('p');list.className='cmp-note';list.setAttribute('data-no-translate','');
-      list.textContent=comparison.participant_mapping.map(entry=>`${entry.label}: ${entry.name}`).join(' · ');
+      const list=el('ul','cmp-legend');
+      comparison.participant_mapping.forEach(entry=>{
+        const row=el('li');row.append(el('span','',`${entry.label}:`),' ',el('bdi','',entry.name,true));list.append(row);
+      });
       insights.appendChild(list);
     }
     container.appendChild(insights);
@@ -528,7 +547,7 @@ async function loadAssignmentSubmissions() {
       const who=document.createElement('div');who.className='sub-who';
       const name=document.createElement('strong');name.textContent=sub.student_name;name.title=sub.student_email;name.setAttribute('data-no-translate','');
       const download=document.createElement('a');download.href=`/api/submissions/${sub.id}/file`;
-      download.textContent='↓ '+sub.file_url;download.target='_blank';download.rel='noopener';
+      download.append('↓ ',el('span','file-name',sub.file_url));download.lastChild.setAttribute('data-no-translate','');download.title=sub.file_url;download.target='_blank';download.rel='noopener';
       who.append(name,download);
       const chip=document.createElement('span');chip.className='sub-chip '+st;
       chip.textContent=st==='approved'?'✓ Grade approved':st==='review'?'Waiting for your approval':
@@ -574,16 +593,19 @@ async function loadAssignmentSubmissions() {
   } catch(e) {container.textContent=e.message;}
 }
 
-// ---- Revision request and comparison of versions, lecturer only ----
+// ---- Feedback, revision request and comparison of versions, lecturer only ----
 const revisionDrafts = new Map();   // submission id -> what the lecturer typed; survives a redraw of the cards
 
 function revisionRequest(sub, review, gradeInput) {
   const key = `${currentUser.email}/${sub.id}`;
-  const saved = sub.revision ? {on: true, text: sub.revision.items.map(i => i.text).join('\n'), due: sub.revision.due_date || ''}
-    : {on: false, text: ((review && review.improvements) || []).slice(0, 3).map(i => i.replace(/\s+/g, ' ').slice(0, 300)).join('\n'), due: ''};
+  const feedback = sub.feedback || '';
+  const saved = sub.revision ? {on: true, feedback, text: sub.revision.items.map(i => i.text).join('\n'), due: sub.revision.due_date || ''}
+    : {on: false, feedback, text: ((review && review.improvements) || []).slice(0, 3).map(i => i.replace(/\s+/g, ' ').slice(0, 300)).join('\n'), due: ''};
   let draft = revisionDrafts.get(key) || saved;
-  // After a resubmission the lecturer decides again; only the typed text is kept.
-  if (draft !== saved && draft.version !== sub.version) draft = {on: false, text: draft.text, due: ''};
+  // After a resubmission the lecturer decides again; only the typed texts are kept.
+  if (draft !== saved && draft.version !== sub.version) draft = {on: false, text: draft.text, due: '', feedback: draft.feedback};
+  const wordsLabel = el('label', 'field-label', 'Feedback for the student (optional)'), words = el('textarea', 'field-control');
+  words.rows = 3; words.dir = 'auto'; words.maxLength = 3000; words.id = `feedback-${sub.id}`; wordsLabel.htmlFor = words.id; words.value = draft.feedback;
   const node = el('div', 'revision-request'), toggle = el('label', 'revision-toggle'), box = el('input'), fields = el('div', 'revision-fields');
   box.type = 'checkbox'; box.checked = draft.on;
   toggle.append(box, el('span', '', 'Ask for a revision with this grade'));
@@ -594,11 +616,11 @@ function revisionRequest(sub, review, gradeInput) {
   fields.append(itemsLabel, items, dueLabel, due);
   const show = () => fields.classList.toggle('hidden', !box.checked);
   if (draft.grade !== undefined) gradeInput.value = draft.grade;
-  const remember = () => { revisionDrafts.set(key, {on: box.checked, text: items.value, due: due.value, grade: gradeInput.value, version: sub.version}); show(); };
-  [box, items, due, gradeInput].forEach(input => input.addEventListener('input', remember));
+  const remember = () => { revisionDrafts.set(key, {on: box.checked, feedback: words.value, text: items.value, due: due.value, grade: gradeInput.value, version: sub.version}); show(); };
+  [box, words, items, due, gradeInput].forEach(input => input.addEventListener('input', remember));
   show();
-  node.append(toggle, fields);
-  return {node, focus: () => items.focus(), forget: () => revisionDrafts.delete(key),
+  node.append(wordsLabel, words, el('p', 'cmp-note', 'Only this student sees it, after you approve the grade.'), toggle, fields);
+  return {node, feedback: () => words.value, focus: () => items.focus(), forget: () => revisionDrafts.delete(key),
     value: () => box.checked ? {items: items.value.split('\n').map(x => x.trim()).filter(Boolean), due_date: due.value || null} : null};
 }
 
@@ -607,7 +629,8 @@ function versionsPanel(sub) {
   panel.append(el('summary', '', `Compare with the previous version · Grade: ${old.grade}`));
   const answer = el('div', 'versions-answer');
   if (old.revision) answer.append(el('h5', '', 'Revision checklist, as the student marked it'), answeredChecklist(old.revision));
-  const link = el('a', '', '↓ ' + old.file_url); link.href = `/api/submissions/${sub.id}/previous-file`;
+  if (old.feedback) answer.append(el('h5', '', 'Your feedback'), el('p', 'revision-note', old.feedback, true));
+  const link = el('a', 'file-link'); link.append('↓ ', el('span', 'file-name', old.file_url)); link.href = `/api/submissions/${sub.id}/previous-file`;
   link.target = '_blank'; link.rel = 'noopener'; answer.append(link);
   const body = el('div', 'versions-body');
   panel.append(answer, body);
@@ -675,7 +698,7 @@ async function updateGrade(submission,grade,request,button) {
   button.disabled=true;
   try {
     // version: the server refuses if the student resubmitted since this card was drawn.
-    await api(`/api/submissions/${submission.id}/grade`,{method:'POST',json:{grade:Number(grade),approved:true,version:submission.version,revision}});
+    await api(`/api/submissions/${submission.id}/grade`,{method:'POST',json:{grade:Number(grade),approved:true,version:submission.version,revision,feedback:request.feedback()}});
     request.forget();
     byId('lecturer-submissions-container').dataset.signature='';
     await loadAssignmentSubmissions();

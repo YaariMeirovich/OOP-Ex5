@@ -140,6 +140,7 @@ def test_missed_question_to_its_slide_and_back_until_solved(people, practice, ph
     # From the question to its slide and back.
     card.locator(".btn-ink").click()
     student.wait_for_function("n => SCLive.view().slide === n", arg=slide)
+    student.wait_for_selector(".ls-board + .sn-back")  # directly under the slide
     student.click(".sn-back button")
     card.locator("h3").wait_for()
     assert card.locator("h3").inner_text() == question

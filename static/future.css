@@ -476,3 +476,19 @@ html[dir="rtl"] .pj-poll h1 { letter-spacing: 0; }
 
 /* ---------- 16. No motion for people who asked for none ---------- */
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+
+/* ---------- Fixes from the independent design review ---------- */
+/* Results on the projector: readable from the back row. */
+.pj-poll div.sc-poll-option:has(+ :is(.sc-poll-results, .pv-round)) { font-size: clamp(20px, 1.6vw, 32px); margin-top: 1.6vh; }
+.pj-poll .pv-tag { font-size: max(.8em, 24px); }
+/* Padding inside a two-line clamp showed half of a third line. */
+.side-link span { padding-block: 0; margin-block: 9px; }
+/* Titles in the other language stay on the reading side. */
+html[dir="rtl"] :is(#assignment-view-title, #assignment-rubric-text, #assignment-instructions) { text-align: right; }
+html[lang="he"] .versions-diff { font-family: "IBM Plex Mono", Consolas, monospace; }
+.title-row { align-items: flex-start; }
+.title-row h1 { text-wrap: balance; }
+::file-selector-button { border: 1px solid var(--rule-2); border-radius: 999px; background: var(--tint); color: var(--ink); padding: 6px 14px; margin-inline-end: 10px; }
+@media (min-width: 700px) {
+  .ls-body:not(.ls-two) .ls-readout + .ls-readout { padding-top: 0; padding-inline-start: 18px; border-top: 0; border-inline-start: 1px solid var(--rule); }
+}

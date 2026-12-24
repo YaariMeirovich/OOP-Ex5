@@ -56,7 +56,7 @@ function renderAttendanceCrosscheck(state) {
   const title = document.createElement('strong');
   title.textContent = state.attendance_approved ? '✓ Attendance approved'
     : {no_count: 'Waiting for your headcount', more_checkins: '⚠ More check-ins than people in the room',
-       more_people: '✓ More people in the room than check-ins', match: '✓ Check-ins match your headcount'}[c.status];
+       more_people: 'More people in the room than check-ins', match: '✓ Check-ins match your headcount'}[c.status];
   const text = document.createElement('div'); text.textContent = c.message;
   box.append(title, text);
   if (state.attendance_approved) return;  // the summary strip replaces this card
@@ -68,7 +68,7 @@ function renderAttendanceCrosscheck(state) {
     btn('(b) Count the room again', 'secondary-btn', recountRoom);
     btn('(c) Approve anyway', 'success-btn', () => approveAttendance(true));
   } else if (c.status === 'more_people' || c.status === 'match') {
-    btn('✓ Approve', 'success-btn', () => approveAttendance(false));
+    btn(c.status === 'match' ? '✓ Approve' : 'Approve', 'success-btn', () => approveAttendance(false));
     btn('Count again', 'secondary-btn', recountRoom);
   }
   if (actions.childElementCount) box.appendChild(actions);
@@ -195,8 +195,10 @@ async function loadLecturerLiveState() {
     byId('live-headcount').textContent = people ?? '—';
     byId('lecturer-active-tools').dataset.photo = people === null ? '' : '1';  // step 2 is done
     renderCheckinList(state.students || []);
-    byId('attendance-report-link').href = `/api/sessions/${id}/attendance-report?format=xlsx`;
-    byId('attendance-report-csv').href = `/api/sessions/${id}/attendance-report?format=csv`;
+    // The report shows the clock of this computer on the day of the lecture (summer time included).
+    const offset = -new Date(state.approved_at || Date.now()).getTimezoneOffset();
+    byId('attendance-report-link').href = `/api/sessions/${id}/attendance-report?format=xlsx&utc_offset=${offset}`;
+    byId('attendance-report-csv').href = `/api/sessions/${id}/attendance-report?format=csv&utc_offset=${offset}`;
     if (state.is_active) applyAttendanceStage(state);
     else renderAttendanceSummary(state);
   } catch (error) { console.warn('Could not update lecture attendance:', error); }

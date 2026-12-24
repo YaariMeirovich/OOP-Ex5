@@ -28,6 +28,7 @@ def test_sign_in_with_code(people, phone, hebrew):
     page.fill("#otp-input", code)
     page.keyboard.press("Enter")
     page.wait_for_selector("#dashboard-section:not(.hidden)")
+    page.wait_for_selector(".course-card")  # the courses arrive after the page
     assert page.locator(".course-card").count() == 1
     assert ("קורס" in page.inner_text("#dashboard-section")) == hebrew
     assert sideways(page) <= 0
@@ -170,6 +171,12 @@ def test_open_poll_calls_for_a_vote(people, api, classroom, hebrew):
         const answer = document.querySelector('#session-polls-list button.sc-poll-option').getBoundingClientRect();
         return answer.top > 60 && answer.bottom < document.querySelector('#vote-bar').getBoundingClientRect().top;
     }""")
+    student.click("#tab-forum")
+    student.focus("#session-forum-input")
+    assert not bar.is_visible()  # the keyboard leaves little room
+    student.evaluate("document.activeElement.blur()")
+    assert bar.is_visible()
+    student.click("#tab-polls")
     # Nobody can give the answer away while the class votes.
     assert student.locator(".sc-comment-compose").is_hidden()
     assert ("Comments open after voting closes." in student.inner_text(".sc-poll-comments")) != hebrew
@@ -198,3 +205,105 @@ def test_projector_fills_the_screen_and_ends(people, api, classroom):
     api(board, "POST", f"/api/sessions/{classroom.id}/close", {"approve_mismatch": True})
     screen.wait_for_selector("text=The lecture has ended")
     assert screen.is_hidden("#pj-poll") and screen.is_hidden("#pj-slide") and screen.is_hidden("#pj-checkin")
+
+
+@pytest.mark.parametrize("hebrew", [False, True], ids=["en", "he"])
+def test_results_can_be_read_from_the_back_row(people, api, classroom, hebrew):
+    board = classroom.lecturer
+    api(board, "POST", f"/api/sessions/{classroom.id}/qr-control", {"enabled": False})
+    poll = api(board, "POST", f"/api/sessions/{classroom.id}/polls", {
+        "question": "Which end of the stack does the pop operation use, and why is it the only one that is needed here?",
+        "options": [f"Answer number {n} with a few more words" for n in range(1, 7)], "is_concept": True, "correct_option": 1})
+    student = people("student@example.com")
+    api(student, "POST", f"/api/polls/{poll['poll_id']}/vote", {"option": 0})
+    api(board, "POST", f"/api/polls/{poll['poll_id']}/revote")
+    api(student, "POST", f"/api/polls/{poll['poll_id']}/vote", {"option": 1})
+    screen = board.context.new_page()
+    screen.set_viewport_size({"width": 1920, "height": 1080})
+    screen.goto(board.url.split("/#")[0].rstrip("/") + f"/projector#{classroom.id}")
+    if hebrew:
+        screen.evaluate("SC_I18N.toggle()")
+    screen.wait_for_selector("#pj-poll:not(.hidden)")
+    api(board, "POST", f"/api/polls/{poll['poll_id']}/close")
+    screen.wait_for_selector(".pj-poll .pv-tag")
+    small = screen.evaluate("""() => [...document.querySelectorAll('#pj-poll *')]
+        .filter(node => [...node.childNodes].some(child => child.nodeType === 3 && child.nodeValue.trim()))
+        .map(node => [node.className, parseFloat(getComputedStyle(node).fontSize)]).filter(([, size]) => size < 28)""")
+    assert not small
+    assert screen.evaluate("(() => { const m = document.querySelector('#pj-main'); return m.scrollHeight - m.clientHeight; })()") <= 0
+    if hebrew:
+        assert "הצבעה ראשונה: מצביע אחד" in screen.inner_text("#pj-poll")
+
+
+def test_lost_connection_is_shown_over_the_slides(people, classroom):
+    classroom.slides(2)
+    student = people("student@example.com", phone=True)
+    open_lecture(student, classroom.id)
+    student.wait_for_function("SCLive.connected")
+    assert student.is_hidden(".ls-offline")
+    student.locator(".ls-board").scroll_into_view_if_needed()
+    # Playwright cannot cut an open WebSocket, so new ones are refused and the browser's own event is sent.
+    student.evaluate("""() => {
+        window.RealSocket = window.WebSocket;
+        window.WebSocket = class extends EventTarget {
+            constructor() { super(); this.readyState = 3; setTimeout(() => this.onclose({code: 1006})); }
+            close() {}
+        };
+        window.WebSocket.OPEN = 1;
+        window.dispatchEvent(new Event('offline'));
+    }""")
+    student.wait_for_selector(".ls-offline:not(.hidden)")
+    box = student.locator(".ls-offline").bounding_box()
+    assert 60 < box["y"] < 780 and sideways(student) <= 0
+    student.evaluate("window.WebSocket = window.RealSocket; window.dispatchEvent(new Event('online'))")
+    student.wait_for_selector(".ls-offline.hidden", state="attached", timeout=900)  # sooner than the usual wait
+
+
+@pytest.mark.parametrize("hebrew", [False, True], ids=["en", "he"])
+def test_live_lecture_comes_first_and_pages_start_at_the_top(people, api, classroom, hebrew):
+    student = people("student@example.com", phone=True, hebrew=hebrew)
+    for page in (classroom.lecturer, student):
+        page.evaluate("id => openCourseView(id)", COURSE)
+        page.wait_for_selector("#live-now .lecture-tile.live")
+        assert page.evaluate("document.querySelector('#live-now').previousElementSibling.matches('header')")
+        tile = page.locator("#live-now .lecture-tile").bounding_box()
+        assert tile["y"] + tile["height"] < page.viewport_size["height"] and sideways(page) <= 0
+    assert student.is_hidden("#btn-open-live")
+    board = classroom.lecturer
+    assert board.locator("#course-view-section .page-actions .btn-marker:visible").inner_text() == "Open live lecture"
+    board.set_viewport_size({"width": 1300, "height": 500})
+    board.evaluate("window.scrollTo({top: 400, behavior: 'instant'})")
+    assert board.evaluate("scrollY") > 100
+    board.evaluate("document.querySelector('#btn-open-live').click()")
+    board.wait_for_selector("#session-view-section:not(.hidden)")
+    assert board.evaluate("scrollY") == 0
+    board.evaluate("window.scrollTo({top: 300, behavior: 'instant'})")
+    board.evaluate("refreshCurrentView(true)")
+    assert board.evaluate("scrollY") == 300
+    api(board, "POST", f"/api/sessions/{classroom.id}/close", {"approve_mismatch": True})
+    board.evaluate("id => openCourseView(id)", COURSE)
+    board.wait_for_selector("#past-sessions-list .lecture-tile")
+    assert board.is_hidden("#live-now") and board.is_hidden("#btn-open-live")
+    assert "btn-marker" in board.get_attribute("#btn-start-session", "class")
+
+
+@pytest.mark.parametrize("hebrew", [False, True], ids=["en", "he"])
+def test_refresh_tells_the_truth(people, hebrew):
+    page = people("lecturer@example.com", hebrew=hebrew)
+    page.evaluate("showToast('🔔 ' + 'New class forum question')")
+    page.wait_for_function("he => /[א-ת]/.test(document.querySelector('#app-toast').textContent) === he", arg=hebrew)
+    page.click("#refresh-btn")
+    page.wait_for_selector("#app-toast.show:not(.error)")
+    page.route("**/api/**", lambda route: route.abort())
+    page.wait_for_selector("#refresh-btn:not([disabled])")
+    page.click("#refresh-btn")
+    page.wait_for_selector("#app-toast.show.error")
+    assert ("Could not update" in page.inner_text("#app-toast")) != hebrew
+
+
+def test_escape_closes_the_course_menu(people):
+    page = people("lecturer@example.com")
+    page.click(".course-menu-btn")
+    page.keyboard.press("Escape")
+    assert page.locator(".course-menu").first.is_hidden()
+    assert page.evaluate("document.activeElement.matches('.course-menu-btn[aria-expanded=false]')")

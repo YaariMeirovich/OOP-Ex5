@@ -16,6 +16,8 @@
 .my-previous { margin-top: 16px; }
 .my-previous summary, .versions summary { min-height: 40px; display: list-item; padding: 9px 0; cursor: pointer; font-weight: 600; color: var(--marker-hi); }
 
+#assignment-original-due:not(.hidden) { margin-top: 6px; background: none; color: var(--ink-3); }
+
 /* Submit dialog */
 #submit-popup-title { padding-inline-end: 44px; overflow-wrap: anywhere; }  /* never under the close button */
 html[dir="ltr"] #submit-popup-title { text-align: left; }
@@ -27,7 +29,23 @@ html[dir="rtl"] #submit-popup-title { text-align: right; padding: 0 0 0 44px; }
 .join-dialog .revision-ticks input { flex: 0 0 20px; width: 20px; height: 20px; min-height: 0; margin: 1px 0 0; accent-color: var(--marker-edge); }
 .revision-ticks span { min-width: 0; }
 
+/* A long file name is cut at its end, also on a Hebrew page, and never pushes the button beside it away. */
+.pending-files { grid-template-columns: minmax(0, 1fr); }
+.file-name { min-width: 0; overflow: hidden; direction: ltr; unicode-bidi: isolate; text-overflow: ellipsis; white-space: nowrap; }
+html[dir="ltr"] .pending-files .file-name { text-align: left; }
+html[dir="rtl"] .pending-files .file-name { text-align: right; }
+.pending-files :is(small, button) { flex-shrink: 0; }
+.student-submission-card .sub-who a, .versions-answer .file-link { display: inline-flex; gap: 5px; max-width: 100%; white-space: nowrap; }
+.my-grade-meta { min-width: 0; }
+.my-grade-meta small, .my-waiting small { overflow-wrap: anywhere; }
+.my-result-top + h4 { margin-top: 18px; }
+.lecturer-words { margin-bottom: 14px; white-space: pre-wrap; overflow-wrap: anywhere; }
+
 /* Lecturer */
+.revision-request .field-label { display: block; margin-bottom: 6px; }
+.revision-request textarea { width: 100%; }
+.revision-request > .cmp-note { margin: 4px 0 6px; }
+.cmp-legend { display: grid; gap: 2px; margin: 10px 0 0; padding: 0; list-style: none; color: var(--ink-3); font-size: 13px; }
 .revision-request { margin: 10px 0 14px; }
 .revision-toggle { display: inline-flex; align-items: center; gap: 10px; min-height: 40px; color: var(--ink-2); font-size: 14.5px; font-weight: 600; cursor: pointer; }
 .revision-toggle input { width: 20px; height: 20px; accent-color: var(--marker-edge); }

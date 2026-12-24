@@ -127,7 +127,7 @@ Object.assign((window.SC_HE = window.SC_HE || {}), {
   "Photo estimates need a Gemini key on the server. Count the people yourself instead": "הערכה מתמונות דורשת מפתח Gemini בשרת. ספרו את האנשים בעצמכם"
 });
 (window.SC_HE_PATTERNS = window.SC_HE_PATTERNS || []).push(
-  [/^of (\d+) students checked in$/, 'מתוך $1 סטודנטים נרשמו'],
+  [/^of (\d+) students? checked in$/, (m, n) => (n === '1' ? 'מתוך סטודנט אחד' : `מתוך ${n} סטודנטים נרשמו`)],
   [/^Checked in at (.+)$/, (m, time) => `נרשמת בשעה ${time}`],
   [/^(\d+) counted in the room$/, (m, n) => `${n} נספרו בחדר`],
   [/^(Front|Left side|Right side): (\d+)$/, (m, side, n) => `${window.SC_HE[side]}: ${n}`],
@@ -136,9 +136,9 @@ Object.assign((window.SC_HE = window.SC_HE || {}), {
   [/^The photos show (\d+-\d+)\. Save (\d+) anyway\?$/, (m, range, n) => `בתמונות נראים ${range}. לשמור ${n} בכל זאת?`],
   [/^Photo (\d+)$/, (m, n) => `תמונה ${n}`],
   [/^Photo (\d+): (\d+)$/, (m, n, people) => `תמונה ${n}: ${people}`],
-  [/^(\d+) checked in but (\d+) students were counted\. Restart attendance, count again, or approve with the discrepancy noted\.$/,
-    (m, a, b) => `${a} נרשמו, אבל נספרו ${b} סטודנטים. התחילו נוכחות מחדש, ספרו שוב, או אשרו עם ציון הפער.`],
-  [/^(\d+) students counted, (\d+) checked in\. (\d+) students? did not check in\.$/,
+  [/^(\d+) checked in but (\d+) students? (?:was|were) counted\. Restart attendance, count again, or approve with the discrepancy noted\.$/,
+    (m, a, b) => `${a} נרשמו, אבל ${b === '1' ? 'נספר סטודנט אחד' : `נספרו ${b} סטודנטים`}. התחילו נוכחות מחדש, ספרו שוב, או אשרו עם ציון הפער.`],
+  [/^(\d+) students? counted, (\d+) checked in\. (\d+) students? did not check in\.$/,
     (m, a, b, n) => `${a === '1' ? 'נספר סטודנט אחד' : `נספרו ${a} סטודנטים`}, ${b === '1' ? 'אחד נרשם' : `${b} נרשמו`}. ${n === '1' ? 'סטודנט אחד לא נרשם' : `${n} סטודנטים לא נרשמו`}.`],
-  [/^(\d+) check-ins match the headcount\.$/, (m, n) => `${n} רישומים תואמים לספירה.`]
+  [/^(\d+) check-ins? match(?:es)? the headcount\.$/, (m, n) => (n === '1' ? 'רישום אחד תואם לספירה.' : `${n} רישומים תואמים לספירה.`)]
 );

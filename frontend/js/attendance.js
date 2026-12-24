@@ -207,7 +207,8 @@ async function loadLecturerLiveState() {
     renderAttendanceCrosscheck(state);
     renderPhotoEstimate(state.photo);
     ['live-checkin-count', 'verify-checkins'].forEach(name => { byId(name).textContent = state.checked_in_count; });
-    byId('checkin-share-text').textContent = `of ${state.student_count} students checked in`;
+    byId('live-checkin-label').textContent = state.checked_in_count === 1 ? 'student checked in' : 'students checked in';
+    byId('checkin-share-text').textContent = `of ${state.student_count} ${state.student_count === 1 ? 'student' : 'students'} checked in`;
     byId('checkin-share-bar').style.width = `${Math.min(100, 100 * state.checked_in_count / Math.max(1, state.student_count))}%`;
     byId('live-headcount').textContent = people ?? '—';
     byId('lecturer-active-tools').dataset.photo = people === null ? '' : '1';  // step 2 is done

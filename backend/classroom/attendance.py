@@ -224,15 +224,15 @@ def crosscheck(scanned: int, people: int | None) -> dict:
         status, message = "no_count", "Count the students in the room, without yourself, and type the number."
     elif scanned > people:
         status = "more_checkins"
-        message = (f"{scanned} checked in but {people} students were counted. "
+        message = (f"{scanned} checked in but {people} {"student was" if people == 1 else "students were"} counted. "
                    "Restart attendance, count again, or approve with the discrepancy noted.")
     elif people > scanned:
         status = "more_people"
         missing = people - scanned
-        message = (f"{people} students counted, {scanned} checked in. "
+        message = (f"{people} {"student" if people == 1 else "students"} counted, {scanned} checked in. "
                    f"{missing} {'student' if missing == 1 else 'students'} did not check in.")
     else:
-        status, message = "match", f"{scanned} check-ins match the headcount."
+        status, message = "match", f"{scanned} {'check-in matches' if scanned == 1 else 'check-ins match'} the headcount."
     return {"status": status, "scanned": scanned, "people": people,
             "difference": None if people is None else abs(scanned - people), "message": message}
 

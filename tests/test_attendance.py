@@ -211,6 +211,7 @@ def test_crosscheck(scanned, people, status, difference):
 
 
 def test_crosscheck_says_how_many_did_not_check_in():
+    assert attendance.crosscheck(1, 1)["message"] == "1 check-in matches the headcount."
     assert attendance.crosscheck(3, 5)["message"] == "5 students counted, 3 checked in. 2 students did not check in."
     assert attendance.crosscheck(3, 4)["message"].endswith("1 student did not check in.")
 

@@ -8,13 +8,14 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Bitter:wght@500;600;700;800&family=Fira+Sans:wght@400;500;600;700&family=Frank+Ruhl+Libre:wght@500;700&family=Assistant:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/static/css/style.css?v=11" />
-  <link rel="stylesheet" href="/static/css/attendance.css?v=11" />
-  <link rel="stylesheet" href="/static/css/live.css?v=11" />
-  <link rel="stylesheet" href="/static/css/planning.css?v=11" />
-  <link rel="stylesheet" href="/static/css/study.css?v=11" />
-  <link rel="stylesheet" href="/static/css/homework.css?v=11" />
-  <link rel="stylesheet" href="/theme.css?v=11" />
+  <link rel="stylesheet" href="/static/css/style.css?v=12" />
+  <link rel="stylesheet" href="/static/css/attendance.css?v=12" />
+  <link rel="stylesheet" href="/static/css/live.css?v=12" />
+  <link rel="stylesheet" href="/static/css/planning.css?v=12" />
+  <link rel="stylesheet" href="/static/css/study.css?v=12" />
+  <link rel="stylesheet" href="/static/css/homework.css?v=12" />
+  <link rel="stylesheet" href="/static/css/landing.css?v=12" />
+  <link rel="stylesheet" href="/theme.css?v=12" />
   </head>
 <body>
   <header class="topbar">
@@ -62,21 +63,21 @@
     <aside class="login-board">
       <div class="login-brand"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 9 9-5 9 5-9 5-9-5Z"/><path d="M7 11.3v5.1c2.9 2.2 7.1 2.2 10 0v-5.1M21 9v6"/></svg></span><span class="brand-name" data-no-translate>SmartClass<b class="future-only"> Live</b></span></div>
       <div class="login-board-copy">
-        <h1>Make every class count.</h1>
-        <p>The lecturer sees which topic is hard, while there is still time to explain it again.</p>
-        <!-- The slide of the class, the same slide on a phone, and the line that students marked as hard -->
-        <svg class="login-art" viewBox="0 0 540 250" fill="none" aria-hidden="true">
-          <rect x="1.5" y="1.5" width="400" height="226" rx="12" fill="#fff" stroke="#14213a" stroke-width="3"/>
-          <rect x="34" y="34" width="150" height="16" rx="4" fill="#14213a"/>
-          <rect x="34" y="80" width="214" height="9" rx="4" fill="#a9b6cb"/><rect x="34" y="106" width="178" height="9" rx="4" fill="#a9b6cb"/>
-          <path d="M26 128 254 125l2 25-228 3z" fill="#ffe156"/><rect x="34" y="134" width="206" height="9" rx="4" fill="#14213a"/>
-          <rect x="34" y="162" width="150" height="9" rx="4" fill="#a9b6cb"/>
-          <path d="M292 190V150M320 190v-72M348 190V96" stroke="#2346d5" stroke-width="16"/><path d="M276 191h90" stroke="#14213a" stroke-width="3" stroke-linecap="round"/>
-          <rect x="386" y="52" width="112" height="194" rx="16" fill="#fff" stroke="#14213a" stroke-width="3"/>
-          <rect x="400" y="74" width="84" height="54" rx="4" fill="#f3f6fb" stroke="#a9b6cb"/><rect x="408" y="83" width="34" height="6" rx="3" fill="#14213a"/><path d="M405 103l54-1 1 13-54 1z" fill="#ffe156"/><rect x="408" y="106" width="46" height="4" rx="2" fill="#14213a"/>
-          <rect x="400" y="142" width="84" height="28" rx="7" fill="#ffe156" stroke="#d9b300"/><rect x="418" y="153" width="48" height="6" rx="3" fill="#14213a"/>
-          <rect x="400" y="180" width="84" height="28" rx="7" stroke="#8493ab"/><rect x="424" y="191" width="36" height="6" rx="3" fill="#56637c"/>
-        </svg>
+        <h1>What was hard today opens the next class.</h1>
+        <p>Students mark the topic they did not follow. The lecturer brings it back, and the class checks it again.</p>
+        <!-- The same rows as the real "Next class" card (js/planning.js), with the example of the demo course -->
+        <figure class="ld-plan future-only">
+          <figcaption><strong>Next class</strong><span>Example from the demo course</span></figcaption>
+          <div class="ld-row">
+            <div><strong class="ld-done">What if I go offline?</strong><small>Slide 3</small><small>Earlier: up to 3 students lost at once</small><small class="ld-good">Concept question: 1 of 3 correct, then 3 of 3 after the discussion</small></div>
+            <span class="ld-check"><span class="ld-box on" aria-hidden="true"></span>Covered</span>
+          </div>
+          <div class="ld-row">
+            <div><strong>Does the phone get every missed slide?</strong><small>Slide 3</small><small>Unanswered</small></div>
+            <span class="ld-check"><span class="ld-box" aria-hidden="true"></span>Not covered yet</span>
+          </div>
+        </figure>
+        <div class="future-only"><a class="ld-more" href="#about">How it works</a></div>
         <ul class="login-features">
           <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 5h14v10H9l-4 4z"/></svg><span><strong>Students show what is hard</strong>One press on "I'm lost", a question on the slide, or a vote.</span></li>
           <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11a8 8 0 0 1 14-4l2 2M20 4v5h-5M20 13a8 8 0 0 1-14 4l-2-2M4 20v-5h5"/></svg><span><strong>The topic comes back</strong>The lecturer picks it for the next class, and students say who needs help.</span></li>
@@ -162,6 +163,146 @@
         </div>
     </div>
   </section>
+
+  <!-- The rest of the opening page. Only before signing in; the classic look stays without it -->
+  <div id="about" class="landing future-only">
+    <section class="ld-section" aria-labelledby="ld-story">
+      <header class="ld-head">
+        <h2 id="ld-story">A topic that comes back</h2>
+        <p>One hard slide, followed from the moment a student gets lost until the class has it.</p>
+      </header>
+      <ol class="ld-loop">
+        <li>
+          <div class="ld-shot" aria-hidden="true"><small>Slide 3 of 6</small><strong>What if I go offline?</strong><span class="ld-btn on">I'm lost</span></div>
+          <h3><span class="ld-num">1</span><span>A student marks it</span></h3>
+          <p>One press on "I'm lost", a question on the slide, or a wrong vote.</p>
+        </li>
+        <li>
+          <div class="ld-shot" aria-hidden="true"><small>From your last lectures</small><strong>What if I go offline?</strong><small>Up to 3 students were lost at the same time</small><span class="ld-btn">Add</span></div>
+          <h3><span class="ld-num">2</span><span>The lecturer picks it</span></h3>
+          <p>After the lecture the hard moments are offered as topics, with the numbers behind them.</p>
+        </li>
+        <li>
+          <div class="ld-shot" aria-hidden="true"><small>Concept question</small><span class="ld-bar"><small>First vote</small><i style="--part:33%"></i><b data-no-translate>1/3</b></span><span class="ld-bar second"><small>Second vote</small><i style="--part:100%"></i><b data-no-translate>3/3</b></span></div>
+          <h3><span class="ld-num">3</span><span>It returns in the next class</span></h3>
+          <p>Students say if they still need help. Then they vote, discuss and vote again.</p>
+        </li>
+        <li>
+          <div class="ld-shot" aria-hidden="true"><small>My plan</small><strong class="ld-done">What if I go offline?</strong><span class="ld-check"><span class="ld-box on"></span>Covered</span></div>
+          <h3><span class="ld-num">4</span><span>It is marked as covered</span></h3>
+          <p>The result stays beside the topic, so the lecturer sees what helped.</p>
+        </li>
+      </ol>
+      <p class="ld-return"><span>Not covered yet? It stays in the plan for another class.</span></p>
+    </section>
+
+    <section class="ld-section" aria-labelledby="ld-lecture">
+      <header class="ld-head">
+        <h2 id="ld-lecture">The whole life of a lecture</h2>
+        <p>What each side does, before, during and after class.</p>
+      </header>
+      <div class="ld-phases">
+        <div class="ld-phase">
+          <h3>Before class</h3>
+          <div role="list">
+          <div class="ld-stage" role="listitem">
+            <h4>Prepare</h4>
+            <p><strong>Lecturer</strong><span>Shares a goal, a link and up to 4 topics. Sees totals, not names.</span></p>
+            <p><strong>Students</strong><span>Tick the topics where they need help.</span></p>
+          </div>
+          </div>
+        </div>
+        <div class="ld-phase">
+          <h3>In class</h3>
+          <div role="list">
+          <div class="ld-stage" role="listitem">
+            <h4>Attend</h4>
+            <p><strong>Lecturer</strong><span>Shows a QR that changes every 10 seconds, counts the room, compares, approves, and downloads Excel or CSV.</span></p>
+            <p><strong>Students</strong><span>Scan the QR or type its 8 digits.</span></p>
+          </div>
+          <div class="ld-stage" role="listitem">
+            <h4>Follow</h4>
+            <p><strong>Lecturer</strong><span>Moves the slides, and sees how many are lost and what they ask.</span></p>
+            <p><strong>Students</strong><span>Get every slide on the phone. Look back and return to live, write a private note, ask, add "Me too", or press "I'm lost".</span></p>
+          </div>
+          <div class="ld-stage" role="listitem">
+            <h4>Practise</h4>
+            <p><strong>Lecturer</strong><span>Asks a question, lets the class discuss, and asks again. Chooses what stays for practice.</span></p>
+            <p><strong>Students</strong><span>Vote twice in class, and practise after it. A missed question becomes a private next step.</span></p>
+          </div>
+          </div>
+        </div>
+        <div class="ld-phase">
+          <h3>After class</h3>
+          <div role="list">
+          <div class="ld-stage" role="listitem">
+            <h4>Improve</h4>
+            <p><strong>Lecturer</strong><span>Reads the feedback that Gemini suggests and decides. Can ask for a revision with a short checklist, and compare versions.</span></p>
+            <p><strong>Students</strong><span>See what to fix, and submit a better version.</span></p>
+          </div>
+          <div class="ld-stage" role="listitem">
+            <h4>Plan the next class</h4>
+            <p><strong>Lecturer</strong><span>Chooses from open questions, hard polls and slides where students got lost.</span></p>
+            <p><strong>Students</strong><span>Meet the topic again before and during the next class.</span></p>
+          </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="ld-section" aria-labelledby="ld-compare">
+      <header class="ld-head">
+        <h2 id="ld-compare">What changed since Ex2</h2>
+        <p>The same workflow as our first version, rebuilt where it was weak.</p>
+      </header>
+      <div class="ld-table" role="region" aria-labelledby="ld-compare" tabindex="0">
+        <table>
+          <thead><tr><td></td><th scope="col" data-no-translate>Ex2</th><th scope="col" data-no-translate>SmartClass Live</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Screen updates</th><td>The screen refreshes every 5 seconds</td><td>A WebSocket moves slides, polls and questions, and reconnects by itself</td></tr>
+            <tr><th scope="row">Identity</th><td>An email address in the URL</td><td>A one-time code and a signed cookie, checked on every request</td></tr>
+            <tr><th scope="row">Attendance QR</th><td>Anybody could read the current code from the server</td><td>Only the lecturer's screen receives it</td></tr>
+            <tr><th scope="row">Class slides</th><td>None</td><td>PDF or PowerPoint, on every phone</td></tr>
+            <tr><th scope="row">Hard topics</th><td>Each lecture stands alone</td><td>They move from one lecture to the next</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="ld-section" aria-labelledby="ld-inside">
+      <header class="ld-head">
+        <h2 id="ld-inside">How it is built, and where it stops</h2>
+        <p>A student project, with its limits written down.</p>
+      </header>
+      <div class="ld-inside">
+        <div>
+          <h3>Structure</h3>
+          <dl class="ld-tree">
+            <div><dt data-no-translate dir="ltr">backend/</dt><dd>The server: FastAPI and SQLite, one package for each area</dd></div>
+            <div><dt data-no-translate dir="ltr">frontend/</dt><dd>The pages, in plain HTML, CSS and JavaScript</dd></div>
+            <div><dt data-no-translate dir="ltr">tests/</dt><dd>API tests, and browser tests in English and Hebrew</dd></div>
+          </dl>
+          <h3>Run it</h3>
+          <pre class="ld-code" dir="ltr" tabindex="0" data-no-translate>pip install -r requirements.txt
+python manage.py demo</pre>
+          <p>Opens a ready-made course in a temporary folder. No key and no account.</p>
+        </div>
+        <div>
+          <h3>Known limits</h3>
+          <ul class="ld-limits">
+            <li><strong>One worker and SQLite</strong><span>Enough for a class, not for a whole university.</span></li>
+            <li><strong>The QR does not prove presence</strong><span>A code works for up to 20 seconds. That limits sharing, and it is why the lecturer counts the room.</span></li>
+            <li><strong>A photo count is only an estimate</strong><span>The lecturer's own count decides. We never measured how accurate it is.</span></li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <footer class="ld-foot">
+      <p>SmartClass · Ariel University demo · 2026</p>
+      <a class="btn btn-marker" href="#login-section">Back to sign in</a>
+    </footer>
+  </div>
 
   <!-- Dashboard -->
   <main id="dashboard-section" class="page hidden">
@@ -569,26 +710,27 @@ Documentation — 15%"></textarea><span class="hint"><span class="needs-ai">The 
   </div>
   <div id="join-course-overlay" class="join-overlay hidden" role="presentation" onclick="if(event.target===this)closeJoinCourseDialog()"><section class="join-dialog" role="dialog" aria-modal="true" aria-labelledby="join-dialog-title"><button class="join-x" type="button" aria-label="Close" onclick="closeJoinCourseDialog()">×</button><span class="join-icon">🎓</span><h2 id="join-dialog-title">Join a course</h2><p>Enter the course ID from your lecturer. The course opens after your lecturer approves the request.</p><form id="join-course-form" onsubmit="submitJoinCourse(event)"><label for="join-course-id">COURSE CODE</label><input id="join-course-id" placeholder="e.g. CRS-729" autocomplete="off" required maxlength="40"><div id="join-course-error" class="join-error" role="alert"></div><div class="join-buttons"><button type="button" class="join-cancel" onclick="closeJoinCourseDialog()">Cancel</button><button id="join-course-submit" type="submit" class="join-submit">Send request</button></div></form></section></div>
 
-<script src="/static/js/i18n/i18n.js?v=11"></script>
-<script src="/static/js/dom.js?v=11"></script>
-<script src="/static/js/i18n/i18n-attendance.js?v=11"></script>
-<script src="/static/js/i18n/i18n-live.js?v=11"></script>
-<script src="/static/js/i18n/i18n-planning.js?v=11"></script>
-<script src="/static/js/i18n/i18n-study.js?v=11"></script>
-<script src="/static/js/i18n/i18n-homework.js?v=11"></script>
+<script src="/static/js/i18n/i18n.js?v=12"></script>
+<script src="/static/js/dom.js?v=12"></script>
+<script src="/static/js/i18n/i18n-attendance.js?v=12"></script>
+<script src="/static/js/i18n/i18n-live.js?v=12"></script>
+<script src="/static/js/i18n/i18n-planning.js?v=12"></script>
+<script src="/static/js/i18n/i18n-study.js?v=12"></script>
+<script src="/static/js/i18n/i18n-homework.js?v=12"></script>
+<script src="/static/js/i18n/i18n-landing.js?v=12"></script>
 <script src="/static/vendor/html5-qrcode.min.js"></script>
 <script src="/static/vendor/qrcode.js"></script>
-<script src="/static/js/app.js?v=11"></script>
-<script src="/static/js/sign-in.js?v=11"></script>
-<script src="/static/js/notifications.js?v=11"></script>
-<script src="/static/js/scanner.js?v=11"></script>
-<script src="/static/js/room-photos.js?v=11"></script>
-<script src="/static/js/attendance.js?v=11"></script>
-<script src="/static/js/discussion.js?v=11"></script>
-<script src="/static/js/summary.js?v=11"></script>
-<script src="/static/js/homework.js?v=11"></script>
-<script src="/static/js/live.js?v=11"></script>
-<script src="/static/js/planning.js?v=11"></script>
-<script src="/static/js/study.js?v=11"></script>
+<script src="/static/js/app.js?v=12"></script>
+<script src="/static/js/sign-in.js?v=12"></script>
+<script src="/static/js/notifications.js?v=12"></script>
+<script src="/static/js/scanner.js?v=12"></script>
+<script src="/static/js/room-photos.js?v=12"></script>
+<script src="/static/js/attendance.js?v=12"></script>
+<script src="/static/js/discussion.js?v=12"></script>
+<script src="/static/js/summary.js?v=12"></script>
+<script src="/static/js/homework.js?v=12"></script>
+<script src="/static/js/live.js?v=12"></script>
+<script src="/static/js/planning.js?v=12"></script>
+<script src="/static/js/study.js?v=12"></script>
 </body>
 </html>

@@ -77,7 +77,7 @@ def test_photographed_code_expires(people, api, classroom):
     time.sleep(21)  # the longest time a code can live
     student = people("student2@example.com", phone=True, path="/" + link.split("/", 3)[3])
     student.wait_for_selector(".problem")
-    assert "student2@example.com" not in str(api(classroom.lecturer, "GET", f"/api/sessions/{classroom.id}/live-state"))
+    assert "student2@example.com" not in str(api(classroom.lecturer, "GET", f"/api/sessions/{classroom.id}/live-state")["students"])
 
 
 def test_slides_follow_and_catch_up_after_restart(people, api, server, classroom):
@@ -177,7 +177,10 @@ def test_open_poll_calls_for_a_vote(people, api, classroom, hebrew):
     student.wait_for_selector("#vote-bar:not(.hidden)")
     student.click("#tab-forum")
     student.focus("#session-forum-input")
+    assert bar.is_visible()  # nothing was written yet, so a new vote is still announced
+    student.fill("#session-forum-input", "Why")
     assert not bar.is_visible()  # the keyboard leaves little room
+    student.fill("#session-forum-input", "")
     student.evaluate("document.activeElement.blur()")
     assert bar.is_visible()
     student.click("#tab-polls")

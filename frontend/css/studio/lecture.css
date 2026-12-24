@@ -24,7 +24,7 @@
 .live-stage { position: relative; display: flex; flex-direction: column; min-height: 0; padding: 20px 28px 18px; background: var(--ultra); color: #fff; }
 .live-stage :focus-visible { outline-color: #fff; }
 .ls-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
-.ls-head:not(:has(.ls-zoom > *)) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.ls-head:not(:has(.ls-zoom > *)) { align-items: flex-start; position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .ls-head h2 { font-size: 22px; }
 .ls-zoom:empty { display: none; }
 .live-stage .btn-quiet { background: var(--deep); color: #fff; }

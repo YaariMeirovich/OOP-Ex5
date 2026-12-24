@@ -21,7 +21,7 @@
     'Institutional email': 'מייל מוסדי', 'Sign in': 'כניסה',
     'Verification code expires in': 'הקוד בתוקף עוד', '↻ Request a new code': '↻ שליחת קוד חדש', 'Verification code, 8 digits': 'קוד אימות, 8 ספרות', '8 digits': '8 ספרות',
     'Secure classroom access · Student and lecturer accounts': 'כניסה מאובטחת · חשבונות סטודנט ומרצה',
-    'Students show what is hard': 'הסטודנטים מראים מה קשה', 'One press on "I\'m lost", a question on the slide, or a vote.': 'לחיצה על "איבדתי את החוט", שאלה על השקופית או הצבעה.',
+    'Students show what is hard': 'הסטודנטים מראים מה קשה', 'One press on "I\'m lost", a question on the slide, or a vote.': 'לחיצה על "לא הבנתי", שאלה על השקופית או הצבעה.',
     'The topic comes back': 'הנושא חוזר', 'The lecturer picks it for the next class, and students say who needs help.': 'המרצה בוחר אותו לשיעור הבא, והסטודנטים מסמנים מי צריך עזרה.',
     'The class checks it again': 'בודקים שוב', 'A short question shows if it is clear now. Attendance and homework are here too.': 'שאלה קצרה מראה אם עכשיו זה ברור. יש כאן גם נוכחות ומטלות.',
     'SmartClass · Ariel University demo · 2026': 'SmartClass · הדגמה, אוניברסיטת אריאל · 2026',

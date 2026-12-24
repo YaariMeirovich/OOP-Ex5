@@ -9,8 +9,8 @@ Object.assign((window.SC_HE = window.SC_HE || {}), {
   'Not covered yet': 'עוד לא נלמד', 'How it works': 'איך זה עובד',
   // ---- a topic that comes back
   'A topic that comes back': 'נושא שחוזר',
-  'One hard slide, followed from the moment a student gets lost until the class has it.': 'שקופית קשה אחת, מהרגע שסטודנט מאבד את החוט ועד שהכיתה מבינה.',
-  'A student marks it': 'סטודנט מסמן', 'One press on "I\'m lost", a question on the slide, or a wrong vote.': 'לחיצה על "איבדתי את החוט", שאלה על השקופית או הצבעה שגויה.',
+  'One hard slide, followed from the moment a student gets lost until the class has it.': 'שקופית קשה אחת, מהרגע שסטודנט לא מבין ועד שהכיתה מבינה.',
+  'A student marks it': 'סטודנט מסמן', 'One press on "I\'m lost", a question on the slide, or a wrong vote.': 'לחיצה על "לא הבנתי", שאלה על השקופית או הצבעה שגויה.',
   'The lecturer picks it': 'המרצה בוחר', 'After the lecture the hard moments are offered as topics, with the numbers behind them.':
     'אחרי ההרצאה הרגעים הקשים מוצעים כנושאים, יחד עם המספרים שמאחוריהם.',
   'It returns in the next class': 'הנושא חוזר בשיעור הבא', 'Students say if they still need help. Then they vote, discuss and vote again.':
@@ -26,9 +26,9 @@ Object.assign((window.SC_HE = window.SC_HE || {}), {
   'Attend': 'להירשם', 'Shows a QR that changes every 10 seconds, counts the room, compares, approves, and downloads Excel or CSV.':
     'מציג QR שמתחלף כל 10 שניות, סופר את הנוכחים בכיתה, משווה, מאשר ומוריד Excel או CSV.',
   'Scan the QR or type its 8 digits.': 'סורקים את ה-QR או מקלידים את 8 הספרות שלו.',
-  'Follow': 'לעקוב', 'Moves the slides, and sees how many are lost and what they ask.': 'מעביר שקופיות, ורואה כמה איבדו את החוט ומה שואלים.',
+  'Follow': 'לעקוב', 'Moves the slides, and sees how many are lost and what they ask.': 'מעביר שקופיות, ורואה כמה לא הבינו ומה שואלים.',
   'Get every slide on the phone. Look back and return to live, write a private note, ask, add "Me too", or press "I\'m lost".':
-    'מקבלים כל שקופית בטלפון. אפשר לדפדף אחורה ולחזור לשידור החי, לכתוב הערה פרטית, לשאול, להוסיף "גם אני" או ללחוץ "איבדתי את החוט".',
+    'מקבלים כל שקופית בטלפון. אפשר לדפדף אחורה ולחזור לשידור החי, לכתוב הערה פרטית, לשאול, להוסיף "גם אני" או ללחוץ "לא הבנתי".',
   'Asks a question, lets the class discuss, and asks again. Chooses what stays for practice.':
     'שואל שאלה, נותן לכיתה לדון ושואל שוב. בוחר מה נשאר לתרגול.',
   'Vote twice in class, and practise after it. A missed question becomes a private next step.': 'מצביעים פעמיים בשיעור ומתרגלים אחריו. שאלה שלא הצליחו הופכת לצעד הבא, שרק הם רואים.',
@@ -36,7 +36,7 @@ Object.assign((window.SC_HE = window.SC_HE || {}), {
     'קורא את המשוב ש-Gemini מציע, וההחלטה שלו. יכול לבקש תיקון עם רשימה קצרה ולהשוות בין הגרסאות.',
   'See what to fix, and submit a better version.': 'רואים מה לתקן ומגישים גרסה טובה יותר.',
   'Plan the next class': 'לתכנן את השיעור הבא', 'Chooses from open questions, hard polls and slides where students got lost.':
-    'בוחר מתוך שאלות פתוחות, סקרים קשים ושקופיות שבהן סטודנטים איבדו את החוט.',
+    'בוחר מתוך שאלות פתוחות, סקרים קשים ושקופיות שסטודנטים לא הבינו.',
   'Meet the topic again before and during the next class.': 'פוגשים שוב את הנושא לפני השיעור הבא ובמהלכו.',
   // ---- compared with Ex2
   'What changed since Ex2': 'מה השתנה מאז Ex2', 'The same workflow as our first version, rebuilt where it was weak.': 'אותו תהליך כמו בגרסה הראשונה שלנו, בנוי מחדש איפה שהיה חלש.',

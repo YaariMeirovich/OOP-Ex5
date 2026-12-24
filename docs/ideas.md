@@ -174,13 +174,24 @@ In round 1 we rejected a dark mode (D5) as an extra switch with little value. Th
 | The lecturer's own page became the projector, so one click could show names to the class | The projector is always a separate window, and names are hidden until "Show names" |
 | Practice told a student what was missed, but not what to do next | A private next step opens the slide, returns to the question, and disappears once solved |
 
-## 7. What we do not claim
+## 7. Round 5: is it enough for a final project?
+A professor, a lecturer and a student (played by an AI reviewer) judged the finished product. They agreed that the ideas are enough and that a new area would only blur them. The weak point was that a visitor could not **see** the main idea. So this round added no new area:
+
+| Problem | What changed |
+|---|---|
+| A visitor met an empty course | The test course opens with two finished lectures and one topic from start to end |
+| A student said "I need help" and never saw what happened | The course page shows the topics that the class came back to |
+| The sign-in page described attendance, polls and summaries | It now tells the three steps: students show what is hard, the topic comes back, the class checks it again |
+
+Attendance and homework are useful parts of the course, but they do not feed the plan. QR attendance, polls, questions with votes and slides on phones exist in other tools too. What we built is the way they lead to one topic and back.
+
+## 8. What we do not claim
 - No proof that students learn more. "Before" and "after" are answers, sometimes to different questions and from different students.
 - No accuracy for Gemini. It was not measured in this project.
 - No proof that three photos are better than one. `tools/evaluate_counts.py` can compare them on real paired counts later.
 - No proof of presence. The QR limits sharing to about 20 seconds, and the lecturer's count is the check.
 
-## 8. Possible future work
+## 9. Possible future work
 | Idea | What must be solved first |
 |---|---|
 | Try it with a real class and ask students and lecturers | Permission, real accounts, HTTPS |

@@ -36,6 +36,7 @@ Test names are in the `tests` folder. "Browser" means the browser tests in `test
 | FR-62 | Optional: a new person with a real email can become a student after typing the code. The student is in no course until a lecturer approves. | C | ● | `tests/test_hosting.py` |
 | FR-63 | Sign-in emails have a daily limit. People outside the lists can use at most half of it. | S | ● | `test_self_made_accounts_do_not_use_up_the_mail_of_the_institution` |
 | FR-64 | Optional: visitors open fictional test accounts, a lecturer and five students, without a code. These accounts reach only a closed test course: no real data, uploads, AI or Zoom, and limited amounts. | S | ● | `tests/test_public_instructor.py`, `test_parallel_requests_do_not_overfill_a_public_room` |
+| FR-68 | The demo and the public test course open with two finished lectures that show one topic from start to end. | S | ● | `tests/test_example.py` |
 | FR-65 | When another account signs in in a second tab, the first tab stops and says so. | S | ● | Browser: `test_another_account_in_a_second_tab_stops_the_first` |
 | FR-66 | One command switches the look (light, future or the classic Ex2 look) while the server runs. | C | ● | `test_theme.py`, browser |
 
@@ -110,6 +111,7 @@ Test names are in the `tests` folder. "Browser" means the browser tests in `test
 | FR-51 | The lecturer gets suggested topics from the last 5 ended lectures: open questions, concept questions under 70% correct, lost slides, preparation needs, practice. Each number is shown with its base, and different kinds are never mixed into one score. | S | ● | `test_poll_is_suggested_below_70_percent_from_3_voters`, `test_only_the_last_five_ended_lectures_interleaved_and_at_most_12`, `test_no_names_in_any_lecturer_payload` |
 | FR-52 | The lecturer adds a topic to the plan, edits its wording and ticks it when covered. Topics can start the next preparation, after the lecturer reads and edits the text. | S | ● | `test_plan_item_lifecycle`, `test_a_source_must_exist_in_this_course` |
 | FR-53 | Open plan topics appear for the lecturer during the next lecture, and a concept question can be linked to a topic. The result then appears next to the topic. It is never called an improvement. | S | ● | `test_before_and_now_come_from_the_question_asked_from_the_plan` |
+| FR-67 | A student sees that a topic from a preparation came back in class, with a link to that lecture. Other topics of the plan stay private. | S | ● | `test_a_student_sees_that_a_shared_topic_came_back_and_nothing_else_of_the_plan` |
 
 ### Summaries, Zoom and other
 | ID | Requirement | P | New | Verified by |

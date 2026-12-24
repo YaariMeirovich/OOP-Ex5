@@ -216,6 +216,7 @@ flowchart TB
 | **backend/courses/planning.py** | Preparation, suggested topics, plan, student's next steps |
 | **backend/learning/study.py** | Private notes, notebook, practice |
 | **backend/homework/assignments.py, backend/homework/uploads.py** | Homework files, submissions, approval, revision |
+| **backend/classroom/example.py** | The finished example in the demo and in the public test course |
 | **backend/homework/review.py, backend/homework/comparison.py** | The AI review with its retries, and the comparison for the lecturer |
 | **backend/learning/summaries.py, backend/classroom/media.py** | Recording summaries. Slide images, key sentences, Zoom |
 | **backend/services/ai.py** | All calls to Gemini, with retries and a backup model |

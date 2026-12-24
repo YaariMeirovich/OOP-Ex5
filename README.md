@@ -16,6 +16,8 @@ It continues our Ex2 project, [SmartClass](https://github.com/YairCohen3/OOP-Ex2
 2. On a phone, or in a private window, open the same site and press **Enter as a student**.
 3. The student opens the live lecture and checks in with the QR or its 8 digits.
 
+The course already holds two finished lectures. **Next class** on the lecturer's page shows the main idea: a topic that three students found hard, how it came back, and the result.
+
 These are test accounts with invented names, shared by all visitors. If the lecturer button asks for an invite code, the owners of the site give it. To run everything on your own computer, see [Run it](#run-it).
 
 ## Screenshots
@@ -90,7 +92,7 @@ Open <http://localhost:8000>. Use a second browser profile or a private window f
 
 ### See it in one minute
 
-After the installation above, one command opens a ready-made course: a finished lecture, a hard topic already in the plan, and a practice question.
+After the installation above, one command opens a ready-made course: two finished lectures, one hard topic that came back and was covered, one that still waits, and a practice question.
 
 ```powershell
 .venv\Scripts\python manage.py demo

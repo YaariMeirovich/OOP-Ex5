@@ -42,7 +42,7 @@ python manage.py load-test
 | Public site | Start on Railway, email services, daily limits, invite codes, sign-up | [test_hosting.py](../tests/test_hosting.py) |
 | Test accounts | What a visitor can and cannot do, and that no way leads to real data | [test_public_instructor.py](../tests/test_public_instructor.py), [browser](../tests/browser/test_invite.py) |
 | Membership files | Preview, apply, switching off and on, sync over HTTPS | [test_members.py](../tests/test_members.py) |
-| Demo command | A ready course in a temporary folder | [test_demo.py](../tests/test_demo.py) |
+| Demo and its example | A ready course in a temporary folder. The example is added once, and the lecturer's own changes stay | [test_demo.py](../tests/test_demo.py), [test_example.py](../tests/test_example.py) |
 | Last independent review | One test for each problem it proved | [test_review_fixes.py](../tests/test_review_fixes.py) |
 | Limits, demo safety | Large bodies, private words in the log, keys of the computer ignored | [test_limits.py](../tests/test_limits.py), [test_review_findings.py](../tests/test_review_findings.py) |
 

@@ -40,6 +40,7 @@ button, input, textarea, select { font: inherit; color: inherit; }
 button { cursor: pointer; }
 a { color: var(--ink-2); }
 .hidden { display: none !important; }
+.future-only { display: none; }  /* shown by future.css, so the classic look stays as it was */
 .sr-file { position: absolute !important; width: 1px !important; height: 1px !important; opacity: 0 !important; overflow: hidden !important; pointer-events: none; }
 :focus-visible { outline: 3px solid var(--marker); outline-offset: 2px; border-radius: 6px; }
 ::selection { background: var(--marker); color: var(--marker-ink); }

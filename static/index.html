@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#f4f7fc" />
-  <title>SmartClass | Learning workspace</title>
+  <title>SmartClass Live</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Bitter:wght@500;600;700;800&family=Fira+Sans:wght@400;500;600;700&family=Frank+Ruhl+Libre:wght@500;700&family=Assistant:wght@400;500;600;700&display=swap" rel="stylesheet" />
@@ -22,7 +22,7 @@
       <span class="brand-mark" aria-hidden="true">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m3 9 9-5 9 5-9 5-9-5Z"/><path d="M7 11.3v5.1c2.9 2.2 7.1 2.2 10 0v-5.1M21 9v6"/></svg>
       </span>
-      <span><span class="brand-name">SmartClass</span><span class="brand-caption">Learning workspace</span></span>
+      <span><span class="brand-name" data-no-translate>SmartClass<b class="future-only"> Live</b></span><span class="brand-caption">Learning workspace</span></span>
     </button>
     <nav class="side-nav" aria-label="Main">
       <span class="side-nav-label">Navigate</span>
@@ -61,7 +61,7 @@
   <!-- Sign in -->
   <section id="login-section" class="login">
     <aside class="login-board">
-      <div class="login-brand"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 9 9-5 9 5-9 5-9-5Z"/><path d="M7 11.3v5.1c2.9 2.2 7.1 2.2 10 0v-5.1M21 9v6"/></svg></span><span class="brand-name">SmartClass</span></div>
+      <div class="login-brand"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 9 9-5 9 5-9 5-9-5Z"/><path d="M7 11.3v5.1c2.9 2.2 7.1 2.2 10 0v-5.1M21 9v6"/></svg></span><span class="brand-name" data-no-translate>SmartClass<b class="future-only"> Live</b></span></div>
       <div class="login-board-copy">
         <h1>Make every class count.</h1>
         <p>Attendance, questions, polls and feedback for your lecture, on one simple screen.</p>
@@ -263,6 +263,7 @@ Documentation — 15%"></textarea><span class="hint">The rubric guides Gemini. T
           <div class="sc-attendance-card">
             <div class="sc-card-eyebrow">Live check-ins</div>
             <div class="sc-live-number"><strong id="live-checkin-count">0</strong><span>students checked in</span></div>
+            <div class="future-only checkin-share"><p id="checkin-share-text"></p><div class="timer-track"><div id="checkin-share-bar" class="timer-fill"></div></div><p class="checkin-next">Next: when nobody is scanning any more, end attendance and count the room.</p></div>
             <button type="button" class="link-btn" id="checkin-names-button" aria-expanded="false" aria-controls="live-checkin-list" onclick="showCheckinNames(this.getAttribute('aria-expanded') !== 'true')">Show names</button>
             <div class="sc-checkin-list hidden" id="live-checkin-list"><span class="sc-muted">Waiting for the first student…</span></div>
           </div>

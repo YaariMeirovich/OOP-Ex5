@@ -421,7 +421,6 @@
     try { localStorage.setItem('smartclass-lang', lang); } catch (e) {}
     document.documentElement.lang = lang === 'he' ? 'he' : 'en';
     document.documentElement.dir = lang === 'he' ? 'rtl' : 'ltr';
-    document.title = lang === 'he' ? 'SmartClass | סביבת למידה' : (document.title.includes('|') ? 'SmartClass | Learning workspace' : document.title);
     document.querySelectorAll('.lang-toggle').forEach(b => {
       b.querySelector('.lang-label').textContent = lang === 'he' ? 'English' : 'עברית';
       b.querySelector('.lang-icon').textContent = lang === 'he' ? 'EN' : 'עב';

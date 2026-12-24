@@ -78,6 +78,16 @@ DEMO=1 .venv/bin/python -m uvicorn main:app
 
 Open <http://localhost:8000>. Use a second browser profile or a private window for the student.
 
+### See it in one minute
+
+After the installation above, one command opens a ready-made course: a finished lecture, a hard topic already in the plan, and a practice question.
+
+```powershell
+.venv\Scripts\python demo.py
+```
+
+It uses a new temporary folder and deletes it when you press Ctrl+C, so **your own data is never opened**. `--classic` starts in the Ex2 look, `--port 8080` uses another port.
+
 ### Demo accounts
 
 | Role | Email |
@@ -127,7 +137,7 @@ There is no database migration, because no version was released before. If the t
 | Email codes | Shown on the login page | `JWT_SECRET`, `SMTP_*`, HTTPS, and no `DEMO` | **No.** Tests replace the SMTP connection |
 | Gemini (photo estimate, video summary, homework review) | Off. The app says so and offers the manual way | `GEMINI_API_KEY` | **Not in this project.** Tests use prepared answers. Ex2 used it with real files |
 | Zoom link and transcript | Off. The button is hidden | Server-to-server app, `ZOOM_*`, a public HTTPS address | **No.** Tests use a simulated Zoom |
-| PowerPoint slides | PDF always works. PPTX needs LibreOffice | LibreOffice (included in the Docker image) | Not on our computers. Only in GitHub Actions, which has LibreOffice |
+| PowerPoint slides | PDF always works. PPTX needs LibreOffice | LibreOffice (included in the Docker image) | **No.** The test with a real file needs LibreOffice, which our computers do not have |
 
 A demo **ignores** Gemini, Google and Zoom keys that are already set on the computer, so it cannot cost money or send files away by accident. `DEMO_USE_SERVICES=1` turns them on. Demo and real data are kept in separate folders (`data/demo`, `data/real`).
 
@@ -186,7 +196,7 @@ python load_test.py                 # 100 students in one lecture
 python evaluate_counts.py           # arithmetic example for photo counts, no AI
 ```
 
-[GitHub Actions](.github/workflows/tests.yml) runs the first three and builds the Docker image on every push to `main`. Tests never call email, Gemini or Zoom.
+[GitHub Actions](.github/workflows/tests.yml) is configured to run the first three and build the Docker image on every push to `main`. We have not seen a run yet. Tests never call email, Gemini or Zoom.
 
 ## Results
 
@@ -195,7 +205,7 @@ python evaluate_counts.py           # arithmetic example for photo counts, no AI
 | Unit and API tests | 455 passed, 1 skipped (real PPTX conversion, needs LibreOffice) |
 | Browser tests | 47 passed in the futuristic look and 47 in the classic look |
 | 100 students, one lecture | Pass: nothing lost. A slide change reached every phone in 107 ms (median) and 108 ms (p95), with everything on one computer |
-| GitHub Actions | Runs on every push: [Actions](https://github.com/YaariMeirovich/OOP-Ex5/actions) |
+| GitHub Actions | Configured, but **no run seen yet** ([Actions](https://github.com/YaariMeirovich/OOP-Ex5/actions)). All results above are from our own computer |
 
 Details, bugs we found and the demo script are in the [Testing Strategy](Documents/Testing%20Strategy.md).
 

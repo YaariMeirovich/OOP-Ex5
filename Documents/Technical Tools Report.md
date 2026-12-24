@@ -37,7 +37,7 @@ This measures our server, not classroom Wi-Fi. Results of the final version are 
 | Tool | Result |
 |---|---|
 | **PDFium** (`pypdfium2`) ✓ | Renders a PDF to one image per slide and reads its text. Installed by `pip`, no other program. Tested with a real 3-page PDF |
-| LibreOffice | Converts PPTX to PDF. Large, so it is optional and included only in the Docker image. Not installed on our computers. A test with a real PPTX runs only where LibreOffice exists, such as GitHub Actions |
+| LibreOffice | Converts PPTX to PDF. Large, so it is optional and included only in the Docker image. Not installed on our computers. A test with a real PPTX runs only where LibreOffice exists |
 
 PDFium is not safe for two threads at once, so decks are rendered one at a time. Every phone gets the same images, but animations are lost.
 
@@ -76,8 +76,8 @@ Hard topics are not chosen by AI either. The app shows numbers such as "9 of 14"
 | Sending email (SMTP) | Simulated in tests |
 | Gemini in this project | Simulated in tests |
 | Zoom API and webhook | Simulated in tests |
-| PPTX conversion | Simulated in local tests. One test converts a real PPTX in [GitHub Actions](https://github.com/YaariMeirovich/OOP-Ex5/actions), where LibreOffice is installed |
-| Docker image | Not built on our computers. [GitHub Actions](https://github.com/YaariMeirovich/OOP-Ex5/actions) builds it, starts it and checks the health page |
+| PPTX conversion | Simulated in local tests. A test with a real PPTX is written, but it needs LibreOffice and has not run yet |
+| Docker image | **Not built yet.** GitHub Actions is configured to build it, start it and check the health page, but we have not seen a run |
 
 ## Summary
 | Need | Tool |

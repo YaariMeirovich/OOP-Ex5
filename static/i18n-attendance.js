@@ -1,5 +1,6 @@
 /* Hebrew for the check-in, attendance and phone photo screens. Read by t() in i18n.js. */
 Object.assign((window.SC_HE = window.SC_HE || {}), {
+  'Next: when nobody is scanning any more, end attendance and count the room.': 'השלב הבא: כשאף אחד כבר לא סורק, מסיימים את הרישום וסופרים את הנוכחים.',
   "Scan again": "סריקה חוזרת",
   "Type the new code": "הקלדת הקוד החדש",
   "Choose a new picture": "בחירת תמונה חדשה",
@@ -134,6 +135,7 @@ Object.assign((window.SC_HE = window.SC_HE || {}), {
   "Photo estimates need a Gemini key on the server. Count the people yourself instead": "הערכה מתמונות דורשת מפתח Gemini בשרת. ספרו את האנשים בעצמכם"
 });
 (window.SC_HE_PATTERNS = window.SC_HE_PATTERNS || []).push(
+  [/^of (\d+) students checked in$/, 'מתוך $1 סטודנטים נרשמו'],
   [/^Checked in at (.+)$/, (m, time) => `נרשמת בשעה ${time}`],
   [/^(\d+) counted in the room$/, (m, n) => `${n} נספרו בחדר`],
   [/^(Front|Left side|Right side): (\d+)$/, (m, side, n) => `${window.SC_HE[side]}: ${n}`],

@@ -492,3 +492,21 @@ html[lang="he"] .versions-diff { font-family: "IBM Plex Mono", Consolas, monospa
 @media (min-width: 700px) {
   .ls-body:not(.ls-two) .ls-readout + .ls-readout { padding-top: 0; padding-inline-start: 18px; border-top: 0; border-inline-start: 1px solid var(--rule); }
 }
+
+/* The product name, and a count that says what it is out of. */
+.future-only { display: revert; }
+b.future-only { display: inline; color: var(--light); font-weight: 600; }
+.brand-caption { display: none; }
+.checkin-share p { color: var(--ink-3); font-size: 16px; }
+.checkin-share .timer-track { margin: 14px 0 22px; }
+.checkin-share .checkin-next { color: var(--ink); font-size: 17px; line-height: 1.45; }
+#lecturer-active-tools[data-stage="qr"] .sc-attendance-card { border-color: transparent; background: none; box-shadow: none; }
+#lecturer-active-tools[data-stage="qr"] .sc-attendance-card .sc-live-number { margin-bottom: 8px; }
+#lecturer-active-tools[data-stage="qr"] .sc-attendance-card .sc-live-number strong { font-size: 128px; }
+#lecturer-active-tools[data-stage="qr"] .sc-attendance-card .sc-live-number span { display: none; }
+#checkin-names-button { margin-top: 18px; }
+#lecturer-active-tools[data-stage="verify"] .checkin-share { display: none; }
+@media (min-width: 900px) {
+  #lecturer-active-tools[data-stage="qr"] .sc-live-grid { grid-template-columns: minmax(0, 1.9fr) minmax(0, 1fr); }
+  #lecturer-active-tools[data-stage="qr"] #live-qr-img { width: 300px; height: 300px; max-width: none; }
+}

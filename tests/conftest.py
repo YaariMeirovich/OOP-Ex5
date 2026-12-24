@@ -1,6 +1,7 @@
 """Every test run uses a temporary data folder and demo mode. No email, AI or Zoom call can leave the machine."""
 import os
 import sys
+import shutil
 import tempfile
 from pathlib import Path
 
@@ -40,6 +41,7 @@ def no_network(monkeypatch):
 def app():
     """The running application on an empty database with the demo roster and two extra accounts."""
     database.Base.metadata.drop_all(database.engine)
+    shutil.rmtree(database.DATA_DIR / "media", ignore_errors=True)  # lecture numbers start again at 1
     auth._requests.clear()
     auth._last_code.clear()
     with TestClient(main.app) as client:

@@ -243,7 +243,7 @@ def live_state(session_id: int, user: auth.CurrentUser, db: auth.Db):
         photo = {**count.summarize(lecture.photo_counts), "counted_at": iso(lecture.photo_counted_at)}
     return {"session_id": session_id, "is_active": lecture.is_active, "qr_enabled": attendance_open(lecture),
             "attendance_round": lecture.attendance_round,
-            "checked_in_count": len(records),
+            "checked_in_count": len(records), "student_count": len(course_members(db, lecture.course_id)),
             "students": [{"name": r.student_name, "email": r.student_email, "time": iso(r.timestamp)}
                          for r in records],
             "photo": photo, "headcount": lecture.headcount,

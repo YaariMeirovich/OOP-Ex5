@@ -71,7 +71,7 @@ python load_test.py
 | Unit and API tests | 455 passed, 1 skipped (real PPTX conversion, needs LibreOffice) |
 | Browser tests | 47 passed in the futuristic look and 47 in the classic look |
 | Private routes checked for permissions | 90, found automatically. The rest are public on purpose, such as sign-in and the health check |
-| GitHub Actions | Runs on every push: [Actions](https://github.com/YaariMeirovich/OOP-Ex5/actions). Also the only place that converts a real PPTX and builds the Docker image |
+| GitHub Actions | Configured, but **no run seen yet**. So the PPTX conversion with a real file and the Docker image are not verified |
 | Real phones on the class network | **Not done yet.** Only a phone-size window and a simulated camera |
 
 **Load test**, 100 students, one worker, server and clients on the same computer: **pass**, nothing lost (Windows, Python 3.14, 16 logical processors). All times are in milliseconds.
@@ -88,7 +88,8 @@ python load_test.py
 The test fails if one message, vote or check-in is missing, or if a result reaches a student before the voting closes. It does not measure Wi-Fi, slide download time or real phones.
 
 ## 10-minute demo
-**Before class (15 minutes earlier)**
+**Before class (15 minutes earlier).** On one computer, `python demo.py` does steps 1, 3 and 5 for you, without `PUBLIC_URL`, so phones cannot connect.
+
 1. ☐ Start with a new data folder, `DEMO=1`, any `JWT_SECRET` of 32 characters (so a restart signs nobody out) and the right `PUBLIC_URL`. Open the address on a phone.
 2. ☐ Sign in: lecturer on the laptop, three students on two phones and a second browser. The same email can ask for a code only once a minute.
 3. ☐ Prepare **lecture 1**: upload [demo.pdf](../demo.pdf), let three students press "I'm lost" on slide 3 and one ask about it, then end the lecture. Now there is something to plan.

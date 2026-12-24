@@ -169,6 +169,6 @@ window.addEventListener('storage', event => {
   if (event.key === 'smartclass-lang' && event.newValue && event.newValue !== SC_I18N.lang) SC_I18N.toggle();
 });
 document.addEventListener('DOMContentLoaded', () => {
-  document.title = 'SmartClass · Live lecture';
+  document.title = 'SmartClass Live · Lecture';
   startProjector();
 });

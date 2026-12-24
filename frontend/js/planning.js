@@ -5,7 +5,7 @@
   const STEPS_SHOWN = 3, SUGGESTIONS_SHOWN = 3;
   const STEP_NAMES = {live: 'Live now', revision: 'Revise', overdue: 'Late', prep: 'Prepare', due: 'Homework',
     confirm: 'Answered', missed: 'Try again', practice: 'Practise'};
-  const STATUS_NAMES = {unanswered: 'Unanswered', unclear: 'Still unclear', not_confirmed: 'Not confirmed', got_it: 'Got it'};
+  const STATUS_NAMES = {unanswered: 'Unanswered', promised: 'Answer still coming', unclear: 'Still unclear', not_confirmed: 'Not confirmed', got_it: 'Got it'};
 
   // What is on the page now. Reset when the course changes.
   let course = null;     // {courseId, role}
@@ -87,7 +87,7 @@
   // Never replace a field while somebody writes in it.
   function typing() {
     const active = document.activeElement;
-    return Boolean(prepForm || editing || (byId('course-next').contains(active) && active.matches('input[type="text"]') && active.value));
+    return Boolean(prepForm || editing || SCPromises.writing || (byId('course-next').contains(active) && active.matches('input[type="text"]') && active.value));
   }
   function draw() {
     if (!course || !data) return;  // the page was left while a request was running
@@ -102,7 +102,7 @@
   function studentCard() {
     const {steps, prep} = data;
     const nodes = [heading('Your next steps')];
-    if (!steps.length && !prep) {
+    if (!steps.length && !prep && !data.promises.length) {
       nodes.push(el('p', 'pl-empty', 'Nothing to do. Your next class will appear here.'));
       return [...nodes, ...explainedList()];
     }
@@ -115,7 +115,13 @@
     } else nodes.push(el('p', 'pl-empty', 'Nothing else to do.'));
     if (visible.length < steps.length || showAll) nodes.push(button('sc-text-btn', showAll ? 'Show fewer' : `Show all ${steps.length} steps`, 'all', () => { showAll = !showAll; draw(); }));
     if (prep && prep.my_needs) nodes.push(prepBox(prep));
-    return [...nodes, ...explainedList()];
+    return [...nodes, ...promisedList(), ...explainedList()];
+  }
+  const reloadCourse = onlyDraw => { if (onlyDraw === true) { draw(); return null; } return load(); };
+  function promisedList() {
+    const open = data.promises.filter(item => item.status === 'open'), closed = data.promises.filter(item => item.status !== 'open');
+    const part = (text, items) => items.length ? [el('h3', '', text), SCPromises.list(items, false, reloadCourse)] : [];
+    return [...part('Still to come from your lecturer', open), ...part('Answers that arrived', closed)];
   }
   // The answer to "I need help": the topic came back in class.
   function explainedList() {
@@ -143,7 +149,11 @@
     // The slide it comes from, with a way back to this question.
     if (step.target_type === 'practice_question') return announcePage('sc:open-source', {pollId: step.poll_id, sessionId: step.session_id, slide: step.slide});
     await openLecture(step.target_id);
-    if (step.target_type === 'question') setSessionTab('forum');
+    if (step.target_type === 'question') {
+      setSessionTab('forum');
+      if (step.slide) SCLive.show(step.slide);
+      showQuestion(step.post_id);
+    }
   }
 
   function prepBox(prep) {
@@ -215,7 +225,11 @@
     prep.append(el('h3', '', 'Students prepare'), ...(prepForm ? [prepEditor()] : prepSummary(data.prep)));
     plan.append(el('h3', '', 'My plan'), ...planList());
     columns.append(plan, prep);
-    return [head, ...line, columns];
+    const owed = el('section', 'po-owed');
+    owed.append(el('h3', '', 'Answers you promised'), data.promises.length ? SCPromises.list(data.promises, true, reloadCourse)
+      : el('p', 'pl-empty', 'Nothing is open. In class, press "I\'ll get back to you" on a question, or write here what you promised aloud.'),
+      SCPromises.aloudForm(course.courseId, load));
+    return [head, ...line, columns, owed];
   }
   // The topics of the plan along the semester. A topic the lecturer only wrote down has no lecture to start from yet.
   function planLine() {
@@ -473,27 +487,43 @@
   async function loadLecturePlan() {
     const asked = lecture, request = asked.request = (asked.request || 0) + 1;
     try {
-      const {plan, prep} = await api(`/api/sessions/${asked.sessionId}/plan`);
+      const {plan, prep, promises} = await api(`/api/sessions/${asked.sessionId}/plan`);
       if (asked !== lecture || request !== asked.request) return;
       // The server sends open topics only. Those covered in this class stay on the card, in their place.
       const fresh = new Map(plan.map(item => [item.id, item]));
       const known = (asked.plan || []).filter(item => item.done || fresh.has(item.id)).map(item => fresh.get(item.id) || item);
-      const next = {plan: [...known, ...plan.filter(item => !known.includes(item))], prep};
-      if (JSON.stringify(next) === JSON.stringify({plan: asked.plan, prep: asked.prep})) return;
+      const next = {plan: [...known, ...plan.filter(item => !known.includes(item))], prep, promises};
+      if (JSON.stringify(next) === JSON.stringify({plan: asked.plan, prep: asked.prep, promises: asked.promises})) return;
       Object.assign(asked, next);
-      redraw(byId('lecture-plan'), lecturePlanCard);
+      drawLecturePlan();
     } catch (error) { console.warn('Could not load the class plan:', error); }
   }
+  // Never replace a field while somebody writes in it: the next update draws it.
+  function drawLecturePlan(force) {
+    const active = document.activeElement, box = byId('lecture-plan');
+    if (!force && box.contains(active) && active.matches('input[type="text"], textarea') && active.value) return;
+    redraw(box, lecturePlanCard);
+  }
+  const reloadLecture = onlyDraw => { if (onlyDraw === true) { drawLecturePlan(true); return null; } lecture.promises = null; return loadLecturePlan(); };
+  function promisedPart() {
+    const old = lecture.promises.filter(item => item.session_id !== lecture.sessionId), today = lecture.promises.filter(item => item.session_id === lecture.sessionId);
+    const box = el('div', 'po-owed'), part = (text, items) => { if (items.length) box.append(el('h3', '', text), SCPromises.list(items, true, reloadLecture)); };
+    part('Open from last time', old);
+    part('Promised today', today);
+    if (!lecture.promises.length) box.append(el('h3', '', 'Answers you promised'));
+    box.append(SCPromises.aloudForm(lecture.courseId, reloadLecture));
+    return box;
+  }
   function lecturePlanCard() {
-    const {plan, prep} = lecture;
-    if (!plan.length && !prep) return [];
+    const {plan, prep, promises} = lecture;
     const card = el('details', 'pl-live'), summary = el('summary');
     card.open = Boolean(lecture.open); summary.dataset.key = 'plan';
     card.addEventListener('toggle', () => { if (lecture) lecture.open = card.open; });
     summary.append(el('span', 'pl-live-title', 'Class plan'), el('span', 'count-chip', ''));
     const count = () => { summary.lastChild.textContent = `${plan.filter(item => item.done).length} of ${plan.length} covered`; };
     if (plan.length) count(); else summary.lastChild.remove();
-    card.append(summary);
+    if (promises.length) summary.append(el('span', 'count-chip', promises.length === 1 ? '1 promised answer' : `${promises.length} promised answers`));
+    card.append(summary, promisedPart());
     if (prep) {
       const box = el('div', 'pl-live-prep');
       box.append(el('h3', '', 'What students prepared'));
@@ -552,11 +582,14 @@
   });
   document.addEventListener('sc:lecture', ({detail}) => {
     if (detail.role !== 'lecturer' || !detail.isActive) return;
-    lecture = {sessionId: detail.sessionId};
+    lecture = {sessionId: detail.sessionId, courseId: detail.courseId, promises: null};
     loadLecturePlan();
   });
   document.addEventListener('sc:polls-changed', () => { if (lecture) loadLecturePlan(); });  // a closed vote is a new result
+  document.addEventListener('sc:state', ({detail: {state, prev}}) => { if (lecture && prev && prev.forum_rev !== state.forum_rev) loadLecturePlan(); });
   document.addEventListener('sc:practice-changed', load);
+  // Said once at the end of the lecture, while the class is still there.
+  window.SCPlan = {promisedToday: () => (lecture?.promises || []).filter(item => item.session_id === lecture.sessionId).length};
   window.addEventListener('focus', load);
   // The history list is drawn separately and may arrive after the marks.
   new MutationObserver(markLectures).observe(byId('past-sessions-list'), {childList: true});

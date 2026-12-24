@@ -15,12 +15,12 @@ function lectureKey() { return `${currentUser.email}:${currentSessionId}`; }
 const GENERAL = 0;  // "not about a slide" in the filters and in the question form
 const forum = {key: '', loaded: false, posts: [], nodes: new Map(), heads: new Map(), drafts: new Map(),
                onlyOpen: false, slide: null, slidePicked: false, sorted: null, request: 0, timer: null};
-const QUESTION_STATES = {unanswered: 'Unanswered', not_confirmed: 'Not confirmed', got_it: 'Got it', unclear: 'Still unclear'};
+const QUESTION_STATES = {unanswered: 'Unanswered', promised: 'Answer still coming', not_confirmed: 'Not confirmed', got_it: 'Got it', unclear: 'Still unclear'};
 
 const ME_TOO_NOTE = 'Only the number is shown, not your name.';
 
 // A post by the lecturer is an announcement, not a question that waits for an answer.
-function isOpenQuestion(post) { return !post.is_lecturer && (post.status === 'unanswered' || post.status === 'unclear'); }
+function isOpenQuestion(post) { return !post.is_lecturer && ['unanswered', 'promised', 'unclear'].includes(post.status); }
 
 function openForumOf(key) {
   if (forum.key === key) return;
@@ -79,6 +79,24 @@ function renderForum() {
   } else nodes.push(...shown.map(forumNode));
   if (!nodes.length) nodes.push(forumEmptyNote());
   syncChildren(byId('session-forum-posts'), nodes);
+  goToWantedQuestion();
+}
+
+// A link from another page leads to the question itself. It waits here until the questions have arrived.
+let wantedQuestion = null;
+function showQuestion(postId) {
+  wantedQuestion = postId;
+  Object.assign(forum, {slide: null, onlyOpen: false});
+  if (forum.loaded && forum.key === lectureKey()) renderForum();
+}
+function goToWantedQuestion() {
+  const entry = wantedQuestion && forum.nodes.get(wantedQuestion);
+  if (!entry) return;
+  wantedQuestion = null;
+  entry.root.tabIndex = -1;
+  entry.root.classList.add('fq-wanted');
+  setTimeout(() => entry.root.classList.remove('fq-wanted'), 4000);
+  setTimeout(() => { entry.root.scrollIntoView({block: 'center'}); entry.root.focus({preventScroll: true}); }, 50);
 }
 
 function forumEmptyNote() {
@@ -182,6 +200,17 @@ function createForumEntry(post) {
     composer.classList.toggle('hidden');
     if (!composer.classList.contains('hidden')) input.focus();
   });
+  // One tap in the middle of the class. The question stays open until the answer is written.
+  const promise = makeButton('sc-text-btn fq-promise hidden', "I'll get back to you", async () => {
+    promise.disabled = true;
+    const on = promise.getAttribute('aria-pressed') !== 'true';
+    try {
+      await api(`/api/forum/${post.id}/promise`, {method: 'POST', json: {on}});
+      if (on) showToast('✓ Saved. It stays open until you answer');
+      await loadSessionForum();
+    } catch (error) { showToast(error.message, true); }
+    promise.disabled = false;
+  });
   composer.addEventListener('submit', async event => {
     event.preventDefault();
     const text = input.value.trim();
@@ -196,14 +225,14 @@ function createForumEntry(post) {
     send.disabled = false;
   });
   root.append(face, userText('strong', '', post.student_name), userText('p', '', post.message),
-    meta, meTooBox, replies, confirmBox, toggle, composer);
-  return {root, meta, meTooBox, meToo, meTooNote, replies, confirmBox, answers, composer, input, signature: ''};
+    meta, meTooBox, replies, confirmBox, toggle, promise, composer);
+  return {root, meta, promise, meTooBox, meToo, meTooNote, replies, confirmBox, answers, composer, input, signature: ''};
 }
 
 function forumNode(post) {
   let entry = forum.nodes.get(post.id);
   if (!entry) { entry = createForumEntry(post); forum.nodes.set(post.id, entry); }
-  const signature = JSON.stringify([post.slide, post.status, post.replies, post.me_too, post.me_too_mine]);
+  const signature = JSON.stringify([post.slide, post.status, post.promised, post.replies, post.me_too, post.me_too_mine]);
   if (entry.signature === signature) return entry.root;
   entry.signature = signature;
 
@@ -211,6 +240,8 @@ function forumNode(post) {
   if (post.slide) entry.meta.appendChild(makeNode('span', 'fq-chip', `Slide ${post.slide}`));
   if (post.is_lecturer) entry.meta.appendChild(makeNode('span', 'fq-role', 'Lecturer'));
   else entry.meta.appendChild(makeNode('span', `fq-chip fq-${post.status}`, QUESTION_STATES[post.status] || ''));
+  entry.promise.classList.toggle('hidden', currentUser.role !== 'lecturer' || post.is_lecturer || (!post.promised && !isOpenQuestion(post)));
+  entry.promise.setAttribute('aria-pressed', String(post.promised));
   const canJoin = currentUser.role === 'student' && !post.mine && !post.is_lecturer;
   entry.meTooBox.classList.toggle('hidden', !canJoin);
   entry.meToo.setAttribute('aria-pressed', String(Boolean(post.me_too_mine)));
@@ -227,7 +258,7 @@ function forumNode(post) {
     return node;
   }));
 
-  entry.confirmBox.classList.toggle('hidden', !post.mine || post.is_lecturer || post.status === 'unanswered');
+  entry.confirmBox.classList.toggle('hidden', !post.mine || post.is_lecturer || post.status === 'unanswered' || post.status === 'promised');
   Object.entries(entry.answers).forEach(([status, button]) => button.setAttribute('aria-pressed', String(post.status === status)));
   return entry.root;
 }

@@ -17,14 +17,14 @@ REFUSED = "This is turned off for public test accounts"
 ALLOWED = re.compile("/api/(" + "|".join([
     r"attendance/scan", r"sessions/start",
     r"sessions/\d+/(qr-control|headcount|approve|reset-attendance|close|slide|lost|polls|forum|summary)",
-    r"sessions/\d+/(from-home|exceptions|exceptions/decide|exceptions/\d+)", r"sessions/\d+/notes/\d+", r"forum/\d+/(replies|status|me-too)",
+    r"sessions/\d+/(from-home|exceptions|exceptions/decide|exceptions/\d+)", r"sessions/\d+/notes/\d+", r"forum/\d+/(replies|status|me-too|promise)", r"promises/\d+(/(answer|wait))?",
     r"polls/\d+/(vote|revote|close|comments|practice)", r"practice/\d+/(answer|reveal)",
-    r"courses/join", r"courses/[\w-]+/(prep|prep/answer|plan)", r"plan/\d+",
+    r"courses/join", r"courses/[\w-]+/(prep|prep/answer|plan|promises)", r"plan/\d+",
     r"notifications(/.*)?"]) + ")")
 KEPT_LECTURES = 20
 LONGEST_LECTURE = timedelta(hours=3)
 LIMITS = {models.ForumPost: 100, models.ForumReply: 30, models.PollComment: 50, models.Poll: 20,
-          models.PlanItem: 30, models.Prep: 50}
+          models.PlanItem: 30, models.Prep: 50, models.Promise: 30}
 
 
 def check_action(method: str, path: str):

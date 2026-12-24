@@ -17,12 +17,12 @@ from sqlalchemy.orm import joinedload, selectinload
 
 from backend.accounts import auth, sandbox
 from backend.core import invites, models
-from backend.classroom import exceptions, media
+from backend.classroom import exceptions, media, promises
 from backend.core.common import (course_members, lecture_for_lecturer, lecture_title, lecturer_course,
                                  limited_text, member_course, MIN_GROUP, notify, refuse, require,
                                  require_student, write_lock)
 from backend.classroom.attendance import open_prep
-from backend.classroom.discussion import question_status
+from backend.classroom.discussion import OPEN, question_status
 
 router = APIRouter(prefix="/api", tags=["planning"])
 
@@ -245,13 +245,14 @@ def find_evidence(db, course, recent=(), wanted=()) -> dict:
 
     posts = (db.query(models.ForumPost).join(models.Session)
              .options(joinedload(models.ForumPost.session), selectinload(models.ForumPost.replies),
+                      joinedload(models.ForumPost.promise),
                       selectinload(models.ForumPost.supports))
              .filter(in_course, models.ForumPost.student_email != course.lecturer_email,
                      or_(models.Session.id.in_(recent), models.ForumPost.id.in_(ids["question"]))))
     for post in posts:
         status, me_too = question_status(post), len(post.supports)
         found.append(candidate("question", post.id, post.session, post.slide, post.message,
-                               me_too if status in ("unanswered", "unclear") else None, at=post.created_at,
+                               me_too if status in OPEN and status != "promised" else None, at=post.created_at,
                                me_too=me_too, status=status))
 
     polls = (db.query(models.Poll).join(models.Session)
@@ -355,7 +356,7 @@ def next_class(course_id: str, user: auth.CurrentUser, db: auth.Db):
     found = find_evidence(db, course, recent, {(item.kind, item.source_id) for item in shown})
     prep = open_prep(db, course_id)
     return {"prep": prep and prep_totals(prep), "plan": plan_view(db, shown, found),
-            "suggestions": suggestions(found, recent, items)}
+            "suggestions": suggestions(found, recent, items), "promises": promises.views(db, course, user, only_open=True)}
 
 
 @router.post("/courses/{course_id}/plan")
@@ -416,7 +417,8 @@ def lecture_plan(session_id: int, user: auth.CurrentUser, db: auth.Db):
              .order_by(models.PlanItem.id).all())
     found = find_evidence(db, lecture.course, wanted={(item.kind, item.source_id) for item in items})
     prep = db.query(models.Prep).filter_by(session_id=session_id).order_by(models.Prep.id.desc()).first()
-    return {"plan": plan_view(db, items, found), "prep": prep and prep_totals(prep)}
+    return {"plan": plan_view(db, items, found), "prep": prep and prep_totals(prep),
+            "promises": promises.views(db, lecture.course, user, only_open=True)}
 
 
 # ---- The student's next steps ----
@@ -444,7 +446,7 @@ def my_steps(course_id: str, user: auth.CurrentUser, db: auth.Db):
     """Only the caller's own data. The number of queries does not grow with the course, and nothing is written.
 
     "Late" compares with the date of the server, so it can be some hours off for a student in another time zone."""
-    member_course(db, course_id, user)
+    course = member_course(db, course_id, user)
     require_student(user)
     today, email = date.today().isoformat(), user.email
     in_course = models.Session.course_id == course_id
@@ -506,10 +508,11 @@ def my_steps(course_id: str, user: auth.CurrentUser, db: auth.Db):
 
     answered = (db.query(models.ForumPost).join(models.Session)
                 .filter(in_course, models.ForumPost.student_email == email, models.ForumPost.asker_status.is_(None),
-                        models.ForumPost.replies.any(models.ForumReply.author_email != email))
+                        models.ForumPost.replies.any(models.ForumReply.author_email != email),
+                        ~models.ForumPost.promise.has(models.Promise.status == "open"))
                 .order_by(models.ForumPost.id.desc()))
     steps += [step("confirm", post.message[:120], "Your question has an answer. Is it clear now?",
-                   "question", post.session_id, slide=post.slide) for post in answered]
+                   "question", post.session_id, slide=post.slide, post_id=post.id) for post in answered]
 
     steps += missed[:MISSED_SHOWN]
     left = total.total() - solved.total()
@@ -518,7 +521,7 @@ def my_steps(course_id: str, user: auth.CurrentUser, db: auth.Db):
     return {"steps": steps,
             "prep": prep and {"id": prep.id, "goal": prep.goal, "resource_url": prep.resource_url,
                               "topics": prep.topics, "my_needs": mine.needs if mine else None},
-            "explained": explained_topics(db, course_id),
+            "explained": explained_topics(db, course_id), "promises": promises.views(db, course, user),
             "lectures": {s.id: {"checked_in": s.id in checked_in, "notes": notes.get(s.id, 0),
                                 "exception": exceptions.view(apart[s.id]) if s.id in apart else None,
                                 "practice_done": solved[s.id], "practice_total": total[s.id]} for s in sessions}}

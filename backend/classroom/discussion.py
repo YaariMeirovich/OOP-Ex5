@@ -7,10 +7,11 @@ from typing import Literal
 from fastapi import APIRouter
 from pydantic import BaseModel, Field
 from sqlalchemy import func, select
-from sqlalchemy.orm import Session, object_session, selectinload
+from sqlalchemy.orm import joinedload, Session, object_session, selectinload
 
 from backend.accounts import auth, sandbox
 from backend.core import hub, models
+from backend.classroom import promises
 from backend.core.common import (course_members, find_course, is_lecturer, iso, lecture_for_lecturer,
                                  lecture_for_member, limited_text, MIN_GROUP, notify, require, require_student,
                                  write_lock)
@@ -56,15 +57,26 @@ class AskerStatus(BaseModel):
     status: Literal["got_it", "unclear"]
 
 
+OPEN = ("unanswered", "promised", "unclear")
+
+
+def has_answer(post: models.ForumPost) -> bool:
+    return any(reply.author_email != post.student_email for reply in post.replies)
+
+
 def question_status(post: models.ForumPost) -> str:
-    """Silence is never counted as understanding: only the asker can confirm an answer."""
-    if all(reply.author_email == post.student_email for reply in post.replies):
-        return "unanswered"
-    return post.asker_status or "not_confirmed"
+    """Silence is never counted as understanding: only the asker can confirm an answer.
+
+    A promised answer is still coming, also when a classmate replied meanwhile."""
+    if has_answer(post) and post.asker_status:
+        return post.asker_status
+    if post.promise and post.promise.status == "open":
+        return "promised"
+    return "not_confirmed" if has_answer(post) else "unanswered"
 
 
 def forum_posts(db: Session, session_id: int) -> list[models.ForumPost]:
-    return db.query(models.ForumPost).options(selectinload(models.ForumPost.replies),
+    return db.query(models.ForumPost).options(selectinload(models.ForumPost.replies), joinedload(models.ForumPost.promise),
                                              selectinload(models.ForumPost.supports)).filter_by(
         session_id=session_id).order_by(models.ForumPost.id.desc()).all()
 
@@ -78,7 +90,9 @@ def forum_revision(db: Session, session_id: int) -> str:
     support = db.execute(select(models.QuestionSupport.post_id, func.count()).join(models.ForumPost).where(
         models.ForumPost.session_id == session_id).group_by(models.QuestionSupport.post_id).order_by(
         models.QuestionSupport.post_id)).all()
-    state = [tuple(post) for post in posts], last_reply, [tuple(row) for row in support]
+    promised = db.execute(select(models.Promise.id, models.Promise.status).where(
+        models.Promise.session_id == session_id).order_by(models.Promise.id)).all()
+    state = [tuple(post) for post in posts], [tuple(row) for row in promised], last_reply, [tuple(row) for row in support]
     return hashlib.sha256(repr(state).encode()).hexdigest()[:12]
 
 
@@ -94,7 +108,8 @@ def get_forum(session_id: int, user: auth.CurrentUser, db: auth.Db):
     lecturer = lecture.course.lecturer_email
     return [{"id": post.id, "student_name": post.student_name, "mine": post.student_email == user.email,
              "is_lecturer": post.student_email == lecturer, "message": post.message, "slide": post.slide,
-             "status": question_status(post), "created_at": iso(post.created_at),
+             "status": question_status(post), "promised": bool(post.promise and post.promise.status == "open"),
+             "created_at": iso(post.created_at),
              "me_too": len(post.supports),
              "me_too_mine": any(row.student_email == user.email for row in post.supports),
              "replies": [{"id": reply.id, "author_name": reply.author_name,
@@ -134,6 +149,8 @@ def reply_to(post_id: int, body: NewReply, user: auth.CurrentUser, db: auth.Db):
         db.add(reply)
         if user.email != post.student_email:
             post.asker_status = None  # a new answer needs a new confirmation
+        if user.email == lecture.course.lecturer_email:
+            promises.close_with_reply(post, body.message)
         # Somebody who left the course no longer receives its content.
         asker = {post.student_email} & {*course_members(db, lecture.course_id)}
         notify(db, [*asker, lecture.course.lecturer_email], lecture.course_id, "forum_reply",
@@ -149,10 +166,12 @@ def confirm(post_id: int, body: AskerStatus, user: auth.CurrentUser, db: auth.Db
     with write_lock(db):  # an answer and the asker's "Got it" are handled one after the other
         post, lecture = find_post(db, post_id, user)
         require(post.student_email == user.email, 403, "Only the person who asked can do that")
-        require(question_status(post) != "unanswered", 409, "Wait for an answer first")
+        require(has_answer(post), 409, "Wait for an answer first")
         if body.status == "unclear" and post.asker_status != "unclear":
             notify(db, [lecture.course.lecturer_email], lecture.course_id, "forum_unclear", "An answer is still unclear",
                    f"{user.name}: {post.message[:150]}", "session", lecture.id, except_email=user.email)
+        if body.status == "unclear":
+            promises.open_again(post)
         post.asker_status = body.status
         lecture_id = lecture.id
     hub.publish(lecture_id)
@@ -190,7 +209,7 @@ def question_heatmap(session_id: int, user: auth.CurrentUser, db: auth.Db):
         if post.student_email == lecture.course.lecturer_email:
             continue  # an announcement by the lecturer is not a question
         asked[post.slide] += 1
-        still_open[post.slide] += question_status(post) in ("unanswered", "unclear")
+        still_open[post.slide] += question_status(post) in OPEN
     slides = [{"slide": number, "questions": asked[number], "open": still_open[number]}
               for number in range(1, lecture.slide_count + 1)]
     if is_lecturer(db, lecture, user):

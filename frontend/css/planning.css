@@ -112,3 +112,24 @@ details.pl-live[open] { padding-bottom: 16px; }
 /* Student: topics that came back in class */
 .pl-explained { display: grid; margin: 4px 0 0; padding: 0; list-style: none; }
 .pl-explained li { display: flex; align-items: center; gap: 14px; min-height: 56px; }
+
+/* Answers still coming (js/promises.js) */
+.po-list { margin: 0; padding: 0; list-style: none; }
+.po-list li { display: grid; gap: 8px; padding: 12px 0; border-bottom: 1px solid var(--rule); }
+.po-text { display: grid; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
+.po-text small { color: var(--ink-2); }
+.po-text p { margin: 0; white-space: pre-wrap; }
+.po-said { margin-top: 6px; font-size: 13.5px; font-weight: 600; color: var(--marker); }
+.po-form { display: grid; gap: 8px; }
+.po-form .field-label { margin: 0; }
+.po-owed { margin-top: 24px; }
+.pl-live .po-owed { margin-top: 0; padding-bottom: 16px; }
+.po-owed .pl-own { margin-top: 12px; }
+.fq-promised { border-color: var(--marker); color: var(--marker); }
+.fq-promise[aria-pressed="true"] { font-weight: 700; }
+.fq-promise[aria-pressed="true"]::before { content: "✓ "; }
+.fq-wanted { outline: 2px solid var(--marker); outline-offset: 6px; border-radius: 4px; }
+
+/* An English slide title inside a Hebrew line stays in one piece: it moves to its own line instead of breaking in two directions. */
+html[dir="rtl"] :is(#course-next, #lecture-plan) bdi[dir="auto"] { display: inline-block; max-width: 100%; }
+@media (max-width: 700px) { .po-owed, .pl-steps > h3 { margin-top: 20px; } }

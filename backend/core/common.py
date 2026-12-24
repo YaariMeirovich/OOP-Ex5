@@ -1,4 +1,5 @@
 """Permission checks, transactions and notifications shared by the feature modules."""
+import re
 from contextlib import contextmanager
 from threading import Lock
 
@@ -14,6 +15,10 @@ MIN_GROUP = 3  # class totals about needs or answers are hidden from the lecture
 def require(condition, status: int, message: str):
     if not condition:
         raise HTTPException(status, message)
+
+
+def valid_email(email: str) -> bool:
+    return len(email) <= 254 and bool(re.fullmatch(r"[a-z0-9][a-z0-9._%+-]*@[a-z0-9.-]+\.[a-z]{2,}", email))
 
 
 @contextmanager

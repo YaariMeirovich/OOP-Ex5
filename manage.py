@@ -13,7 +13,7 @@ import runpy
 import sys
 from pathlib import Path
 
-COMMANDS = {"demo": "tools.demo", "theme": "backend.core.theme", "roster": "backend.accounts.auth",
+COMMANDS = {"demo": "tools.demo", "theme": "backend.core.theme", "roster": "backend.accounts.roster",
             "members": "tools.members", "load-test": "tools.load_test", "evaluate-counts": "tools.evaluate_counts", "serve": "tools.serve"}
 
 

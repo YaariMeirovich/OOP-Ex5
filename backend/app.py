@@ -16,7 +16,7 @@ from backend.core import models  # noqa: F401  (registers the tables)
 from backend.courses import courses, planning
 from backend.homework import assignments
 from backend.learning import study, summaries
-from backend.services import ai
+from backend.services import ai, mail
 
 database.refuse_older_version()  # here and not at startup, so the terminal shows one clear message
 
@@ -90,7 +90,7 @@ for module in (auth, sync, courses, attendance, count, discussion, live, media, 
 @app.get("/api/health", tags=["status"])
 def health():
     """Which optional services are configured. Never returns a key."""
-    return {"ok": True, "demo": auth.demo(), "email": auth.email_ready(), "invites": bool(invites.accounts()),
+    return {"ok": True, "demo": auth.demo(), "email": mail.ready(), "invites": bool(invites.accounts()),
             "signup": auth.open_signup(),
             "gemini": ai.ready(), "zoom": media.zoom_ready()}
 

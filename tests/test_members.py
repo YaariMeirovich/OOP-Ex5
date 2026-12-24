@@ -5,7 +5,8 @@ import sys
 
 import pytest
 
-from backend.accounts import auth, members, sync
+from backend.accounts import auth, limits, members, sync
+from backend.services import mail
 from backend.core import invites, models
 from conftest import COURSE, LECTURER, OUTSIDER, ROOT, STUDENT, STUDENT2
 
@@ -65,7 +66,7 @@ def test_sign_up_does_not_bring_a_removed_person_back(app, db, monkeypatch):
     update(db, [STUDENT2])
     monkeypatch.setenv("DEMO", "0")
     monkeypatch.setenv("OPEN_STUDENT_SIGNUP", "1")
-    monkeypatch.setattr(auth, "email_ready", lambda: True)
+    monkeypatch.setattr(mail, "ready", lambda: True)
     sent = []
     monkeypatch.setattr(auth, "deliver", lambda *args: sent.append(args))
     assert app.post("/api/auth/request-otp", json={"email": STUDENT}).status_code == 200
@@ -183,7 +184,7 @@ def test_sync_is_closed_without_a_key_and_throttles_wrong_ones(server, monkeypat
     for _ in range(sync.FAILURES):
         last = push(server, [], key="wrong").status_code
     assert last == 429 and push(server, []).status_code == 429
-    auth._recent.clear()
+    limits._recent.clear()
     assert push(server, []).status_code == 200
     monkeypatch.delenv("MEMBERS_SYNC_KEY")
     assert push(server, []).status_code == 404

@@ -8,13 +8,13 @@ people who signed up by themselves. The files say nothing about courses.
 import csv
 import hashlib
 import json
-import re
 from pathlib import Path
 
 from sqlalchemy import delete
 from sqlalchemy.orm import Session
 
 from backend.core import config, invites, models
+from backend.core.common import valid_email
 
 FOLDER = config.PROJECT / "institution"
 FILES = {"lecturer": "lecturers.csv", "student": "students.csv"}
@@ -23,10 +23,6 @@ MOST_PEOPLE = 20_000
 
 class ListError(ValueError):
     """One or more problems in the files. Nothing was changed."""
-
-
-def valid_email(email: str) -> bool:
-    return len(email) <= 254 and bool(re.fullmatch(r"[a-z0-9][a-z0-9._%+-]*@[a-z0-9.-]+\.[a-z]{2,}", email))
 
 
 def blocked(db: Session, email: str) -> bool:

@@ -62,7 +62,6 @@ def prepare(app, auth):
             if topic["kind"] in ("lost", "question"):
                 call(lecturer, "POST", f"/courses/{COURSE}/plan",
                      json={name: topic[name] for name in ("kind", "source_id", "label")})
-    auth._requests.clear()  # nobody waits a minute for the first code
     auth._last_code.clear()
 
 

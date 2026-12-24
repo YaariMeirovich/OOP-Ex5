@@ -162,8 +162,9 @@ flowchart TB
     end
 
     subgraph Server["FastAPI: backend/app.py"]
-        AUTH["auth.py: codes, session, roster"]
-        PEOPLE["members.py, sync.py: people of the institution"]
+        AUTH["auth.py, limits.py: codes, session"]
+        MAIL["mail.py: sends the codes"]
+        PEOPLE["members.py, sync.py, roster.py: people of the institution"]
         SAND["invites.py, sandbox.py: test accounts"]
         COMMON["common.py: permissions, transactions"]
         COURSE["courses.py: courses, joining, notifications"]
@@ -193,14 +194,16 @@ flowchart TB
     ATT & HW & SUM --> AI
     Server --> DB
     MEDIA & HW --> FILES
-    AUTH --> SMTP
+    AUTH --> MAIL --> SMTP
     AI --> GEM
     MEDIA --> ZOOM
 ```
 
 | Component | What it does |
 |---|---|
-| **backend/accounts/auth.py** | Imports the CSV, sends and checks the code, creates the session. The only place that decides who the user is |
+| **backend/accounts/auth.py** | Checks the code and creates the session. The only place that decides who the user is |
+| **backend/accounts/roster.py, backend/accounts/limits.py** | Imports the roster CSV. Counts events for all the limits |
+| **backend/services/mail.py** | Sends the codes with Brevo, Resend or SMTP |
 | **backend/accounts/members.py, backend/accounts/sync.py** | Compares the membership files with the accounts, and applies the changes. Here or over HTTPS |
 | **backend/core/invites.py, backend/accounts/sandbox.py** | The fictional test accounts, and the short list of what they may do |
 | **backend/core/theme.py** | Which look the pages use |

@@ -10,7 +10,7 @@ from fastapi import APIRouter, HTTPException, Request, WebSocket, WebSocketDisco
 from pydantic import BaseModel
 from starlette.concurrency import run_in_threadpool
 
-from backend.accounts import auth
+from backend.accounts import auth, limits
 from backend.core import config, hub, invites, models
 from backend.classroom import attendance, discussion, media
 from backend.core.common import (is_lecturer, lecture_for_lecturer, lecture_for_member, no_paid_service,
@@ -120,7 +120,7 @@ async def lecture_socket(ws: WebSocket, session_id: int, view: str | None = None
     client = closed = None
     try:
         email, login_id, me = await run_in_threadpool(admit, ws, session_id, view)
-        address = auth.client_address(ws)
+        address = limits.client_address(ws)
         if invites.is_open(email) and hub.crowded(address, me["role"]):
             return await ws.close(code=1013)  # the page tries again, and meanwhile asks every few seconds
         await ws.send_json(me)

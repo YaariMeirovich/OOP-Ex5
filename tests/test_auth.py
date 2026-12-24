@@ -1,4 +1,7 @@
 """Sign-in: one-time codes, signed sessions, the CSV roster and email delivery (always a fake server)."""
+import sys
+import subprocess
+import os
 import smtplib
 import time
 from concurrent.futures import ThreadPoolExecutor
@@ -7,10 +10,11 @@ import jwt
 import pytest
 from fastapi.testclient import TestClient
 
-from backend.accounts import auth
+from backend.accounts import auth, roster
+from backend.services import mail
 import main
 from backend.core import models
-from conftest import COURSE, LECTURER, STUDENT, STUDENT2
+from conftest import COURSE, LECTURER, ROOT, STUDENT, STUDENT2
 
 HEADER = "email,name,course_id,course_title,role\n"
 UNKNOWN = "unknown@example.com"
@@ -217,7 +221,7 @@ def smtp(app, monkeypatch):
     for name, value in values.items():
         monkeypatch.setenv(name, value)
     FakeSMTP.sent, FakeSMTP.steps, FakeSMTP.fail = [], [], False
-    monkeypatch.setattr(auth.smtplib, "SMTP", FakeSMTP)
+    monkeypatch.setattr(mail.smtplib, "SMTP", FakeSMTP)
     return FakeSMTP
 
 
@@ -257,7 +261,7 @@ def test_real_mode_without_smtp_says_so(app, monkeypatch):
 def import_text(tmp_path, text):
     file = tmp_path / "roster.csv"
     file.write_text(text, encoding="utf-8-sig")
-    return auth.import_csv(file)
+    return roster.import_csv(file)
 
 
 def test_import_merges_and_can_be_repeated(app, db, tmp_path):
@@ -296,3 +300,11 @@ def test_one_bad_row_cancels_the_whole_import(app, db, tmp_path, row):
 def test_wrong_header_is_refused(app, tmp_path):
     with pytest.raises(ValueError, match="header"):
         import_text(tmp_path, "email,name\na@example.com,A\n")
+
+
+def test_roster_command(tmp_path):
+    file = tmp_path / "roster.csv"
+    file.write_text("email,name,course_id,course_title,role\nl@example.com,Lea,NEW-1,New course,lecturer\n", encoding="utf-8")
+    done = subprocess.run([sys.executable, "manage.py", "roster", str(file)], cwd=ROOT, capture_output=True, text=True,
+                          env={**os.environ, "SMARTCLASS_DATA_DIR": str(tmp_path)})
+    assert done.returncode == 0 and "Imported 1 enrollments" in done.stdout, done.stderr

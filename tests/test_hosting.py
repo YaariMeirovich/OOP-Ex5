@@ -7,7 +7,8 @@ import httpx
 import pytest
 from fastapi.testclient import TestClient
 
-from backend.accounts import auth
+from backend.accounts import auth, limits, roster
+from backend.services import mail
 from backend.core import config, hub, invites, models
 from backend.classroom import attendance, live
 from backend.services import ai
@@ -172,7 +173,7 @@ def resend(site, monkeypatch):
     post.status = 200
     monkeypatch.setenv("RESEND_API_KEY", "test-key")
     monkeypatch.setenv("EMAIL_FROM", "SmartClass <codes@example.com>")
-    monkeypatch.setattr(auth.httpx, "post", post)
+    monkeypatch.setattr(mail.httpx, "post", post)
     return post, sent
 
 
@@ -217,9 +218,9 @@ def test_brevo_sends_the_code_and_is_used_first(site, brevo):
 
 def test_a_key_without_a_valid_sender_is_not_ready(site, monkeypatch):
     monkeypatch.setenv("BREVO_API_KEY", "brevo-key")
-    assert not auth.email_ready()
+    assert not mail.ready()
     monkeypatch.setenv("EMAIL_FROM", "not an address")
-    assert not auth.email_ready()
+    assert not mail.ready()
 
 
 # ---- Public test learners: a closed sandbox ----
@@ -289,7 +290,7 @@ def test_roster_cannot_touch_the_sandbox(site, tmp_path):
                 f"new@example.com,New,{invites.COURSE},Test course,student"):
         file.write_text(header + row + "\n", encoding="utf-8")
         with pytest.raises(ValueError):
-            auth.import_csv(file)
+            roster.import_csv(file)
 
 
 def test_sandbox_never_uploads_publicly_or_uses_paid_services(world, monkeypatch):
@@ -387,7 +388,7 @@ def test_daily_quota_is_stored_and_keeps_half_for_registered_people(site, brevo,
     client = site()
     assert [ask(client, f"new{n}@example.com").status_code for n in range(3)] == [200, 200, 200]
     assert len(brevo[1]) == 2  # half of 4; the third got the usual answer and no email
-    auth._recent.clear()  # like a restart: the count is in the database
+    limits._recent.clear()  # like a restart: the count is in the database
     assert ask(client, STUDENT).status_code == ask(client, LECTURER).status_code == 200
     assert len(brevo[1]) == 4
     known, unknown = ask(client, "student2@example.com"), ask(client, "new9@example.com")

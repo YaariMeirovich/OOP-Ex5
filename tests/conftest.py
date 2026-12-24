@@ -21,7 +21,7 @@ import httpx  # noqa: E402
 import pytest  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
 
-from backend.accounts import auth  # noqa: E402
+from backend.accounts import auth, limits  # noqa: E402
 from backend.core import database  # noqa: E402
 import main  # noqa: E402
 from backend.core import models  # noqa: E402
@@ -44,10 +44,8 @@ def app():
     """The running application on an empty database with the demo roster and two extra accounts."""
     database.Base.metadata.drop_all(database.engine)
     shutil.rmtree(database.DATA_DIR / "media", ignore_errors=True)  # lecture numbers start again at 1
-    auth._requests.clear()
     auth._last_code.clear()
-    auth._wrong_invites.clear()
-    auth._recent.clear()
+    limits._recent.clear()
     with TestClient(main.app) as client:
         with database.SessionLocal.begin() as db:
             db.add(models.User(email=OUTSIDER, name="Not Enrolled", role="student"))

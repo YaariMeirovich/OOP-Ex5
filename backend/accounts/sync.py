@@ -8,7 +8,7 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, Field, ValidationError
 
-from backend.accounts import auth, members
+from backend.accounts import auth, limits, members
 from backend.core import config, hub
 
 router = APIRouter(tags=["institution"])
@@ -37,12 +37,12 @@ def check():
 def allow(request: Request):
     if not key():
         raise HTTPException(404, "Not Found")
-    address = auth.client_address(request)
-    if auth.is_over("sync", address, FAILURES, WINDOW):
+    address = limits.client_address(request)
+    if limits.is_over("sync", address, FAILURES, WINDOW):
         raise HTTPException(429, "Too many wrong keys. Try again in a few minutes")
     sent = request.headers.get("authorization", "").removeprefix("Bearer ")
     if not hmac.compare_digest(sent.encode(), key().encode()):
-        auth.over_limit("sync", address, FAILURES, WINDOW)
+        limits.over_limit("sync", address, FAILURES, WINDOW)
         raise HTTPException(401, "Wrong key")
 
 

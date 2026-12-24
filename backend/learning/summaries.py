@@ -16,8 +16,8 @@ from starlette.concurrency import run_in_threadpool
 from backend.accounts import auth
 from backend.core import hub, models
 from backend.services import ai
-from backend.core.common import (course_members, is_lecturer, lecture_for_lecturer, lecture_for_member, no_paid_service, notify,
-                    require)
+from backend.core.common import (course_members, is_lecturer, lecture_for_lecturer, lecture_for_member,
+                                 no_paid_service, notify, refuse, require, write_lock)
 from backend.core.database import SessionLocal
 from backend.homework.uploads import MAX_BODY, form_files, form_text, read_form
 
@@ -173,12 +173,16 @@ def get_summary(session_id: int, user: auth.CurrentUser, db: auth.Db):
 
 class SummaryText(BaseModel):
     text: str = Field(max_length=MAX_SUMMARY)
+    seen: str | None = None  # the summary on the page when the writing started
 
 
 @router.post("/api/sessions/{session_id}/summary")
 def save_summary(session_id: int, body: SummaryText, user: auth.CurrentUser, db: auth.Db):
-    lecture = lecture_for_lecturer(db, session_id, user)
-    lecture.ai_summary = body.text.strip() or None
-    db.commit()
+    lecture_for_lecturer(db, session_id, user)
+    with write_lock(db):
+        lecture = lecture_for_lecturer(db, session_id, user)
+        if body.seen is not None and body.seen != (lecture.ai_summary or ""):
+            refuse(409, "CHANGED", "The summary changed meanwhile and is shown above. Save again to replace it with your text")
+        lecture.ai_summary = body.text.strip() or None
     hub.publish(session_id)
     return {"message": "Summary saved"}

@@ -264,12 +264,12 @@ function startOtpTimer(seconds) {
 
 async function logout() {
   if (!await SCStudy.readyToSignOut()) return;  // unsaved notes
-  if (summaryDrafts.size && !confirm('A lecture summary is not saved yet. Sign out and lose it?')) return;
+  if (hasSummaryDraft() && !confirm('A lecture summary is not saved yet. Sign out and lose it?')) return;
   try { await api('/api/auth/logout', {method: 'POST'}); }
   catch (error) { return showToast('Could not sign out. Check your connection and try again.', true); }
   showSignIn();
   SCStudy.forgetDrafts();
-  summaryDrafts.clear();
+  forgetSummaryDrafts();
   byId('email-input').value = '';
 }
 
@@ -286,9 +286,9 @@ function showSignIn() {
   currentUser = null;
   try { localStorage.removeItem('smartclass-signed-in'); } catch (e) {}
   hideAllSections();
-  clearTimeout(summaryPollTimer);
   if (autoSyncInterval) clearInterval(autoSyncInterval);
   autoSyncInterval = null;
+  resetSummaryPanel();
   stopOtpTimer();
   lastDashboardPayload = '';
   currentCourseId = currentSessionId = currentAssignmentId = null;

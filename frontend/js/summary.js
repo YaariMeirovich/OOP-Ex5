@@ -6,8 +6,22 @@ const SUMMARY_STAGES = {  // [start %, end %, label]
 };
 let summaryPollTimer = null;
 
-const summaryDrafts = new Map();  // person and lecture: text that was typed and not saved, kept until sign-out
-let savedSummaryText = '';  // what the editor held after the last load, to notice unsaved typing
+/* Text that was typed and not saved: {person and lecture: {text, base}}. It survives a reload and is cleared at sign-out.
+   base is the saved summary it was typed on, so the server can tell when somebody changed that summary meanwhile. */
+const DRAFTS_KEY = 'smartclass-summary-drafts';
+let summaryDrafts = {};
+try { summaryDrafts = JSON.parse(sessionStorage.getItem(DRAFTS_KEY)) || {}; } catch (e) {}
+let savedSummaryText = '';  // the base of what is in the editor now
+
+function keepSummaryDraft(key, text, base) {
+  if (text === base) delete summaryDrafts[key]; else summaryDrafts[key] = {text, base};
+  try { sessionStorage.setItem(DRAFTS_KEY, JSON.stringify(summaryDrafts)); } catch (e) {}
+}
+const hasSummaryDraft = () => Object.keys(summaryDrafts).some(key => key.startsWith(`${currentUser.email}:`));
+function forgetSummaryDrafts() {
+  summaryDrafts = {};
+  try { sessionStorage.removeItem(DRAFTS_KEY); } catch (e) {}
+}
 
 function resetSummaryPanel() {
   clearTimeout(summaryPollTimer);
@@ -28,8 +42,11 @@ async function loadSessionSummary() {
     if (summary) byId('ai-summary-text').innerHTML = `<div data-no-translate>${renderSummaryText(summary)}</div>`;
     else byId('ai-summary-text').textContent = 'No summary has been saved for this lecture yet.';
     const editor = byId('summary-editor');
-    if (editor.value === savedSummaryText) editor.value = summaryDrafts.get(lectureKey()) ?? summary;  // never replace text the lecturer is typing
-    savedSummaryText = summary;
+    if (editor.value === savedSummaryText) {  // never replace text the lecturer is typing
+      const draft = summaryDrafts[lectureKey()] || {text: summary, base: summary};
+      editor.value = draft.text;
+      savedSummaryText = draft.base;
+    }
     byId('transcript-summary-box').classList.toggle('hidden', !data.transcript_summary);
     byId('transcript-summary-text').innerHTML = renderSummaryText(data.transcript_summary);
   } catch (error) {
@@ -108,19 +125,31 @@ async function resumeSummaryJobIfRunning() {
 }
 
 byId('summary-editor').addEventListener('input', ({target}) => {
-  if (target.value === savedSummaryText) summaryDrafts.delete(lectureKey()); else summaryDrafts.set(lectureKey(), target.value);
+  keepSummaryDraft(lectureKey(), target.value, savedSummaryText);
 });
 
 async function saveSessionSummary() {
-  const text = byId('summary-editor').value.trim(), key = lectureKey();
+  const editor = byId('summary-editor'), sent = editor.value, text = sent.trim(), key = lectureKey();
+  const url = `/api/sessions/${currentSessionId}/summary`, stillHere = () => currentUser && key === lectureKey();
   try {
-    await api(`/api/sessions/${currentSessionId}/summary`, {method: 'POST', json: {text}});
-    summaryDrafts.delete(key);
-    if (!currentUser || key !== lectureKey()) return;
-    byId('summary-editor').value = savedSummaryText = text;
+    await api(url, {method: 'POST', json: {text, seen: savedSummaryText}});
+    if (!stillHere()) return keepSummaryDraft(key, '', '');
+    savedSummaryText = text;
+    if (editor.value === sent) editor.value = text;  // otherwise more was typed while saving
+    keepSummaryDraft(key, editor.value, text);
     await loadSessionSummary();
     showToast('✓ Summary saved. Students can read it now.');
-  } catch (error) { showToast(error.message, true); }
+  } catch (error) {
+    if (error.code === 'CHANGED' && stillHere()) {  // the new summary is shown, and pressing Save again replaces it knowingly
+      const latest = (await api(url).catch(() => ({}))).summary;
+      if (latest !== undefined && stillHere()) {
+        savedSummaryText = latest || '';
+        keepSummaryDraft(key, editor.value, savedSummaryText);
+        await loadSessionSummary();
+      }
+    }
+    showToast(error.message, true);
+  }
 }
 
 // Lecture summaries come from Gemini as light Markdown: headings, bullets, bold. Escape first, then format.

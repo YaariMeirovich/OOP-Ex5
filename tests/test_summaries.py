@@ -64,6 +64,15 @@ def test_lecturer_writes_and_clears_the_summary(lecturer, student, lecture):
     assert summary(student, lecture) is None
 
 
+def test_a_second_tab_never_overwrites_an_unseen_summary(lecturer, lecture):
+    url = f"/api/sessions/{lecture}/summary"
+    assert lecturer.post(url, json={"text": "First tab", "seen": ""}).status_code == 200
+    late = lecturer.post(url, json={"text": "Second tab", "seen": ""})
+    assert late.status_code == 409 and late.json()["detail"]["code"] == "CHANGED"
+    assert summary(lecturer, lecture) == "First tab"
+    assert lecturer.post(url, json={"text": "Second tab", "seen": "First tab"}).status_code == 200
+
+
 def test_youtube_job_from_start_to_finish(lecturer, student, lecture, jobs, monkeypatch, db):
     seen = {}
     monkeypatch.setattr(ai, "generate", lambda parts, **kwargs: seen.update(parts=parts) or "Notes")

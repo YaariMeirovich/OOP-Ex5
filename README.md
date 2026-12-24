@@ -174,7 +174,7 @@ student@example.com,Noa Student,CRS-101,Introduction to Computer Science,student
 | `PUBLIC_URL` | Address that students open, used in the QR. On Railway the public domain is used when this is empty |
 | `PORT` | Port inside the container. Default 8000. Hosting services set it |
 | `INSTRUCTOR_INVITE_CODE`, `LEARNER_INVITE_CODE` | Private codes that open fictional test accounts. At least 20 characters, and different |
-| `PUBLIC_TEST_LEARNERS` | `1` = every visitor can open a fictional test student without a code. Off by default |
+| `PUBLIC_TEST_LEARNERS`, `PUBLIC_TEST_INSTRUCTOR` | `1` = every visitor can open the fictional test students, or the test lecturer, without a code. Off by default |
 | `BREVO_API_KEY` or `RESEND_API_KEY`, with `EMAIL_FROM` | Email codes over HTTPS with [Brevo](https://www.brevo.com) or [Resend](https://resend.com). Brevo is used first, then Resend, then SMTP |
 | `OPEN_STUDENT_SIGNUP` | `1` = an unknown email becomes a student after the correct code. Off by default: only people in the roster can sign in |
 | `EMAIL_DAILY_LIMIT` | Sign-in emails in one day (UTC). Default 200. New addresses can use at most half |
@@ -206,7 +206,8 @@ The repository deploys from its `Dockerfile`. In the service settings:
 
 | Variable | Value |
 |---|---|
-| `INSTRUCTOR_INVITE_CODE` | A private random code. It opens "Test Instructor" with one empty course, `TEST-101` |
+| `PUBLIC_TEST_INSTRUCTOR` | `1`: visitors can also choose "Test Instructor" and run a demo lecture with the sample slides |
+| `INSTRUCTOR_INVITE_CODE` | Only without `PUBLIC_TEST_INSTRUCTOR`: a private random code for the full test lecturer, who can also upload |
 | `PUBLIC_TEST_LEARNERS` | `1`: visitors choose "Test Learner 1" to "Test Learner 5" and press Enter, without a code |
 | `LEARNER_INVITE_CODE` | Only without `PUBLIC_TEST_LEARNERS`: a different private code for the test students |
 | `BREVO_API_KEY`, `EMAIL_FROM` | For real email codes. `EMAIL_FROM` is the sender that Brevo verified, for example `SmartClass <you@example.com>` |
@@ -217,7 +218,8 @@ Create each code on your own computer: `python -c "import secrets; print(secrets
 - **Do not set `DEMO`.** It shows sign-in codes to everyone, so the server refuses it on Railway.
 - `JWT_SECRET` can stay empty. A random secret is created once in `/data/jwt_secret` and is used again after every restart. A backup of the volume contains it, so keep backups private.
 - **Test accounts are shared** by all visitors, so use invented information only. Changing or removing a setting signs its users out.
-- **The test accounts are a sandbox.** They can only be in courses of the test lecturer, and real people cannot be in those. They cannot use AI or Zoom, and public test students cannot upload files. Their changes and open screens are limited.
+- **The test accounts are a sandbox.** They can only be in courses of the test lecturer, and real people cannot be in those. They cannot use AI or Zoom.
+- **A public account can only do what [sandbox.py](sandbox.py) lists:** lectures, attendance, questions, polls, topics and notes. It cannot upload files, share links, or create, rename or delete a course or a lecture. Changes, texts and open screens are limited. When a public lecture starts, a lecture that was left open for 3 hours ends, and only the newest 20 lectures of the test course are kept.
 - Ten wrong invite codes from one address in ten minutes stop that address for a few minutes.
 - Railway blocks SMTP on its Hobby plan, so use Brevo or Resend there. In Brevo, verify one sender address and check **Security > Authorized IPs**: if unknown addresses are blocked, Railway's requests are refused. Without your own domain, Resend delivers only to the address of your own Resend account.
 - **Real lecturers always come from a [roster](#roster-csv):** open a shell in the service (`railway ssh`), put the CSV in `/tmp` and run `python auth.py /tmp/roster.csv`. Import a lecturer before that person signs up as a student, because an account keeps its role.
@@ -244,8 +246,8 @@ No activation is needed. On macOS and Linux write `.venv/bin/python` instead.
 
 | Check | Result |
 |---|---|
-| Unit and API tests | 485 passed, 1 skipped (real PPTX conversion, needs LibreOffice) |
-| Browser tests | 54 passed in the futuristic look and 54 in the classic look |
+| Unit and API tests | 492 passed, 1 skipped (real PPTX conversion, needs LibreOffice) |
+| Browser tests | 55 passed in the futuristic look and 55 in the classic look |
 | 100 students, one lecture | Pass: nothing lost. A slide change reached every phone in 106 ms (median) and 107 ms (p95), with everything on one computer |
 | GitHub Actions | Configured, but **no run seen yet** ([Actions](https://github.com/YaariMeirovich/OOP-Ex5/actions)). All results above are from our own computer |
 

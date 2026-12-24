@@ -28,6 +28,7 @@
     box.classList.toggle('hidden', !text && !canAsk);
     if (box.dataset.signature === signature) return;
     box.dataset.signature = signature;
+    box.setAttribute('aria-live', asking ? 'off' : 'polite');  // a form is not news
     box.replaceChildren();
     if (text) {
       const said = makeNode('div', 'ax-receipt');
@@ -57,6 +58,8 @@
         await api(`/api/sessions/${status.session_id}/from-home`, {method: 'POST', json: {number: input.value.trim()}});
         asking = false;
         await refreshSessionStatus();
+        const said = byId('my-attendance').querySelector('.ax-receipt');
+        if (said) { said.tabIndex = -1; said.focus({preventScroll: true}); }
       } catch (error) { problem.textContent = error.message; send.disabled = false; }
     });
     return form;
@@ -83,7 +86,7 @@
     // Somebody is choosing a name: keep the choice, and draw again when it is finished.
     if (box.contains(document.activeElement) && document.activeElement.matches('select')) return;
     box.dataset.signature = signature;
-    const waiting = entries.filter(row => row.status === 'waiting');
+    const waiting = entries.filter(isWaiting);
     const focus = document.activeElement?.dataset.key;
     const card = makeNode('details', 'ax-card'), summary = makeNode('summary');
     card.open = open;
@@ -102,26 +105,29 @@
     }
     if (entries.length) {
       const list = makeNode('ul', 'ax-list');
-      [...waiting, ...entries.filter(row => row.status !== 'waiting')].forEach(row => list.append(entryRow(row)));
+      [...waiting, ...entries.filter(row => !isWaiting(row))].forEach(row => list.append(entryRow(row)));
       card.append(list);
       if (waiting.length > 1) card.append(keyed(makeButton('btn btn-quiet btn-sm', `Accept all ${waiting.length}`, () =>
         send('/decide', {method: 'POST', json: {ids: waiting.map(row => row.id), accept: true}})), 'all'));
     }
     if (can_add.length) card.append(addForm(can_add));
-    card.append(makeNode('p', 'sc-hint', 'Only the room is compared with your headcount: check-ins and students without a phone. People at home and late arrivals are not.'));
+    card.append(makeNode('p', 'sc-hint', 'Only the room is compared with your headcount: check-ins and students without a phone. People at home are not. A late arrival can only explain a higher count.'));
     box.replaceChildren(card);
     if (focus) (box.querySelector(`[data-key="${CSS.escape(focus)}"]`) || summary).focus({preventScroll: true});
   }
+  const isWaiting = row => row.status === 'waiting' && !row.scanned;
   const keyed = (button, key) => { button.dataset.key = key; return button; };
   function entryRow(row) {
     const node = makeNode('li', `ax-${row.status}`), text = makeNode('div'), about = makeNode('small'), actions = makeNode('div', 'ax-actions');
     about.append(makeNode('span', '', KINDS[row.kind]), ' · ', numberText('span', '', clock(row.time)));
-    if (row.after_approval && row.kind !== 'home') about.append(' · ', makeNode('span', '', 'after approval'));
-    if (row.kind === 'home' && row.status !== 'waiting') about.append(' · ', makeNode('span', '', row.status === 'accepted' ? 'accepted' : 'not accepted'));
+    if (row.scanned) about.append(' · ', makeNode('span', 'ax-both', `then checked in at ${clock(row.scanned)}`));
+    if (row.after_approval) about.append(' · ', makeNode('span', '', 'after approval'));
+    if (row.kind === 'home' && !row.scanned && row.status !== 'waiting') about.append(' · ', makeNode('span', '', row.status === 'accepted' ? 'accepted' : 'not accepted'));
     text.append(userText('strong', '', row.name), about);
     const decide = (label, accept, look) => keyed(makeButton(look, label, () =>
       send('/decide', {method: 'POST', json: {ids: [row.id], accept}})), `${accept}${row.id}`);
-    if (row.status === 'waiting') actions.append(decide('Accept', true, 'btn btn-ink btn-sm'), decide('Not accepted', false, 'btn btn-quiet btn-sm'));
+    if (row.scanned) { /* the check-in counts; the lecturer only sees both */ }
+    else if (row.status === 'waiting') actions.append(decide('Accept', true, 'btn btn-ink btn-sm'), decide('Not accepted', false, 'btn btn-quiet btn-sm'));
     else if (row.kind === 'home') actions.append(decide(row.status === 'accepted' ? 'Change to not accepted' : 'Change to accepted', row.status !== 'accepted', 'link-btn'));
     else actions.append(keyed(makeButton('link-btn', 'Remove', () => send(`/${row.id}`, {method: 'DELETE'})), `remove${row.id}`));
     node.append(text, actions);
@@ -147,7 +153,7 @@
     return form;
   }
 
-  window.SCExceptions = {drawStudent, drawLecturer, waiting: state => state.exceptions.entries.filter(row => row.status === 'waiting').length};
+  window.SCExceptions = {drawStudent, drawLecturer, waiting: state => state.exceptions.entries.filter(isWaiting).length};
   document.addEventListener('sc:lecture', ({detail}) => {
     byId('my-attendance').classList.add('hidden');
     byId('attendance-exceptions').classList.add('hidden');

@@ -150,7 +150,7 @@ def test_lecturer_page_hides_names_and_ends_once(people, api, classroom):
     assert window.value.url.endswith(f"/projector#{classroom.id}")
     questions.clear()
     board.click("#btn-end-lecture")
-    board.wait_for_selector("#course-view-section:not(.hidden)")
+    board.wait_for_selector("#btn-delete-lecture:not(.hidden)")
     assert len(questions) == 1 and "cannot be reopened" in questions[0] and "headcount" in questions[0]
     window.value.wait_for_selector("text=The lecture has ended")
 

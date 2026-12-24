@@ -14,7 +14,7 @@ from openpyxl.utils import get_column_letter
 from pydantic import BaseModel, Field, StrictInt
 from sqlalchemy.orm import joinedload, selectinload
 
-from backend.accounts import auth, sandbox
+from backend.accounts import auth, limits, sandbox
 from backend.core import config, hub, invites, models
 from backend.classroom import count, example, exceptions, media, runner
 from backend.core.common import (course_members, CourseRef, find_course, is_lecturer, iso,
@@ -23,6 +23,7 @@ from backend.core.common import (course_members, CourseRef, find_course, is_lect
 
 router = APIRouter(tags=["lectures and attendance"])
 QR_SECONDS = 10
+WRONG_CODES, WRONG_SECONDS = 20, 300  # nobody types so many by mistake
 EXCEL = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 
 
@@ -191,6 +192,7 @@ def control_qr(session_id: int, body: QrControl, request: Request, user: auth.Cu
         require_live(lecture)
         if body.enabled:
             require_unapproved(lecture)
+            lecture.headcount = None  # more students may come in now, so the old number compares nothing
         lecture.attendance_open = body.enabled
         result = qr_payload(lecture, request)
     hub.publish(session_id)
@@ -201,6 +203,8 @@ def control_qr(session_id: int, body: QrControl, request: Request, user: auth.Cu
 def scan(body: Scan, user: auth.CurrentUser, db: auth.Db):
     if user.role != "student":
         refuse(403, "NOT_STUDENT", "Only students check in. You are signed in as a lecturer")
+    if limits.is_over("wrong QR code", user.email, WRONG_CODES, WRONG_SECONDS):
+        refuse(429, "TOO_MANY_TRIES", "Too many wrong codes. Wait a few minutes or ask your lecturer")
     # The lock makes parallel scans of one student, and a scan during approval, run one after the other.
     # The unique constraint on (lecture, student) is the final guard.
     with write_lock(db):
@@ -215,6 +219,7 @@ def scan(body: Scan, user: auth.CurrentUser, db: auth.Db):
         if not attendance_open(lecture):
             refuse(409, "CLOSED", "Check-in is closed. Ask your lecturer")
         if not qr_is_valid(lecture.id, body.qr_code.strip()):
+            limits.count_and_check("wrong QR code", user.email, WRONG_CODES, WRONG_SECONDS)
             refuse(400, "QR_EXPIRED", "This code has expired. Scan the code on the screen now")
         now = models.utcnow()
         exceptions.forget_scanned(db, lecture, user.email)
@@ -225,16 +230,20 @@ def scan(body: Scan, user: auth.CurrentUser, db: auth.Db):
 
 
 # ---- Cross-check, approval and end of the lecture ----
-def crosscheck(scanned: int, people: int | None, no_phone: int = 0) -> dict:
+def crosscheck(scanned: int, people: int | None, no_phone: int = 0, late: int = 0) -> dict:
     """Compare the room with the lecturer's own headcount. Photo estimates and people at home never enter here.
 
-    scanned already includes the no_phone students: they sit in the room and the lecturer added them."""
+    scanned already includes the no_phone students: they sit in the room and the lecturer added them. A late student
+    may have been counted or not, so late students can explain a higher number of people, and nothing else."""
     if people is None:
         status, message = "no_count", "Count the students in the room, without yourself, and type the number."
     elif scanned > people:
         status = "more_checkins"
         message = (f"{scanned} checked in but {people} {"student was" if people == 1 else "students were"} counted. "
                    "Restart attendance, count again, or approve with the discrepancy noted.")
+    elif scanned < people <= scanned + late:
+        status = "match"
+        message = f"{people} counted: {scanned} checked in and {people - scanned} added as late."
     elif people > scanned:
         status = "more_people"
         missing = people - scanned
@@ -252,7 +261,7 @@ def check_in_count(db, session_id: int) -> int:
 
 def room_check(db, lecture) -> dict:
     no_phone = exceptions.without_phone(lecture)
-    return crosscheck(check_in_count(db, lecture.id) + no_phone, lecture.headcount, no_phone)
+    return crosscheck(check_in_count(db, lecture.id) + no_phone, lecture.headcount, no_phone, exceptions.late(lecture))
 
 
 def approve_list(db, lecture, approve_mismatch: bool) -> dict:
@@ -292,7 +301,7 @@ def live_state(session_id: int, user: auth.CurrentUser, db: auth.Db):
             "photo": photo, "headcount": lecture.headcount,
             "crosscheck": room_check(db, lecture),
             "exceptions": exceptions.lecturer_view(lecture, dict(lecture.class_list.people) if lecture.class_list else people,
-                                                   {r.student_email for r in records}),
+                                                   {r.student_email: r.timestamp for r in records}),
             "attendance_approved": approved, "approved_at": iso(lecture.approved_at),
             "approved_with_discrepancy": lecture.approved_with_discrepancy, "report_ready": approved,
             "class_list_saved": lecture.class_list is not None}
@@ -400,9 +409,9 @@ def save_class_list(db, lecture):
 
 
 def added_text(lecture, row, offset: int) -> str:
-    """Empty for a request from home, which the student made and the lecturer only accepted."""
+    """A request from home was made by the student, so only a decision about a late one is mentioned."""
     if row.kind == "home":
-        return ""
+        return "Asked after approval" if exceptions.is_later(lecture, row) else ""
     after = ", after approval" if exceptions.is_later(lecture, row) else ""
     return f"{ADDED[row.kind]}, {local_time(row.created_at, offset)}{after}"
 
@@ -415,8 +424,12 @@ def report_rows(db, lecture, offset: int) -> list[list[str]]:
               (saved.people if saved else enrolled_now(db, lecture.course_id).items())}
     for record in lecture.attendance_records:
         people[record.student_email] = (record.student_name, local_time(record.timestamp, offset), "Present", "Room", "")
+    came = {record.student_email for record in lecture.attendance_records}
     for row in lecture.exceptions:
-        if row.status != "declined":  # a declined request leaves the student as they were
+        if row.student_email in came:  # only a request from home stays beside a check-in
+            name, time, status, _, _ = people[row.student_email]
+            people[row.student_email] = (name, time, status, "Room", f"Asked from home at {local_time(row.created_at, offset)}, then checked in")
+        elif row.status != "declined":  # a declined request leaves the student as they were
             home = row.kind == "home"
             people[row.student_email] = (row.student_name, local_time(row.created_at, offset) if home else "",
                                          "Present" if row.status == "accepted" else NOT_DECIDED,
@@ -429,12 +442,16 @@ def report_rows(db, lecture, offset: int) -> list[list[str]]:
 
 def differs(lecture, checked_in: int) -> bool:
     """As it was at the approval: nobody who was added later changes this answer."""
-    return lecture.approved_with_discrepancy or lecture.headcount not in (None, checked_in + exceptions.without_phone(lecture))
+    room = checked_in + exceptions.without_phone(lecture)
+    return lecture.approved_with_discrepancy or (
+        lecture.headcount is not None and not room <= lecture.headcount <= room + exceptions.late(lecture))
 
 
 def exception_totals(lecture) -> list[tuple[str, int]]:
+    came = {record.student_email for record in lecture.attendance_records}
+
     def number(kind, status):
-        return sum(row.kind == kind and row.status == status for row in lecture.exceptions)
+        return sum(row.kind == kind and row.status == status and row.student_email not in came for row in lecture.exceptions)
     return [("Without a phone, added by the lecturer", number("no_phone", "accepted")),
             ("Arrived late, added by the lecturer", number("late", "accepted")),
             ("From home, declared", number("home", "accepted")), ("From home, not decided", number("home", "waiting"))]
@@ -455,7 +472,7 @@ def lecture_rows(db, lecture, offset: int) -> list[list]:
             [f"Approved at ({zone_name(offset)})", local_time(lecture.approved_at, offset)],
             ["Approved with a difference", "Yes" if differs(lecture, checked_in) else "No"],
             *(list(pair) for pair in exception_totals(lecture)),
-            ["Compared with the headcount", "Check-ins and students without a phone, as they were at the approval"]]
+            ["Compared with the headcount", "Check-ins and students without a phone, as they were at the approval. Late students may explain a higher count"]]
 
 
 def fill_sheet(sheet, rows, widths):
@@ -491,7 +508,8 @@ def course_sheets(db, course, offset: int) -> list[tuple]:
     now = enrolled_now(db, course.course_id)
     lists = {lecture.id: dict(lecture.class_list.people) if lecture.class_list else None for lecture in lectures}
     came = {lecture.id: {r.student_email: r.student_name for r in lecture.attendance_records} for lecture in lectures}
-    other = {lecture.id: {r.student_email: r for r in lecture.exceptions if r.status != "declined"} for lecture in lectures}
+    other = {lecture.id: {r.student_email: r for r in lecture.exceptions
+                          if r.status != "declined" and r.student_email not in came[lecture.id]} for lecture in lectures}
     names = {}
     for lecture in lectures:  # the newest name of a person wins
         names.update((lists[lecture.id] or {}) | came[lecture.id]

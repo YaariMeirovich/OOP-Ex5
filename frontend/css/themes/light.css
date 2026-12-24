@@ -25,7 +25,7 @@
   --serif: var(--sans);  /* the headings of the classic look use this name */
   --mono: "JetBrains Mono", "Heebo", Consolas, ui-monospace, monospace;
   --r-sm: 3px; --r: 5px; --r-lg: 6px;
-  --float: 0 16px 40px -12px rgba(9,9,11,.22);
+  --float: 0 6px 18px -6px rgba(9,9,11,.16);
   --qr: #09090b;
   --rail: 0px;  /* no rail: the way back is written in the top bar */
   --bar: 57px;
@@ -475,7 +475,7 @@ html[dir="rtl"] .student-submission-card:is(.review, .pending) { box-shadow: ins
 .join-x { background: none; }
 .join-x:hover { background: var(--tint); }
 .join-buttons button { font-weight: 500; }
-#app-toast { font-weight: 500; }
+#app-toast { font-weight: 500; box-shadow: var(--float); }
 .public-account .public-note { border-color: var(--rule); background: var(--paper); color: var(--ink-2); font-size: 14.5px; }
 
 /* ---------- 12. Room photos on a phone ---------- */

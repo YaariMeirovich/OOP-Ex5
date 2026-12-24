@@ -48,7 +48,7 @@ html[dir="rtl"] .ls-nav .btn svg { transform: scaleX(-1); }
 .poll-card { scroll-margin-top: 84px; }
 @media (max-width: 1023px) { .ls-return ~ .session-extras-grid .poll-card { scroll-margin-top: 200px; } }  /* below "Return to live", which takes up to four lines */
 /* Out of the way while somebody writes: the keyboard leaves little room. The space of the bar stays, so nothing jumps. */
-#session-view-section:has(:is(textarea, select, input:not([type="checkbox"], [type="file"])):focus, form:focus-within) .ls-vote-bar { visibility: hidden; }
+#session-view-section:has(:is(textarea:not(:placeholder-shown), select, input:not([type="checkbox"], [type="file"], :placeholder-shown)):focus) .ls-vote-bar { visibility: hidden; }
 html:has(.ls-vote-bar:not(.hidden)) { scroll-padding-bottom: 96px; }
 
 /* Shown over the slides while the connection is lost */

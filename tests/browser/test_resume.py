@@ -16,10 +16,10 @@ def test_continue_from_the_first_slide_that_was_not_opened(people, api, classroo
     phone.context.set_offline(False)
     phone.reload()
     phone.wait_for_selector("#lecture-resume .rs-numbers")
-    assert phone.inner_text("#lecture-resume .rs-numbers") == "2–3"
+    assert phone.inner_text("#lecture-resume .rs-numbers") .endswith("2–3")
     phone.click("#lecture-resume [data-key=go]")
     phone.wait_for_selector("#live-return")
-    phone.wait_for_function("document.querySelector('#lecture-resume .rs-numbers').textContent === '3'")
+    phone.wait_for_function("document.querySelector('#lecture-resume .rs-numbers').textContent.endsWith(' 3')")
     assert sideways(phone) == 0
 
     question = api(other, "POST", f"/api/sessions/{classroom.id}/forum", {"message": "Why is it empty?", "slide": 4})["id"]

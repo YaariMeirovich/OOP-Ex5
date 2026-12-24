@@ -4,7 +4,8 @@
 window.SCRun = (() => {
   let lecture = null;  // {id, courseId, staff, active, parts, part, signals, mine, rev}
   let form = null;     // what the lecturer is typing: {id, target, kind, title, minutes, options, correct}
-  let listOpen = false, outlineOpen = null, outlineOf = null, said = '';
+  let listOpen = false, outlineOpen = null, outlineOf = null, said = '', saidFor = null;
+  let changedAt = -1e4, pressed = false, late = false, drawn = '';
   const clock = partClock();
   const box = () => byId('class-run');
   const el = makeNode;
@@ -12,11 +13,14 @@ window.SCRun = (() => {
   const minutesText = n => (n === 1 ? '1 minute' : `${n} minutes`);
 
   async function act(node, path, json, method = 'POST') {
-    if (node.disabled) return false;
-    node.disabled = true;
+    // Busy, not disabled: a disabled button would lose the focus of the keyboard.
+    if (node.getAttribute('aria-disabled') === 'true') return false;
+    // A double click on "Start" must not also press the button that takes its place.
+    if (/\/(start|end)$/.test(path) && performance.now() - changedAt < 700) return false;
+    node.setAttribute('aria-disabled', 'true');
     try { await api(path, {method, ...(json ? {json} : {})}); return true; }
     catch (error) { showToast(error.message, true); return false; }
-    finally { node.disabled = false; }
+    finally { node.removeAttribute('aria-disabled'); }
   }
 
   /* ---- State ---- */
@@ -33,7 +37,7 @@ window.SCRun = (() => {
   }
   document.addEventListener('sc:lecture', ({detail}) => {
     lecture = {id: detail.sessionId, courseId: detail.courseId, staff: detail.role === 'lecturer', active: detail.isActive, parts: [], part: null};
-    form = null; listOpen = false; said = '';
+    form = null; listOpen = false; said = drawn = '';
     if (outlineOf !== detail.sessionId) { outlineOf = detail.sessionId; outlineOpen = null; }  // the page opens again when the lecture ends
     draw();
     loadParts();
@@ -41,7 +45,8 @@ window.SCRun = (() => {
   document.addEventListener('sc:state', ({detail: {state, prev}}) => {
     if (!lecture || state.session_id !== lecture.id) return;
     const changed = lecture.part?.id !== state.part?.id || lecture.rev !== state.parts_rev || lecture.active !== state.is_active
-      || (lecture.part?.seconds_left || 0) < (state.part?.seconds_left || 0);  // more time: a student may ask again
+      || (hasClock(lecture.part) && lecture.part.id === state.part?.id && state.part.seconds_left > clock.left() + 5);  // more time: a student may ask again
+    if (lecture.part?.id !== state.part?.id) changedAt = performance.now();
     Object.assign(lecture, {part: state.part, signals: state.signals, rev: state.parts_rev, active: state.is_active});
     clock.set(state.part);
     draw();
@@ -49,26 +54,45 @@ window.SCRun = (() => {
   });
   document.addEventListener('sc:leave', () => { lecture = form = null; box().className = 'hidden'; });
   setInterval(tick, 500);
+  box().addEventListener('pointerdown', () => { pressed = true; });
+  ['pointerup', 'pointercancel'].forEach(name => document.addEventListener(name, () => {
+    if (pressed) setTimeout(() => { pressed = false; if (late) { late = false; draw(); } }, 0);
+  }));
   function tick() {
     if (!lecture?.part) { if (said) { said = ''; byId('class-run-said').textContent = ''; } return; }
     const {part} = lecture, left = clock.left();
     box().querySelectorAll('.rn-clock').forEach(node => { const text = clock.text(); if (node.textContent !== text) node.textContent = text; node.classList.toggle('rn-over', left <= 0); });
     box().querySelectorAll('.rn-up').forEach(node => node.classList.toggle('hidden', left > 0));
-    box().querySelectorAll('.rn-in').forEach(node => { const text = `${clock.minutesIn()} of ${node.dataset.minutes} minutes`; if (node.dataset.text !== text) { node.dataset.text = text; node.textContent = text; } });
-    const words = clockWords(part, left);
-    if (words !== said) { said = words; byId('class-run-said').textContent = words; }
+    box().querySelectorAll('.rn-in').forEach(node => { const text = `${clock.minutesIn()} of ${minutesText(Number(node.dataset.minutes))}`; if (node.dataset.text !== text) { node.dataset.text = text; node.textContent = text; } });
+    let words = clockWords(part, left);
+    if (saidFor === part.id && /started$/.test(words) && said !== words) words = 'More time was added';
+    if (words !== said || saidFor !== part.id) { said = words; saidFor = part.id; byId('class-run-said').textContent = words; }
   }
 
   /* ---- Drawing ---- */
   function draw() {
     if (!lecture) return;
     const root = box(), active = document.activeElement;
-    if (root.contains(active) && active.matches('input, textarea, select') && form) return;  // somebody is writing here
+    // A press that is not finished yet keeps its button; the page is drawn right after it.
+    if (pressed) { late = true; return; }
+    const now = JSON.stringify([lecture.id, lecture.active, lecture.parts, lecture.part && {...lecture.part, seconds_left: 0, seconds_in: 0}, lecture.signals, lecture.mine, listOpen, Boolean(form)]);
+    if (now === drawn && root.childElementCount) { tick(); return; }
+    drawn = now;
     const nodes = lecture.active ? (lecture.staff ? lecturerNodes() : studentNodes()) : outline();
     const key = root.contains(active) && active.dataset.key;
     root.className = nodes.length ? `rn${lecture.staff ? ' rn-staff' : ''}` : 'hidden';
-    root.replaceChildren(...nodes);
-    if (key) root.querySelector(`[data-key="${CSS.escape(key)}"]`)?.focus({preventScroll: true});
+    // Somebody may be writing in the form, so that one stays and everything around it is new.
+    const writing = form && root.querySelector(':scope > .rn-form'), at = nodes.findIndex(node => node.matches('.rn-form'));
+    if (writing && at >= 0) {
+      [...root.children].forEach(node => { if (node !== writing) node.remove(); });
+      writing.before(...nodes.slice(0, at));
+      writing.after(...nodes.slice(at + 1));
+    } else root.replaceChildren(...nodes);
+    if (key && !(writing && at >= 0 && writing.contains(document.activeElement))) {
+      const place = root.querySelector(`[data-key="${CSS.escape(key)}"]`) || root.querySelector('.rn-what strong') || byId('lecture-title');
+      if (!place.matches('button, input, textarea, summary')) place.tabIndex = -1;
+      place.focus({preventScroll: true});
+    }
     tick();
   }
   function clockNode(part) {
@@ -142,7 +166,7 @@ window.SCRun = (() => {
     const foot = el('div', 'rn-foot');
     if (waiting.length) {
       const left = waiting.reduce((sum, item) => sum + item.minutes, 0);
-      foot.append(el('span', '', waiting.length === 1 ? `1 part left, ${left} minutes` : `${waiting.length} parts left, ${left} minutes`));
+      foot.append(el('span', '', `${waiting.length === 1 ? '1 part' : `${waiting.length} parts`} left, ${minutesText(left)}`));
     } else if (parts.length) foot.append(el('span', '', part ? 'This is the last part of the plan.' : 'All planned parts are done.'));
     else foot.append(el('span', '', 'No parts were planned for this lecture.'));
     if (parts.length) {
@@ -182,7 +206,7 @@ window.SCRun = (() => {
     about.append(el('span', '', PART_NAMES[part.kind]));
     if (part.status === 'current') about.append(' · ', el('span', '', 'Now'));
     if (LEFT_OUT[part.status]) about.append(' · ', el('span', '', LEFT_OUT[part.status]));
-    else if (part.took && part.minutes) about.append(' · ', el('span', '', `Planned ${part.minutes} minutes, took ${part.took}`));
+    else if (part.took && part.minutes) about.append(' · ', el('span', '', part.minutes === part.took ? `Took ${minutesText(part.took)}, as planned` : `Planned ${minutesText(part.minutes)}, took ${part.took}`));
     else if (part.took || part.minutes) about.append(' · ', el('span', '', minutesText(part.took || part.minutes)));
     if (part.moved_from) about.append(' · ', el('span', '', 'From the last class'));
     text.append(about);
@@ -196,7 +220,7 @@ window.SCRun = (() => {
     const list = el('ol', 'rn-list');
     parts.forEach(part => {
       const row = el('li', `rn-${part.status}`), actions = el('div', 'rn-actions');
-      if (part.slide && part.kind !== 'break') actions.append(button('link-btn', `Slide ${part.slide}`, `slide${part.id}`, () => { SCLive.show(part.slide); byId('live-stage').scrollIntoView({block: 'start'}); }));
+      if (part.slide && part.kind !== 'break') actions.append(button('link-btn', `Slide ${part.slide}`, `slide${part.id}`, () => { SCLive.show(part.slide); bringIntoView(() => byId('live-stage')); }));
       if (part.poll_id) actions.append(button('link-btn', 'See the question', `poll${part.id}`, () => showPoll(part.poll_id)));
       row.append(partText(part), actions);
       list.append(row);
@@ -269,11 +293,10 @@ window.SCRun = (() => {
         const correct = filled.findIndex(([, index]) => index === form.correct);
         if (correct >= 0) json.correct_option = correct;
       }
-      if (now) json.session_id = lecture.id;
+      if (now) Object.assign(json, {session_id: lecture.id, start: true});  // one request, so it never waits in the plan by mistake
       save.disabled = true;
       try {
-        const part = await api(form.id ? `/api/parts/${form.id}` : `/api/courses/${encodeURIComponent(courseId)}/parts`, {method: form.id ? 'PATCH' : 'POST', json});
-        if (now) await api(`/api/parts/${part.id}/start`, {method: 'POST'});
+        await api(form.id ? `/api/parts/${form.id}` : `/api/courses/${encodeURIComponent(courseId)}/parts`, {method: form.id ? 'PATCH' : 'POST', json});
         form = null;
         document.activeElement?.blur();
         done();

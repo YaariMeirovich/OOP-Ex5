@@ -94,3 +94,20 @@ def test_a_student_who_was_in_class_is_not_told_that_slides_were_missed(lecturer
     db.commit()
     end(lecturer, slides)
     assert resume(student) == []
+
+
+def test_the_summary_is_news_until_the_page_showed_it(lecturer, student, slides):
+    end(lecturer, slides)
+    visit(student, slides, 1, 2, 3)
+    lecturer.post(f"/api/sessions/{slides}/summary", json={"text": "What we did"})
+    assert visit(student, slides).json()["summary"], "the page was open before the summary came"
+    assert resume(student)[0]["summary"]
+    visit(student, slides, summary_shown=True)
+    assert resume(student) == []
+
+
+def test_slides_the_class_did_not_reach_are_not_missing(lecturer, student, slides):
+    lecturer.post(f"/api/sessions/{slides}/slide", json={"slide": 2})
+    visit(student, slides, 1, 2)
+    end(lecturer, slides)
+    assert resume(student) == []

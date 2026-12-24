@@ -11,7 +11,7 @@ from pydantic import BaseModel, Field
 
 from backend.accounts import auth, limits
 from backend.core import hub, models
-from backend.core.common import (iso, lecture_for_lecturer, lecture_for_member, lecture_title, notify, refuse, require,
+from backend.core.common import (course_members, iso, lecture_for_lecturer, lecture_for_member, lecture_title, notify, refuse, require,
                                  require_live, require_student, write_lock)
 
 router = APIRouter(tags=["attendance exceptions"])
@@ -48,10 +48,18 @@ def without_phone(lecture) -> int:
     return sum(row.kind == "no_phone" and not is_later(lecture, row) for row in lecture.exceptions)
 
 
+def late(lecture) -> int:
+    """They came in after check-in, so nobody knows if they were already there when the room was counted."""
+    return sum(row.kind == "late" and not is_later(lecture, row) for row in lecture.exceptions)
+
+
 def forget_scanned(db, lecture, email: str):
-    """The student scanned the code after all: the check-in replaces the exception."""
-    db.query(models.AttendanceException).filter_by(session_id=lecture.id, student_email=email).delete(
-        synchronize_session=False)
+    """The student scanned the code after all: the check-in replaces what the lecturer added.
+
+    A request from home stays beside the check-in. Asking from home and then scanning may be a shared code."""
+    db.query(models.AttendanceException).filter(
+        models.AttendanceException.session_id == lecture.id, models.AttendanceException.student_email == email,
+        models.AttendanceException.kind != "home").delete(synchronize_session=False)
 
 
 def scanned(db, lecture, email: str) -> bool:
@@ -84,13 +92,13 @@ def receipt(db, lecture, email: str) -> dict:
             "time": iso(record.timestamp) if record else None}
 
 
-def lecturer_view(lecture, people: dict[str, str], came: set[str]) -> dict:
-    """people = the students this lecture is about. Those without a check-in or an entry can be added."""
+def lecturer_view(lecture, people: dict[str, str], came: dict) -> dict:
+    """people = the students this lecture is about, came = the time of every check-in. Who is in neither can be added."""
     rows = sorted(lecture.exceptions, key=lambda row: row.id)
-    known = came | {row.student_email for row in rows if row.status != "declined"}
+    known = set(came) | {row.student_email for row in rows if row.status != "declined"}
     return {"call_number": call_number(lecture) if lecture.is_active else None,
             "entries": [{"id": row.id, "name": row.student_name, "email": row.student_email, **view(row),
-                         "after_approval": is_later(lecture, row)}
+                         "after_approval": is_later(lecture, row), "scanned": iso(came.get(row.student_email))}
                         for row in rows],
             "can_add": sorted(([email, name] for email, name in people.items() if email not in known),
                               key=lambda person: person[1].casefold())}
@@ -112,7 +120,9 @@ def ask_from_home(session_id: int, body: CallNumber, user: auth.CurrentUser, db:
         if row:
             return receipt(db, lecture, user.email)  # also a declined one: asking again does not change the decision
         if not hmac.compare_digest(call_number(lecture).encode(), body.number.strip().encode()):
-            limits.count_and_check("call number", f"{session_id}:{user.email}", TRIES, TRIES_SECONDS)
+            # Checked again here: many wrong numbers sent together would all pass the check before the lock.
+            if limits.count_and_check("call number", f"{session_id}:{user.email}", TRIES, TRIES_SECONDS):
+                refuse(429, "TOO_MANY_TRIES", "Too many tries. Wait ten minutes or write to your lecturer")
             refuse(400, "WRONG_NUMBER", "That is not the number of this lecture. Ask your lecturer to say it again")
         db.add(models.AttendanceException(session_id=session_id, student_email=user.email, student_name=user.name, kind="home"))
         db.flush()
@@ -157,10 +167,12 @@ def decide(session_id: int, body: Decision, user: auth.CurrentUser, db: auth.Db)
         lecture = lecture_for_lecturer(db, session_id, user)
         rows = db.query(models.AttendanceException).filter(
             models.AttendanceException.session_id == session_id, models.AttendanceException.kind == "home",
-            models.AttendanceException.id.in_(body.ids), models.AttendanceException.status != wanted).all()
+            models.AttendanceException.id.in_(body.ids), models.AttendanceException.status != wanted,
+            models.AttendanceException.student_email.not_in(
+                db.query(models.AttendanceRecord.student_email).filter_by(session_id=session_id))).all()
         for row in rows:
             row.status, row.decided_at = wanted, models.utcnow()
-        notify(db, [row.student_email for row in rows], lecture.course_id, "attendance",
+        notify(db, {row.student_email for row in rows} & set(course_members(db, lecture.course_id)), lecture.course_id, "attendance",
                "Attendance from home accepted" if body.accept else "Attendance from home not accepted",
                lecture_title(lecture), "session", session_id)
         result = {"changed": len(rows)}

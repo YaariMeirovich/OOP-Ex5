@@ -568,6 +568,7 @@
     course = data = prepForm = editing = answer = lecture = null;
     held = [];
     SCRun.forget();
+    SCPromises.forget();
     showAll = moreEvidence = false;
     byId('course-next').replaceChildren();
     byId('course-next').className = 'hidden';

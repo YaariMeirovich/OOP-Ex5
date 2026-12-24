@@ -98,3 +98,9 @@
 .ax-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .ax-add { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; }
 .ax-add .btn { justify-self: start; }
+.ax-card > summary::-webkit-details-marker { display: none; }
+.ax-card > summary::after { content: ""; width: 9px; height: 9px; margin-inline-start: auto; border: solid var(--ink-3); border-width: 0 2px 2px 0; transform: rotate(45deg); }
+.ax-card[open] > summary::after { transform: rotate(225deg); }
+.ax-both { font-weight: 600; }
+.ax-mine:not(.hidden) + * { margin-top: 20px; }
+.ax-receipt:focus { outline: 0; }

@@ -153,3 +153,16 @@ def test_a_student_cannot_run_the_lecture(student, planned):
     _, (talk, *_) = planned
     assert {do(student, talk, action, **body).status_code for action, body in
             (("start", {}), ("end", {}), ("extend", {}), ("leave", {"to": "drop"}))} == {403}
+
+
+def test_a_task_that_was_not_planned_is_added_and_started_in_one_request(lecturer, lecture):
+    body = {"kind": "task", "title": "Now", "minutes": 2, "session_id": lecture, "start": True}
+    assert lecturer.post(f"/api/courses/{COURSE}/parts", json=body).json()["status"] == "current"
+
+
+def test_a_long_plan_can_still_be_reordered(lecturer, db):
+    db.query(models.ClassPart).filter_by(course_id=COURSE, session_id=None).delete()
+    db.add_all(models.ClassPart(course_id=COURSE, position=i, kind="talk", title=f"T{i}", minutes=1) for i in range(1, 12))
+    db.commit()
+    ids = [part["id"] for part in lecturer.get(f"/api/courses/{COURSE}/next-class").json()["parts"]]
+    assert lecturer.post(f"/api/courses/{COURSE}/parts/order", json={"ids": ids[::-1]}).status_code == 200

@@ -100,6 +100,7 @@ function openAssignmentView(assignmentId, title) {
   currentAssignmentId = assignmentId;
   mySubmission = null;
   hideAllSections();
+  rememberPage({assignment: assignmentId, name: title, of: currentCourseId, title: currentCourseTitle, about: currentCourseDescription});
   byId('assignment-view-section').classList.remove('hidden');
   byId('assignment-view-title').textContent = title;
   const isStudent = currentUser.role === 'student';

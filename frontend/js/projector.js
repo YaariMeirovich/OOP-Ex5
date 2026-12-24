@@ -35,6 +35,8 @@ function startProjector() {
       if (before?.part?.id !== message.part?.id) projector.showTask = true;
       projector.clock.set(message.part);
       followPoll(before);
+      // The next part takes the screen from the results of a vote that is over.
+      if (before?.part?.id !== message.part?.id && hasClock(message.part) && !message.polls.some(poll => poll.is_active)) projector.showPoll = false;
       if (message.attendance_open && !before?.attendance_open) refreshCode();
       drawProjector();
     },
@@ -159,8 +161,10 @@ document.addEventListener('fullscreenchange', () => {
 });
 byId('pj-switch').addEventListener('click', () => {
   const main = byId('pj-stage').dataset.main;
-  if (byId('pj-switch').dataset.turns === 'task') { projector.showTask = main !== 'task'; projector.showPoll = false; }
-  else projector.showPoll = main !== 'poll';
+  // One press always does what the button says: from a vote or a task to the slide, and back.
+  if (main !== 'slide') projector.showPoll = projector.showTask = false;
+  else if (byId('pj-switch').dataset.turns === 'task') projector.showTask = true;
+  else projector.showPoll = true;
   drawProjector();
 });
 // A lecturer with a clicker usually has this window in front. Clickers send Page Down and Page Up.
@@ -172,7 +176,7 @@ document.addEventListener('keydown', event => {
   event.preventDefault();
   // The class is busy with a vote or a task: a press on the clicker must not move a slide that nobody sees.
   const main = byId('pj-stage').dataset.main;
-  if (main === 'task' || (main === 'poll' && state.polls.some(poll => poll.is_active))) return;
+  if (main === 'task' || (main === 'poll' && (hasClock(state.part) || state.polls.some(poll => poll.is_active)))) return;
   const slide = (projector.mover.wanted || state.slide) + by;
   if (slide >= 1 && slide <= state.slide_count) projector.mover.go(slide);
 });

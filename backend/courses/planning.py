@@ -526,5 +526,5 @@ def my_steps(course_id: str, user: auth.CurrentUser, db: auth.Db):
             "explained": explained_topics(db, course_id), "promises": promises.views(db, course, user),
             "resume": resume.for_course(db, sessions, checked_in | {i for i, row in apart.items() if row.status == "accepted"}, email),
             "lectures": {s.id: {"checked_in": s.id in checked_in, "notes": notes.get(s.id, 0),
-                                "exception": exceptions.view(apart[s.id]) if s.id in apart else None,
+                                "exception": exceptions.view(apart[s.id]) if s.id in apart and s.id not in checked_in else None,
                                 "practice_done": solved[s.id], "practice_total": total[s.id]} for s in sessions}}

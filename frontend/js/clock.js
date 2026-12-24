@@ -20,7 +20,8 @@ function partClock() {
 }
 /* For screen readers: the start, the last minute and the end. Not every second. */
 function clockWords(part, left) {
-  if (!hasClock(part)) return '';
+  if (!part) return '';
+  if (!hasClock(part)) return part.kind === 'question' ? 'A question is open' : 'The next part has started';
   if (left <= 0) return 'Time is up';
   return left <= 60 ? 'One minute left' : part.kind === 'break' ? 'The break has started' : 'A new task has started';
 }

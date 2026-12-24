@@ -22,6 +22,7 @@ ALLOWED = re.compile("/api/(" + "|".join([
     r"courses/join", r"courses/[\w-]+/(prep|prep/answer|plan|promises|parts|parts/order)", r"plan/\d+", r"parts/\d+(/(start|end|extend|leave|signal))?",
     r"notifications(/.*)?"]) + ")")
 KEPT_LECTURES = 20
+KEPT_PROMISES = 5  # promises said aloud, when a new lecture starts
 LONGEST_LECTURE = timedelta(hours=3)
 LIMITS = {models.ForumPost: 100, models.ForumReply: 30, models.PollComment: 50, models.Poll: 20,
           models.PlanItem: 30, models.Prep: 50, models.Promise: 30, models.ClassPart: 30}
@@ -59,6 +60,10 @@ def tidy(db, course_id: str, keep: tuple = (), finish=lambda db, lecture: None) 
         db.delete(lecture)
     db.query(models.Prep).filter_by(course_id=course_id, is_open=False, session_id=None).delete(
         synchronize_session=False)
+    # What a visitor promised aloud must not fill the course for the next visitor.
+    aloud = db.query(models.Promise).filter_by(course_id=course_id, post_id=None).order_by(models.Promise.id.desc()).offset(KEPT_PROMISES).all()
+    for promise in aloud:
+        db.delete(promise)
     db.query(models.Notification).filter(
         models.Notification.course_id == course_id,
         (models.Notification.created_at < now - timedelta(days=1))

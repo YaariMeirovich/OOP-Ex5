@@ -7,7 +7,7 @@ Object.assign((window.SC_HE = window.SC_HE || {}), {
   "Current grade, from your previous version": "הציון הנוכחי, מהגרסה הקודמת",
   "Your answer to the revision request": "התשובה שלכם לבקשת התיקון",
   "Feedback on your previous version": "המשוב על הגרסה הקודמת",
-  "Your lecturer asks for a revision": "המרצה מבקש תיקון",
+  "Your lecturer asks for a revision": "התבקשו תיקונים",
   "Your grade stays until your lecturer approves the new version.": "הציון נשאר עד שהמרצה יאשר את הגרסה החדשה.",
   "Your approved grade stays until your lecturer approves the new version.": "הציון המאושר נשאר עד שהמרצה יאשר את הגרסה החדשה.",
   "Submit a revised version": "הגשת גרסה מתוקנת",

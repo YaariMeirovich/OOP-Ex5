@@ -127,9 +127,10 @@ async function restoreSession() {
   try { if (!localStorage.getItem('smartclass-signed-in')) return; } catch (e) {}
   document.body.classList.add('restoring');
   try {
-    const lecture = sessionStorage.getItem('smartclass-lecture'), fromLink = location.hash.startsWith('#checkin=');
-    enterApp(await api('/api/auth/me'));
-    if (lecture && !fromLink) await openLecture(Number(lecture)).catch(() => {});  // deleted meanwhile: the course list stays
+    const page = history.state?.page, lecture = sessionStorage.getItem('smartclass-lecture'), fromLink = location.hash.startsWith('#checkin=');
+    enterApp(await api('/api/auth/me'), true);
+    if ((page?.course || page?.assignment) && !fromLink) await openPage(page);
+    else if (lecture && !fromLink) await openLecture(Number(lecture)).catch(() => {});  // deleted meanwhile: the course list stays
   }
   catch (error) {
     if (error.status === 401) localStorage.removeItem('smartclass-signed-in');
@@ -203,7 +204,7 @@ window.addEventListener('storage', event => {
 });
 
 let lastUser = '';
-function enterApp(user) {
+function enterApp(user, reloaded = false) {
   // Half-written forms wait for the same person after a session ends, and never for somebody else.
   if (lastUser && lastUser !== user.email) {
     document.querySelectorAll('#assignment-create-form, #edit-assignment-form, #poll-compose-form, .forum-composer').forEach(form => form.reset());
@@ -231,7 +232,10 @@ function enterApp(user) {
   notificationInitialized = false;
   loadNotifications();
   startAutoSync();
+  if (!reloaded) history.replaceState({page: {home: true}}, '');  // a new sign-in starts at home
+  movingInHistory = true;  // after a reload the page that was open comes next
   goHome();
+  movingInHistory = false;
   openCheckinLink();
 }
 

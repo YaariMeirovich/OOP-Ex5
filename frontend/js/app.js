@@ -73,9 +73,9 @@ async function api(path, {method = 'GET', json, form} = {}) {
   if (form) options.body = form;
   let response;
   try { response = await fetch(path, options); }
-  catch (e) { if (method === 'GET') failedLoads++; throw new Error('Unable to reach SmartClass. Please try again.'); }  // no .status: the server never answered
+  catch (e) { if (method === 'GET') failedLoads++; throw new Error(OFFLINE); }  // no .status: the server never answered
   const data = await response.json().catch(() => ({}));
-  if (response.ok) return data;
+  if (response.ok) { hideToast(OFFLINE); return data; }
   if (method === 'GET' && response.status >= 500) failedLoads++;
   throw apiError(response.status, data.detail);
 }
@@ -155,6 +155,31 @@ function rememberLecture(sessionId) {
   try { if (sessionId) sessionStorage.setItem('smartclass-lecture', sessionId); else sessionStorage.removeItem('smartclass-lecture'); } catch (e) {}
 }
 
+/* Back and Forward move between the pages of the app, and a reload opens the same page again. The address stays the
+   same: history.state holds the page, and the server still decides what this person may open. */
+let movingInHistory = false;
+function rememberPage(page) {
+  const before = history.state?.page;
+  if (movingInHistory || JSON.stringify(before) === JSON.stringify(page)) return;
+  history[before ? 'pushState' : 'replaceState']({page}, '');
+}
+async function openPage(page) {
+  movingInHistory = true;
+  try {
+    if (page?.lecture) await openLecture(page.lecture);
+    else if (page?.course) openCourseView(page.course, page.title, page.about);
+    else if (page?.assignment) {
+      currentCourseId = page.of; currentCourseTitle = page.title; currentCourseDescription = page.about;
+      openAssignmentView(page.assignment, page.name);
+    } else goHome();
+  } catch (error) { goHome(); showToast(error.message, true); }
+  finally { movingInHistory = false; }
+}
+window.addEventListener('popstate', event => {
+  if (!currentUser || document.querySelector('dialog[open]')) return;
+  if (event.state?.page) openPage(event.state.page);
+});
+
 function hideAllSections() {
   rememberLecture(null);
   announcePage('sc:leave');
@@ -198,6 +223,7 @@ function goHome() {
   currentSessionId = null;
   currentAssignmentId = null;
   hideAllSections();
+  rememberPage({home: true});
   byId('dashboard-section').classList.remove('hidden');
   byId('btn-enroll').classList.toggle('hidden', currentUser.role !== 'student');
   byId('lecturer-course-actions').classList.toggle('hidden', currentUser.role !== 'lecturer');
@@ -217,6 +243,7 @@ async function openCourseView(courseId, title, description = '') {
   courseHasLectures = true;
   byId('course-guide').classList.add('hidden');
   hideAllSections();
+  rememberPage({course: courseId, title: title || currentCourseTitle || '', about: description});
   byId('course-view-section').classList.remove('hidden');
   byId('assignment-studio').classList.add('hidden');
   showCourseDetails(title || currentCourseTitle || 'Course workspace', description);
@@ -678,6 +705,7 @@ async function openLecture(sessionId) {
 function openSessionView(sessionId, isActive) {
   hideAllSections();
   rememberLecture(sessionId);
+  rememberPage({lecture: Number(sessionId)});
   currentSessionId = Number(sessionId);
   currentSessionIsActive = Boolean(isActive);
   tabUnread.forum = []; tabUnread.polls = [];
@@ -833,8 +861,9 @@ function showToast(message, isError = false) {
 }
 // Takes back a message that is no longer true, unless another one replaced it.
 let shownToast = '';
+const OFFLINE = 'Unable to reach SmartClass. Please try again.';
 function hideToast(message) {
-  if (shownToast === message) byId('app-toast').classList.remove('show');
+  if (shownToast === message && byId('app-toast')) byId('app-toast').classList.remove('show');
 }
 
 /* Progress bar: real upload % (from the browser), then an estimated % while the AI works.

@@ -85,7 +85,7 @@ Object.assign((window.SC_HE = window.SC_HE || {}), {
 (window.SC_HE_PATTERNS = window.SC_HE_PATTERNS || []).push(
   [/^You are on slide (\d+)\.$/, 'אתם בשקופית $1.'],
   [/^The class is on slide (\d+)\.$/, 'הכיתה בשקופית $1.'],
-  [/^How the same (\d+) students moved$/, 'איך זזו אותם $1 סטודנטים'],
+  [/^How the same (\d+) students moved$/, 'איך השתנו התשובות של אותם $1 סטודנטים'],
   [/^Of the (\d+) who voted twice: (\d+) correct before, (\d+) after$/, (all, n, before, after) =>
     `מתוך ${n === '1' ? 'אחד שהצביע' : `${n} שהצביעו`} פעמיים: ${before === '1' ? 'אחד ענה' : `${before} ענו`} נכון לפני הדיון, ${after === '1' ? 'אחד' : after} אחריו`],
   [/^Slide (\d+) of (\d+)$/, 'שקופית $1 מתוך $2'],

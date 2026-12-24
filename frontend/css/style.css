@@ -58,7 +58,7 @@ svg { flex-shrink: 0; }
 .btn-marker { background: var(--marker); color: var(--marker-ink); font-weight: 700; box-shadow: 0 2px 0 var(--marker-edge); }
 .btn-marker:hover { background: var(--marker-hi); }
 .btn-live, .success-btn { background: var(--live); color: var(--live-ink); }
-.btn-live:hover, .success-btn:hover { background: #18784f; }
+.btn-live:hover, .success-btn:hover { background: #18784f; color: #fff; }
 .secondary-btn { background: var(--tint); color: var(--ink); }
 .secondary-btn:hover { background: #36495f; }
 .btn-quiet { background: var(--tint); color: var(--ink); }
@@ -233,7 +233,7 @@ body:has(#user-badge.hidden) .topbar { display: none; }
 .page-sub { margin-top: 8px; max-width: 62ch; color: var(--ink-3); font-size: 16px; }
 .page-meta { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin-top: 14px; color: var(--ink-3); font-size: 14px; }
 .page-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-.crumb { display: inline-flex; align-items: center; gap: 5px; margin: 0 0 12px -4px; padding: 4px; border: 0; background: none; color: var(--ink-2); font-size: 14px; font-weight: 600; }
+.crumb { max-width: 100%; display: inline-flex; align-items: center; gap: 5px; margin: 0 0 12px -4px; padding: 4px; border: 0; background: none; color: var(--ink-2); font-size: 14px; font-weight: 600; }
 .crumb svg { width: 17px; height: 17px; }
 .crumb:hover { color: var(--ink); }
 .chip, .count-chip { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border: 1px solid var(--rule); border-radius: 999px; background: var(--sheet); color: var(--ink-2); font-size: 12.5px; font-weight: 600; white-space: nowrap; }
@@ -351,7 +351,7 @@ body:has(#user-badge.hidden) .topbar { display: none; }
 .roster-remove:hover { background: var(--red-tint); }
 
 /* Assignment studio (create form) */
-.assignment-studio { margin-bottom: 24px; overflow: hidden; border: 1px solid var(--rule); border-radius: var(--r-lg); background: var(--sheet); box-shadow: var(--shadow); }
+.assignment-studio { scroll-margin-top: 84px; margin-bottom: 24px; overflow: hidden; border: 1px solid var(--rule); border-radius: var(--r-lg); background: var(--sheet); box-shadow: var(--shadow); }
 .assignment-studio-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 18px; padding: 22px 24px; background: var(--tint); border-bottom: 1px solid var(--rule); }
 .assignment-studio-header .eyebrow { margin: 0; }
 .assignment-studio-header h2 { margin: 4px 0 6px; font-size: 24px; font-weight: 700; }
@@ -374,7 +374,7 @@ body:has(#user-badge.hidden) .topbar { display: none; }
 
 /* ---------- 10. Lecture page ---------- */
 .lecture-head { border-inline-start: 0; }
-.session-course { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 60ch; }
+.session-course { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 60ch; }
 .lecture-status-line { display: inline-flex; align-items: center; gap: 8px; margin-top: 10px; padding: 5px 12px; border-radius: 999px; background: #2f3f51; color: var(--ink-2); font-size: 14px; font-weight: 600; }
 .lecture-head.live .lecture-status-line { background: var(--live-tint); color: var(--live-dark); }
 
@@ -1013,6 +1013,7 @@ html[dir="rtl"] :is(input, textarea)[dir="auto"]:placeholder-shown { direction: 
 @media (max-width: 640px), (pointer: coarse) {
   .btn, .btn-sm, .primary-btn, .secondary-btn, .success-btn, .danger-btn, .link-btn, .sc-text-btn, .fq-filter, .att-check .att-actions button, .field-control, .crumb, .session-tabs button, .logout-btn { min-height: 44px; }
   .notice-button, .refresh-btn, .rename-btn, .poll-option-row button { min-width: 44px; min-height: 44px; }
+  .course-code-copy, #forum-slide, .language-toggle, .po-list .fq-filter { min-height: 44px; }
   .brand { min-width: 44px; min-height: 44px; }
   .poll-multi-toggle, .photo-consent { min-height: 44px; align-items: center; margin-block: 6px; }
   .poll-multi-toggle input { width: 22px; height: 22px; }

@@ -92,3 +92,7 @@ html[dir="rtl"] .rn [dir="auto"], html[dir="rtl"] .rn-plan :not(input, textarea)
 .rs-kind { color: var(--ink-3); font-size: 14px; font-weight: 400; }
 .rs-text { min-width: 0; overflow-wrap: anywhere; }
 @media (max-width: 640px) { .rs-list > li, .rs-line { grid-template-columns: minmax(0, 1fr); } .rs-actions .btn { flex: 1 1 auto; min-height: 44px; } }
+.rn-signals .btn[aria-pressed="true"]::before { content: "✓ "; }
+.ls-nav:has(+ .ls-board) { margin: 0 0 12px; }
+#live-stage:focus, .rn-what strong:focus, #lecture-title:focus { outline: 0; }
+.pl-steps > h3 { margin-top: 26px; padding-bottom: 8px; }

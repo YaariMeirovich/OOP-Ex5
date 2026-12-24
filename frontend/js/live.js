@@ -209,7 +209,8 @@ window.SCLive = (() => {
     if (slides) {
       showSlideImage(parts.image, slideUrl(id, slide), `Slide ${slide}`);
       if (slide < furthest()) new Image().src = slideUrl(id, slide + 1);
-      parts.position.textContent = `Slide ${slide} of ${state.slide_count}`;
+      const position = `Slide ${slide} of ${state.slide_count}`;
+      if (parts.said !== position) { parts.said = position; parts.position.textContent = position; }  // read aloud only when it changes
       if (parts.back) { setEnd(parts.back, slide <= 1); setEnd(parts.next, slide >= furthest()); }
     }
     if (parts.online) {
@@ -251,7 +252,7 @@ window.SCLive = (() => {
     }
     const [mine, theirs] = bar.querySelectorAll('span');
     mine.textContent = `You are on slide ${slide}.`;
-    theirs.textContent = `The class is on slide ${state.slide}.`;
+    theirs.textContent = connected ? `The class is on slide ${state.slide}.` : 'Connection lost.';
   }
 
   // aria-disabled keeps the keyboard focus on the button at the first and last slide.
@@ -283,7 +284,8 @@ window.SCLive = (() => {
       made.back = iconButton('btn btn-quiet', 'back', 'Previous', () => step(-1));
       made.next = iconButton('btn btn-quiet', 'next', 'Next', () => step(1), true);
       nav.append(made.back, made.position, made.next);
-      main.append(board, nav, live && !staff()
+      // The lecturer moves the slides all the time, so on a laptop the buttons stand above the slide, always in sight.
+      main.append(...(live && staff() ? [nav, board] : [board, nav]), live && !staff()
         ? makeNode('p', 'sc-hint ls-nav-note', 'You can look back at earlier slides. Nobody else moves with you.')
         : makeNode('p', 'sc-hint ls-nav-note ls-keys', 'The left and right arrow keys also change the slide.'));
       body.appendChild(main);

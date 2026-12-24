@@ -5,9 +5,11 @@ window.SCPromises = (() => {
 
   const button = (look, label, key, onClick) => { const node = makeButton(look, label, onClick); node.dataset.key = key; return node; };
   async function act(node, path, options, done, reload) {
-    node.disabled = true;
+    if (node.getAttribute('aria-disabled') === 'true') return;
+    node.setAttribute('aria-disabled', 'true');  // not disabled: the keyboard keeps its place
     try { await api(path, options); if (done) showToast(done); await reload(); }
-    catch (error) { showToast(error.message, true); node.disabled = false; }
+    catch (error) { showToast(error.message, true); }
+    finally { node.removeAttribute('aria-disabled'); }
   }
   // The question itself, on its slide, and not only the lecture.
   async function openQuestion(sessionId, postId, slide) {
@@ -87,5 +89,5 @@ window.SCPromises = (() => {
     });
     return form;
   }
-  return {list, aloudForm, openQuestion, get writing() { return writing; }};
+  return {list, aloudForm, openQuestion, forget: () => { writing = null; }, get writing() { return writing; }};
 })();

@@ -41,10 +41,11 @@ class PartBody(BaseModel):
 
 class NewPart(PartBody):
     session_id: int | None = None  # a live lecture: the part is next in line there
+    start: bool = False            # and it starts at once
 
 
 class Order(BaseModel):
-    ids: list[int] = Field(max_length=MOST_WAITING)
+    ids: list[int] = Field(max_length=100)  # parts that were not reached can make a plan longer than 8
 
 
 class Leave(BaseModel):
@@ -167,9 +168,11 @@ def add_part(course_id: str, body: NewPart, user: auth.CurrentUser, db: auth.Db)
             waiting = [part for part in in_order(lecture.parts) if part.status == "planned"]
             position = waiting[0].position - 1 if waiting else 1 + max((part.position for part in lecture.parts), default=0)
         require(len(waiting) < MOST_WAITING, 409, f"A plan has up to {MOST_WAITING} parts")
-        part = models.ClassPart(course_id=course_id, position=position, **body.model_dump())
+        part = models.ClassPart(course_id=course_id, position=position, **body.model_dump(exclude={"start"}))
         db.add(part)
         db.flush()
+        if body.start and body.session_id:
+            begin(db, part, user)
         result = staff_view(part)
     if body.session_id:
         hub.publish(body.session_id)
@@ -221,6 +224,21 @@ def live_part(db, part_id: int, user) -> models.ClassPart:
     return part
 
 
+def begin(db, part, user):
+    lecture = part.session or db.get(models.Session, part.session_id)
+    if before := current(lecture):
+        close_question(before)
+        end_part(before)
+    now = models.utcnow()
+    part.status, part.started_at = "current", now
+    part.slide = lecture.slide if lecture.slide_count else None
+    if part.kind in CLOCK:
+        part.clock_ends = now + timedelta(minutes=part.minutes)
+    if part.kind == "question":
+        part.poll_id = discussion.add_poll(db, lecture, user, discussion.NewPoll(
+            question=part.title, options=part.options, is_concept=True, correct_option=part.correct_option)).id
+
+
 @router.post("/parts/{part_id}/start")
 def start_part(part_id: int, user: auth.CurrentUser, db: auth.Db):
     """The page names the part it showed as next. An old window or a second click never starts another one."""
@@ -229,17 +247,7 @@ def start_part(part_id: int, user: auth.CurrentUser, db: auth.Db):
         lecture = part.session
         if part.status != "current":
             require_waiting(part)
-            if before := current(lecture):
-                close_question(before)
-                end_part(before)
-            now = models.utcnow()
-            part.status, part.started_at = "current", now
-            part.slide = lecture.slide if lecture.slide_count else None
-            if part.kind in CLOCK:
-                part.clock_ends = now + timedelta(minutes=part.minutes)
-            if part.kind == "question":
-                part.poll_id = discussion.add_poll(db, lecture, user, discussion.NewPoll(
-                    question=part.title, options=part.options, is_concept=True, correct_option=part.correct_option)).id
+            begin(db, part, user)
         result, session_id = staff_view(part), lecture.id
     hub.publish(session_id)
     return result

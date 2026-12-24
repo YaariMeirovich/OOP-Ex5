@@ -24,11 +24,12 @@ function isOpenQuestion(post) { return !post.is_lecturer && ['unanswered', 'prom
 
 // The question somebody is writing survives a reload of this tab. Nothing is kept after it is sent or after signing out.
 const DRAFT = 'smartclass-question';
+let draftSlide = null;  // the slide of a question that was half written before a reload
 function savedDraft(key) {
-  try { const saved = JSON.parse(sessionStorage.getItem(DRAFT)); return saved?.key === key ? saved.text : ''; } catch { return ''; }
+  try { const saved = JSON.parse(sessionStorage.getItem(DRAFT)); if (saved?.key !== key) return ''; draftSlide = saved.slide; return saved.text; } catch { return ''; }
 }
 function keepDraft(text) {
-  try { if (text.trim()) sessionStorage.setItem(DRAFT, JSON.stringify({key: forum.key, text})); else sessionStorage.removeItem(DRAFT); } catch { /* private mode */ }
+  try { if (text.trim()) sessionStorage.setItem(DRAFT, JSON.stringify({key: forum.key, text, slide: byId('forum-slide').value})); else sessionStorage.removeItem(DRAFT); } catch { /* private mode */ }
 }
 document.addEventListener('input', event => { if (event.target.id === 'session-forum-input') keepDraft(event.target.value); });
 
@@ -106,7 +107,7 @@ function goToWantedQuestion() {
   entry.root.tabIndex = -1;
   entry.root.classList.add('fq-wanted');
   setTimeout(() => entry.root.classList.remove('fq-wanted'), 4000);
-  setTimeout(() => { entry.root.scrollIntoView({block: 'center'}); entry.root.focus({preventScroll: true}); }, 50);
+  setTimeout(() => { bringIntoView(() => entry.root); entry.root.focus({preventScroll: true}); }, 50);
 }
 
 function forumEmptyNote() {
@@ -296,6 +297,11 @@ async function confirmAnswer(postId, status) {
 // while somebody is writing, although the class moves on.
 function refreshSlideChoice() {
   const select = byId('forum-slide');
+  if (draftSlide) {  // the half-written question keeps its slide after a reload
+    const wanted = draftSlide;
+    draftSlide = null;
+    if (wanted !== String(GENERAL)) SCLive.show(Number(wanted));
+  }
   const {slide, slideCount} = SCLive.view();
   byId('forum-about').classList.toggle('hidden', !slideCount);
   if (!slideCount) return;

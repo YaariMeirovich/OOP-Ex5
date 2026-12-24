@@ -388,7 +388,7 @@ window.SCStudy = (() => {
     try {
       const opening = openLecture(session);
       // The slide area is empty until the first state arrives; then it is brought into view once.
-      document.addEventListener('sc:view', () => requestAnimationFrame(() => byId('live-stage').scrollIntoView({block: 'start'})), {once: true});
+      document.addEventListener('sc:view', () => bringIntoView(() => byId('live-stage')), {once: true});
       await opening;
       if (slide) SCLive.show(slide);
     } catch (error) { next = {}; back = null; showToast(error.message, true); }
@@ -536,7 +536,7 @@ window.SCStudy = (() => {
   function focusQuestion() {
     const root = panels.practice.root;
     (root.querySelector('.pr-card h3') || panels.practice.toggle).focus({preventScroll: true});
-    root.scrollIntoView({block: 'start'});
+    bringIntoView(() => root);
   }
 
   /* ---- Direct links from other parts of the page ---- */

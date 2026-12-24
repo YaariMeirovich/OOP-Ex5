@@ -27,6 +27,7 @@ ANSWERS_SHOWN = 3
 class Visit(BaseModel):
     slides: list[Annotated[StrictInt, Field(ge=1)]] = Field(default=[], max_length=1000)
     finished: StrictBool = False
+    summary_shown: StrictBool = False  # the page told the student about the summary, so it is not news any more
 
 
 def slides_open(lecture) -> int:
@@ -34,9 +35,16 @@ def slides_open(lecture) -> int:
     return min(shown_slides(lecture), lecture.slide_count) if lecture.is_active else lecture.slide_count
 
 
+def reached(lecture) -> int:
+    """The slides this lecture is about. After class, those the class got to; all of them if nobody moved the slides."""
+    if lecture.is_active:
+        return slides_open(lecture)
+    return min(lecture.max_slide, lecture.slide_count) if lecture.max_slide > 1 else lecture.slide_count
+
+
 def not_opened(lecture, visit) -> list[int]:
     seen = set(visit.slides) if visit else set()
-    return [slide for slide in range(1, slides_open(lecture) + 1) if slide not in seen]
+    return [slide for slide in range(1, reached(lecture) + 1) if slide not in seen]
 
 
 def new_answers(posts, email: str, since) -> list[dict]:
@@ -94,7 +102,7 @@ def for_course(db, sessions, present: set[int], email: str) -> list[dict]:
         if not (left or answers or summary) and visit:
             continue
         found.append({"session_id": lecture.id, "title": lecture_title(lecture), "absent": not was_here,
-                      "started": bool(visit and visit.slides), "slides": lecture.slide_count, "opened": lecture.slide_count - len(left),
+                      "started": bool(visit and visit.slides), "slides": reached(lecture), "opened": reached(lecture) - len(left),
                       "next_slide": left[0] if left else None, "answers": answers[:ANSWERS_SHOWN], "answers_total": len(answers),
                       "summary": summary, "practice": len(practice[lecture.id]),
                       "practice_question": practice[lecture.id][0] if practice[lecture.id] else None})
@@ -118,7 +126,7 @@ def visit(session_id: int, body: Visit, user: auth.CurrentUser, db: auth.Db):
         row.slides, row.seen_at, row.finished = sorted(opened), now, row.finished or body.finished
         answers = [] if lecture.is_active else new_answers(posts_of(db, [session_id])[session_id], user.email, row.since)
         summary = bool(lecture.ai_summary or lecture.transcript_summary) and not row.summary_seen and not lecture.is_active
-        row.summary_seen = row.summary_seen or summary
+        row.summary_seen = row.summary_seen or (summary and body.summary_shown)
         left = practice_left(db, [session_id], user.email)[session_id]
         db.flush()
         return {"opened": row.slides, "finished": row.finished, "returned": row.since is not None,

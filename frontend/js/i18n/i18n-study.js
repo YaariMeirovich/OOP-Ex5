@@ -23,7 +23,7 @@ Object.assign((window.SC_HE = window.SC_HE || {}), {
   // ---- practice
   'All solved': 'הכול נפתר', 'Answers': 'תשובות',
   'Check my answer': 'בדיקת התשובה', 'Correct': 'נכון', 'Not this one': 'לא זו', 'Not yet': 'עדיין לא',
-  'Look at the slide it comes from, then try again.': 'הסתכלו בשקופית שממנה השאלה לקוחה ונסו שוב.',
+  'Look at the slide it comes from, then try again.': 'חזרו לשקופית שממנה השאלה לקוחה ונסו שוב.',
   'Look at the lecture it comes from, then try again.': 'חזרו להרצאה שממנה השאלה לקוחה ונסו שוב.',
   'Show the explanation': 'הצגת ההסבר', 'Why': 'למה', 'Next question': 'לשאלה הבאה', 'Finish': 'סיום',
   'You solved every question. You can read the explanations again below.': 'פתרתם את כל השאלות. אפשר לקרוא שוב את ההסברים למטה.',

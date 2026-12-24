@@ -46,6 +46,13 @@ function missingBeforeEnd({attendance_approved, crosscheck}) {
   return crosscheck.status === 'no_count' && crosscheck.scanned ? 'NO_HEADCOUNT' : null;
 }
 
+// Ending also approves the attendance, so the question says with which numbers.
+function attendanceAtEnd({attendance_approved, crosscheck}, missing) {
+  if (attendance_approved || missing) return [];
+  if (crosscheck.status === 'no_count') return ['Nobody checked in and nobody was counted, so the report will show every student as absent.'];
+  return [`This also approves the attendance: ${crosscheck.scanned} on the list, ${crosscheck.people} counted in the room.`];
+}
+
 async function endLecture() {
   const id = currentSessionId;
   if (!id || currentUser.role !== 'lecturer') return;
@@ -53,7 +60,7 @@ async function endLecture() {
   button.disabled = true;
   try {
     const state = await api(`/api/sessions/${id}/live-state`), missing = missingBeforeEnd(state);
-    const lines = [END_WITHOUT[missing] || END_LECTURE], waiting = SCExceptions.waiting(state);
+    const lines = [END_WITHOUT[missing] || END_LECTURE, ...attendanceAtEnd(state, missing)], waiting = SCExceptions.waiting(state);
     if (waiting) lines.push(waiting === 1 ? REQUEST_WAITS : `${waiting} ${REQUESTS_WAIT}`);
     const left = SCRun.notReached(), promised = SCPlan.promisedToday();
     if (left) lines.push(left === 1 ? '1 part was not reached. It moves to the next class.' : `${left} parts were not reached. They move to the next class.`);
@@ -61,7 +68,7 @@ async function endLecture() {
     if (id !== currentSessionId || !confirm(lines.map(line => SC_I18N.t(line)).join('\n\n'))) return;
     const result = await api(`/api/sessions/${id}/close`, {method: 'POST', json: {approve_mismatch: missing !== null}});
     if (id !== currentSessionId) return;
-    goBackToCourse();  // after ending, the lecturer lands back on the course page
+    await openLecture(id);  // the same lecture, now with what happened in it
     showToast(`Lecture finished · Checked in: ${result.checked_in_count} · Headcount: ${result.headcount ?? '—'}`);
   } catch (error) {
     // Somebody checked in while the question was open: nothing was ended, and the page shows the new numbers.
@@ -81,10 +88,11 @@ function renderAttendanceCrosscheck(state) {
   const title = document.createElement('strong');
   title.textContent = state.attendance_approved ? '✓ Attendance approved'
     : {no_count: 'Waiting for your headcount', more_checkins: '⚠ More check-ins than students counted',
-       more_people: 'More students counted than check-ins', match: '✓ Check-ins match your headcount'}[c.status];
+       more_people: 'More students counted than check-ins', match: '✓ The numbers match'}[c.status];
   const text = document.createElement('div'); text.textContent = c.message;
   box.append(title, text);
   if (c.without_phone) box.append(makeNode('div', 'sc-hint', c.without_phone === 1 ? 'This includes 1 student without a phone.' : `This includes ${c.without_phone} students without a phone.`));
+  if (c.status === 'match' && !state.attendance_approved && c.scanned) box.append(makeNode('div', 'sc-hint', 'This compares numbers, not names. To be sure, call a few names from the list.'));
   if (state.attendance_approved) return;  // the summary strip replaces this card
   const actions = document.createElement('div'); actions.className = 'att-actions';
   const btn = (label, cls, fn) => { const b = document.createElement('button'); b.type = 'button'; b.className = cls; b.textContent = label; b.onclick = fn; actions.appendChild(b); };

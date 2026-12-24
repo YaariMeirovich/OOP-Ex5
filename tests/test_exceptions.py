@@ -142,10 +142,12 @@ def test_a_declined_student_cannot_ask_until_it_is_accepted(lecturer, student, l
     assert mine(student, lecture)["said"] == "present"
 
 
-def test_a_scan_replaces_the_request(lecturer, student, lecture, db):
+def test_a_scan_wins_but_the_request_from_home_stays_visible(lecturer, student, lecture, db):
     ask(student, lecture, number(db, lecture))
     assert scan(student, lecture).json()["status"] == "checked_in"
-    assert entries(lecturer, lecture) == [] and mine(student, lecture)["exception"] is None
+    [entry] = entries(lecturer, lecture)  # asked from home and then scanned: perhaps a shared code, so the lecturer sees it
+    assert entry["scanned"] and mine(student, lecture)["exception"] is None
+    assert post(lecturer, lecture, "exceptions/decide", ids=[entry["id"]], accept=True).json()["changed"] == 0
     assert error_code(ask(student, lecture, number(db, lecture))) == (409, "CHECKED_IN")
     assert error_code(add(lecturer, lecture, STUDENT, "late")) == (409, "CHECKED_IN")
 
@@ -187,3 +189,37 @@ def test_only_people_of_this_lecture_can_be_added(lecturer, outsider, lecture):
     assert add(lecturer, lecture, STUDENT, "home").status_code == 422
     assert add(lecturer, lecture, STUDENT, "late").status_code == 200
     assert error_code(add(lecturer, lecture, STUDENT, "no_phone")) == (409, "ADDED")
+
+
+def test_the_report_says_that_a_student_asked_from_home_and_then_scanned(lecturer, student, lecture, db):
+    ask(student, lecture, number(db, lecture))
+    scan(student, lecture)
+    post(lecturer, lecture, "headcount", people=1)
+    post(lecturer, lecture, "close", approve_mismatch=False)
+    row = rows(lecturer, lecture)[STUDENT]
+    assert row[3:5] == ("Present", "Room") and row[5].startswith("Asked from home at ")
+    assert details(lecturer, lecture)["From home, not decided"] == 0
+
+
+def test_a_late_student_explains_a_higher_count_and_nothing_else(lecturer, student, lecture):
+    scan(student, lecture)
+    add(lecturer, lecture, STUDENT2, "late")
+    assert post(lecturer, lecture, "headcount", people=2).json()["crosscheck"]["status"] == "match"
+    assert post(lecturer, lecture, "headcount", people=1).json()["crosscheck"]["status"] == "match"
+    assert post(lecturer, lecture, "headcount", people=3).json()["crosscheck"]["status"] == "more_people"
+    post(lecturer, lecture, "headcount", people=2)
+    post(lecturer, lecture, "close", approve_mismatch=False)
+    assert details(lecturer, lecture)["Approved with a difference"] == "No"
+
+
+def test_opening_check_in_again_needs_a_new_count(lecturer, student, student2, lecture):
+    scan(student, lecture)
+    post(lecturer, lecture, "headcount", people=2)
+    post(lecturer, lecture, "qr-control", enabled=True)
+    scan(student2, lecture)  # perhaps with a code from a friend: the old number must not cover it
+    assert state(lecturer, lecture)["crosscheck"]["status"] == "no_count"
+
+
+def test_many_wrong_codes_stop(student, lecture):
+    codes = [student.post("/api/attendance/scan", json={"session_id": lecture, "qr_code": "QR-00000000"}).status_code for _ in range(21)]
+    assert codes == [400] * 20 + [429]

@@ -69,7 +69,7 @@ def test_a_promised_answer_comes_back_until_it_is_written(people, api, classroom
     other.click("[data-key^=wait]")
     other.wait_for_selector("[data-key^=wait][aria-pressed=true]")
     lecturer.click("#btn-end-lecture")
-    lecturer.wait_for_selector("#course-view-section:not(.hidden)")
+    lecturer.wait_for_selector("#btn-delete-lecture:not(.hidden)")
     following = api(lecturer, "POST", "/api/sessions/start", {"course_id": COURSE})["session_id"]
     open_lecture(lecturer, following)
     lecturer.click("#lecture-plan summary")

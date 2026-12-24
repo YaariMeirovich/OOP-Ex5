@@ -530,7 +530,7 @@ Documentation — 15%"></textarea><span class="hint"><span class="needs-ai">The 
           <div class="panel-head"><div><h3>Questions</h3><p class="session-helper">Questions and answers stay available after the lecture.</p></div><button class="btn btn-quiet btn-sm future-hidden" type="button" onclick="loadSessionForum()">↻ Refresh</button></div>
           <form class="forum-composer" onsubmit="event.preventDefault();postSessionForumMessage()">
             <span class="avatar" id="forum-me-avatar" aria-hidden="true"></span>
-            <textarea id="session-forum-input" class="field-control" rows="2" placeholder="Write your question…" onkeydown="if(event.key==='Enter'&&(event.ctrlKey||event.metaKey)){event.preventDefault();postSessionForumMessage();}"></textarea>
+            <textarea id="session-forum-input" class="field-control" rows="2" maxlength="3000" placeholder="Write your question…" onkeydown="if(event.key==='Enter'&&(event.ctrlKey||event.metaKey)){event.preventDefault();postSessionForumMessage();}"></textarea>
             <label id="forum-about" class="fq-about hidden"><span>This question is</span><select id="forum-slide" class="field-control" onchange="forum.slidePicked = true"></select></label>
             <button class="btn btn-ink" type="submit">Send question</button>
           </form>

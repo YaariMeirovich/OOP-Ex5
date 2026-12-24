@@ -15,7 +15,12 @@ window.SCResume = (() => {
   }
   async function openSlide(sessionId, slide) {
     // The slide area is empty until the first state arrives. The bar "Return to live" stands above the slide.
-    const bring = () => requestAnimationFrame(() => (byId('live-return') || byId('live-stage')).scrollIntoView({block: 'start'}));
+    const bring = () => {
+      const stage = byId('live-stage');
+      bringIntoView(() => byId('live-return') || stage);
+      stage.tabIndex = -1;
+      stage.focus({preventScroll: true});
+    };
     if (currentSessionId !== sessionId) {
       document.addEventListener('sc:view', bring, {once: true});
       await openLecture(sessionId);
@@ -25,7 +30,7 @@ window.SCResume = (() => {
   async function openSummary(sessionId) {
     if (currentSessionId !== sessionId) await openLecture(sessionId);
     setSessionTab('summary');
-    byId('session-tabs')?.scrollIntoView({block: 'start'});
+    bringIntoView(() => document.querySelector('.session-tabs'));
   }
   const guard = work => async () => { try { await work(); } catch (error) { showToast(error.message, true); } };
 
@@ -38,7 +43,7 @@ window.SCResume = (() => {
     });
     const more = item.answers_total - item.answers.length;
     if (more > 0) rows.push(button('rs-link', more === 1 ? '1 more answer' : `${more} more answers`, 'more-answers',
-      guard(async () => { if (currentSessionId !== sessionId) await openLecture(sessionId); setSessionTab('forum'); byId('session-tabs')?.scrollIntoView({block: 'start'}); })));
+      guard(async () => { if (currentSessionId !== sessionId) await openLecture(sessionId); setSessionTab('forum'); bringIntoView(() => document.querySelector('.session-tabs')); })));
     if (item.summary) rows.push(button('rs-link', 'The summary is ready', 'summary', guard(() => openSummary(sessionId))));
     if (item.practice) rows.push(button('rs-link', item.practice === 1 ? 'Practice: 1 question left' : `Practice: ${item.practice} questions left`, 'practice',
       () => announcePage('sc:open-practice', {pollId: item.practice_question})));
@@ -54,7 +59,7 @@ window.SCResume = (() => {
     const list = el('ul', 'rs-list');
     items.forEach(item => {
       const row = el('li'), text = el('div', 'rs-what'), actions = el('div', 'rs-actions');
-      text.append(item.title ? userText('strong', '', item.title) : el('strong', '', `Lecture #${item.session_id}`));
+      text.append(item.title && item.title !== `Lecture #${item.session_id}` ? userText('strong', '', item.title) : el('strong', '', `Lecture #${item.session_id}`));
       const state = item.absent && !item.started ? 'You were not checked in'
         : item.next_slide ? `You opened ${item.opened} of ${item.slides} slides` : 'New since your last visit';
       text.append(el('span', 'rs-state', state));
@@ -84,11 +89,12 @@ window.SCResume = (() => {
     mine.unsent.clear();
     mine.sending = true;
     // keepalive: the last slide is also saved when the page closes.
-    fetch(`/api/sessions/${mine.id}/visit`, {method: 'PUT', keepalive: true, cache: 'no-store', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({slides, finished})})
+    fetch(`/api/sessions/${mine.id}/visit`, {method: 'PUT', keepalive: true, cache: 'no-store', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({slides, finished, summary_shown: Boolean(mine.visit?.summary)})})
       .then(answer => { if (!answer.ok) throw new Error(String(answer.status)); return answer.json(); })
       .then(visit => {
         visit.opened.forEach(slide => mine.opened.add(slide));
-        if (!mine.visit) mine.visit = visit;  // what was new when this visit began stays in sight
+        // What was new when this visit began stays in sight, and what came since is added.
+        mine.visit = {...visit, summary: visit.summary || Boolean(mine.visit?.summary), returned: visit.returned || Boolean(mine.visit?.returned)};
       })
       .catch(() => slides.forEach(slide => mine.unsent.add(slide)))
       .finally(() => {
@@ -114,7 +120,8 @@ window.SCResume = (() => {
   document.addEventListener('sc:state', ({detail: {state}}) => {
     if (!lecture || state.session_id !== lecture.id) return;
     Object.assign(lecture, {live: state.is_active, count: state.slide_count, slide: state.slide,
-      furthest: state.is_active ? Math.max(state.max_slide || 0, state.slide) : state.slide_count});
+      // After class: the slides the class got to, or all of them if nobody moved the slides.
+      furthest: state.is_active ? Math.max(state.max_slide || 0, state.slide) : state.max_slide > 1 ? Math.min(state.max_slide, state.slide_count) : state.slide_count});
     draw();
   });
   const leaving = () => { if (lecture?.visit) report(); };
@@ -137,8 +144,8 @@ window.SCResume = (() => {
     const line = el('div', 'rs-line'), text = el('div', 'rs-what');
     const next = left[0];
     if (left.length && !lecture.hidden && !visit.finished) {
-      if (live) text.append(el('strong', '', left.length === 1 ? 'You missed 1 slide' : `You missed ${left.length} slides`), numberText('span', 'rs-state rs-numbers', ranges(left)));
-      else text.append(el('strong', '', `You opened ${lecture.count - left.length} of ${lecture.count} slides`));
+      if (live) text.append(el('strong', '', left.length === 1 ? 'You missed 1 slide' : `You missed ${left.length} slides`), el('span', 'rs-state rs-numbers', left.length === 1 ? `Slide ${left[0]}` : `Slides ${ranges(left)}`));
+      else text.append(el('strong', '', `You opened ${lecture.furthest - left.length} of ${lecture.furthest} slides`));
       const go = button('btn btn-quiet', live ? `Look at slide ${next}` : `Continue from slide ${next}`, 'go', () => openSlide(lecture.id, next));
       const actions = el('div', 'rs-actions');
       actions.append(go, button('sc-text-btn', 'Hide', 'hide', () => { lecture.hidden = true; draw(); }));

@@ -74,7 +74,7 @@ student@example.com,Noa Student,CRS-101,Introduction to Computer Science,student
 | `PUBLIC_URL` | Address that students open, used in the QR. On Railway the public domain is used when this is empty |
 | `PORT` | Port inside the container. Default 8000. Hosting services set it |
 | `INSTRUCTOR_INVITE_CODE`, `LEARNER_INVITE_CODE` | Private codes that open fictional test accounts. At least 20 characters, and different |
-| `PUBLIC_TEST_LEARNERS`, `PUBLIC_TEST_INSTRUCTOR` | `1` = every visitor can open the fictional test students, or the test lecturer, without a code. Off by default |
+| `PUBLIC_TEST_LEARNERS`, `PUBLIC_TEST_INSTRUCTOR` | `PUBLIC_TEST_LEARNERS=1` = every visitor can open the fictional test students and the test lecturer without a code. Off by default. `PUBLIC_TEST_INSTRUCTOR=0` keeps the lecturer closed, `1` opens it alone |
 | `BREVO_API_KEY` or `RESEND_API_KEY`, with `EMAIL_FROM` | Email codes over HTTPS with [Brevo](https://www.brevo.com) or [Resend](https://resend.com). Brevo is used first, then Resend, then SMTP |
 | `OPEN_STUDENT_SIGNUP` | `1` = an unknown email becomes a student after the correct code. Off by default: only people in the roster can sign in |
 | `EMAIL_DAILY_LIMIT` | Sign-in emails in one day (UTC). Default 200. New addresses can use at most half |
@@ -107,8 +107,8 @@ The repository deploys from its `Dockerfile`. In the service settings:
 
 | Variable | Value |
 |---|---|
-| `PUBLIC_TEST_INSTRUCTOR` | `1`: visitors can also choose "Test Instructor" and run a demo lecture with the sample slides |
-| `INSTRUCTOR_INVITE_CODE` | Only without `PUBLIC_TEST_INSTRUCTOR`: a private random code for the full test lecturer, who can also upload |
+| `PUBLIC_TEST_INSTRUCTOR` | Not needed when `PUBLIC_TEST_LEARNERS=1`: visitors can then also enter as "Test Instructor" and run a demo lecture with the sample slides. `0` keeps it closed |
+| `INSTRUCTOR_INVITE_CODE` | Only when the test lecturer is not open to all: a private random code for the full test lecturer, who can also upload |
 | `PUBLIC_TEST_LEARNERS` | `1`: visitors choose "Test Learner 1" to "Test Learner 5" and press Enter, without a code |
 | `LEARNER_INVITE_CODE` | Only without `PUBLIC_TEST_LEARNERS`: a different private code for the test students |
 | `BREVO_API_KEY`, `EMAIL_FROM` | For real email codes. `EMAIL_FROM` is the sender that Brevo verified, for example `SmartClass <you@example.com>` |

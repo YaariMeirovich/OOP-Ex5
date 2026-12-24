@@ -18,7 +18,7 @@ It continues our Ex2 project, [SmartClass](https://github.com/YairCohen3/OOP-Ex2
 
 The course already holds two finished lectures. **Next class** on the lecturer's page shows the main idea: a topic that three students found hard, how it came back, and the result.
 
-These are test accounts with invented names, shared by all visitors. If the lecturer button asks for an invite code, the owners of the site give it. To run everything on your own computer, see [Run it](#run-it).
+These are test accounts with invented names, shared by all visitors. To run everything on your own computer, see [Run it](#run-it).
 
 ## Screenshots
 

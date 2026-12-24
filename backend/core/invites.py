@@ -1,8 +1,8 @@
 """Fictional test accounts for a public test site. They live in a sandbox and never meet a real account.
 
 INSTRUCTOR_INVITE_CODE opens one test lecturer, LEARNER_INVITE_CODE opens five test students.
-PUBLIC_TEST_LEARNERS=1 and PUBLIC_TEST_INSTRUCTOR=1 open them to every visitor without a code, and sandbox.py limits
-what a visitor can do. Without the variables this sign-in does not exist. Changing or removing a setting also ends the sign-ins that were made with it.
+PUBLIC_TEST_LEARNERS=1 opens all of them to every visitor without a code, and sandbox.py limits what a visitor can do.
+PUBLIC_TEST_INSTRUCTOR=0 keeps the lecturer closed, and PUBLIC_TEST_INSTRUCTOR=1 opens only the lecturer. Without the variables this sign-in does not exist. Changing or removing a setting also ends the sign-ins that were made with it.
 """
 import hmac
 import os
@@ -23,8 +23,11 @@ def is_test(email: str) -> bool:
 
 def is_open(email: str) -> bool:
     """A test account that every visitor can open."""
-    name = "PUBLIC_TEST_INSTRUCTOR" if email == INSTRUCTOR else "PUBLIC_TEST_LEARNERS" if email in LEARNERS else ""
-    return bool(name) and os.getenv(name) == "1" and not config.demo()
+    if config.demo() or email not in (INSTRUCTOR, *LEARNERS):
+        return False
+    learners = os.getenv("PUBLIC_TEST_LEARNERS", "").strip()
+    # A visitor needs both roles to see a lecture, so the lecturer follows the students unless it is set.
+    return (os.getenv("PUBLIC_TEST_INSTRUCTOR", "").strip() or learners if email == INSTRUCTOR else learners) == "1"
 
 
 def code_for(email: str) -> str:

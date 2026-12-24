@@ -21,7 +21,7 @@ def public_site():
 def open_site():
     """Test learners for everybody, and open sign-up. No email leaves: nobody asks for a code of a real address."""
     running = Server(DEMO="0", JWT_SECRET="", RAILWAY_PROJECT_ID="test", INSTRUCTOR_INVITE_CODE=TEACHER_CODE,
-                     PUBLIC_TEST_LEARNERS="1", PUBLIC_TEST_INSTRUCTOR="1", OPEN_STUDENT_SIGNUP="1", BREVO_API_KEY="not-a-key",
+                     PUBLIC_TEST_LEARNERS="1", OPEN_STUDENT_SIGNUP="1", BREVO_API_KEY="not-a-key",
                      EMAIL_FROM="SmartClass <codes@example.com>")
     yield running
     running.stop()

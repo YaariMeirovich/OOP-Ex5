@@ -228,6 +228,7 @@ def test_a_key_without_a_valid_sender_is_not_ready(site, monkeypatch):
 def world(site, monkeypatch):
     """(test lecturer, public test student, real lecturer, real student), all signed in."""
     monkeypatch.setenv("PUBLIC_TEST_LEARNERS", "1")
+    monkeypatch.setenv("PUBLIC_TEST_INSTRUCTOR", "0")  # this lecturer has a private code
     teacher, visitor = site(), site()
     assert enter(teacher, "instructor", TEACHER_CODE).status_code == 200
     assert visitor.post("/api/auth/invite", json={"account": "learner1"}).status_code == 200
@@ -244,6 +245,7 @@ def world(site, monkeypatch):
 
 def test_visitor_opens_only_a_learner_without_a_code(site, monkeypatch):
     monkeypatch.setenv("PUBLIC_TEST_LEARNERS", "1")
+    monkeypatch.setenv("PUBLIC_TEST_INSTRUCTOR", "0")  # this lecturer has a private code
     client = site()
     assert client.get("/api/auth/invite").json() == {"open": LEARNERS, "code": ["instructor"]}
     for account in ("instructor", "learner6", STUDENT):

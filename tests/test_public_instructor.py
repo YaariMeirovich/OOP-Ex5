@@ -39,6 +39,16 @@ def test_both_settings_are_separate(site, monkeypatch):  # noqa: F811
     assert client.get("/api/auth/me").status_code == 401
 
 
+def test_the_lecturer_opens_together_with_the_students(site, monkeypatch):  # noqa: F811
+    monkeypatch.setenv("PUBLIC_TEST_LEARNERS", "1")
+    client = site()
+    assert client.get("/api/auth/invite").json() == {"open": ["instructor", *LEARNERS], "code": []}
+    assert client.post("/api/auth/invite", json={"account": "instructor"}).json()["public"] is True  # with the sandbox limits
+    monkeypatch.setenv("PUBLIC_TEST_INSTRUCTOR", "0")
+    assert client.get("/api/auth/me").status_code == 401
+    assert client.post("/api/auth/invite", json={"account": "instructor"}).status_code == 401
+
+
 def test_a_whole_demo_lecture(stage):
     teacher, students = stage
     assert teacher.put(f"{HERE}/prep", json={"goal": "Read", "topics": ["Stacks"]}).status_code == 200

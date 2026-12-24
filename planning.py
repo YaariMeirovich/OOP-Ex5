@@ -2,6 +2,7 @@
 
 The lecturer gets evidence as counts with their base, never names. Totals about needs and answers stay hidden
 below common.MIN_GROUP students."""
+import json
 import re
 from collections import Counter
 from datetime import date
@@ -15,6 +16,7 @@ from sqlalchemy import and_, func, or_
 from sqlalchemy.orm import joinedload, selectinload
 
 import auth
+import media
 import models
 from common import (MIN_GROUP, course_members, lecture_for_lecturer, lecturer_course, member_course, notify,
                     require)
@@ -26,6 +28,7 @@ router = APIRouter(prefix="/api", tags=["planning"])
 RECENT_LECTURES = 5
 MAX_SUGGESTIONS = 12
 DONE_SHOWN = 10
+SLIDE_WORDS = 70  # characters of a slide's first line in the name of a topic
 MISSED_SHOWN = 2  # practice questions answered wrong, as separate next steps
 WEAK = 0.7  # a concept question is suggested again when fewer than 70% were correct
 FEW = {"few": True}
@@ -189,11 +192,48 @@ def closed_concept():
                 or_(models.Poll.is_active.is_(False), models.Session.is_active.is_(False)))
 
 
-def candidate(kind, source_id, lecture, slide, label, strength, **evidence) -> dict:
-    """strength is None when the evidence is too weak to suggest. It only orders one kind, and is never sent."""
+INTERNAL = ("strength", "at", "plan_item_id")  # parts of a candidate that are never sent
+
+
+def candidate(kind, source_id, lecture, slide, label, strength, at=None, plan_item_id=None, **evidence) -> dict:
+    """strength is None when the evidence is too weak to suggest. It only orders one kind.
+
+    at is when the evidence was created: the start of its lecture unless something more exact is known."""
     return {"kind": kind, "source_id": str(source_id), "session_id": lecture and lecture.id,
             "lecture_title": lecture_title(lecture), "slide": slide, "label": label[:200],
-            "evidence": {"type": kind, **evidence}, "strength": strength}
+            "evidence": {"type": kind, **evidence}, "strength": strength,
+            "at": at or (lecture and lecture.started_at), "plan_item_id": plan_item_id}
+
+
+def slide_names(session_id: int) -> list[str]:
+    """The titles of the slides; a deck without titles.json has only its key sentences."""
+    path = media.folder(session_id) / "titles.json"
+    return json.loads(path.read_text(encoding="utf-8")) if path.is_file() else media.slide_texts(session_id)
+
+
+def slide_label(lecture, slide: int, texts: list[str]) -> str:
+    """A name that says what the slide is about, because students read it in the preparation."""
+    lines = (" ".join(line.split()) for line in (texts[slide - 1] if 0 < slide <= len(texts) else "").splitlines())
+    first = next((line for line in lines if re.search(r"[^\W\d_]", line)), None)  # not only a page number
+    if not first:
+        return f"Slide {slide} of {lecture_title(lecture)}"
+    return f"Slide {slide}: {first if len(first) <= SLIDE_WORDS else first[:SLIDE_WORDS].rstrip() + '…'}"
+
+
+def topic_key(label: str) -> str:
+    """The same topic in the plan and in a preparation, where a topic has up to 120 characters."""
+    return " ".join(label.casefold().split())[:120].rstrip()
+
+
+def in_plan(found: dict, items) -> bool:
+    """Is this topic in the plan already, open or covered? Only newer evidence brings a covered topic back."""
+    for item in items:
+        if (item.kind, item.source_id) == (found["kind"], found["source_id"]):
+            return True
+        if found["plan_item_id"] == item.id or topic_key(found["label"]) == topic_key(item.label):
+            if not (item.done and item.covered_at and found["at"] and found["at"] > item.covered_at):
+                return True
+    return False
 
 
 def share(correct, base):
@@ -220,7 +260,8 @@ def find_evidence(db, course, recent=(), wanted=()) -> dict:
     for post in posts:
         status, me_too = question_status(post), len(post.supports)
         found.append(candidate("question", post.id, post.session, post.slide, post.message,
-                               me_too if status in ("unanswered", "unclear") else None, me_too=me_too, status=status))
+                               me_too if status in ("unanswered", "unclear") else None, at=post.created_at,
+                               me_too=me_too, status=status))
 
     polls = (db.query(models.Poll).join(models.Session)
              .options(joinedload(models.Poll.session), selectinload(models.Poll.votes),
@@ -230,20 +271,26 @@ def find_evidence(db, course, recent=(), wanted=()) -> dict:
     for poll in polls:
         result = last_round(poll)
         found.append(candidate("poll", poll.id, poll.session, poll.slide, poll.question,
-                               share(result["correct"], result["voters"]), **result, both=both_rounds(poll)))
+                               share(result["correct"], result["voters"]), plan_item_id=poll.plan_item_id, **result,
+                               both=both_rounds(poll)))
         if poll.in_practice:
             tried = len(poll.practice_attempts)
             right = sum(a.first_option == poll.correct_option for a in poll.practice_attempts)
             numbers = {"correct": right, "students": tried} if tried >= MIN_GROUP else {
                 "correct": None, "students": None, **FEW}
             found.append(candidate("practice", poll.id, poll.session, poll.slide, poll.question,
-                                   share(numbers["correct"], numbers["students"]), **numbers))
+                                   share(numbers["correct"], numbers["students"]), plan_item_id=poll.plan_item_id,
+                                   **numbers))
 
     pulses = (db.query(models.SlidePulse).join(models.Session).options(joinedload(models.SlidePulse.session))
               .filter(in_course, or_(models.Session.id.in_(recent), models.Session.id.in_(ids["lost"]))))
+    texts = {}  # one file per lecture
     for pulse in pulses:
+        if pulse.session_id not in texts:
+            texts[pulse.session_id] = slide_names(pulse.session_id)
         found.append(candidate("lost", f"{pulse.session_id}:{pulse.slide}", pulse.session, pulse.slide,
-                               f"Slide {pulse.slide}", pulse.peak, peak=pulse.peak))
+                               slide_label(pulse.session, pulse.slide, texts[pulse.session_id]), pulse.peak,
+                               peak=pulse.peak))
 
     # The open preparation counts too: its needs are what the next class is about.
     preps = (db.query(models.Prep).options(selectinload(models.Prep.responses))
@@ -256,19 +303,20 @@ def find_evidence(db, course, recent=(), wanted=()) -> dict:
         for index, topic in enumerate(totals["topics"]):
             few = {} if totals["totals_visible"] else FEW
             found.append(candidate("prep", f"{prep.id}:{index}", lectures.get(prep.session_id), None, topic["text"],
-                                   topic["needs"] or None, needs=topic["needs"], answered=totals["answered"], **few))
+                                   topic["needs"] or None, at=prep.created_at, needs=topic["needs"],
+                                   answered=totals["answered"], **few))
     return {(item["kind"], item["source_id"]): item for item in found}
 
 
-def suggestions(found: dict, recent, planned: set) -> list[dict]:
+def suggestions(found: dict, recent, items) -> list[dict]:
     """The strongest of each kind in turn. The kinds are not comparable, so there is no common score."""
     groups = []
     for kind in ("question", "poll", "lost", "prep", "practice"):
-        items = [item for key, item in found.items() if item["kind"] == kind and key not in planned
-                 and item["strength"] is not None and (item["session_id"] in recent or kind == "prep")]
-        groups.append(sorted(items, key=lambda item: (item["strength"], item["session_id"] or 0), reverse=True))
+        strong = [item for item in found.values() if item["kind"] == kind and item["strength"] is not None
+                  and (item["session_id"] in recent or kind == "prep") and not in_plan(item, items)]
+        groups.append(sorted(strong, key=lambda item: (item["strength"], item["session_id"] or 0), reverse=True))
     mixed = [item for item in chain.from_iterable(zip_longest(*groups)) if item]
-    return [{key: value for key, value in item.items() if key != "strength"} for item in mixed[:MAX_SUGGESTIONS]]
+    return [{key: value for key, value in item.items() if key not in INTERNAL} for item in mixed[:MAX_SUGGESTIONS]]
 
 
 def plan_view(db, items, found: dict) -> list[dict]:
@@ -301,11 +349,10 @@ def next_class(course_id: str, user: auth.CurrentUser, db: auth.Db):
     items = db.query(models.PlanItem).filter_by(course_id=course_id).order_by(models.PlanItem.id.desc()).all()
     shown = ([item for item in reversed(items) if not item.done]
              + [item for item in items if item.done][:DONE_SHOWN])
-    planned = {(item.kind, item.source_id) for item in items}
     found = find_evidence(db, course, recent, {(item.kind, item.source_id) for item in shown})
     prep = open_prep(db, course_id)
     return {"prep": prep and prep_totals(prep), "plan": plan_view(db, shown, found),
-            "suggestions": suggestions(found, recent, planned)}
+            "suggestions": suggestions(found, recent, items)}
 
 
 @router.post("/courses/{course_id}/plan")
@@ -343,6 +390,8 @@ def change_plan_item(item_id: int, body: PlanChange, user: auth.CurrentUser, db:
         if body.label is not None:
             item.label = body.label
         if body.done is not None:
+            if body.done != item.done:
+                item.covered_at = models.utcnow() if body.done else None
             item.done = body.done
         result = {"id": item.id, "label": item.label, "done": item.done}
     return result

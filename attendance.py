@@ -4,10 +4,13 @@ import hmac
 import io
 import os
 import time
+from datetime import timedelta
+from typing import Annotated
 
 import openpyxl
-from fastapi import APIRouter, Request, Response
+from fastapi import APIRouter, Query, Request, Response
 from openpyxl.cell.cell import ILLEGAL_CHARACTERS_RE
+from openpyxl.styles import Font
 from pydantic import BaseModel, Field, StrictInt
 
 import auth
@@ -198,7 +201,9 @@ def crosscheck(scanned: int, people: int | None) -> dict:
                    "Restart attendance, count again, or approve with the discrepancy noted.")
     elif people > scanned:
         status = "more_people"
-        message = f"{people} counted in the room and {scanned} checked in. Some people did not check in."
+        missing = people - scanned
+        message = (f"{people} in the room, {scanned} checked in. "
+                   f"{missing} {'person' if missing == 1 else 'people'} did not check in.")
     else:
         status, message = "match", f"{scanned} check-ins match the headcount."
     return {"status": status, "scanned": scanned, "people": people,
@@ -313,27 +318,64 @@ def safe_cell(text: str) -> str:
     return "'" + text if text.startswith(("=", "+", "-", "@", "\t", "\r", "\n")) else text
 
 
-def report_rows(db, lecture) -> list[list[str]]:
+def local_time(moment, offset: int) -> str:
+    """The database keeps UTC. offset is minutes east of UTC, sent by the lecturer's browser."""
+    return f"{moment + timedelta(minutes=offset):%Y-%m-%d %H:%M:%S}"
+
+
+def zone_name(offset: int) -> str:
+    hours, minutes = divmod(abs(offset), 60)
+    return f"UTC{'-' if offset < 0 else '+'}{hours:02d}:{minutes:02d}" if offset else "UTC"
+
+
+def report_rows(db, lecture, offset: int) -> list[list[str]]:
     """The whole roster, plus students who checked in and were later removed from the course."""
     people = {email: (name or email, "", "Absent") for email, name in
               db.query(models.StudentCourse.student_email, models.User.name)
               .outerjoin(models.User, models.User.email == models.StudentCourse.student_email)
               .filter(models.StudentCourse.course_id == lecture.course_id)}
     for record in lecture.attendance_records:
-        people[record.student_email] = (record.student_name, f"{record.timestamp:%Y-%m-%d %H:%M:%S}", "Present")
+        people[record.student_email] = (record.student_name, local_time(record.timestamp, offset), "Present")
     rows = sorted(([name, email, checked_in, status] for email, (name, checked_in, status) in people.items()),
                   key=lambda row: (row[0].casefold(), row[1]))
-    return [["Student Name", "Institutional Email", "Check-in time (UTC)", "Status"],
+    return [["Student Name", "Institutional Email", f"Check-in time ({zone_name(offset)})", "Status"],
             *([safe_cell(cell) for cell in row] for row in rows)]
 
 
+def lecture_rows(db, lecture, offset: int) -> list[list]:
+    """The second sheet: what the list was compared with, and when it was approved."""
+    checked_in = check_in_count(db, lecture.id)
+    students = db.query(models.StudentCourse).filter_by(course_id=lecture.course_id).count()
+    different = lecture.approved_with_discrepancy or lecture.headcount not in (None, checked_in)
+    return [["Detail", "Value"],
+            ["Course", safe_cell(find_course(db, lecture.course_id).title)],
+            ["Lecture", safe_cell(lecture.title or f"Lecture #{lecture.id}")],
+            [f"Date ({zone_name(offset)})", local_time(lecture.started_at, offset)],
+            ["Headcount", "Not counted" if lecture.headcount is None else lecture.headcount],
+            ["Check-ins", checked_in],
+            ["Students in the course", students],
+            [f"Approved at ({zone_name(offset)})", local_time(lecture.approved_at, offset)],
+            ["Approved with a difference", "Yes" if different else "No"]]
+
+
+def fill_sheet(sheet, rows, widths):
+    for row in rows:
+        sheet.append(row)
+    for cell in sheet[1]:
+        cell.font = Font(bold=True)
+    sheet.freeze_panes = "A2"
+    for column, width in zip("ABCD", widths):
+        sheet.column_dimensions[column].width = width
+
+
 @router.get("/api/sessions/{session_id}/attendance-report")
-def attendance_report(session_id: int, user: auth.CurrentUser, db: auth.Db, format: str = "xlsx"):
+def attendance_report(session_id: int, user: auth.CurrentUser, db: auth.Db, format: str = "xlsx",
+                      utc_offset: Annotated[int, Query(ge=-840, le=840)] = 0):
     lecture = lecture_for_lecturer(db, session_id, user)
     require(format in ("xlsx", "csv"), 422, "Choose xlsx or csv")
     if not lecture.approved_at:
         refuse(409, "NOT_APPROVED", "Approve the attendance list before downloading it")
-    rows = report_rows(db, lecture)
+    rows = report_rows(db, lecture, utc_offset)
     if format == "csv":
         text = io.StringIO(newline="")
         csv.writer(text).writerows(rows)
@@ -341,8 +383,8 @@ def attendance_report(session_id: int, user: auth.CurrentUser, db: auth.Db, form
     else:
         workbook = openpyxl.Workbook()
         workbook.active.title = "Attendance Report"
-        for row in rows:
-            workbook.active.append(row)
+        fill_sheet(workbook.active, rows, (28, 34, 30, 12))
+        fill_sheet(workbook.create_sheet("Lecture"), lecture_rows(db, lecture, utc_offset), (32, 44))
         file = io.BytesIO()
         workbook.save(file)
         content, mime = file.getvalue(), "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"

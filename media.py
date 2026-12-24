@@ -54,6 +54,13 @@ def key_sentences(text: str, count=3, limit=350) -> str:
     return result if len(result) <= limit else result[:limit - 1] + "…"
 
 
+def slide_title(page_text) -> str:
+    """The biggest line on the slide, because many decks start with a small running header."""
+    boxes = [page_text.get_rect(number) for number in range(min(page_text.count_rects(), 200))]
+    best = max(boxes, key=lambda box: box[3] - box[1], default=None)
+    return " ".join(page_text.get_text_bounded(*best).split())[:200] if best else ""
+
+
 # ---- Slides ----
 def convert_pptx(staging: Path, data: bytes) -> bytes:
     binary = os.getenv("SOFFICE") or shutil.which("soffice")
@@ -81,7 +88,7 @@ def save_deck(session_id: int, filename: str, data: bytes) -> int:
         raise HTTPException(415, "Use a PDF or PPTX file")
     target = folder(session_id)
     target.parent.mkdir(parents=True, exist_ok=True)
-    texts = []
+    texts, titles = [], []
     with TemporaryDirectory(dir=target.parent, ignore_cleanup_errors=True) as temp:
         staging = Path(temp)
         images = staging / "images"
@@ -95,9 +102,12 @@ def save_deck(session_id: int, filename: str, data: bytes) -> int:
                 for number, page in enumerate(document, 1):
                     scale = 1440 / max(1, *page.get_size())
                     page.render(scale=scale).to_pil().save(images / f"{number}.png")
-                    texts.append(key_sentences(page.get_textpage().get_text_bounded()[:30000]))
+                    page_text = page.get_textpage()
+                    texts.append(key_sentences(page_text.get_text_bounded()[:30000]))
+                    titles.append(slide_title(page_text))
                     page.close()
             (images / "slides.json").write_text(json.dumps(texts), encoding="utf-8")
+            (images / "titles.json").write_text(json.dumps(titles), encoding="utf-8")  # names of plan topics
         except (pdf.PdfiumError, OSError, ValueError, zipfile.BadZipFile, subprocess.SubprocessError) as error:
             log.warning("Deck rejected: %s", type(error).__name__)
             raise HTTPException(422, "Cannot read this deck. Try an unlocked PDF.") from error

@@ -8,6 +8,7 @@ from conftest import COURSE, LECTURER, STUDENT, STUDENT2
 from sqlalchemy import event
 
 import database
+import media
 import models
 import planning
 
@@ -230,6 +231,67 @@ def test_practice_and_lost(lecturer, db):
     db.add(models.PracticeAttempt(poll_id=poll, student_email=STUDENT3, first_option=0, last_option=0, solved=True))
     db.commit()
     assert by_kind(lecturer)["practice"]["evidence"] == {"type": "practice", "correct": 1, "students": 3}
+
+
+def test_a_lost_slide_is_named_by_its_words(lecturer, db, monkeypatch):
+    lecture, plain = ended(db, "Networks"), ended(db)
+    monkeypatch.setattr(media, "slide_texts", lambda session: [
+        "", " 2 \n\n What if   I go offline? \nmore", "7\n12", "x" * 300] if session == lecture else [])
+    for slide in range(1, 6):
+        db.add(models.SlidePulse(session_id=lecture, slide=slide, peak=3 + slide))
+    db.add(models.SlidePulse(session_id=plain, slide=1, peak=3))
+    db.commit()
+    names = {(s["session_id"], s["slide"]): s["label"] for s in lecturer.get(NEXT).json()["suggestions"]}
+    assert names == {(lecture, 1): "Slide 1 of Networks", (lecture, 2): "Slide 2: What if I go offline?",
+                     (lecture, 3): "Slide 3 of Networks", (lecture, 4): f"Slide 4: {'x' * planning.SLIDE_WORDS}…",
+                     (lecture, 5): "Slide 5 of Networks", (plain, 1): f"Slide 1 of Lecture #{plain}"}
+
+
+def test_a_lost_slide_prefers_its_title(lecturer, db):
+    lecture = ended(db)
+    media.remove(lecture)
+    media.folder(lecture).mkdir(parents=True)
+    (media.folder(lecture) / "slides.json").write_text('["DECK / PART 1. A key sentence."]')
+    db.add(models.SlidePulse(session_id=lecture, slide=1, peak=3))
+    db.commit()
+    label = lambda: lecturer.get(NEXT).json()["suggestions"][0]["label"]
+    try:
+        assert label() == "Slide 1: DECK / PART 1. A key sentence."
+        (media.folder(lecture) / "titles.json").write_text('["What if I go offline?"]')
+        assert label() == "Slide 1: What if I go offline?"
+    finally:
+        media.remove(lecture)
+
+
+def test_a_planned_topic_is_not_suggested_again(lecturer, student, student2, student3, db):
+    def needs(topic):
+        """The three students say they need this topic, and a lecture takes the preparation and ends."""
+        prep = lecturer.put(PREP, json={"topics": [topic]}).json()["id"]
+        for client in (student, student2, student3):
+            client.post(PREP + "/answer", json={"prep_id": prep, "needs": [0]})
+        lecture = lecturer.post("/api/sessions/start", json={"course_id": COURSE}).json()["session_id"]
+        lecturer.post(f"/api/sessions/{lecture}/close", json={})
+        return lecture
+
+    labels = lambda: [(s["kind"], s["label"]) for s in lecturer.get(NEXT).json()["suggestions"]]
+    old = ended(db)
+    db.add(models.SlidePulse(session_id=old, slide=3, peak=4))
+    db.commit()
+    label = lecturer.get(NEXT).json()["suggestions"][0]["label"]
+    item = lecturer.post(PLAN, json={"kind": "lost", "source_id": f"{old}:3", "label": label}).json()["id"]
+    lecture = needs(label.upper().replace(" ", "  "))
+    concept(db, lecture, [[1, 1, 1]], question="Asked from the plan", plan_item_id=item, in_practice=True)
+    assert labels() == []  # open: the preparation and the question belong to this topic
+    lecturer.patch(f"/api/plan/{item}", json={"done": True})
+    assert labels() == []  # covered: the same evidence does not bring it back
+    lecturer.patch(f"/api/plan/{item}", json={"done": True, "label": label})  # covered again changes nothing
+    # A later class needs it again: that is new evidence. The old one stays quiet.
+    again = needs(label)
+    fresh = lecturer.get(NEXT).json()["suggestions"]
+    assert [(s["kind"], s["label"], s["session_id"]) for s in fresh] == [("prep", label, again)]
+    assert not {"at", "strength", "plan_item_id"} & set(fresh[0])
+    lecturer.patch(f"/api/plan/{item}", json={"done": False})
+    assert labels() == []
 
 
 def test_only_the_last_five_ended_lectures_interleaved_and_at_most_12(lecturer, db):

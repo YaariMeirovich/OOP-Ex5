@@ -522,6 +522,31 @@ def test_revision_from_request_to_approval_without_ai(lecturer, student, assignm
     assert chip() == {"graded": True, "grade": "90", "revision": False}
 
 
+def test_lecturer_feedback_reaches_only_its_student_after_approval(lecturer, student, student2, assignment):
+    words = "Private: look at pop again"
+    submission = submitted(student, assignment)
+    submitted(student2, assignment)
+    seen = listing(lecturer, assignment)[0]["version"]
+    assert grade(lecturer, submission, 70, approved=False, feedback=f"  {words}\n").status_code == 200
+    assert listing(lecturer, assignment)[0]["feedback"] == words
+    everywhere = lambda client: "".join(client.get(url).text for url in (
+        f"/api/assignments/{assignment}/my-submission", f"/api/assignments/{assignment}/feedback",
+        f"/api/courses/{COURSE}/assignments", "/api/notifications"))
+    assert "Private" not in everywhere(student) and mine(student, assignment)["feedback"] is None
+    assert grade(lecturer, submission, 70, version=seen).json()["detail"]["code"] == "CHANGED"  # words count too
+    assert grade(lecturer, submission, 80).status_code == 200  # left out: they stay
+    assert mine(student, assignment)["feedback"] == words
+    assert "Private" not in everywhere(student2)
+    assert "Private" not in lecturer.get(f"/api/assignments/{assignment}/feedback").text
+    assert grade(lecturer, submission, 80, feedback="x" * 3001).status_code == 422
+    # A new version starts clean, and the old words stay with the old grade.
+    submitted(student, assignment, content=b"new")
+    after = mine(student, assignment)
+    assert (after["feedback"], after["previous"]["feedback"]) == (None, words)
+    assert grade(lecturer, submission, 90, feedback=" ").status_code == 200
+    assert mine(student, assignment)["feedback"] is None
+
+
 def test_second_try_before_approval_keeps_one_history_entry(lecturer, student, assignment, db):
     submission = submitted(student, assignment)
     ask(lecturer, submission)

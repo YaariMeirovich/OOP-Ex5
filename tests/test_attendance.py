@@ -3,6 +3,7 @@ import csv
 import io
 import time
 from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime
 
 import openpyxl
 import pytest
@@ -210,6 +211,11 @@ def test_crosscheck(scanned, people, status, difference):
         status, difference, scanned, people)
 
 
+def test_crosscheck_says_how_many_did_not_check_in():
+    assert attendance.crosscheck(3, 5)["message"] == "5 in the room, 3 checked in. 2 people did not check in."
+    assert attendance.crosscheck(3, 4)["message"].endswith("1 person did not check in.")
+
+
 @pytest.mark.parametrize("action", ["approve", "close"])
 def test_missing_headcount_needs_an_explicit_choice(lecturer, student, lecture, action):
     scan(student, lecture)
@@ -297,8 +303,8 @@ def test_live_state_lists_everyone_newest_first(lecturer, lecture, db):
 
 
 # ---- Report ----
-def report(client, lecture, format="xlsx"):
-    return client.get(f"/api/sessions/{lecture}/attendance-report", params={"format": format})
+def report(client, lecture, format="xlsx", **params):
+    return client.get(f"/api/sessions/{lecture}/attendance-report", params={"format": format, **params})
 
 
 def rows_of(response, format):
@@ -346,6 +352,37 @@ def test_report_keeps_hebrew_and_drops_control_characters(lecturer, lecture, db)
     for format in ("xlsx", "csv"):
         assert "נועה כהן" in [r[0] for r in rows_of(report(lecturer, lecture, format), format)]
     assert report(lecturer, lecture, "pdf").status_code == 422
+
+
+@pytest.mark.parametrize("format", ["xlsx", "csv"])
+@pytest.mark.parametrize("offset, zone, shown", [(120, "UTC+02:00", "2027-01-10 00:30:00"),
+                                                 (-210, "UTC-03:30", "2027-01-09 19:00:00"), (0, "UTC", "2027-01-09 22:30:00")])
+def test_report_uses_the_clock_of_the_lecturer(lecturer, student, lecture, db, format, offset, zone, shown):
+    scan(student, lecture)
+    post(lecturer, lecture, "approve", approve_mismatch=True)
+    db.query(models.AttendanceRecord).one().timestamp = datetime(2027, 1, 9, 22, 30)
+    db.commit()
+    header, *rows = rows_of(report(lecturer, lecture, format, utc_offset=offset), format)
+    assert header[2] == f"Check-in time ({zone})" and shown in [row[2] for row in rows]
+    assert report(lecturer, lecture, format, utc_offset=9999).status_code == 422
+
+
+def test_report_describes_the_lecture(lecturer, student, lecture):
+    lecturer.patch(f"/api/sessions/{lecture}", json={"title": "=1+1"})
+    scan(student, lecture)
+    post(lecturer, lecture, "headcount", people=3)
+    post(lecturer, lecture, "approve")
+    book = openpyxl.load_workbook(io.BytesIO(report(lecturer, lecture, utc_offset=120).content))
+    assert book.sheetnames == ["Attendance Report", "Lecture"]
+    for sheet in book:
+        assert sheet.freeze_panes == "A2" and all(cell.font.bold for cell in sheet[1])
+        assert sheet.column_dimensions["A"].width > 20
+        assert all(cell.data_type != "f" for row in sheet for cell in row)
+    details = dict(book["Lecture"].values)
+    assert details["Lecture"] == "'=1+1" and details["Course"]
+    assert (details["Headcount"], details["Check-ins"], details["Approved with a difference"]) == (3, 1, "Yes")
+    assert details["Students in the course"] >= 1
+    assert details["Date (UTC+02:00)"] and details["Approved at (UTC+02:00)"]
 
 
 def test_report_stays_available_after_the_lecture(lecturer, student, lecture):

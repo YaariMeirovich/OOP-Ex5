@@ -266,8 +266,9 @@ def utc(value) -> str | None:
 
 
 def version_of(submission: models.Submission) -> str:
-    """Changes with a new upload, AI result, grade or revision request, so nobody overwrites what they did not see."""
-    seen = repr((submission.llm_review, submission.llm_grade, submission.final_grade_approved, submission.revision))
+    """Changes with a new upload, AI result, grade, feedback or revision request: nobody overwrites the unseen."""
+    seen = repr((submission.llm_review, submission.llm_grade, submission.final_grade_approved, submission.revision,
+                 submission.feedback))
     return f"{utc(submission.submitted_at)}|{submission.ai_status}|{zlib.crc32(seen.encode())}"
 
 
@@ -286,6 +287,7 @@ def previous_view(submission: models.Submission, student: bool) -> dict | None:
         return None
     last = submission.history[-1]
     return {"grade": last["grade"], "review": without_score(last["review"]) if student else last["review"],
+            "feedback": last.get("feedback"),
             "file_url": last["filename"], "submitted_at": last["submitted_at"], "revision": last["revision"]}
 
 
@@ -297,7 +299,7 @@ def open_revision(submission: models.Submission) -> dict | None:
 def lecturer_view(submission: models.Submission, name: str | None) -> dict:
     return {"id": submission.id, "student_email": submission.student_email,
             "student_name": name or submission.student_email, "file_url": submission.filename,
-            "llm_grade": submission.llm_grade, "llm_review": submission.llm_review,
+            "llm_grade": submission.llm_grade, "llm_review": submission.llm_review, "feedback": submission.feedback,
             "final_grade_approved": submission.final_grade_approved, "ai_status": submission.ai_status,
             "ai_error": submission.ai_error, "extraction_note": submission.extraction_note,
             "submitted_at": utc(submission.submitted_at), "version": version_of(submission),
@@ -311,7 +313,7 @@ def student_view(submission: models.Submission) -> dict:
     review = without_score(submission.llm_review) if approved else None
     return {"submitted": True, "id": submission.id, "file_url": submission.filename,
             "llm_grade": submission.llm_grade if approved else None,
-            "llm_review": review,
+            "llm_review": review, "feedback": submission.feedback if approved else None,
             "final_grade_approved": approved,
             "ai_status": "pending_content" if unreadable else "reviewed" if review else "pending",
             "ai_error": submission.ai_error if unreadable else None, "submitted_at": utc(submission.submitted_at),
@@ -520,7 +522,8 @@ def archive(submission: models.Submission, answer: dict | None) -> str | None:
         unused = older[-1]["stored_path"]
         older[-1].update(stored_path=None, text="")
     submission.history = (older + [{
-        "grade": submission.llm_grade, "review": submission.llm_review, "text": submission.extracted_text,
+        "grade": submission.llm_grade, "review": submission.llm_review, "feedback": submission.feedback,
+        "text": submission.extracted_text,
         "filename": submission.filename, "stored_path": submission.stored_path,
         "submitted_at": utc(submission.submitted_at), "revision": answer}])[-MAX_HISTORY:]
     return unused
@@ -557,7 +560,7 @@ def save_submission(form, db: Session, assignment_id: int, user: models.User) ->
         submission.filename, submission.stored_path = name, stored
         submission.extracted_text, submission.extraction_note = text, note
         submission.submitted_at = models.utcnow()
-        submission.llm_review = submission.llm_grade = submission.revision = None
+        submission.llm_review = submission.llm_grade = submission.feedback = submission.revision = None
         submission.final_grade_approved = False
         submission.ai_status, submission.ai_error = first_status(submission)
         db.flush()
@@ -678,6 +681,8 @@ class Grade(BaseModel):
     approved: bool
     version: str = Field(max_length=100)  # from the submission the lecturer is looking at
     revision: Revision | None = None      # left out: an open request stays; null: it is withdrawn
+    # The lecturer's own words to this student. Left out: they stay as they are; empty: removed.
+    feedback: Annotated[str, StringConstraints(strip_whitespace=True, max_length=3000)] | None = None
 
 
 @router.post("/submissions/{submission_id}/grade")
@@ -690,6 +695,8 @@ def set_grade(submission_id: int, body: Grade, user: auth.CurrentUser, db: auth.
                                   "review or grade. Check it before you save"})
     assignment = submission.assignment
     submission.llm_grade, submission.final_grade_approved = str(body.grade), body.approved
+    if "feedback" in body.model_fields_set:
+        submission.feedback = body.feedback or None
     if "revision" in body.model_fields_set or not body.approved:
         submission.revision = body.revision and {
             "items": [{"text": text, "done": False} for text in body.revision.items],
@@ -720,7 +727,9 @@ def rerun_review(submission_id: int, user: auth.CurrentUser, db: auth.Db):
 
 @router.get("/assignments/{assignment_id}/feedback")
 def class_feedback(assignment_id: int, user: auth.CurrentUser, db: auth.Db):
-    """Approved AI feedback without names or grades. The lecturer also sees what is not shared yet."""
+    """Approved AI feedback without names or grades. The lecturer also sees what is not shared yet.
+
+    What the lecturer wrote to one student (feedback) is private and never appears here."""
     assignment = assignment_for_member(db, assignment_id, user)
     lecturer = find_course(db, assignment.course_id).lecturer_email == user.email
     submissions = sorted(assignment.submissions, key=lambda s: s.id)

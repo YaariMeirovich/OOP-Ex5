@@ -318,6 +318,7 @@ class PlanItem(Base):
     slide = Column(Integer)
     label = Column(String(200), nullable=False)
     done = Column(Boolean, nullable=False, default=False)
+    covered_at = Column(DateTime)                 # evidence from before this moment does not bring the topic back
     created_at = Column(DateTime, nullable=False, default=utcnow)
 
     course = relationship("Course", back_populates="plan_items")
@@ -360,9 +361,10 @@ class Submission(Base):
     llm_review = Column(Text)                     # JSON review; shown to students only after approval
     llm_grade = Column(String(10))                # suggestion, or the lecturer's value once approved
     final_grade_approved = Column(Boolean, nullable=False, default=False)
+    feedback = Column(Text)                       # the lecturer's own words; for this student only, after approval
     # Targeted revision: {"items": [{"text", "done", "note"}], "due_date"}; None = no revision requested
     revision = Column(JSON)
-    # Earlier approved versions, oldest first: [{"grade", "review", "text", "filename", "submitted_at"}]
+    # Earlier approved versions, oldest first: [{"grade", "review", "feedback", "text", "filename", "submitted_at"}]
     history = Column(JSON, nullable=False, default=list)
 
     assignment = relationship("Assignment", back_populates="submissions")

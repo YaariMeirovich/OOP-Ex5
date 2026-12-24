@@ -222,7 +222,8 @@ window.SCLive = (() => {
     if (parts.pulse) {
       parts.pulse.classList.toggle('hidden', lookingBack());  // the signal is about the slide of the class
       parts.ask.textContent = state.slide_count ? 'Ask about this slide' : 'Ask a question';
-      parts.pulse.setAttribute('aria-pressed', String(lost));
+      parts.promise.classList.toggle('hidden', lookingBack());
+      parts.pulse.classList.toggle('on', lost);  // the words of the button say it, so no second state is read aloud
       parts.pulse.textContent = lost ? 'I understand now' : "I'm lost";
       parts.pulseNote.textContent = lost ? 'Sent. Tap again when it is clear.' : '';
     }
@@ -278,6 +279,7 @@ window.SCLive = (() => {
       board.appendChild(made.image);
       const nav = makeNode('div', 'ls-nav');
       made.position = makeNode('strong', 'ls-position');
+      made.position.setAttribute('aria-live', 'polite');
       made.back = iconButton('btn btn-quiet', 'back', 'Previous', () => step(-1));
       made.next = iconButton('btn btn-quiet', 'next', 'Next', () => step(1), true);
       nav.append(made.back, made.position, made.next);
@@ -310,6 +312,7 @@ window.SCLive = (() => {
         const note = makeNode('p', 'sc-hint ls-promise',
           'Your name is not shown. Your lecturer sees only a number, and the highest count per slide is kept after class.');
         note.id = 'pulse-promise';
+        made.promise = note;
         made.pulse.setAttribute('aria-describedby', note.id);
         made.ask = makeButton('btn btn-lg btn-quiet ls-ask', 'Ask a question', () => { setSessionTab('forum'); byId('session-forum-input').focus(); });
         const buttons = makeNode('div', 'ls-two-buttons');

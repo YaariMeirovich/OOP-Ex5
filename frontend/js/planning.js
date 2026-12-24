@@ -102,7 +102,7 @@
   function studentCard() {
     const {steps, prep} = data;
     const nodes = [heading('Your next steps')];
-    if (!steps.length && !prep && !data.promises.length) {
+    if (!steps.length && !prep && !data.promises.length && !data.resume.length) {
       nodes.push(el('p', 'pl-empty', 'Nothing to do. Your next class will appear here.'));
       return [...nodes, ...explainedList()];
     }
@@ -115,7 +115,7 @@
     } else nodes.push(el('p', 'pl-empty', 'Nothing else to do.'));
     if (visible.length < steps.length || showAll) nodes.push(button('sc-text-btn', showAll ? 'Show fewer' : `Show all ${steps.length} steps`, 'all', () => { showAll = !showAll; draw(); }));
     if (prep && prep.my_needs) nodes.push(prepBox(prep));
-    return [...nodes, ...promisedList(), ...explainedList()];
+    return [...nodes, ...SCResume.courseSection(data.resume, reloadCourse), ...promisedList(), ...explainedList()];
   }
   // After a change nothing is being written any more, so the page is always drawn.
   const reloadCourse = async onlyDraw => { if (onlyDraw !== true) await load(); draw(); };

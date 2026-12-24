@@ -4,7 +4,7 @@
 window.SCRun = (() => {
   let lecture = null;  // {id, courseId, staff, active, parts, part, signals, mine, rev}
   let form = null;     // what the lecturer is typing: {id, target, kind, title, minutes, options, correct}
-  let listOpen = false, timer = null, said = '';
+  let listOpen = false, outlineOpen = null, outlineOf = null, said = '';
   const clock = partClock();
   const box = () => byId('class-run');
   const el = makeNode;
@@ -34,6 +34,7 @@ window.SCRun = (() => {
   document.addEventListener('sc:lecture', ({detail}) => {
     lecture = {id: detail.sessionId, courseId: detail.courseId, staff: detail.role === 'lecturer', active: detail.isActive, parts: [], part: null};
     form = null; listOpen = false; said = '';
+    if (outlineOf !== detail.sessionId) { outlineOf = detail.sessionId; outlineOpen = null; }  // the page opens again when the lecture ends
     draw();
     loadParts();
   });
@@ -47,7 +48,7 @@ window.SCRun = (() => {
     if (prev && changed) loadParts();
   });
   document.addEventListener('sc:leave', () => { lecture = form = null; box().className = 'hidden'; });
-  timer = setInterval(tick, 500);
+  setInterval(tick, 500);
   function tick() {
     if (!lecture?.part) { if (said) { said = ''; byId('class-run-said').textContent = ''; } return; }
     const {part} = lecture, left = clock.left();
@@ -200,7 +201,14 @@ window.SCRun = (() => {
       row.append(partText(part), actions);
       list.append(row);
     });
-    return [el('h2', '', lecture.staff ? 'How the lecture went' : 'What the class did'), list];
+    // Open on a computer. On a phone the slides come first, so it is one line until it is wanted.
+    const box = el('details'), summary = el('summary');
+    box.open = outlineOpen ?? window.innerWidth > 800;
+    box.addEventListener('toggle', () => { outlineOpen = box.open; });
+    summary.dataset.key = 'outline';
+    summary.append(el('h2', '', lecture.staff ? 'How the lecture went' : 'What the class did'), numberText('span', 'count-chip', parts.length));
+    box.append(summary, list);
+    return [box];
   }
 
   /* ---- One form for a part, on the course page and in class ---- */

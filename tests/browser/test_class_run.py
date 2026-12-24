@@ -59,10 +59,10 @@ def test_the_plan_runs_the_lecture_on_every_screen(people, api, classroom, hebre
     lecturer.click("[data-key=start]")
     phone.wait_for_selector(".rn-task", state="detached")
     projector.wait_for_selector("#pj-stage[data-main=poll]")
-    lecturer.on("dialog", lambda dialog: dialog.accept())
     lecturer.click("#btn-end-lecture")
+    phone.click("[data-key=outline]")  # one line on a phone, until it is wanted
     phone.wait_for_selector(".rn-list li:nth-child(3)")
-    assert phone.locator(".rn-moved").count() == 1, "the break was not reached"
+    phone.wait_for_selector(".rn-moved")  # the break was not reached
     phone.click(".rn-list [data-key^=poll]")
     phone.wait_for_function("document.activeElement.innerText.includes('What leaves a queue first?')")
     parts = api(lecturer, "GET", f"/api/courses/{COURSE}/next-class")["parts"]

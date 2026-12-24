@@ -22,6 +22,7 @@ from backend.core.common import (course_members, lecture_for_lecturer, lecture_t
                                  limited_text, member_course, MIN_GROUP, notify, refuse, require,
                                  require_student, write_lock)
 from backend.classroom.attendance import open_prep
+from backend.learning import resume
 from backend.classroom.discussion import OPEN, question_status
 
 router = APIRouter(prefix="/api", tags=["planning"])
@@ -523,6 +524,7 @@ def my_steps(course_id: str, user: auth.CurrentUser, db: auth.Db):
             "prep": prep and {"id": prep.id, "goal": prep.goal, "resource_url": prep.resource_url,
                               "topics": prep.topics, "my_needs": mine.needs if mine else None},
             "explained": explained_topics(db, course_id), "promises": promises.views(db, course, user),
+            "resume": resume.for_course(db, sessions, checked_in | {i for i, row in apart.items() if row.status == "accepted"}, email),
             "lectures": {s.id: {"checked_in": s.id in checked_in, "notes": notes.get(s.id, 0),
                                 "exception": exceptions.view(apart[s.id]) if s.id in apart else None,
                                 "practice_done": solved[s.id], "practice_total": total[s.id]} for s in sessions}}

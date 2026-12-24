@@ -15,7 +15,7 @@ from backend.classroom import attendance, count, discussion, example, exceptions
 from backend.core import models  # noqa: F401  (registers the tables)
 from backend.courses import courses, planning
 from backend.homework import assignments, comparison, review
-from backend.learning import study, summaries
+from backend.learning import resume, study, summaries
 from backend.services import ai, mail
 
 database.refuse_older_version()  # here and not at startup, so the terminal shows one clear message
@@ -85,7 +85,7 @@ async def protect(request: Request, call_next):
 
 
 for module in (auth, sync, courses, attendance, exceptions, count, discussion, promises, runner, live, media, summaries, assignments,
-               comparison, planning, study, theme):
+               comparison, planning, resume, study, theme):
     app.include_router(module.router)
 
 

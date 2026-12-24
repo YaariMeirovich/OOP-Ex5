@@ -22,13 +22,23 @@ const ME_TOO_NOTE = 'Only the number is shown, not your name.';
 // A post by the lecturer is an announcement, not a question that waits for an answer.
 function isOpenQuestion(post) { return !post.is_lecturer && ['unanswered', 'promised', 'unclear'].includes(post.status); }
 
+// The question somebody is writing survives a reload of this tab. Nothing is kept after it is sent or after signing out.
+const DRAFT = 'smartclass-question';
+function savedDraft(key) {
+  try { const saved = JSON.parse(sessionStorage.getItem(DRAFT)); return saved?.key === key ? saved.text : ''; } catch { return ''; }
+}
+function keepDraft(text) {
+  try { if (text.trim()) sessionStorage.setItem(DRAFT, JSON.stringify({key: forum.key, text})); else sessionStorage.removeItem(DRAFT); } catch { /* private mode */ }
+}
+document.addEventListener('input', event => { if (event.target.id === 'session-forum-input') keepDraft(event.target.value); });
+
 function openForumOf(key) {
   if (forum.key === key) return;
   const input = byId('session-forum-input');
   const person = text => text.slice(0, text.lastIndexOf(':'));
-  if (person(forum.key) !== person(key)) { forum.drafts.clear(); input.value = ''; }  // somebody else signed in here
+  if (person(forum.key) !== person(key)) { forum.drafts.clear(); input.value = ''; if (forum.key) keepDraft(''); }  // somebody else signed in here
   else forum.drafts.set(forum.key, input.value);
-  input.value = forum.drafts.get(key) || '';
+  input.value = forum.drafts.get(key) || savedDraft(key);
   Object.assign(forum, {key, loaded: false, posts: [], onlyOpen: false, slide: null, slidePicked: false, sorted: null});
   forum.nodes.clear(); forum.heads.clear();
   byId('session-forum-posts').replaceChildren();
@@ -314,6 +324,7 @@ async function postSessionForumMessage() {
   try {
     await api(`/api/sessions/${currentSessionId}/forum`, {method: 'POST', json: body});
     input.value = '';
+    keepDraft('');
     forum.slidePicked = false;
     // A new question must not be hidden by the filter its writer is looking at.
     if (forum.slide !== null && forum.slide !== (body.slide || GENERAL)) filterForumBySlide(null);

@@ -32,7 +32,7 @@ def routes():
 # Valid bodies, so that a refusal comes from the permission check and not from validation.
 BODIES = {
     "/parts": {"kind": "talk", "title": "x", "minutes": 5}, "PATCH /api/parts/": {"kind": "talk", "title": "x", "minutes": 5},
-    "/order": {"ids": []}, "/leave": {"to": "drop"}, "/signal": {"state": "done"},
+    "PUT /api/sessions/{session_id}/visit": {"slides": [1]}, "/order": {"ids": []}, "/leave": {"to": "drop"}, "/signal": {"state": "done"},
     "/promises/{promise_id}/answer": {"text": "x"}, "/promises": {"text": "x"}, "/promise": {"on": True}, "/wait": {"on": True},
     "PUT /api/courses/{course_id}/prep": {"goal": "x"}, "/prep/answer": {"prep_id": 1, "needs": []},
     "PUT /api/sessions/{session_id}/notes/{slide}": {"text": "x"}, "/answer": {"option": 0},

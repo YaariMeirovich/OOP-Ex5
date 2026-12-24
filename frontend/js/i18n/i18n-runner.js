@@ -1,4 +1,4 @@
-/* Hebrew for the class plan that runs the lecture (runner.js, clock.js, projector.js). Read by t() in i18n.js. */
+/* Hebrew for the class plan that runs the lecture (runner.js, clock.js, projector.js) and for the place to continue (resume.js). Read by t() in i18n.js. */
 Object.assign((window.SC_HE = window.SC_HE || {}), {
   "Talk": "הסבר",
   "Task": "משימה",
@@ -71,6 +71,19 @@ Object.assign((window.SC_HE = window.SC_HE || {}), {
   "Start the lecture first": "קודם מתחילים את ההרצאה",
   "A plan has up to 8 parts": "בתוכנית יש עד 8 חלקים",
   "Show task": "הצגת המשימה",
+  "Where to continue": "איפה ממשיכים",
+  "Your question was answered": "יש תשובה לשאלה שלך",
+  "Answered question": "שאלה שנענתה",
+  "1 more answer": "עוד תשובה אחת",
+  "The summary is ready": "הסיכום מוכן",
+  "Practice: 1 question left": "תרגול: נשארה שאלה אחת",
+  "You were not checked in": "לא נרשמה לך נוכחות",
+  "New since your last visit": "חדש מאז הביקור האחרון שלך",
+  "Start from slide 1": "להתחיל משקופית 1",
+  "Nothing more to do here": "סיימתי עם ההרצאה הזו",
+  "You missed 1 slide": "פספסת שקופית אחת",
+  "Hide": "הסתרה",
+  "From this lecture": "מההרצאה הזו",
 });
 (window.SC_HE_PATTERNS = window.SC_HE_PATTERNS || []).push(
   [/^(\d+) minutes$/, (m, n) => `${n} דקות`],
@@ -83,5 +96,11 @@ Object.assign((window.SC_HE = window.SC_HE || {}), {
   [/^Planned (\d+) minutes, took (\d+)$/, (m, a, b) => `תוכננו ${a} דקות, לקח ${b}`],
   [/^Answer (\d+) is correct$/, (m, n) => `תשובה ${n} נכונה`],
   [/^Answer (\d+)$/, (m, n) => `תשובה ${n}`],
-  [/^(\d+) parts were not reached\. They move to the next class\.$/, (m, n) => `לא הגעתם ל-${n} חלקים. הם עוברים לשיעור הבא.`]
+  [/^(\d+) parts were not reached\. They move to the next class\.$/, (m, n) => `לא הגעתם ל-${n} חלקים. הם עוברים לשיעור הבא.`],
+  [/^(\d+) more answers$/, (m, n) => `עוד ${n} תשובות`],
+  [/^Practice: (\d+) questions left$/, (m, n) => `תרגול: נשארו ${n} שאלות`],
+  [/^You opened (\d+) of (\d+) slides$/, (m, a, b) => `פתחת ${a} מתוך ${b} שקופיות`],
+  [/^Continue from slide (\d+)$/, (m, n) => `להמשיך משקופית ${n}`],
+  [/^Look at slide (\d+)$/, (m, n) => `לצפות בשקופית ${n}`],
+  [/^You missed (\d+) slides$/, (m, n) => `פספסת ${n} שקופיות`]
 );

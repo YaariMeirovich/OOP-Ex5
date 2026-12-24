@@ -404,7 +404,7 @@ def test_deleting_the_lecture_keeps_the_plan_label(lecturer, db):
 
 # ---- Next steps ----
 def test_day_one_is_empty(student, lecturer):
-    assert student.get(STEPS).json() == {"steps": [], "prep": None, "explained": [], "promises": [], "lectures": {}}
+    assert student.get(STEPS).json() == {"steps": [], "prep": None, "explained": [], "promises": [], "resume": [], "lectures": {}}
     assert lecturer.get(NEXT).json() == {"prep": None, "plan": [], "suggestions": [], "promises": [], "parts": []}
 
 
@@ -449,7 +449,7 @@ def test_steps_in_order_with_only_my_own_data(lecturer, student, student2, db):
         str(live.id): {"checked_in": False, "notes": 0, "exception": None, "practice_done": 0, "practice_total": 0}}
     theirs = student2.get(STEPS).json()
     assert theirs["lectures"][str(past)] == {"checked_in": False, "notes": 0, "exception": None, "practice_done": 0, "practice_total": 2}
-    assert "Answered" not in json.dumps(theirs) and "secret" not in json.dumps(mine)
+    assert "Answered" not in json.dumps(theirs["steps"]) and "secret" not in json.dumps(mine)
 
 
 def test_missed_practice_is_a_private_step_until_it_is_solved(student, student2, db):

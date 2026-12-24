@@ -145,6 +145,7 @@ class Session(Base):
     notes = children("Note", "session")
     class_list = relationship("ClassList", back_populates="session", uselist=False, cascade="all, delete-orphan")
     exceptions = children("AttendanceException", "session")
+    visits = children("LectureVisit", "session")
     parts = children("ClassPart", "session")
 
 
@@ -373,6 +374,22 @@ class Note(Base):
     updated_at = Column(DateTime, nullable=False, default=utcnow)
 
     session = relationship("Session", back_populates="notes")
+
+
+class LectureVisit(Base):
+    """Which slides a student has opened, so that student finds the place to continue. Shown to nobody else."""
+    __tablename__ = "lecture_visits"
+    __table_args__ = (UniqueConstraint("session_id", "student_email"),)
+    id = Column(Integer, primary_key=True)
+    session_id = Column(Integer, ForeignKey("sessions.id"), nullable=False)
+    student_email = Column(String(254), nullable=False, index=True)
+    slides = Column(JSON, nullable=False, default=list)        # numbers of the opened slides, in order
+    seen_at = Column(DateTime, nullable=False, default=utcnow)  # the last sign of this visit
+    since = Column(DateTime)                                   # the end of the visit before it
+    summary_seen = Column(Boolean, nullable=False, default=False)
+    finished = Column(Boolean, nullable=False, default=False)  # the student said: nothing more to do here
+
+    session = relationship("Session", back_populates="visits")
 
 
 class PracticeAttempt(Base):

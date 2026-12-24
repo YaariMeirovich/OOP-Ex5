@@ -14,6 +14,7 @@ SLIDES = config.EXAMPLES / "demo.pdf"
 HARD_SLIDE = 3
 HARD_TOPIC = f"Slide {HARD_SLIDE}: What if I go offline?"
 OPEN_QUESTION = "Does the phone get every missed slide?"
+ANSWERED = "Does a question I write offline get lost?"
 PAIRS = "In pairs: turn off the Wi-Fi of one phone for ten seconds. What does it show when it is back?"
 
 
@@ -54,6 +55,15 @@ def add(db, course_id: str) -> list[int]:
                                 status="done" if took else "moved", started_at=at if took else None, ended_at=ends, slide=slide,
                                 poll_id=poll_id, options=checked.options if poll_id else None))
         at = ends or at
+    # The first student stopped after one slide, and an answer came a day later: something to continue from.
+    asker, teacher = students[1 % len(students)], db.query(models.User).join(models.Course, models.Course.lecturer_email == models.User.email).filter(
+        models.Course.course_id == course_id).one()
+    answered_at = second.ended_at + timedelta(days=1)
+    db.add(models.ForumPost(session_id=second.id, student_email=asker.email, student_name=asker.name, message=ANSWERED, slide=HARD_SLIDE,
+                            asker_status="got_it", created_at=second.started_at, replies=[models.ForumReply(
+                                author_email=teacher.email, author_name=teacher.name, created_at=answered_at,
+                                message="No. The text stays on your screen, and you can send it again when you are back.")]))
+    db.add(models.LectureVisit(session_id=second.id, student_email=students[0].email, slides=[1], seen_at=second.ended_at))
     plan_next_class(db, course_id)
     return [first.id, second.id]
 

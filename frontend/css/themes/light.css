@@ -325,7 +325,7 @@ html[dir="rtl"] .pl-totals li { background-image: linear-gradient(270deg, #dcdce
 .ls-body:not(.ls-two) .ls-readout + .ls-readout { border-inline-start-color: var(--rule); }
 .ls-pulse, .ls-pulse:hover { min-height: 56px; border: 1px solid var(--edge); background: var(--sheet); color: var(--ink); font-size: 16.5px; }
 .ls-pulse:hover { border-color: var(--marker); }
-.ls-pulse[aria-pressed="true"] { border-color: var(--ink); background: var(--ink); color: #fff; box-shadow: none; }
+.ls-pulse.on { border-color: var(--ink); background: var(--ink); color: #fff; box-shadow: none; }
 .ls-pulse-note { color: var(--ink-2); }
 .ls-return, .ls-vote-bar { border: 1px solid var(--ink); background: var(--ink); color: #fff; font-weight: 500; }
 .ls-return span + span { color: #fff; }
@@ -675,7 +675,7 @@ html[dir="rtl"] .page-head h1 { letter-spacing: -.012em; }
 .ls-body:not(.ls-student) .ls-readout > span { flex-basis: auto; }
 .ls-body:not(.ls-student) .ls-readout + .ls-readout { padding-inline-start: 24px; border-top: 0; border-inline-start: 1px solid var(--rule); }
 .ls-body:not(.ls-student) .ls-readout strong { font-size: 24px; }
-.ls-pulse[aria-pressed="true"] { border-color: var(--live); background: var(--live); }
+.ls-pulse.on { border-color: var(--live); background: var(--live); }
 
 /* Student on a phone: the slide goes from edge to edge */
 @media (max-width: 640px) {

@@ -273,6 +273,7 @@ async function logout() {
   catch (error) { return showToast('Could not sign out. Check your connection and try again.', true); }
   showSignIn();
   SCStudy.forgetDrafts();
+  try { sessionStorage.removeItem(DRAFT); } catch (e) {}  // the question somebody was writing
   forgetSummaryDrafts();
   byId('email-input').value = '';
 }

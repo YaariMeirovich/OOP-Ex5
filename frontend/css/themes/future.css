@@ -270,7 +270,7 @@ html[dir="rtl"] .lecture-head.live::after { background: linear-gradient(to left,
 .ls-readout + .ls-readout strong { color: var(--ink); }
 .ls-pulse, .ls-pulse:hover { min-height: 60px; background: transparent; color: var(--ink); border: 1px solid var(--rule-2); box-shadow: none; }
 .ls-pulse:hover { border-color: var(--ink-2); }
-.ls-pulse[aria-pressed="true"] { border-color: var(--amber-ink); background: var(--amber-tint); color: var(--amber-ink); box-shadow: none; }
+.ls-pulse.on { border-color: var(--amber-ink); background: var(--amber-tint); color: var(--amber-ink); box-shadow: none; }
 .ls-pulse-note { color: var(--ink-2); }
 .ls-return { border: 1px solid var(--light); border-radius: 999px; padding: 8px 8px 8px 22px; padding-inline: 22px 8px; background: var(--tint); font-weight: 500; }
 .ls-return span + span { color: var(--live-dark); }

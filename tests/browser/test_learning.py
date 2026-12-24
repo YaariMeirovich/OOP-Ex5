@@ -186,7 +186,7 @@ def test_lost_slide_from_class_to_covered_and_never_back(people, api, server, he
     for page in students:
         open_lecture(page, first)
         page.click(".ls-pulse")
-        page.wait_for_selector(".ls-pulse[aria-pressed=true]")
+        page.wait_for_selector(".ls-pulse.on")
     open_lecture(lecturer, first)
     lecturer.wait_for_function("/3/.test(document.querySelector('.ls-readouts')?.innerText || '')")
     api(lecturer, "POST", f"/api/sessions/{first}/close", {})

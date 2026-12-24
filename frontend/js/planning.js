@@ -113,7 +113,7 @@
     const nodes = [heading('Your next steps')];
     if (!steps.length && !prep) {
       nodes.push(el('p', 'pl-empty', 'Nothing to do. Your next class will appear here.'));
-      return nodes;
+      return [...nodes, ...explainedList()];
     }
     // The preparation always stays in sight, also when more urgent steps fill the first places.
     const visible = steps.filter((step, index) => showAll || index < STEPS_SHOWN || step.kind === 'prep');
@@ -124,7 +124,19 @@
     } else nodes.push(el('p', 'pl-empty', 'Nothing else to do.'));
     if (visible.length < steps.length || showAll) nodes.push(button('sc-text-btn', showAll ? 'Show fewer' : `Show all ${steps.length} steps`, 'all', () => { showAll = !showAll; draw(); }));
     if (prep && prep.my_needs) nodes.push(prepBox(prep));
-    return nodes;
+    return [...nodes, ...explainedList()];
+  }
+  // The answer to "I need help": the topic came back in class.
+  function explainedList() {
+    if (!data.explained.length) return [];
+    const list = el('ul', 'pl-explained');
+    data.explained.forEach(({topic, session_id, lecture_title}, index) => {
+      const row = el('li'), text = el('span', 'pl-step-text'), open = button('sc-text-btn', 'Open the lecture', `explained${index}`, () => run(open, () => openLecture(session_id)));
+      text.append(title('strong', '', topic), el('small', '', `Explained in ${lecture_title}`));
+      row.append(text, open);
+      list.append(row);
+    });
+    return [el('h3', '', 'Topics your class came back to'), list];
   }
   function stepRow(step) {
     const row = button(`pl-step pl-${step.kind}`, null, `${step.kind}${step.target_id}`, () => run(row, () => openStep(step)));

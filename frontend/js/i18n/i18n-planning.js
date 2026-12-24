@@ -23,6 +23,7 @@ Object.assign((window.SC_HE = window.SC_HE || {}), {
   'Close this preparation? Students will no longer see it.': 'לסגור את ההכנה? הסטודנטים לא יראו אותה יותר.',
   'No answers yet': 'עדיין אין תשובות', 'Fewer than 3 students answered. Numbers appear from 3 answers.': 'ענו פחות מ-3 סטודנטים. המספרים מופיעים החל מ-3 תשובות.',
   'Goal for the class': 'מטרת השיעור', 'Link to read or watch (optional)': 'קישור לקריאה או לצפייה (לא חובה)',
+  'Topics your class came back to': 'נושאים שהכיתה חזרה אליהם', 'Open the lecture': 'פתיחת ההרצאה',
   'Topics to ask about (optional)': 'נושאים לשאול עליהם (לא חובה)', 'Topic': 'נושא',
   'Students already answered, so the topics stay as they are.': 'סטודנטים כבר ענו, ולכן הנושאים נשארים כמו שהם.',
   'Share with students': 'שיתוף עם הסטודנטים', 'Save': 'שמירה',
@@ -70,5 +71,6 @@ Object.assign((window.SC_HE = window.SC_HE || {}), {
   [/^Earlier: (\d+) of (\d+) need help$/, 'קודם: $1 מתוך $2 צריכים עזרה'],
   [/^Earlier: (\d+) of (\d+) correct on the first try$/, 'קודם: $1 מתוך $2 ענו נכון בניסיון הראשון'],
   [/^Concept question: fewer than 3 voters$/, 'שאלת הבנה: פחות מ-3 מצביעים'],
+  [/^Explained in (.+)$/, (m, lecture) => `הוסבר בהרצאה ${lecture.replace(/^Lecture /, '')}`],
   [/^(\d+) of (\d+) covered$/, 'נלמדו $1 מתוך $2'],
 );

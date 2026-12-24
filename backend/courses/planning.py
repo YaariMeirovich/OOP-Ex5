@@ -30,6 +30,7 @@ MAX_SUGGESTIONS = 12
 DONE_SHOWN = 10
 SLIDE_WORDS = 70  # characters of a slide's first line in the name of a topic
 MISSED_SHOWN = 2  # practice questions answered wrong, as separate next steps
+EXPLAINED_SHOWN = 3  # topics that came back, on the page of a student
 WEAK = 0.7  # a concept question is suggested again when fewer than 70% were correct
 FEW = {"few": True}
 
@@ -419,6 +420,20 @@ def step(kind, title, detail, target_type, target_id=None, **extra) -> dict:
             **extra}
 
 
+def explained_topics(db, course_id: str) -> list[dict]:
+    """Topics from a preparation that the lecturer marked as covered after it. Other topics of the plan stay private."""
+    shared = (db.query(models.Prep, models.Session).join(models.Session, models.Prep.session_id == models.Session.id)
+              .filter(models.Prep.course_id == course_id).order_by(models.Prep.id.desc()).limit(EXPLAINED_SHOWN).all())
+    covered = db.query(models.PlanItem).filter_by(course_id=course_id, done=True).all()
+    found = []
+    for prep, lecture in shared:
+        for text in prep.topics:
+            if any(topic_key(item.label) == topic_key(text) and item.covered_at and item.covered_at >= lecture.started_at
+                   for item in covered):
+                found.append({"topic": text, "session_id": lecture.id, "lecture_title": lecture_title(lecture)})
+    return found[:EXPLAINED_SHOWN]
+
+
 @router.get("/courses/{course_id}/my-steps")
 def my_steps(course_id: str, user: auth.CurrentUser, db: auth.Db):
     """Only the caller's own data. The number of queries does not grow with the course, and nothing is written.
@@ -492,5 +507,6 @@ def my_steps(course_id: str, user: auth.CurrentUser, db: auth.Db):
     return {"steps": steps,
             "prep": prep and {"id": prep.id, "goal": prep.goal, "resource_url": prep.resource_url,
                               "topics": prep.topics, "my_needs": mine.needs if mine else None},
+            "explained": explained_topics(db, course_id),
             "lectures": {s.id: {"checked_in": s.id in checked_in, "notes": notes.get(s.id, 0),
                                 "practice_done": solved[s.id], "practice_total": total[s.id]} for s in sessions}}

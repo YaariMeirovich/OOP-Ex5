@@ -300,6 +300,31 @@ def test_the_line_shows_what_came_back_and_what_waits(people, api, hebrew):
     phone.wait_for_selector("#session-view-section:not(.hidden)")
 
 
+def test_lecturer_sees_how_the_same_students_moved(people, api, classroom):
+    """Two of five are right in both votes. Only the lecturer learns that two students changed their answer."""
+    board = classroom.lecturer
+    emails = [*STUDENTS, "extra1@example.com", "extra2@example.com"]
+    for email in emails[3:]:
+        api(board, "POST", f"/api/courses/{COURSE}/students", {"email": email})
+    students = [people(email) for email in emails]
+    poll = api(board, "POST", f"/api/sessions/{classroom.id}/polls", {
+        "question": "Which end?", "options": ["Top", "Bottom"], "is_concept": True, "correct_option": 0})["poll_id"]
+    for step, options in (("revote", (0, 0, 1, 1, 1)), ("close", (0, 1, 0, 1, 1))):
+        for student, option in zip(students, options):
+            api(student, "POST", f"/api/polls/{poll}/vote", {"option": option})
+        api(board, "POST", f"/api/polls/{poll}/{step}")
+    for page in (board, students[0]):
+        open_lecture(page, classroom.id)
+        page.click("#tab-polls")
+        page.wait_for_selector("#session-polls-list .pv-both")
+    assert [int(cell) for cell in board.locator(".pv-moves dd").all_inner_texts()] == [1, 1, 1, 2]
+    assert students[0].locator(".pv-moves").count() == 0
+    screen = board.context.new_page()
+    screen.goto(board.url.split("/#")[0].rstrip("/") + f"/projector#{classroom.id}")
+    screen.wait_for_selector("#pj-stage")
+    assert screen.locator(".pv-moves").count() == 0
+
+
 def test_course_menu_opens_and_closes_from_the_keyboard(people):
     page = people("lecturer@example.com")
     page.click("#nav-home")

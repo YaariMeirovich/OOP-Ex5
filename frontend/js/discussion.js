@@ -405,6 +405,18 @@ function resultBar(count, total, extraClass = '') {
 
 /* The options of a poll with whatever results the server lets this viewer see (null = hidden).
    `onVote` makes them buttons. After a revote both rounds are drawn one under the other. */
+function movementNode({students, to_correct, to_wrong, stayed_correct, stayed_wrong}) {
+  const box = makeNode('div', 'pv-moves'), list = makeNode('dl');
+  [['Wrong, then right', to_correct], ['Right, then wrong', to_wrong], ['Right both times', stayed_correct],
+    ['Wrong both times', stayed_wrong]].forEach(([label, number]) => {
+    const cell = makeNode('div');
+    cell.append(makeNode('dt', '', label), makeNode('dd', '', String(number)));
+    list.append(cell);
+  });
+  box.append(makeNode('strong', '', `How the same ${students} students moved`), list,
+    makeNode('p', '', 'Only you see this. Numbers without names, and they do not show why an answer changed.'));
+  return box;
+}
 function pollOptionNodes(poll, {mine = [], onVote = null} = {}) {
   const compare = Boolean(poll.results && poll.first_results);
   const nodes = [];
@@ -420,6 +432,7 @@ function pollOptionNodes(poll, {mine = [], onVote = null} = {}) {
     const {students, before_correct, after_correct} = poll.both_rounds;
     nodes.push(makeNode('p', 'pv-both', `Of the ${students} who voted twice: ${before_correct} correct before, ${after_correct} after`));
   }
+  if (poll.movement) nodes.push(movementNode(poll.movement));
   poll.options.forEach((option, index) => {
     const picked = mine.includes(index);
     const correct = poll.correct_option === index;

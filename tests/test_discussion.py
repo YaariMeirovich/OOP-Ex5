@@ -4,6 +4,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 import pytest
 
+from backend.classroom import live
 from backend.core import database, models
 from conftest import COURSE, LECTURER, STUDENT
 
@@ -258,6 +259,34 @@ def test_parallel_votes_count_once_per_student_and_round(lecture, lecturer, stud
         view = polls(lecturer, lecture)[0]
         # Six taps on each option: an even number of toggles leaves nothing selected.
         assert (sum(view["results"]), view["total_votes"]) == ((0, 0) if allow_multiple else (1, 1))
+
+
+def test_movement_shows_what_equal_totals_hide(lecture, lecturer, sign_in, db):
+    """3 of 6 were right in both votes, and still four students changed their answer."""
+    emails = [f"extra{number}@example.com" for number in range(7)]
+    for email in emails:
+        db.add_all([models.User(email=email, name="Extra", role="student"),
+                    models.StudentCourse(student_email=email, course_id=COURSE)])
+    db.commit()
+    students = [sign_in(email) for email in emails]
+
+    def play(first, second):
+        poll = new_poll(lecturer, lecture, is_concept=True, correct_option=0).json()["poll_id"]
+        for step, votes in (("revote", first), ("close", second)):
+            for index, option in votes:
+                vote(students[index], poll, option)
+            assert polls(lecturer, lecture)[0]["movement"] is None  # nothing before the second vote is closed
+            lecturer.post(f"/api/polls/{poll}/{step}")
+        return polls(lecturer, lecture)[0]
+    first, second = (list(enumerate(options)) for options in ((0, 0, 0, 1, 1, 1), (0, 1, 1, 0, 0, 1, 0)))
+    view = play(first, second)  # the seventh student voted only once and is left out
+    assert view["both_rounds"] == {"students": 6, "before_correct": 3, "after_correct": 3}
+    assert view["movement"] == {"students": 6, "to_correct": 2, "to_wrong": 2, "stayed_correct": 1, "stayed_wrong": 1}
+    assert "movement" not in polls(students[0], lecture)[0]
+    state = live.snapshot(lecture)
+    assert state["lecturer"]["polls"][0]["movement"] and "movement" not in str((state["student"], state["projector"]))
+    small = play(first[:4], second[:4])
+    assert small["both_rounds"] and small["movement"] is None  # four are too few for four groups
 
 
 def test_both_rounds_compares_the_same_students(lecture, lecturer, sign_in, db):

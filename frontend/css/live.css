@@ -121,6 +121,13 @@ html[dir="rtl"] :is(.forum-post, .poll-card, .pj-poll) > [dir="auto"], html[dir=
 .sc-poll-results.pv-second div { background: var(--marker); }
 
 .pv-both { margin-top: 8px; font-size: 14px; font-weight: 600; }
+/* how the same students moved between the two votes */
+.pv-moves { margin: 12px 0; padding: 12px 0; border-block: 1px solid var(--rule); }
+.pv-moves strong { font-size: 15px; }
+.pv-moves dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px 16px; margin: 10px 0; }
+.pv-moves dt { color: var(--ink-2); font-size: 14px; }
+.pv-moves dd { margin: 0; font-size: 22px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.pv-moves p { color: var(--ink-2); font-size: 14px; }
 .pv-practice { margin-top: 14px; }
 .pv-practice h4 { font-size: 17px; }
 .pv-practice .sc-compose-card { margin-bottom: 0; }

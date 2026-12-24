@@ -201,6 +201,9 @@ def question_heatmap(session_id: int, user: auth.CurrentUser, db: auth.Db):
 
 
 # ---- Polls ----
+MIN_MOVEMENT = 5  # students who voted twice, before the lecturer sees how they moved
+
+
 class NewPoll(BaseModel):
     question: limited_text(300)
     options: list[limited_text(100)] = Field(min_length=2, max_length=12)
@@ -239,6 +242,21 @@ def both_rounds(poll: models.Poll) -> dict | None:
             "after_correct": sum(second[email] == poll.correct_option for email in same)}
 
 
+def movement(poll: models.Poll) -> dict | None:
+    """How many students moved between the two votes, for the lecturer only. Two equal totals can hide a lot of movement.
+
+    Numbers without names, and only from MIN_MOVEMENT students who voted twice, because these groups are smaller."""
+    if both_rounds(poll) is None:
+        return None
+    first, second = ({row.student_email: row.option == poll.correct_option for row in poll.votes if row.round == number}
+                     for number in (1, 2))
+    moves = [(first[email], second[email]) for email in first.keys() & second.keys()]
+    if len(moves) < MIN_MOVEMENT:
+        return None
+    return {"students": len(moves), "to_correct": moves.count((False, True)), "to_wrong": moves.count((True, False)),
+            "stayed_correct": moves.count((True, True)), "stayed_wrong": moves.count((False, False))}
+
+
 def poll_view(poll: models.Poll, staff: bool) -> dict:
     db = object_session(poll)
     counts = {(number, option): votes for number, option, votes in db.execute(
@@ -256,7 +274,8 @@ def poll_view(poll: models.Poll, staff: bool) -> dict:
             "allow_multiple": poll.allow_multiple, "is_active": poll_open(poll), "expires_at": iso(poll.closes_at),
             "is_concept": poll.is_concept, "round": poll.round, "correct_option": poll.correct_option,
             "slide": poll.slide, "in_practice": poll.in_practice, "plan_item_id": poll.plan_item_id,
-            "both_rounds": both_rounds(poll), "results": results(poll.round), "first_results": results(1) if second else None,
+            "both_rounds": both_rounds(poll), "movement": movement(poll),
+            "results": results(poll.round), "first_results": results(1) if second else None,
             "total_votes": voters.get(poll.round, 0), "first_total_votes": voters.get(1, 0) if second else None,
             "comments_paused": poll.is_concept and poll_open(poll),
             "comments": [{"id": comment.id, "name": comment.author_name, "message": comment.message,
@@ -267,7 +286,7 @@ def poll_view(poll: models.Poll, staff: bool) -> dict:
 
 def student_safe(view: dict) -> dict:
     """Seeing the majority would make students copy it, so an open concept question hides every result."""
-    view = {name: value for name, value in view.items() if name not in ("in_practice", "plan_item_id")}
+    view = {name: value for name, value in view.items() if name not in ("in_practice", "plan_item_id", "movement")}
     if view["is_concept"] and view["is_active"]:
         return {**view, "results": None, "first_results": None, "correct_option": None, "comments": []}
     return view

@@ -1,5 +1,7 @@
 """SQLite connection. All runtime data (database, uploads, slides, reports) lives in one folder."""
-from sqlalchemy import create_engine, event
+import sys
+
+from sqlalchemy import create_engine, event, inspect
 from sqlalchemy.orm import declarative_base, sessionmaker
 
 from config import ROOT_DIR, demo
@@ -24,6 +26,25 @@ def _pragmas(connection, _record):
 
 SessionLocal = sessionmaker(autoflush=False, bind=engine)
 Base = declarative_base()
+
+
+def refuse_older_version():
+    """A database of an older version is never changed: the server stops and says why."""
+    found = inspect(engine)
+    for table in Base.metadata.sorted_tables:
+        if found.has_table(table.name):
+            missing = {column.name for column in table.columns} - {c["name"] for c in found.get_columns(table.name)}
+            if missing:
+                sys.exit(f"\nThis database is from an older version of SmartClass Live. Nothing in it was changed:\n  {DB_PATH}\n"
+                         "To start with an empty one, set SMARTCLASS_DATA_DIR to a new folder (see README).\n")
+    old = ROOT_DIR / "smartclass.db"
+    if old.exists() and not DB_PATH.exists():
+        print(f"Note: {old} is from an older version and is not used. The new data is in {DATA_DIR}", file=sys.stderr)
+
+
+def create_tables():
+    refuse_older_version()
+    Base.metadata.create_all(engine)
 
 
 def get_db():

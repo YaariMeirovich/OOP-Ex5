@@ -2,7 +2,8 @@
 
     .venv\\Scripts\\python demo.py
 
-Your own data is never opened: everything lives in a new temporary folder that is deleted when you stop it.
+Your own data is never opened: everything lives in a new temporary folder that is deleted when you
+stop it with Ctrl+C.
 Add --classic for the classic look, or --port 8080 for another port."""
 import argparse
 import os
@@ -71,6 +72,8 @@ def main():
     parser.add_argument("--classic", action="store_true", help="start in the classic look")
     parser.add_argument("--no-browser", action="store_true")
     options = parser.parse_args()
+    if not 1024 <= options.port <= 65535:
+        parser.error("choose a port from 1024 to 65535")
     with socket.socket() as probe:
         if probe.connect_ex(("127.0.0.1", options.port)) == 0:
             parser.error(f"port {options.port} is in use. Try: --port {options.port + 1}")
@@ -87,7 +90,7 @@ def main():
             (Path(folder) / "theme.txt").write_text("classic", encoding="utf-8")
         print("Preparing a course with one finished lecture...", flush=True)
         prepare(smartclass.app, auth)
-        address = f"http://localhost:{options.port}"
+        address = f"http://127.0.0.1:{options.port}"  # not localhost: a sign-in here must not replace one on your own server
         print(f"\n  SmartClass Live demo: {address}\n\n"
               "  Lecturer   lecturer@example.com\n"
               "  Students   student@example.com, student2@example.com, student3@example.com\n"

@@ -277,7 +277,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Merge users, courses and enrollments into SmartClass")
     parser.add_argument("csv", type=Path, help="Columns: " + ",".join(CSV_HEADER))
     args = parser.parse_args()
-    database.Base.metadata.create_all(database.engine)
+    database.create_tables()
     try:
         print(f"Imported {import_csv(args.csv)} enrollments into {database.DB_PATH}")
     except (OSError, ValueError, csv.Error) as error:

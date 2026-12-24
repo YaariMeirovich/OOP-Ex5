@@ -31,9 +31,12 @@ import theme
 STATIC = Path(__file__).with_name("static")
 
 
+database.refuse_older_version()  # here and not at startup, so the terminal shows one clear message
+
+
 @asynccontextmanager
 async def lifespan(_app):
-    database.Base.metadata.create_all(database.engine)
+    database.create_tables()
     auth.init()
     hub.start()
     assignments.requeue_reviews()

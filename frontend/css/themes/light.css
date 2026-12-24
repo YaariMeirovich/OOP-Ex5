@@ -60,7 +60,7 @@ strong, b { font-weight: 600; }
 .btn, .primary-btn, .secondary-btn, .success-btn, .danger-btn { min-height: 44px; padding-inline: 18px; border-radius: var(--r); font-size: 15px; font-weight: 500; box-shadow: none; }
 .btn-sm { min-height: 38px; padding-inline: 14px; }
 .btn-lg { min-height: 52px; padding-inline: 24px; font-size: 16.5px; }
-.btn-ink, .primary-btn, .btn-marker, .btn-live, .success-btn, .join-submit, .sc-upload-btn, .ls-pulse, .sc-qr-card #qr-toggle-button { background: var(--marker); color: #fff; font-weight: 500; box-shadow: none; }
+.btn-ink, .primary-btn, .btn-marker, .btn-live, .success-btn, .join-submit, .ls-pulse, .sc-qr-card #qr-toggle-button { background: var(--marker); color: #fff; font-weight: 500; box-shadow: none; }
 .btn-ink:hover, .primary-btn:hover, .btn-marker:hover, .btn-live:hover, .success-btn:hover, .join-submit:hover, .ls-pulse:hover { background: var(--marker-hi); }
 .btn-quiet, .secondary-btn, .join-cancel, .assignment-close, .sc-qr-card #qr-toggle-button { border: 1px solid var(--rule-2); background: var(--sheet); color: var(--ink); }
 .btn-quiet:hover, .secondary-btn:hover, .join-cancel:hover, .assignment-close:hover, .sc-qr-card #qr-toggle-button:hover { border-color: var(--marker); background: var(--tint); color: var(--marker-hi); }
@@ -266,7 +266,7 @@ html[dir="rtl"] .pl-totals li { background-image: linear-gradient(270deg, #cbd8f
 .ls-return, .ls-vote-bar { border: 1px solid var(--now-edge); background: var(--now); color: var(--ink); font-weight: 500; }
 .ls-return span + span { color: var(--ink); }
 .ls-offline { background: var(--amber-tint); }
-.ls-upload, .video-drop, .assignment-drop, .assignment-upload, .photo-drop { border: 1.5px dashed var(--rule-2); background: var(--paper); }
+.ls-upload, .video-drop, .assignment-drop, .assignment-upload { border: 1.5px dashed var(--rule-2); background: var(--paper); }
 :is(.ls-upload, .video-drop, .assignment-drop, .assignment-upload):hover { border-color: var(--marker); background: var(--tint); }
 /* the heatmap is the highlighter too: more questions, more yellow */
 .ls-heat-cell { border-color: var(--rule); background: color-mix(in srgb, #ffd21f var(--heat), #fff); }
@@ -309,7 +309,6 @@ details.pl-live, .sn { border: 1px solid var(--rule); background: var(--sheet); 
 .att-check.more_checkins { border-color: #e2a5a2; background: var(--red-tint); color: #7d1c1a; }
 .att-check.more_people { border-color: var(--now-edge); background: var(--now-soft); }
 .att-check.match, .att-check.approved { border-color: #9fd3b8; background: var(--live-tint); }
-.att-check .att-nums span { background: #fff; }
 .photo-result.disagree { background: var(--amber-tint); }
 .sc-summary-strip { background: var(--sheet); font-weight: 500; }
 .sc-summary-strip a, .sc-feedback { color: var(--marker); }

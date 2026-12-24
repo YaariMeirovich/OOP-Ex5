@@ -1,8 +1,5 @@
-/* =========================================================================
-   SmartClass — front-end stylesheet (rebuilt 2026-11-24)
-   Slate theme (2026-11-29): one dark slate board everywhere, cyan marker
-   for actions, white panels only behind QR codes so they stay scannable. One file, no frameworks.
-   ========================================================================= */
+/* The base stylesheet and the classic Ex2 look: a dark slate board, a cyan marker for actions, white only behind QR codes.
+   The files of single features load after it, and the chosen look (themes/) comes last. */
 
 /* ---------- 1. Tokens ---------- */
 :root {
@@ -72,7 +69,6 @@ svg { flex-shrink: 0; }
 .btn-danger-quiet:hover { background: var(--red-tint); }
 .btn-sm { min-height: 34px; padding: 0 12px; font-size: 13px; }
 .btn-lg { min-height: 50px; padding: 0 22px; font-size: 15.5px; border-radius: 12px; }
-.btn-block { width: 100%; }
 
 /* ---------- 4. Fields ---------- */
 .field-label { display: block; margin: 14px 0 7px; color: var(--ink-2); font-size: 13.5px; font-weight: 600; }
@@ -98,7 +94,7 @@ body:has(#user-badge.hidden) .topbar { display: none; }
 .brand-mark svg { width: 21px; height: 21px; }
 .brand-name { display: block; font-family: var(--serif); font-size: 19px; font-weight: 700; color: var(--ink); line-height: 1.1; }
 .brand-caption { display: block; margin-top: 2px; color: var(--ink-3); font-size: 12px; }
-.side-nav, .topbar-label { display: none; }
+.side-nav { display: none; }
 .topbar-right, .topbar-account, .sync-controls { display: flex; align-items: center; gap: 8px; }
 .notice-wrap { position: relative; }
 .notice-button, .refresh-btn {
@@ -386,7 +382,6 @@ body:has(#user-badge.hidden) .topbar { display: none; }
 .checkin-controls .field-control { text-align: center; font-family: var(--serif); font-size: 18px; letter-spacing: .05em; }
 .or-line { display: flex; align-items: center; gap: 12px; color: var(--ink-3); font-size: 13px; }
 .or-line::before, .or-line::after { content: ""; flex: 1; height: 1px; background: var(--rule); }
-.checkin-msg { margin-top: 12px; font-size: 15px; font-weight: 600; }
 #camera-container { position: relative; width: min(100%, 380px); margin: 0 auto 16px; overflow: hidden; border: 3px solid var(--live); border-radius: var(--r); background: #111; }
 #camera-container .danger-btn { width: 100%; border-radius: 0; }
 #qr-reader { width: 100%; min-height: 250px; }
@@ -435,15 +430,8 @@ body:has(#user-badge.hidden) .topbar { display: none; }
 .sc-checkin-list { display: grid; gap: 6px; max-height: 300px; margin-top: 18px; overflow: auto; }
 .sc-checkin-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 9px 12px; border: 1px solid var(--rule); border-radius: 9px; font-size: 14px; }
 .sc-checkin-row small { color: var(--ink-3); font-size: 12.5px; }
-.sc-phone-qr-line { display: flex; align-items: center; gap: 14px; margin-bottom: 12px; }
-.sc-phone-qr-line img { flex: 0 0 100px; width: 100px; height: 100px; padding: 4px; border: 1px solid var(--rule); border-radius: 10px; background: #fff; object-fit: contain; image-rendering: pixelated; }
-.sc-phone-qr-line strong { display: block; font-size: 15px; }
-.sc-phone-qr-line p { margin-top: 4px; color: var(--ink-3); font-size: 13.5px; }
 .sc-photo-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 10px; }
 .sc-photo-actions a { font-size: 14px; font-weight: 600; }
-.sc-upload-label { margin-top: 16px; }
-.sc-upload-btn { width: 100%; margin-top: 10px; background: var(--ink); color: var(--on-ink); }
-.sc-upload-btn:hover { background: #ffffff; }
 .att-check { margin: 12px 0; padding: 14px 15px; border: 1px solid var(--rule); border-radius: var(--r); background: var(--tint); color: var(--ink-2); font-size: 14px; line-height: 1.6; }
 .att-check:empty { display: none; }
 .att-check strong { display: block; margin-bottom: 4px; font-size: 15px; color: var(--ink); }
@@ -452,15 +440,11 @@ body:has(#user-badge.hidden) .topbar { display: none; }
 .att-check.more_people { background: var(--amber-tint); border-color: var(--amber-ink); }
 .att-check.more_people strong { color: var(--amber-ink); }
 .att-check.match, .att-check.approved { background: var(--live-tint); border-color: rgba(82,199,138,.45); color: var(--live-dark); }
-.att-check .att-nums { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; font-weight: 600; }
-.att-check .att-nums span { padding: 5px 10px; border-radius: 8px; background: rgba(0,0,0,.22); font-size: 13.5px; }
 .att-check .att-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
 .att-check .att-actions button { min-height: 38px; font-size: 13.5px; }
-.att-check .att-retake-choice { margin-top: 8px; padding-top: 10px; border-top: 1px solid var(--rule); }
 .att-check a { font-weight: 600; }
 .sc-correct-row { display: flex; gap: 8px; margin-top: 14px; }
 .sc-correct-row .field-control { flex: 1; min-width: 0; }
-.sc-end-btn { width: 100%; min-height: 48px; margin-top: 14px; font-size: 15px; }
 .sc-summary-strip { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-top: 16px; padding: 14px 18px; border: 1px solid var(--rule); border-radius: var(--r); background: var(--sheet); font-size: 14.5px; font-weight: 600; }
 .sc-summary-strip a { color: var(--live); text-decoration: none; }
 
@@ -531,7 +515,6 @@ button.sc-poll-option:hover { background: var(--tint); border-color: var(--rule-
 .sc-summary-body li::marker { color: var(--live); }
 .sc-summary-body code { padding: 1px 5px; border-radius: 4px; background: var(--tint); font-size: .92em; }
 .sc-ai-card { margin: 18px 0; }
-.sc-ai-title { display: block; margin-bottom: 4px; font-size: 15px; }
 #summary-editor { min-height: 140px; }
 
 /* Progress bars (uploads, AI jobs) */
@@ -561,12 +544,9 @@ button.sc-poll-option:hover { background: var(--tint); border-color: var(--rule-
 .drop-icon { font-size: 26px; color: var(--ink-2); }
 .assignment-drop strong { display: block; margin: 6px 0 4px; font-size: 15.5px; }
 .assignment-drop p { color: var(--ink-3); font-size: 13px; }
-.drop-file { margin-top: 10px !important; color: var(--live) !important; font-weight: 600; }
 #submit-assignment-button { margin-top: 14px; }
 .assignment-submission-state { margin-top: 18px; padding: 16px; border: 1px solid var(--rule); border-radius: var(--r); background: var(--tint); color: var(--ink-2); font-size: 14.5px; line-height: 1.7; white-space: pre-wrap; }
 .assignment-submission-state strong { color: var(--ink); }
-.assignment-submission-state .graded { display: inline-flex; padding: 4px 10px; border-radius: 8px; background: var(--live-tint); color: var(--live-dark); font-weight: 700; }
-.assignment-submission-state .pending { display: inline-flex; padding: 4px 10px; border-radius: 8px; background: var(--amber-tint); color: var(--amber-ink); font-weight: 700; }
 .feedback-item { margin: 10px 0; padding: 14px 16px; border: 1px solid var(--rule); border-radius: var(--r); background: var(--sheet); }
 .feedback-item strong { display: block; font-size: 14px; }
 .feedback-item p { margin-top: 6px; color: var(--ink-2); font-size: 14px; line-height: 1.6; white-space: pre-wrap; }
@@ -577,7 +557,6 @@ button.sc-poll-option:hover { background: var(--tint); border-color: var(--rule-
 .student-submission-card .sub-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .student-submission-card .sub-head strong { font-size: 15px; }
 .student-submission-card .sub-head a { font-size: 13.5px; font-weight: 600; }
-.student-submission-card .sub-state { margin-top: 4px; color: var(--ink-3); font-size: 13.5px; }
 .student-submission-card .sub-review { margin: 12px 0; color: var(--ink-2); font-size: 14.5px; line-height: 1.65; white-space: pre-wrap; }
 .student-submission-card .sub-grade { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 10px; }
 .student-submission-card .sub-grade .field-label { margin: 0; }
@@ -657,8 +636,7 @@ button.sc-poll-option:hover { background: var(--tint); border-color: var(--rule-
 .notice-panel { color: var(--ink); text-align: start; }
 .notice-panel-head strong, .notice-entry strong { color: var(--ink); }
 
-
-/* ---------- Refinements (after the redesign) ---------- */
+/* ---------- Details of single parts ---------- */
 .sc-live-title .live-indicator { display: none; }              /* the lecture header already says "Live now" */
 .roster-remove { display: grid; place-items: center; width: 34px; height: 34px; padding: 0; border: 0; color: var(--ink-3); opacity: .7; }
 .roster-remove svg { width: 16px; height: 16px; }
@@ -752,7 +730,6 @@ html[dir="rtl"] :is(#current-course-title, #course-description-text, #assignment
 #lecturer-active-tools[data-stage="verify"] .sc-attendance-card { grid-column: 1 / -1; }
 #lecturer-active-tools[data-stage="verify"] .sc-checkin-list { max-height: 160px; }
 #lecturer-active-tools[data-stage="qr"] .sc-photo-card, #lecturer-active-tools[data-stage="qr"] .sc-verify-card { display: none; }
-.sc-step2-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .link-btn { border: 0; background: none; padding: 4px 2px; color: var(--ink-2); font-size: 13.5px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .link-btn:hover { color: var(--ink); }
 #session-attendance-summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
@@ -813,7 +790,7 @@ html[dir="rtl"] :is(#current-course-title, #course-description-text, #assignment
 .phone-qr-dialog p { margin-bottom: 14px; }
 #phone-qr-large { display: block; width: min(72vh, 82vw, 520px); height: min(72vh, 82vw, 520px); margin: 0 auto; padding: 12px; border: 1px solid var(--rule); border-radius: 12px; background: #fff; image-rendering: pixelated; }
 
-/* ===== Lecture & assignment pages, round 2 ===== */
+/* ===== Lecture and assignment pages ===== */
 /* Attendance: progress steps */
 .att-steps { display: flex; gap: 6px; margin: 4px 0 16px; padding: 0; list-style: none; counter-reset: none; }
 .att-steps li { flex: 1; display: flex; align-items: center; gap: 10px; min-width: 0; padding: 10px 14px; border-radius: 10px; background: var(--tint); color: var(--ink-3); font-size: 14px; font-weight: 600; }
@@ -853,13 +830,6 @@ html[dir="rtl"] :is(#current-course-title, #course-description-text, #assignment
 .sc-card-head h3 { margin: 0; font-size: 19px; font-weight: 700; }
 .sc-photo-card .sc-hint-top { margin: 0 0 14px; }
 
-.photo-drop { display: grid; justify-items: center; gap: 4px; padding: 24px 18px 20px; border: 2px dashed var(--rule-2); border-radius: var(--r); background: var(--paper); text-align: center; transition: border-color .15s, background .15s; }
-.photo-drop svg { width: 34px; height: 34px; color: var(--ink-2); margin-bottom: 4px; }
-.photo-drop strong { font-size: 16px; }
-.photo-drop > span { color: var(--ink-3); font-size: 13.5px; }
-.photo-drop.dragging { border-color: var(--live); background: var(--live-tint); }
-.photo-drop-actions { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; margin-top: 12px; }
-.photo-again { display: block; margin-top: 8px; }
 .phone-route { display: flex; align-items: center; gap: 14px; margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--rule); }
 .phone-route img { flex: 0 0 76px; width: 76px; height: 76px; padding: 3px; border: 1px solid var(--rule); border-radius: 8px; background: #fff; image-rendering: pixelated; }
 .phone-route strong { display: block; font-size: 14.5px; }
@@ -873,8 +843,6 @@ html[dir="rtl"] :is(#current-course-title, #course-description-text, #assignment
 .tally-cell span { color: var(--chalk-dim); font-size: 13.5px; font-weight: 600; }
 .tally-cell strong { font-family: var(--serif); font-size: 52px; font-weight: 700; line-height: 1.05; font-variant-numeric: tabular-nums; }
 .tally-photo strong { color: var(--marker); }
-.sc-verify-card #live-detection-method:empty { display: none; }
-.sc-verify-card .att-check .att-nums { display: none; }
 .sc-verify-card .field-label { margin-top: 14px; }
 .sc-verify-card .sc-correct-row { margin-top: 6px; }
 
@@ -984,8 +952,6 @@ html[dir="rtl"] .feedback-item { border-radius: var(--r) 0 0 var(--r); }
 #lecturer-active-tools[data-stage="verify"][data-photo="1"] .att-steps li[data-step="2"] b::after { color: var(--live-ink); }
 /* status colors of the login and student check-in messages */
 #login-msg.error { color: var(--red); }
-#student-msg[style*="c8413a"] { color: var(--red) !important; }
-#student-msg[style*="1e8e5e"] { color: var(--live) !important; }
 .tile-chevron { color: var(--marker); font-size: 15px; font-weight: 800; }
 
 /* ---------- Sign-in state, live connection, summary sources ---------- */

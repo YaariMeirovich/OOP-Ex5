@@ -75,7 +75,7 @@ html[dir="rtl"] .title-row h1 { text-align: right; }
 .btn, .primary-btn, .secondary-btn, .success-btn, .danger-btn { min-height: 42px; padding-inline: 20px; font-weight: 600; }
 .btn-sm { min-height: 36px; padding-inline: 14px; }
 .btn-lg { min-height: 54px; padding-inline: 28px; font-size: 16.5px; }
-.btn-ink, .primary-btn, .join-submit, .sc-upload-btn { background: var(--ink); color: var(--on-ink); box-shadow: none; }
+.btn-ink, .primary-btn, .join-submit { background: var(--ink); color: var(--on-ink); box-shadow: none; }
 .btn-ink:hover, .primary-btn:hover, .join-submit:hover { background: #fff; }
 .btn-marker, .btn-live, .success-btn { background: var(--light); color: var(--light-ink); box-shadow: none; }
 .btn-marker:hover, .btn-live:hover, .success-btn:hover { background: #a5f9e3; }
@@ -274,7 +274,7 @@ html[dir="rtl"] .lecture-head.live::after { background: linear-gradient(to left,
 .ls-return { border: 1px solid var(--light); border-radius: 999px; padding: 8px 8px 8px 22px; padding-inline: 22px 8px; background: var(--tint); font-weight: 500; }
 .ls-return span + span { color: var(--live-dark); }
 .ls-vote-bar { border-color: var(--light) !important; border-radius: 999px !important; background: var(--light) !important; color: var(--light-ink) !important; box-shadow: none !important; }
-.ls-upload, .video-drop, .assignment-drop, .assignment-upload, .photo-drop { border: 1px dashed var(--rule-2); background: var(--field); }
+.ls-upload, .video-drop, .assignment-drop, .assignment-upload { border: 1px dashed var(--rule-2); background: var(--field); }
 .ls-heat-cell { border-color: var(--rule); border-radius: 4px; }
 .ls-heat-cell strong { font-size: 32px; line-height: 1; }
 .ls-heat-cell small, .ls-heat-cell span { font-family: var(--mono); font-size: 12px; font-weight: 400; }
@@ -476,7 +476,7 @@ html[dir="rtl"] .pj-poll h1 { letter-spacing: 0; }
 /* ---------- 16. No motion for people who asked for none ---------- */
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 
-/* ---------- Fixes from the independent design review ---------- */
+/* ---------- Details of single parts ---------- */
 /* Results on the projector: readable from the back row. */
 .pj-poll div.sc-poll-option:has(+ :is(.sc-poll-results, .pv-round)) { font-size: clamp(20px, 1.6vw, 32px); margin-top: 1.6vh; }
 .pj-poll .pv-tag { font-size: max(.8em, 24px); }

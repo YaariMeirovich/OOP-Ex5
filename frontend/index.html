@@ -8,13 +8,13 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Bitter:wght@500;600;700;800&family=Fira+Sans:wght@400;500;600;700&family=Frank+Ruhl+Libre:wght@500;700&family=Assistant:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/static/css/style.css?v=6" />
-  <link rel="stylesheet" href="/static/css/attendance.css?v=6" />
-  <link rel="stylesheet" href="/static/css/live.css?v=6" />
-  <link rel="stylesheet" href="/static/css/planning.css?v=6" />
-  <link rel="stylesheet" href="/static/css/study.css?v=6" />
-  <link rel="stylesheet" href="/static/css/homework.css?v=6" />
-  <link rel="stylesheet" href="/theme.css?v=6" />
+  <link rel="stylesheet" href="/static/css/style.css?v=7" />
+  <link rel="stylesheet" href="/static/css/attendance.css?v=7" />
+  <link rel="stylesheet" href="/static/css/live.css?v=7" />
+  <link rel="stylesheet" href="/static/css/planning.css?v=7" />
+  <link rel="stylesheet" href="/static/css/study.css?v=7" />
+  <link rel="stylesheet" href="/static/css/homework.css?v=7" />
+  <link rel="stylesheet" href="/theme.css?v=7" />
   </head>
 <body>
   <header class="topbar">
@@ -79,9 +79,9 @@
           <rect x="400" y="180" width="84" height="28" rx="7" stroke="#8493ab"/><rect x="424" y="191" width="36" height="6" rx="3" fill="#56637c"/>
         </svg>
         <ul class="login-features">
-          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 18h2v2h-2zM14 18h2"/></svg><span><strong>Attendance in seconds</strong>Students scan the board, the lecturer counts the room.</span></li>
-          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 5h14v10H9l-4 4z"/></svg><span><strong>Questions and polls</strong>Ask during class or after it, vote and see results live.</span></li>
-          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h9l4 4v14H6zM9 13l2 2 4-4"/></svg><span><strong>Summaries and reviews</strong>Lecture summaries, and assignment feedback your lecturer approves before you see it.</span></li>
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 5h14v10H9l-4 4z"/></svg><span><strong>Students show what is hard</strong>One press on "I'm lost", a question on the slide, or a vote.</span></li>
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11a8 8 0 0 1 14-4l2 2M20 4v5h-5M20 13a8 8 0 0 1-14 4l-2-2M4 20v-5h5"/></svg><span><strong>The topic comes back</strong>The lecturer picks it for the next class, and students say who needs help.</span></li>
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h9l4 4v14H6zM9 13l2 2 4-4"/></svg><span><strong>The class checks it again</strong>A short question shows if it is clear now. Attendance and homework are here too.</span></li>
         </ul>
       </div>
       <p class="login-foot">SmartClass · Ariel University demo · 2026</p>
@@ -569,25 +569,25 @@ Documentation — 15%"></textarea><span class="hint"><span class="needs-ai">The 
   </div>
   <div id="join-course-overlay" class="join-overlay hidden" role="presentation" onclick="if(event.target===this)closeJoinCourseDialog()"><section class="join-dialog" role="dialog" aria-modal="true" aria-labelledby="join-dialog-title"><button class="join-x" type="button" aria-label="Close" onclick="closeJoinCourseDialog()">×</button><span class="join-icon">🎓</span><h2 id="join-dialog-title">Join a course</h2><p>Enter the course ID from your lecturer. The course opens after your lecturer approves the request.</p><form id="join-course-form" onsubmit="submitJoinCourse(event)"><label for="join-course-id">COURSE ID</label><input id="join-course-id" placeholder="e.g. CRS-729" autocomplete="off" required maxlength="40"><div id="join-course-error" class="join-error" role="alert"></div><div class="join-buttons"><button type="button" class="join-cancel" onclick="closeJoinCourseDialog()">Cancel</button><button id="join-course-submit" type="submit" class="join-submit">Send request</button></div></form></section></div>
 
-<script src="/static/js/i18n/i18n.js?v=6"></script>
-<script src="/static/js/i18n/i18n-attendance.js?v=6"></script>
-<script src="/static/js/i18n/i18n-live.js?v=6"></script>
-<script src="/static/js/i18n/i18n-planning.js?v=6"></script>
-<script src="/static/js/i18n/i18n-study.js?v=6"></script>
-<script src="/static/js/i18n/i18n-homework.js?v=6"></script>
+<script src="/static/js/i18n/i18n.js?v=7"></script>
+<script src="/static/js/i18n/i18n-attendance.js?v=7"></script>
+<script src="/static/js/i18n/i18n-live.js?v=7"></script>
+<script src="/static/js/i18n/i18n-planning.js?v=7"></script>
+<script src="/static/js/i18n/i18n-study.js?v=7"></script>
+<script src="/static/js/i18n/i18n-homework.js?v=7"></script>
 <script src="/static/vendor/html5-qrcode.min.js"></script>
 <script src="/static/vendor/qrcode.js"></script>
-<script src="/static/js/app.js?v=6"></script>
-<script src="/static/js/sign-in.js?v=6"></script>
-<script src="/static/js/notifications.js?v=6"></script>
-<script src="/static/js/scanner.js?v=6"></script>
-<script src="/static/js/room-photos.js?v=6"></script>
-<script src="/static/js/attendance.js?v=6"></script>
-<script src="/static/js/discussion.js?v=6"></script>
-<script src="/static/js/summary.js?v=6"></script>
-<script src="/static/js/homework.js?v=6"></script>
-<script src="/static/js/live.js?v=6"></script>
-<script src="/static/js/planning.js?v=6"></script>
-<script src="/static/js/study.js?v=6"></script>
+<script src="/static/js/app.js?v=7"></script>
+<script src="/static/js/sign-in.js?v=7"></script>
+<script src="/static/js/notifications.js?v=7"></script>
+<script src="/static/js/scanner.js?v=7"></script>
+<script src="/static/js/room-photos.js?v=7"></script>
+<script src="/static/js/attendance.js?v=7"></script>
+<script src="/static/js/discussion.js?v=7"></script>
+<script src="/static/js/summary.js?v=7"></script>
+<script src="/static/js/homework.js?v=7"></script>
+<script src="/static/js/live.js?v=7"></script>
+<script src="/static/js/planning.js?v=7"></script>
+<script src="/static/js/study.js?v=7"></script>
 </body>
 </html>

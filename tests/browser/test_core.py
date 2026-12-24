@@ -411,7 +411,7 @@ def test_every_check_in_problem_has_one_next_step(people, classroom, hebrew):
         assert card.count() == 1 and card.locator("button").count() == 1, code
         if hebrew:
             student.wait_for_function("() => /[\u0590-\u05ff]/.test(document.querySelector('#checkin-result .problem strong').textContent)")
-            english = re.sub(r"HTTPS|QR|SmartClass|Course ID", "", card.inner_text())
+            english = re.sub(r"HTTPS|QR|SmartClass|course code", "", card.inner_text())
             assert not re.search(r"[A-Za-z]{3,}", english), (code, english)
     assert sideways(student) <= 0
 

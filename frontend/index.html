@@ -8,13 +8,13 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Bitter:wght@500;600;700;800&family=Fira+Sans:wght@400;500;600;700&family=Frank+Ruhl+Libre:wght@500;700&family=Assistant:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/static/css/style.css?v=7" />
-  <link rel="stylesheet" href="/static/css/attendance.css?v=7" />
-  <link rel="stylesheet" href="/static/css/live.css?v=7" />
-  <link rel="stylesheet" href="/static/css/planning.css?v=7" />
-  <link rel="stylesheet" href="/static/css/study.css?v=7" />
-  <link rel="stylesheet" href="/static/css/homework.css?v=7" />
-  <link rel="stylesheet" href="/theme.css?v=7" />
+  <link rel="stylesheet" href="/static/css/style.css?v=8" />
+  <link rel="stylesheet" href="/static/css/attendance.css?v=8" />
+  <link rel="stylesheet" href="/static/css/live.css?v=8" />
+  <link rel="stylesheet" href="/static/css/planning.css?v=8" />
+  <link rel="stylesheet" href="/static/css/study.css?v=8" />
+  <link rel="stylesheet" href="/static/css/homework.css?v=8" />
+  <link rel="stylesheet" href="/theme.css?v=8" />
   </head>
 <body>
   <header class="topbar">
@@ -29,8 +29,8 @@
       <button type="button" id="nav-home" class="side-link" onclick="toggleSideCourses()" aria-expanded="false" aria-controls="side-course-list"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.5A1.5 1.5 0 0 1 5.5 4H11v16H5.5A1.5 1.5 0 0 1 4 18.5zM13 4h5.5A1.5 1.5 0 0 1 20 5.5v13a1.5 1.5 0 0 1-1.5 1.5H13z"/></svg><span>My courses</span><svg class="side-caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
       <div id="side-course-list" class="side-course-list hidden"></div>
       <button type="button" id="nav-course" class="side-link hidden" onclick="goBackToCourse()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 9 9-5 9 5-9 5-9-5Z"/><path d="M7 11.3v5.1c2.9 2.2 7.1 2.2 10 0v-5.1"/></svg><span id="nav-course-title" data-no-translate dir="auto"></span></button>
-      <button type="button" id="nav-lecture" class="side-link side-sub hidden" onclick="void 0"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg><span id="nav-lecture-title" dir="auto">Lecture</span><small id="nav-lecture-live" class="hidden">live</small></button>
-      <button type="button" id="nav-assignment" class="side-link side-sub hidden" onclick="void 0"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h9l4 4v14H6zM15 3v5h4M9 12h7M9 16h5"/></svg><span id="nav-assignment-title">Assignment</span></button>
+      <button type="button" id="nav-lecture" class="side-link side-sub hidden"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg><span id="nav-lecture-title" dir="auto">Lecture</span><small id="nav-lecture-live" class="hidden">live</small></button>
+      <button type="button" id="nav-assignment" class="side-link side-sub hidden"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h9l4 4v14H6zM15 3v5h4M9 12h7M9 16h5"/></svg><span id="nav-assignment-title">Assignment</span></button>
     </nav>
     <div class="topbar-right">
       <div id="notification-wrap" class="notice-wrap hidden">
@@ -47,7 +47,6 @@
         <button id="refresh-btn" class="refresh-btn" type="button" onclick="refreshCurrentView(true)" title="Refresh this view" aria-label="Refresh"><span aria-hidden="true">↻</span><span>Refresh</span></button>
         <button class="refresh-btn lang-toggle" type="button" onclick="SC_I18N.toggle()" title="עברית / English"><span class="lang-icon" aria-hidden="true">עב</span><span class="lang-label">עברית</span></button>
       </div>
-      <span class="topbar-label">Academic management platform</span>
       <div class="topbar-account">
         <div id="user-badge" class="hidden">
           <span class="avatar" id="badge-avatar">SC</span>
@@ -554,7 +553,7 @@ Documentation — 15%"></textarea><span class="hint"><span class="needs-ai">The 
       <button class="join-x" type="button" aria-label="Close" onclick="closeSubmitPopup()">×</button>
       <h2 id="submit-popup-title" dir="auto">Submit assignment</h2>
       <p id="submit-popup-meta">Add your files. The AI reviews your work right after you submit.</p>
-      <div id="drop-zone" class="assignment-drop"><div class="drop-icon" aria-hidden="true">↥</div><strong>Click to add files, or drop them here</strong><p>PDF, Word, ZIP or code files · up to 10 files, 50 MB in total</p><input type="file" id="student-file-upload" class="sr-file" aria-label="Files to submit" multiple accept=".pdf,.docx,.txt,.md,.zip,.py,.java,.js,.ts,.html,.json,.cpp,.c,.cs,.sql"/><p id="file-name-display" class="drop-file"></p></div>
+      <div id="drop-zone" class="assignment-drop"><div class="drop-icon" aria-hidden="true">↥</div><strong>Click to add files, or drop them here</strong><p>PDF, Word, ZIP or code files · up to 10 files, 50 MB in total</p><input type="file" id="student-file-upload" class="sr-file" aria-label="Files to submit" multiple accept=".pdf,.docx,.txt,.md,.zip,.py,.java,.js,.ts,.html,.json,.cpp,.c,.cs,.sql"/></div>
       <ul id="pending-files-list" class="pending-files"></ul>
       <div id="submit-revision" class="submit-revision hidden">
         <strong id="submit-revision-title">Tick what you improved</strong>
@@ -567,27 +566,28 @@ Documentation — 15%"></textarea><span class="hint"><span class="needs-ai">The 
       <div class="join-buttons"><button type="button" class="join-cancel" onclick="closeSubmitPopup()">Cancel</button><button id="submit-assignment-button" type="button" class="join-submit" onclick="submitAssignment()">Submit</button></div>
     </section>
   </div>
-  <div id="join-course-overlay" class="join-overlay hidden" role="presentation" onclick="if(event.target===this)closeJoinCourseDialog()"><section class="join-dialog" role="dialog" aria-modal="true" aria-labelledby="join-dialog-title"><button class="join-x" type="button" aria-label="Close" onclick="closeJoinCourseDialog()">×</button><span class="join-icon">🎓</span><h2 id="join-dialog-title">Join a course</h2><p>Enter the course ID from your lecturer. The course opens after your lecturer approves the request.</p><form id="join-course-form" onsubmit="submitJoinCourse(event)"><label for="join-course-id">COURSE ID</label><input id="join-course-id" placeholder="e.g. CRS-729" autocomplete="off" required maxlength="40"><div id="join-course-error" class="join-error" role="alert"></div><div class="join-buttons"><button type="button" class="join-cancel" onclick="closeJoinCourseDialog()">Cancel</button><button id="join-course-submit" type="submit" class="join-submit">Send request</button></div></form></section></div>
+  <div id="join-course-overlay" class="join-overlay hidden" role="presentation" onclick="if(event.target===this)closeJoinCourseDialog()"><section class="join-dialog" role="dialog" aria-modal="true" aria-labelledby="join-dialog-title"><button class="join-x" type="button" aria-label="Close" onclick="closeJoinCourseDialog()">×</button><span class="join-icon">🎓</span><h2 id="join-dialog-title">Join a course</h2><p>Enter the course ID from your lecturer. The course opens after your lecturer approves the request.</p><form id="join-course-form" onsubmit="submitJoinCourse(event)"><label for="join-course-id">COURSE CODE</label><input id="join-course-id" placeholder="e.g. CRS-729" autocomplete="off" required maxlength="40"><div id="join-course-error" class="join-error" role="alert"></div><div class="join-buttons"><button type="button" class="join-cancel" onclick="closeJoinCourseDialog()">Cancel</button><button id="join-course-submit" type="submit" class="join-submit">Send request</button></div></form></section></div>
 
-<script src="/static/js/i18n/i18n.js?v=7"></script>
-<script src="/static/js/i18n/i18n-attendance.js?v=7"></script>
-<script src="/static/js/i18n/i18n-live.js?v=7"></script>
-<script src="/static/js/i18n/i18n-planning.js?v=7"></script>
-<script src="/static/js/i18n/i18n-study.js?v=7"></script>
-<script src="/static/js/i18n/i18n-homework.js?v=7"></script>
+<script src="/static/js/i18n/i18n.js?v=8"></script>
+<script src="/static/js/dom.js?v=8"></script>
+<script src="/static/js/i18n/i18n-attendance.js?v=8"></script>
+<script src="/static/js/i18n/i18n-live.js?v=8"></script>
+<script src="/static/js/i18n/i18n-planning.js?v=8"></script>
+<script src="/static/js/i18n/i18n-study.js?v=8"></script>
+<script src="/static/js/i18n/i18n-homework.js?v=8"></script>
 <script src="/static/vendor/html5-qrcode.min.js"></script>
 <script src="/static/vendor/qrcode.js"></script>
-<script src="/static/js/app.js?v=7"></script>
-<script src="/static/js/sign-in.js?v=7"></script>
-<script src="/static/js/notifications.js?v=7"></script>
-<script src="/static/js/scanner.js?v=7"></script>
-<script src="/static/js/room-photos.js?v=7"></script>
-<script src="/static/js/attendance.js?v=7"></script>
-<script src="/static/js/discussion.js?v=7"></script>
-<script src="/static/js/summary.js?v=7"></script>
-<script src="/static/js/homework.js?v=7"></script>
-<script src="/static/js/live.js?v=7"></script>
-<script src="/static/js/planning.js?v=7"></script>
-<script src="/static/js/study.js?v=7"></script>
+<script src="/static/js/app.js?v=8"></script>
+<script src="/static/js/sign-in.js?v=8"></script>
+<script src="/static/js/notifications.js?v=8"></script>
+<script src="/static/js/scanner.js?v=8"></script>
+<script src="/static/js/room-photos.js?v=8"></script>
+<script src="/static/js/attendance.js?v=8"></script>
+<script src="/static/js/discussion.js?v=8"></script>
+<script src="/static/js/summary.js?v=8"></script>
+<script src="/static/js/homework.js?v=8"></script>
+<script src="/static/js/live.js?v=8"></script>
+<script src="/static/js/planning.js?v=8"></script>
+<script src="/static/js/study.js?v=8"></script>
 </body>
 </html>

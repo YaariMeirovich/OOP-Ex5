@@ -16,7 +16,7 @@ let classCameraStream = null, classCameraFacing = 'environment', classCameraBlob
 let qrExpiresAt = 0;
 let qrDurationMs = 10000;
 let qrRefreshing = false;
-let lastAttendanceScans=0, lastAttendancePeople=null, lastAttendanceState=null;
+let lastAttendanceState = null;
 
 let roomPhotos = null;          // the three guided steps (room-photos.js)
 let roomPhotosSession = null;   // the lecture their photos belong to
@@ -198,8 +198,6 @@ async function loadLecturerLiveState() {
     const state = await api(`/api/sessions/${id}/live-state`);
     if (id !== currentSessionId) return;
     const people = state.headcount ?? null;
-    lastAttendanceScans = Number(state.checked_in_count);
-    lastAttendancePeople = people;
     lastAttendanceState = state;
     if (typeof state.qr_enabled === 'boolean' && state.qr_enabled !== qrIsEnabled) {
       qrIsEnabled = state.qr_enabled;
@@ -246,7 +244,7 @@ function renderCheckinList(students) {
     name.dir = 'auto';
     name.textContent = '✓  ' + (student.name || student.email);
     const time = document.createElement('small');
-    time.textContent = student.time ? new Date(student.time).toLocaleTimeString(SC_I18N.lang === 'he' ? 'he-IL' : 'en-GB', {hour:'2-digit',minute:'2-digit'}) : '';
+    time.textContent = student.time ? new Date(student.time).toLocaleTimeString(pageLocale(), {hour:'2-digit',minute:'2-digit'}) : '';
     row.append(name, time);
     list.appendChild(row);
   });

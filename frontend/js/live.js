@@ -266,7 +266,6 @@ window.SCLive = (() => {
     const head = makeNode('div', 'ls-head');
     const actions = makeNode('div', 'ls-actions');
     head.append(makeNode('h2', '', slides || staff() ? 'Slides' : 'Live lecture'), actions);
-    made.actions = actions;
     made.zoom = makeNode('span', 'ls-zoom');
     actions.appendChild(made.zoom);
     made.nodes.push(head);

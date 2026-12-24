@@ -127,7 +127,7 @@ flowchart LR
 ### UC-7: Join a course
 **Actors:** student, lecturer
 
-1. The student enters the Course ID.
+1. The student enters the course code.
 2. The lecturer sees the request with name and email, and approves or declines.
 3. Before the approval the student sees nothing of the course.
 

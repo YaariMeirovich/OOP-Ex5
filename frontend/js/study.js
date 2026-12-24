@@ -474,7 +474,7 @@ window.SCStudy = (() => {
     if (wrong && !known) buttons.appendChild(makeButton('sc-text-btn', 'Show the explanation', () => send(card, 'reveal')));
     const others = left.filter(item => item !== card);
     if (others.length || card.solved) buttons.appendChild(makeButton(card.solved ? 'btn btn-marker' : 'sc-text-btn',
-      others.length ? 'Next question' : 'Done', () => {
+      others.length ? 'Next question' : 'Finish', () => {
         const at = course.cards.indexOf(card);
         seen.poll = (others.find(item => course.cards.indexOf(item) > at) || others[0])?.poll_id ?? null;
         drawPractice();
@@ -559,11 +559,6 @@ window.SCStudy = (() => {
     drawPractice();
     focusQuestion();
   }
-  async function openNotebook(id = currentCourseId) {
-    if (!await showPanel('notes', id)) return;
-    panels.notes.root.scrollIntoView({block: 'start'});
-    panels.notes.toggle.focus({preventScroll: true});
-  }
 
   /* ---- Page events ---- */
   document.addEventListener('sc:leave', () => {
@@ -592,5 +587,5 @@ window.SCStudy = (() => {
     if (document.hidden) saveAll(); else loadNotes();  // the note may have changed on the phone meanwhile
   });
 
-  return {openPractice, openNotebook, readyToSignOut, forgetDrafts: () => forgetDrafts()};
+  return {openPractice, readyToSignOut, forgetDrafts: () => forgetDrafts()};
 })();

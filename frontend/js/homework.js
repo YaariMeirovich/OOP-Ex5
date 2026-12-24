@@ -156,30 +156,29 @@ async function loadAssignmentDetails() {
 
 let mySubmission = null;   // {assignmentId, ...my-submission}, also used by the submit dialog
 
-function el(tag, className = '', text = '', own = false) {
-  const node = document.createElement(tag);
-  if (className) node.className = className;
-  if (text !== '') node.textContent = text;
-  if (own) { node.setAttribute('data-no-translate', ''); node.dir = 'auto'; }  // written by a person or the AI
-  return node;
-}
+// own: written by a person or by the AI
+const el = (tag, className, text, own = false) => (own ? userText : makeNode)(tag, className, text);
 
 function parseReview(raw) {
   try { return raw ? JSON.parse(raw) : null; } catch (e) { return {review: raw}; }
 }
 
+// Two columns, or nothing when the review has no lists.
+function reviewLists(parsed, className) {
+  const lists = [['What works well', parsed.strengths], ['What to improve', parsed.improvements]].filter(([, items]) => Array.isArray(items) && items.length);
+  if (!lists.length) return [];
+  const cols = el('div', className);
+  lists.forEach(([title, items]) => {
+    const col = el('div'), ul = el('ul', '', '', true);
+    items.forEach(item => ul.appendChild(el('li', '', item)));
+    col.append(el('h5', '', title), ul); cols.appendChild(col);
+  });
+  return [cols];
+}
+
 function reviewParts(parsed) {
   const parts = [el('h4', '', 'Feedback'), el('p', 'my-review-text', parsed.review || '', true)];
-  const lists = [['What works well', parsed.strengths], ['What to improve', parsed.improvements]].filter(([, items]) => Array.isArray(items) && items.length);
-  if (lists.length) {
-    const cols = el('div', 'my-review-cols');
-    lists.forEach(([title, items]) => {
-      const col = el('div'), ul = el('ul', '', '', true);
-      items.forEach(item => ul.appendChild(el('li', '', item)));
-      col.append(el('h5', '', title), ul); cols.appendChild(col);
-    });
-    parts.push(cols);
-  }
+  parts.push(...reviewLists(parsed, 'my-review-cols'));
   if (Array.isArray(parsed.criteria) && parsed.criteria.length) {
     const table = el('table', 'my-criteria');
     table.innerHTML = '<thead><tr><th>Criterion</th><th>Score</th><th>Notes</th></tr></thead>';
@@ -208,7 +207,7 @@ function answeredChecklist(revision) {
   const box = el('div', 'revision-answer'), list = el('ul', 'revision-list');
   revision.items.forEach(item => {
     const li = el('li', item.done ? 'done' : ''), mark = el('span', 'revision-mark', item.done ? '✓' : '○');
-    mark.setAttribute('role', 'img'); mark.setAttribute('aria-label', item.done ? 'Done' : 'Not marked as done');
+    mark.setAttribute('role', 'img'); mark.setAttribute('aria-label', item.done ? 'Marked as done' : 'Not marked as done');
     li.append(mark, el('span', '', item.text, true)); list.appendChild(li);
   });
   box.appendChild(list);
@@ -303,7 +302,7 @@ async function saveEditedAssignment(event) {
   body.append('remove_file', byId('edit-assignment-remove-file').checked);
   const file = byId('edit-assignment-file').files[0];
   if (file) {
-    if (file.size > 50 * 1024 * 1024) { error.textContent = 'The file is larger than 50 MB.'; return; }
+    if (file.size > MAX_SUBMIT_BYTES) { error.textContent = 'The file is larger than 50 MB.'; return; }
     body.append('file', file);
   }
   const btn = byId('edit-assignment-save'); btn.disabled = true; btn.textContent = 'Saving…'; error.textContent = '';
@@ -567,24 +566,14 @@ async function loadAssignmentSubmissions() {
       const score=document.createElement('div');score.className='sub-score';
       score.innerHTML=`<strong>${escapeHtml(sub.llm_grade??'—')}</strong><span>${st==='approved'?'Final grade':sub.llm_grade!=null&&sub.llm_review?'AI grade':'No grade yet'}</span>`;
       header.append(face,who,chip,score);card.append(header);
-      let parsed=null;
-      try{parsed=sub.llm_review?JSON.parse(sub.llm_review):null;}catch(e){parsed={review:sub.llm_review};}
+      const parsed=parseReview(sub.llm_review);
       const review=document.createElement('p');review.className=sub.ai_status==='pending_configuration'?'sub-review needs-ai':'sub-review';
       if (parsed) review.setAttribute('data-no-translate','');
       review.textContent=(parsed&&parsed.review)||sub.ai_error||'No AI review yet.';
       card.append(review);
       if (parsed && sub.ai_status==='review_failed' && sub.ai_error) card.append(el('p','cmp-note',sub.ai_error));
       if (sub.previous) card.append(versionsPanel(sub));
-      const lists=[['What works well',parsed&&parsed.strengths],['What to improve',parsed&&parsed.improvements]].filter(([,items])=>Array.isArray(items)&&items.length);
-      if (lists.length) {
-        const cols=document.createElement('div');cols.className='sub-lists';
-        lists.forEach(([title,items])=>{
-          const col=document.createElement('div');const t=document.createElement('h5');t.textContent=title;
-          const ul=document.createElement('ul');ul.setAttribute('data-no-translate','');items.forEach(i=>{const li=document.createElement('li');li.textContent=i;ul.appendChild(li);});
-          col.append(t,ul);cols.appendChild(col);
-        });
-        card.append(cols);
-      }
+      if (parsed) card.append(...reviewLists(parsed,'sub-lists'));
       if (sub.ai_status!=='reviewed' && !sub.final_grade_approved) {
         const rerun=document.createElement('button');rerun.type='button';rerun.className='btn btn-quiet btn-sm';
         rerun.classList.add('needs-ai');rerun.textContent='↻ Re-run AI review';rerun.style.marginBottom='8px';

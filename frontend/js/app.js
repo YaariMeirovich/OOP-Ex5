@@ -64,7 +64,6 @@ window.addEventListener('focus', () => { if (currentUser && !byId('dashboard-sec
 let qrIsEnabled = true;
 let tabToChoose = false;  // a live lecture just opened and nobody chose a tab yet
 
-const byId = (id) => document.getElementById(id);
 /* One entry point for server calls. The session cookie identifies the user, so no call sends an email or role.
    Errors carry .status and, when the server sends one, a stable .code (for example QR_EXPIRED). */
 let failedLoads = 0;  // most loaders keep the old content after an error, so "Refresh" looks here
@@ -89,19 +88,6 @@ function apiError(status, detail) {
   error.code = (detail && detail.code) || null;
   if (status === 401 && currentUser) sessionExpired();
   return error;
-}
-
-// Draw QR codes in the browser (no server image library needed, nothing sent to third parties).
-function qrImageUrl(text, dark = '#1c2b4a', level = 'M') {
-  const qr = new SmartQR.QRCode(-1, SmartQR.ECL[level] || SmartQR.ECL.M);
-  qr.addData(String(text)); qr.make();
-  const count = qr.getModuleCount(), quiet = 4, scale = 10, size = (count + quiet * 2) * scale;
-  const canvas = document.createElement('canvas'); canvas.width = canvas.height = size;
-  const ctx = canvas.getContext('2d');
-  ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, size, size); ctx.fillStyle = dark;
-  for (let r = 0; r < count; r++) for (let c = 0; c < count; c++)
-    if (qr.isDark(r, c)) ctx.fillRect((c + quiet) * scale, (r + quiet) * scale, scale, scale);
-  return canvas.toDataURL('image/png');
 }
 
 function escapeHtml(value) {
@@ -253,7 +239,7 @@ async function copyCurrentCourseId(button = document.querySelector('.course-code
     const before = button.innerHTML;
     button.textContent = '✓ Copied';
     setTimeout(() => { if (button) button.innerHTML = before; }, 1400);
-  } catch (error) { window.prompt('Copy Course ID:', currentCourseId); }
+  } catch (error) { window.prompt('Copy course code:', currentCourseId); }
 }
 
 async function loadCourseOverview() {
@@ -402,7 +388,7 @@ function renderCoursesList(courses) {
       <div class="empty-state">
         <div class="empty-state-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m3 9 9-5 9 5-9 5-9-5Z"/><path d="M7 11.3v5.1c2.9 2.2 7.1 2.2 10 0v-5.1"/></svg></div>
         <h3>${isLecturer ? 'Your teaching space is ready' : 'You have not joined a course yet'}</h3>
-        <p>${isLecturer ? 'Create your first course using the form above.' : 'Use the “Join a course” button and enter the Course ID from your lecturer.'}</p>
+        <p>${isLecturer ? 'Create your first course using the form above.' : 'Use the “Join a course” button and enter the course code from your lecturer.'}</p>
       </div>`;
     return;
   }
@@ -420,7 +406,7 @@ function renderCoursesList(courses) {
       </div>
       <button type="button" class="course-title" data-no-translate dir="auto"></button>
       <span class="course-description" dir="auto"></span>
-      <div class="course-card-footer"><span>Open course</span><span class="course-card-actions"><button class="course-id-copy" type="button" title="Copy course ID">ID: <span class="course-id"></span></button><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></div>`;
+      <div class="course-card-footer"><span>Open course</span><span class="course-card-actions"><button class="course-id-copy" type="button" title="Copy course code">ID: <span class="course-id"></span></button><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></div>`;
     card.dataset.courseId = course.course_id || '';
     card.querySelector('.course-id').textContent = course.course_id || 'COURSE';
     card.querySelector('.course-title').textContent = course.title || 'Untitled course';
@@ -449,7 +435,7 @@ function renderCoursesList(courses) {
         copyButton.innerHTML = '✓ Copied';
         setTimeout(() => { copyButton.classList.remove('copied'); copyButton.innerHTML = `ID: <span class="course-id"></span>`; copyButton.querySelector('.course-id').textContent = course.course_id || 'COURSE'; }, 1400);
       } catch (error) {
-        window.prompt('Copy this Course ID:', course.course_id || '');
+        window.prompt('Copy this course code:', course.course_id || '');
       }
     });
     card.addEventListener('click', () => openCourseView(course.course_id, course.title, course.description));
@@ -730,7 +716,7 @@ function openSessionView(sessionId, isActive) {
   announcePage('sc:lecture', {sessionId: currentSessionId, courseId: currentCourseId, role: currentUser.role, isActive: currentSessionIsActive});
 }
 
-/* Live updates over the lecture's WebSocket (live.js). The Ex2 polling stays as a slower safety net. */
+/* Live updates over the lecture's WebSocket (live.js). Asking the server every few seconds stays as a slower safety net. */
 function showConnection(connected) {
   const node = byId('live-connection');
   node.classList.toggle('hidden', connected === null || !currentSessionIsActive);

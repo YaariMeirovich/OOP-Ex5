@@ -37,7 +37,7 @@ function checkinErrorCard(error, method) {
     case 'CLOSED':
       return {title: 'Check-in is closed', text: 'Ask your lecturer to reopen it before you leave the room.', label: 'Check again', action: 'refresh'};
     case 'NOT_ENROLLED':
-      return {title: 'You are not in this course yet', text: 'Join it with the Course ID from your lecturer, then scan again.', label: 'Go to my courses', action: 'courses'};
+      return {title: 'You are not in this course yet', text: 'Join it with the course code from your lecturer, then scan again.', label: 'Go to my courses', action: 'courses'};
     case 'NOT_STUDENT':
       return {title: 'This is not a student account', text: 'Only students check in, so sign in with your student email.', label: 'Sign out', action: 'signOut'};
     case 'OTHER_LECTURE':
@@ -139,7 +139,7 @@ async function submitCheckin({sessionId, code, method}) {
 
 function showCheckedIn(time, already = false) {
   stopCameraScanner();
-  const at = time ? new Date(time).toLocaleTimeString(SC_I18N.lang === 'he' ? 'he-IL' : 'en-GB', {hour: '2-digit', minute: '2-digit'}) : '';
+  const at = time ? new Date(time).toLocaleTimeString(pageLocale(), {hour: '2-digit', minute: '2-digit'}) : '';
   showCheckinCard({title: already ? '✓ You were already checked in' : '✓ You are checked in',
     text: at ? `Checked in at ${at}` : 'Your lecturer can see you on the list.'}, true);
   byId('student-checkin-controls').classList.add('hidden');

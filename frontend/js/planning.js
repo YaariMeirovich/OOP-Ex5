@@ -17,17 +17,7 @@
   let lecture = null;    // {sessionId, plan, prep} in the live lecture
 
   /* ---- Small DOM helpers ---- */
-  function el(tag, className, text) {
-    const node = document.createElement(tag);
-    if (className) node.className = className;
-    if (text !== undefined && text !== null) node.textContent = text;
-    return node;
-  }
-  function userText(tag, className, text) {  // words of a person: never translated, own direction
-    const node = el(tag, className, text);
-    node.setAttribute('data-no-translate', ''); node.dir = 'auto';
-    return node;
-  }
+  const el = makeNode;
   const isDefault = text => /^(Lecture #|Slide )\d+$/.test(text) || text === PRACTICE_TITLE || text === PREP_TITLE;
   /* "Slide 3: What if I go offline?" is half ours: only "Slide 3:" is translated. It is always stored in English,
      so students and lecturers in both languages read the same topic. */

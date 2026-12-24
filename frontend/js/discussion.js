@@ -4,48 +4,6 @@
 
 const MAX_POLL_OPTIONS = 12;
 
-// ---- Small DOM helpers (also used by live.js and projector.js) ----
-function makeNode(tag, className = '', text = '') {
-  const node = document.createElement(tag);
-  if (className) node.className = className;
-  if (text !== '') node.textContent = text;
-  return node;
-}
-
-// Text written by people: never translated, and its direction follows its own first letters.
-function userText(tag, className, text) {
-  const node = makeNode(tag, className, text);
-  node.dir = 'auto';
-  node.setAttribute('data-no-translate', '');
-  return node;
-}
-
-function numberText(tag, className, text) {
-  const node = makeNode(tag, className, text);
-  node.dir = 'ltr';
-  return node;
-}
-
-function makeButton(className, text, onClick) {
-  const button = makeNode('button', className, text);
-  button.type = 'button';
-  if (onClick) button.addEventListener('click', onClick);
-  return button;
-}
-
-function syncChildren(parent, nodes) {
-  const wanted = new Set(nodes);
-  [...parent.childNodes].forEach(node => { if (!wanted.has(node)) node.remove(); });
-  nodes.forEach((node, i) => { if (parent.childNodes[i] !== node) parent.insertBefore(node, parent.childNodes[i] || null); });
-}
-
-// Redraws the buttons in a box and puts the keyboard focus back on the same one.
-function keepFocus(box, redraw) {
-  const index = [...box.querySelectorAll('button')].indexOf(document.activeElement);
-  redraw();
-  if (index >= 0) box.querySelectorAll('button')[index]?.focus();
-}
-
 function initialsOf(name) {
   const parts = String(name || '?').split('@')[0].split(/[\s._-]+/).filter(Boolean);
   return ((parts[0] || '?')[0] + (parts[1] ? parts[1][0] : '')).toUpperCase();
@@ -432,7 +390,7 @@ function pollStatusText(poll) {
   const one = poll.total_votes === 1;
   const people = poll.allow_multiple || poll.is_concept ? (one ? 'voter' : 'voters') : (one ? 'vote' : 'votes');
   const until = poll.expires_at
-    ? ` · Until ${new Date(poll.expires_at).toLocaleString(SC_I18N.lang === 'he' ? 'he-IL' : 'en-GB', {dateStyle: 'short', timeStyle: 'short'})}` : '';
+    ? ` · Until ${new Date(poll.expires_at).toLocaleString(pageLocale(), {dateStyle: 'short', timeStyle: 'short'})}` : '';
   return `${poll.is_active ? '● Voting open' : '○ Voting closed'} · ${poll.total_votes} ${people}${until}`;
 }
 

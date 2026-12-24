@@ -51,7 +51,7 @@ Everything works in **English and Hebrew** (right to left), on desktop and phone
 |---|---|
 | Login code shown on screen, identity sent as an email in the URL | One-time code by email, signed session cookie, identity checked by the server on every request |
 | Users written in the code | Users and courses from a CSV roster |
-| A Course ID was enough to join a course | The ID only sends a request. The lecturer approves it |
+| A course code was enough to join a course | The code only sends a request. The lecturer approves it |
 | Anybody could read the current QR code from the server | Only the lecturer's screen receives it |
 | Screens refresh every 5 seconds | A WebSocket moves the lecture: slides, polls, questions, "I'm lost". It reconnects by itself. The other pages still refresh every 5 seconds |
 | No slides | PDF / PowerPoint slides that every phone follows |

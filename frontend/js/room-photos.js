@@ -6,8 +6,7 @@ const PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp'], MAX_PHOTO_BYTES =
 // takePhoto(step) is optional: without it the file button also offers the phone's camera.
 function createPhotoSteps(list, {takePhoto = null, changed, problem}) {
   let photos = [null, null, null], locked = false;  // each: {file, url, count}
-  const element = (tag, className, text) => { const e = document.createElement(tag); if (className) e.className = className; if (text) e.textContent = text; return e; };
-  const button = (className, text, action) => { const b = element('button', className, text); b.type = 'button'; b.disabled = locked; b.onclick = action; return b; };
+  const button = (className, text, action) => { const b = makeNode('button', className, text); b.type = 'button'; b.disabled = locked; b.onclick = action; return b; };
   const forgetCounts = () => photos.forEach(photo => { if (photo) photo.count = null; });  // they belonged to the previous set
 
   const steps = {
@@ -31,17 +30,17 @@ function createPhotoSteps(list, {takePhoto = null, changed, problem}) {
 
   function render() {
     list.replaceChildren(...PHOTO_STEPS.map((name, index) => {
-      const photo = photos[index], item = element('li', `photo-step${photo ? ' filled' : ''}`);
-      const title = element('strong', '', name);
-      const picture = photo ? element('img') : element('span', 'photo-step-number', String(index + 1));
+      const photo = photos[index], item = makeNode('li', `photo-step${photo ? ' filled' : ''}`);
+      const title = makeNode('strong', '', name);
+      const picture = photo ? makeNode('img') : makeNode('span', 'photo-step-number', String(index + 1));
       if (photo) { picture.src = photo.url; picture.alt = ''; }
-      const text = element('div', 'photo-step-text');
-      text.append(title, element('span', '', 'Each photo must show the whole room'));
-      if (photo && photo.count !== null) text.append(element('b', '', `Estimate: ${photo.count}`));
-      const input = element('input', 'sr-file');
+      const text = makeNode('div', 'photo-step-text');
+      text.append(title, makeNode('span', '', 'Each photo must show the whole room'));
+      if (photo && photo.count !== null) text.append(makeNode('b', '', `Estimate: ${photo.count}`));
+      const input = makeNode('input', 'sr-file');
       input.type = 'file'; input.accept = PHOTO_TYPES.join(); input.tabIndex = -1; input.setAttribute('aria-hidden', 'true');
       input.onchange = () => steps.set(index, input.files[0]);
-      const actions = element('div', 'photo-step-actions');
+      const actions = makeNode('div', 'photo-step-actions');
       if (photo) actions.append(button('btn btn-quiet btn-sm', 'Remove', () => steps.remove(index)));
       else {
         if (takePhoto) actions.append(button('btn btn-quiet btn-sm', 'Take photo', () => takePhoto(index)));

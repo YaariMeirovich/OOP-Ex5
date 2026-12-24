@@ -26,7 +26,7 @@ function formatNoticeTime(iso) {
   if (!iso) return '';
   const value = new Date(iso);
   return Number.isNaN(value.valueOf()) ? ''
-    : value.toLocaleString(SC_I18N.lang === 'he' ? 'he-IL' : 'en-GB', {dateStyle: 'short', timeStyle: 'short'});
+    : value.toLocaleString(pageLocale(), {dateStyle: 'short', timeStyle: 'short'});
 }
 
 async function loadNotifications() {

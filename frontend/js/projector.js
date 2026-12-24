@@ -1,6 +1,5 @@
 /* The projector window: a second screen for the class, driven by its own WebSocket.
    The server sends this view no names, emails, comments or questions, so nothing private can appear here. */
-const byId = id => document.getElementById(id);
 
 const projector = {session: 0, state: null, mover: null, connection: null, showPoll: null, lastPoll: null,
                    code: null, codeUntil: 0, codeTimer: null};
@@ -124,23 +123,8 @@ function drawCode() {
   byId('pj-code').textContent = valid ? projector.code.qr_code : '';
   if (valid && byId('pj-qr').dataset.text !== projector.code.qr_text) {
     byId('pj-qr').dataset.text = projector.code.qr_text;
-    byId('pj-qr').src = drawQr(projector.code.qr_text);
+    byId('pj-qr').src = qrImageUrl(projector.code.qr_text, '#000000');
   }
-}
-
-// Same drawing as qrImageUrl() in app.js, which this small page does not load. Pure black for a bright hall.
-function drawQr(text) {
-  const qr = new SmartQR.QRCode(-1, SmartQR.ECL.M);
-  qr.addData(String(text)); qr.make();
-  const count = qr.getModuleCount(), quiet = 4, scale = 12, size = (count + quiet * 2) * scale;
-  const canvas = document.createElement('canvas');
-  canvas.width = canvas.height = size;
-  const ink = canvas.getContext('2d');
-  ink.fillStyle = '#ffffff'; ink.fillRect(0, 0, size, size);
-  ink.fillStyle = '#000000';
-  for (let row = 0; row < count; row++) for (let column = 0; column < count; column++)
-    if (qr.isDark(row, column)) ink.fillRect((column + quiet) * scale, (row + quiet) * scale, scale, scale);
-  return canvas.toDataURL('image/png');
 }
 
 byId('pj-full').addEventListener('click', () => {

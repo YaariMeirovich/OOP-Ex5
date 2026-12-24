@@ -31,6 +31,15 @@ def test_demo_is_ready_and_leaves_own_data_alone(tmp_path, monkeypatch):
             plan = lecturer.get("/courses/CRS-101/next-class").json()["plan"]
             assert {topic["label"] for topic in plan} == {"Slide 3: What if I go offline?",
                                                           "Does the phone get every missed slide?"}
+            # The homework is invented and says so. Its approved versions can be compared, and no AI text is made up.
+            homework = lecturer.get("/courses/CRS-101/assignments").json()[0]
+            assert homework["title"].startswith("Example homework (invented)")
+            work = lecturer.get(f"/assignments/{homework['id']}/submissions").json()
+            assert [s["final_grade_approved"] for s in work].count(True) == 2 and not any(s["llm_review"] for s in work)
+            corrected = next(s for s in work if s["previous"])
+            compared = lecturer.get(f"/submissions/{corrected['id']}/compare").json()
+            assert (compared["old"]["grade"], compared["new"]["grade"]) == ("75", "95")
+            assert ["+", "    def peek(self):"] in compared["diff"]["lines"]
         assert not (tmp_path / "own").exists()
     finally:
         process.kill()

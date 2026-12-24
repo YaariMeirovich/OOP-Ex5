@@ -16,6 +16,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 COURSE = "CRS-101"
+STUDENTS = ["student@example.com", "student2@example.com", "student3@example.com"]
 
 
 def main():
@@ -38,12 +39,14 @@ def main():
         from backend.accounts import auth
         from backend.classroom import example
         from backend.core import database
+        from backend.homework import example as homework
         import main as smartclass
         (Path(folder) / "theme.txt").write_text(options.theme, encoding="utf-8")
-        print("Preparing a course with two finished lectures...", flush=True)
+        print("Preparing a course with two finished lectures and one homework...", flush=True)
         database.create_tables()
         auth.init()
         example.prepare(database.SessionLocal, COURSE)
+        homework.add(database.SessionLocal, COURSE, STUDENTS)
         address = f"http://127.0.0.1:{options.port}"  # not localhost: a sign-in here must not replace one on your own server
         print(f"\n  SmartClass Live demo: {address}\n\n"
               "  Lecturer   lecturer@example.com\n"

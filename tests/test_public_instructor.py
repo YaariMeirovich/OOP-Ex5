@@ -1,11 +1,15 @@
 """The code-free test lecturer: a real demo lecture is possible, and nothing outside the sandbox is."""
+import io
 import re
 from datetime import timedelta
 
+import openpyxl
 import pytest
 
 from backend.accounts import auth, sandbox
+from backend.classroom import example
 from backend.core import invites, models
+from backend.core.database import SessionLocal
 from conftest import COURSE, LECTURER, STUDENT
 from test_hosting import LEARNERS, TEACHER_CODE, enter, site  # noqa: F401  (site is a fixture)
 from test_permissions import routes
@@ -72,6 +76,56 @@ def test_a_whole_demo_lecture(stage):
         assert teacher.post(f"/api/polls/{poll}/{('revote', 'close')[turn]}").status_code == 200
     assert teacher.get(f"{here}/attendance-report").status_code == 200
     assert teacher.post(f"{here}/close", json={}).status_code == 200
+
+
+def test_the_ten_minute_demo_of_the_docs(stage):
+    """docs/testing-strategy.md, "10-minute demo", minute by minute with the public accounts, and what is in the files."""
+    teacher, students = stage
+    example.prepare(SessionLocal, invites.COURSE)
+    # 0-2: the example of the last two lectures, and the preparation from its open topic
+    page = teacher.get(f"{HERE}/next-class").json()
+    assert [(item["done"], bool(item["returned_in"])) for item in page["plan"]] == [(False, False), (True, True)]
+    topic = page["plan"][0]
+    prep = teacher.put(f"{HERE}/prep", json={"goal": "Read slide 3 again", "topics": [topic["label"]]}).json()
+    prep_id = teacher.get(f"{HERE}/next-class").json()["prep"]["id"]
+    assert prep and all(s.post(f"{HERE}/prep/answer", json={"prep_id": prep_id, "needs": needs}).status_code == 200
+                        for s, needs in zip(students, ([0], [0], [])))
+    # 2-4: the sample slides are already in the lecture, and three students check in
+    here = f"/api/sessions/{begin(teacher)}"
+    assert teacher.get(f"{here}/status").json()["slide_count"] == 3
+    code = teacher.get(f"{here}/qr").json()["qr_code"]
+    for student in students:
+        assert student.post("/api/attendance/scan", json={"session_id": int(here.split("/")[-1]), "qr_code": code}).status_code == 200
+    # 4-5: a wrong count is noticed, the right one is approved
+    assert teacher.post(f"{here}/headcount", json={"people": 2}).json()["crosscheck"]["status"] == "more_checkins"
+    assert teacher.post(f"{here}/approve", json={}).status_code == 409
+    assert teacher.post(f"{here}/headcount", json={"people": 3}).json()["crosscheck"]["status"] == "match"
+    assert teacher.post(f"{here}/approve", json={}).status_code == 200
+    book = openpyxl.load_workbook(io.BytesIO(teacher.get(f"{here}/attendance-report").content))
+    assert [(row[0], row[3]) for row in list(book.active.values)[1:]] == [
+        (f"Test Learner {number}", "Present" if number < 4 else "Absent") for number in range(1, 6)]
+    details = dict(book["Lecture"].values)
+    assert (details["Headcount"], details["Check-ins"], details["Students in the course"],
+            details["Approved with a difference"]) == (3, 3, 5, "No")
+    # 5-8: slides and the question of the topic, twice
+    assert teacher.post(f"{here}/slide", json={"slide": 3}).status_code == 200
+    poll = teacher.post(f"{here}/polls", json={
+        "question": "A phone misses two updates and reconnects. Which slide should appear?", "is_concept": True, "correct_option": 2,
+        "options": ["The slide where it stopped", "The first slide it missed", "The slide the class is on now"],
+        "plan_item_id": topic["id"]}).json()["poll_id"]
+    for step, votes in (("revote", (0, 1, 2)), ("close", (2, 2, 2))):
+        for student, option in zip(students, votes):
+            assert student.post(f"/api/polls/{poll}/vote", json={"option": option}).status_code == 200
+        assert teacher.post(f"/api/polls/{poll}/{step}").status_code == 200
+    # 8-10: the result is beside the topic, it is ticked, the lecture ends, and one file has all lectures
+    asked = next(item for item in teacher.get(f"{HERE}/next-class").json()["plan"] if item["id"] == topic["id"])
+    assert asked["now"]["both"] == {"voters": 3, "before": 1, "after": 3}
+    assert teacher.patch(f"/api/plan/{topic['id']}", json={"done": True}).status_code == 200
+    assert teacher.post(f"{here}/close", json={}).status_code == 200
+    book = openpyxl.load_workbook(io.BytesIO(teacher.get(f"{HERE}/attendance-report").content))
+    header, *rows = book["Course attendance"].values
+    assert len(header) == 5 + 3
+    assert [row[3:5] for row in rows] == [(3, 3), (3, 3), (3, 3), (0, 3), (0, 3)]
 
 
 def test_every_other_change_is_refused(stage):

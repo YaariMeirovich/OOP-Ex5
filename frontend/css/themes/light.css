@@ -154,7 +154,6 @@ html[dir="rtl"] .login-board h1 { letter-spacing: -.01em; }
 .empty-glyph { display: none; }
 
 /* ---------- 7. Home ---------- */
-.shelf { grid-template-columns: repeat(auto-fill, minmax(310px, 1fr)); gap: 18px; }
 .course-card, html[dir="rtl"] .course-card { min-height: 178px; padding: 18px 22px 16px; transition: border-color .15s; }
 .course-card::before, .course-card::after { display: none; }
 .course-card:hover { transform: none; border-color: var(--marker); box-shadow: var(--shadow); }
@@ -463,3 +462,61 @@ html[dir="rtl"] .pj-title h1 { letter-spacing: 0; line-height: 1.12; }
 }
 @media (min-width: 900px) { #lecturer-active-tools[data-stage="qr"] .sc-live-grid { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+
+/* ---------- Layout of single pages ---------- */
+/* Student in a live lecture on a computer: the two actions stand beside the slide, not under the fold */
+@media (min-width: 1200px) {
+  .ls-two.ls-student { grid-template-columns: minmax(0, 1fr) 264px; gap: 28px; }
+  .ls-student .ls-main { max-width: none; }
+  .ls-student .ls-two-buttons { grid-template-columns: minmax(0, 1fr); }
+  .ls-student .ls-two-buttons .btn { min-height: 64px; }
+}
+
+/* Homework: what was asked stays beside the work (only while there is no AI column) */
+@media (min-width: 1200px) {
+  #assignment-view-section:not(.hidden):has(.assignment-detail-grid > .needs-ai) { display: grid; grid-template-columns: 300px minmax(0, 1fr); column-gap: 40px; align-items: start; }
+  #assignment-view-section:has(.assignment-detail-grid > .needs-ai) > :is(.page-head, .public-note) { grid-column: 1 / -1; }
+  #assignment-view-section:has(.assignment-detail-grid > .needs-ai) > .assignment-intro { position: sticky; top: 32px; max-height: calc(100vh - 64px); margin: 0; padding: 18px 0 0; overflow-y: auto; border-top: 3px solid var(--ink); border-bottom: 0; }
+  #assignment-view-section .assignment-detail-grid:has(> .needs-ai) { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* Home: the course is the page. A pale blue cover carries its name (yellow while it is live), and the number of courses is not said twice */
+.shelf { grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: 22px; }
+.course-card, html[dir="rtl"] .course-card { overflow: visible; min-height: 0; padding: 0 22px 14px; }
+.course-card { --cover: #e5ecfa; }
+.course-card.is-live { --cover: var(--now); box-shadow: var(--shadow); }
+.course-card .course-card-top { min-height: 56px; margin: 0 -22px; padding: 12px 14px 0; border-radius: calc(var(--r-lg) - 1px) calc(var(--r-lg) - 1px) 0 0; background: var(--cover); }
+.course-card button.course-title, html[dir="rtl"] .course-card button.course-title { display: grid; align-content: end; width: auto; min-height: 84px; margin: 0 -22px 14px; padding: 0 22px 18px; background: var(--cover); font-size: 24px; line-height: 1.2; }
+.course-card.is-live .course-notice-count { background: #fff; }
+.course-card .course-card-footer { border-top: 0; padding-top: 0; }
+#dashboard-section .page-meta, #courses-count-label { display: none; }
+@media (max-width: 640px) { .course-card button.course-title, html[dir="rtl"] .course-card button.course-title { min-height: 0; font-size: 22px; } }
+
+/* Sign in: the two doors are the biggest things on the form */
+.role-btn { min-height: 84px; gap: 16px; padding: 14px 18px; border: 1.5px solid var(--marker); }
+.role-btn svg { box-sizing: border-box; flex: 0 0 48px; width: 48px; height: 48px; padding: 11px; border-radius: 12px; background: var(--marker); color: #fff; }
+.role-btn strong { font-size: 17.5px; }
+
+/* Counting the room: two equal sheets, and the check-in number that is already in them is one quiet line */
+@media (min-width: 1024px) { #lecturer-active-tools[data-stage="verify"] .sc-live-grid { align-items: stretch; } }
+#lecturer-active-tools[data-stage="verify"] .sc-live-grid > .sc-attendance-card { padding: 4px 2px; border: 0; background: none; box-shadow: none; }
+#lecturer-active-tools[data-stage="verify"] .sc-attendance-card:has(.sc-checkin-list.hidden) { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 18px; }
+#lecturer-active-tools[data-stage="verify"] .sc-attendance-card .link-btn { margin: 0; }
+#lecturer-active-tools[data-stage="verify"] .sc-attendance-card :is(.sc-card-eyebrow, .checkin-share) { display: none; }
+#lecturer-active-tools[data-stage="verify"] .sc-attendance-card .sc-live-number { margin: 0; }
+#lecturer-active-tools[data-stage="verify"] .sc-attendance-card .sc-live-number strong { font-size: 20px; }
+
+/* Course page: the plan gets the room it needs, and homework gets a readable mark */
+@media (min-width: 1200px) { .pl-class .pl-columns { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); } }
+.assignment-mini-icon { font-size: 0; }
+.assignment-mini-icon::before { content: ""; width: 18px; height: 18px; background: currentColor; -webkit-mask: var(--sheet-icon) center / contain no-repeat; mask: var(--sheet-icon) center / contain no-repeat; }
+:root { --sheet-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 16h6'/%3E%3C/svg%3E"); }
+
+/* Loose ends: the pencil stays beside the name; a closed check-in is a message, not a call to act */
+.title-row:not(.editing) { display: block; }
+.title-row:not(.editing) > h1 { display: inline; }
+.title-row:not(.editing) > .rename-btn:not(.hidden) { display: inline-grid; position: relative; top: -4px; margin-block: -10px; vertical-align: middle; }
+.checkin-card:has(> #student-attendance-closed:not(.hidden)):not(.is-done) { margin-bottom: 14px; padding: 0; border: 0; background: none; box-shadow: none; }
+.checkin-card:has(> #student-attendance-closed:not(.hidden)) > h2 { display: none; }
+.checkin-card .att-student-closed { max-width: none; margin: 0; }
+html[dir="rtl"] .lecturer-words { max-width: none; text-align: right; }

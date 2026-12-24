@@ -160,7 +160,7 @@ def test_the_browser_never_mixes_two_versions(app):
     for name in ("index", "projector", "mobile-photo"):
         page = (ROOT / "frontend" / f"{name}.html").read_text(encoding="utf-8")
         links = re.findall(r'"(/(?:static/(?:js|css)/[^"]+|theme\.css[^"]*))"', page)
-        assert links and all(link.endswith("?v=10") for link in links)  # copies cached before this rule are not used
+        assert links and all(link.endswith("?v=11") for link in links)  # copies cached before this rule are not used
 
 
 def test_packages_do_not_import_each_other_in_a_circle():

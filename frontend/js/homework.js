@@ -139,6 +139,8 @@ async function loadAssignmentDetails() {
     if (id !== currentAssignmentId) return;
     currentAssignmentDetails = data;
     byId('assignment-view-title').textContent = data.title;  // the lecturer may have changed it
+    showPageTitle();
+    updateSideNav();
     showDueDates();
     byId('assignment-instructions').textContent = data.description || 'Instructions are included in the attached official brief.';
     const rubric = byId('assignment-rubric-text');
@@ -313,7 +315,6 @@ async function saveEditedAssignment(event) {
   try {
     await api(`/api/assignments/${currentAssignmentId}`, {method: 'PATCH', form: body});
     closeEditAssignment();
-    byId('assignment-view-title').textContent = byId('edit-assignment-title').value.trim();
     await loadAssignmentDetails();
     showToast('✓ Assignment updated. Students were notified.');
   } catch (e) { error.textContent = e.message; }

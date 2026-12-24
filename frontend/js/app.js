@@ -169,9 +169,15 @@ function hideAllSections() {
 
 /* A new page starts at its top. The same page drawn again (a lecture that just ended) keeps its place. */
 let shownPage = '';
+const shownSection = () => ['dashboard-section', 'course-view-section', 'session-view-section', 'assignment-view-section']
+  .find(id => !byId(id).classList.contains('hidden'));
+function showPageTitle() {
+  const name = {'dashboard-section': 'My courses', 'course-view-section': currentCourseTitle, 'session-view-section': currentCourseTitle,
+    'assignment-view-section': byId('assignment-view-title').textContent}[shownSection()];
+  document.title = name ? `${SC_I18N.t(name)} · SmartClass Live` : 'SmartClass Live';
+}
 function startNewPageAtTop() {
-  const section = ['dashboard-section', 'course-view-section', 'session-view-section', 'assignment-view-section']
-    .find(id => !byId(id).classList.contains('hidden'));
+  const section = shownSection();
   const page = JSON.stringify([section, currentCourseId, currentSessionId, currentAssignmentId]);
   if (page !== shownPage) {
     window.scrollTo({top: 0, behavior: 'instant'});
@@ -182,9 +188,7 @@ function startNewPageAtTop() {
       heading.focus({preventScroll: true});
     }
   }
-  const name = {'dashboard-section': 'My courses', 'course-view-section': currentCourseTitle, 'session-view-section': currentCourseTitle,
-    'assignment-view-section': byId('assignment-view-title').textContent}[section];
-  document.title = name ? `${SC_I18N.t(name)} · SmartClass Live` : 'SmartClass Live';
+  showPageTitle();
   shownPage = page;
 }
 

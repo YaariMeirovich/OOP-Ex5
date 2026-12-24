@@ -235,6 +235,7 @@ def test_late_work_and_changed_homework_are_shown(people, api, server):
     student.evaluate("refreshCurrentView(true)")
     student.wait_for_selector("#assignment-instructions:has-text('Write a queue')")
     assert student.inner_text("#assignment-view-title") == "Queue"
+    assert student.text_content("#nav-assignment-title") == "Queue" and student.title().startswith("Queue")
     student.wait_for_selector(".late-note", state="detached")
 
 
@@ -246,6 +247,8 @@ def test_typed_text_waits_for_its_owner_only(people, api, classroom):
     lecturer.evaluate("goHome()")
     open_lecture(lecturer, classroom.id)
     lecturer.wait_for_function("byId('summary-editor').value === 'Half a summary'")
+    lecturer.reload()
+    lecturer.wait_for_function("byId('summary-editor').value === 'Half a summary'")
     # The session ends, and another lecturer signs in on the same page.
     lecturer.evaluate("byId('new-assignment-title').value = 'My draft'; sessionExpired()")
     lecturer.fill("#email-input", "lecturer2@example.com")
@@ -254,4 +257,22 @@ def test_typed_text_waits_for_its_owner_only(people, api, classroom):
     lecturer.fill("#otp-input", code)
     lecturer.click("#otp-signin")
     lecturer.wait_for_selector("#dashboard-section:not(.hidden)")
-    assert lecturer.input_value("#new-assignment-title") == ""
+    assert lecturer.input_value("#new-assignment-title") == "" and lecturer.input_value("#summary-editor") == ""
+
+
+def test_summary_is_saved_without_losing_words(people, api, classroom):
+    lecturer, url = classroom.lecturer, f"/api/sessions/{classroom.id}/summary"
+    open_lecture(lecturer, classroom.id)
+    lecturer.evaluate("setSessionTab('summary')")
+    lecturer.fill("#summary-editor", "First")
+    # More is typed while the first text is on its way.
+    lecturer.evaluate("""() => { const saving = saveSessionSummary(), editor = byId('summary-editor');
+        editor.value = 'First and more'; editor.dispatchEvent(new Event('input')); return saving; }""")
+    assert api(lecturer, "GET", url)["summary"] == "First" and lecturer.input_value("#summary-editor") == "First and more"
+    # Another tab saves meanwhile: nothing is replaced until this lecturer has seen it.
+    api(lecturer, "POST", url, {"text": "From another tab"})
+    lecturer.evaluate("saveSessionSummary()")
+    lecturer.wait_for_selector("#ai-summary-text:has-text('From another tab')")
+    assert lecturer.input_value("#summary-editor") == "First and more"
+    lecturer.evaluate("saveSessionSummary()")
+    lecturer.wait_for_selector("#ai-summary-text:has-text('First and more')")

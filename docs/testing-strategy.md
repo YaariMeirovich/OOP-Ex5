@@ -62,6 +62,7 @@ python manage.py load-test
 | "Vote now" on a phone scrolled the question behind "Return to live" | Simulated class | `test_vote_now_shows_the_question_below_return_to_live` |
 | Late homework was accepted but not marked late, and an open page kept the old instructions | Simulated class | `test_late_work_and_changed_homework_are_shown` |
 | An unsaved summary was lost, and the next lecturer on the same computer saw a half-written assignment | Simulated class | `test_typed_text_waits_for_its_owner_only` |
+| Two tabs could overwrite each other's summary, and words typed while saving were lost | Review | `test_a_second_tab_never_overwrites_an_unseen_summary`, `test_summary_is_saved_without_losing_words` |
 | A reload during a lecture opened the course list | Simulated class | `test_reload_returns_to_the_lecture` |
 | A tick in a revision could land on another item after the lecturer changed the list | Review | `test_changed_or_withdrawn_request_keeps_what_the_student_prepared` |
 | A tiny Word file could keep the processor busy, and files were read before checking who sends them | Security review | `test_docx_text_and_a_tiny_bomb`, `test_large_body_is_refused_before_sign_in` |
@@ -87,8 +88,8 @@ python manage.py load-test
 ## Results
 | Check | Result |
 |---|---|
-| Unit and API tests | 530 passed, 1 skipped (real PPTX conversion, needs LibreOffice) |
-| Browser tests | 68 passed in each look: light, future and classic |
+| Unit and API tests | 531 passed, 1 skipped (real PPTX conversion, needs LibreOffice) |
+| Browser tests | 69 passed in each look: light, future and classic |
 | Private routes checked for permissions | 90, found automatically. The rest are public on purpose, such as sign-in and the health check |
 | GitHub Actions | Configured, but **no run seen yet**. So the PPTX conversion with a real file and the Docker image are not verified |
 | Real phones on the class network | **Not done yet.** Only a phone-size window, and a scanner that reads a film of the code instead of a camera |

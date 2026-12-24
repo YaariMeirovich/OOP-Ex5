@@ -8,13 +8,13 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Bitter:wght@500;600;700;800&family=Fira+Sans:wght@400;500;600;700&family=Frank+Ruhl+Libre:wght@500;700&family=Assistant:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/static/css/style.css?v=10" />
-  <link rel="stylesheet" href="/static/css/attendance.css?v=10" />
-  <link rel="stylesheet" href="/static/css/live.css?v=10" />
-  <link rel="stylesheet" href="/static/css/planning.css?v=10" />
-  <link rel="stylesheet" href="/static/css/study.css?v=10" />
-  <link rel="stylesheet" href="/static/css/homework.css?v=10" />
-  <link rel="stylesheet" href="/theme.css?v=10" />
+  <link rel="stylesheet" href="/static/css/style.css?v=11" />
+  <link rel="stylesheet" href="/static/css/attendance.css?v=11" />
+  <link rel="stylesheet" href="/static/css/live.css?v=11" />
+  <link rel="stylesheet" href="/static/css/planning.css?v=11" />
+  <link rel="stylesheet" href="/static/css/study.css?v=11" />
+  <link rel="stylesheet" href="/static/css/homework.css?v=11" />
+  <link rel="stylesheet" href="/theme.css?v=11" />
   </head>
 <body>
   <header class="topbar">
@@ -328,7 +328,7 @@ Documentation — 15%"></textarea><span class="hint"><span class="needs-ai">The 
           </div>
           <div class="sc-attendance-card">
             <div class="sc-card-eyebrow">Live check-ins</div>
-            <div class="sc-live-number"><strong id="live-checkin-count">0</strong><span>students checked in</span></div>
+            <div class="sc-live-number"><strong id="live-checkin-count">0</strong><span id="live-checkin-label">students checked in</span></div>
             <div class="future-only checkin-share"><p id="checkin-share-text"></p><div class="timer-track"><div id="checkin-share-bar" class="timer-fill"></div></div><p class="checkin-next">Next: when nobody is scanning any more, end check-in and count the room.</p></div>
             <button type="button" class="link-btn" id="checkin-names-button" aria-expanded="false" aria-controls="live-checkin-list" onclick="showCheckinNames(this.getAttribute('aria-expanded') !== 'true')">Show names</button>
             <div class="sc-checkin-list hidden" id="live-checkin-list"><span class="sc-muted">Waiting for the first student…</span></div>
@@ -569,26 +569,26 @@ Documentation — 15%"></textarea><span class="hint"><span class="needs-ai">The 
   </div>
   <div id="join-course-overlay" class="join-overlay hidden" role="presentation" onclick="if(event.target===this)closeJoinCourseDialog()"><section class="join-dialog" role="dialog" aria-modal="true" aria-labelledby="join-dialog-title"><button class="join-x" type="button" aria-label="Close" onclick="closeJoinCourseDialog()">×</button><span class="join-icon">🎓</span><h2 id="join-dialog-title">Join a course</h2><p>Enter the course ID from your lecturer. The course opens after your lecturer approves the request.</p><form id="join-course-form" onsubmit="submitJoinCourse(event)"><label for="join-course-id">COURSE CODE</label><input id="join-course-id" placeholder="e.g. CRS-729" autocomplete="off" required maxlength="40"><div id="join-course-error" class="join-error" role="alert"></div><div class="join-buttons"><button type="button" class="join-cancel" onclick="closeJoinCourseDialog()">Cancel</button><button id="join-course-submit" type="submit" class="join-submit">Send request</button></div></form></section></div>
 
-<script src="/static/js/i18n/i18n.js?v=10"></script>
-<script src="/static/js/dom.js?v=10"></script>
-<script src="/static/js/i18n/i18n-attendance.js?v=10"></script>
-<script src="/static/js/i18n/i18n-live.js?v=10"></script>
-<script src="/static/js/i18n/i18n-planning.js?v=10"></script>
-<script src="/static/js/i18n/i18n-study.js?v=10"></script>
-<script src="/static/js/i18n/i18n-homework.js?v=10"></script>
+<script src="/static/js/i18n/i18n.js?v=11"></script>
+<script src="/static/js/dom.js?v=11"></script>
+<script src="/static/js/i18n/i18n-attendance.js?v=11"></script>
+<script src="/static/js/i18n/i18n-live.js?v=11"></script>
+<script src="/static/js/i18n/i18n-planning.js?v=11"></script>
+<script src="/static/js/i18n/i18n-study.js?v=11"></script>
+<script src="/static/js/i18n/i18n-homework.js?v=11"></script>
 <script src="/static/vendor/html5-qrcode.min.js"></script>
 <script src="/static/vendor/qrcode.js"></script>
-<script src="/static/js/app.js?v=10"></script>
-<script src="/static/js/sign-in.js?v=10"></script>
-<script src="/static/js/notifications.js?v=10"></script>
-<script src="/static/js/scanner.js?v=10"></script>
-<script src="/static/js/room-photos.js?v=10"></script>
-<script src="/static/js/attendance.js?v=10"></script>
-<script src="/static/js/discussion.js?v=10"></script>
-<script src="/static/js/summary.js?v=10"></script>
-<script src="/static/js/homework.js?v=10"></script>
-<script src="/static/js/live.js?v=10"></script>
-<script src="/static/js/planning.js?v=10"></script>
-<script src="/static/js/study.js?v=10"></script>
+<script src="/static/js/app.js?v=11"></script>
+<script src="/static/js/sign-in.js?v=11"></script>
+<script src="/static/js/notifications.js?v=11"></script>
+<script src="/static/js/scanner.js?v=11"></script>
+<script src="/static/js/room-photos.js?v=11"></script>
+<script src="/static/js/attendance.js?v=11"></script>
+<script src="/static/js/discussion.js?v=11"></script>
+<script src="/static/js/summary.js?v=11"></script>
+<script src="/static/js/homework.js?v=11"></script>
+<script src="/static/js/live.js?v=11"></script>
+<script src="/static/js/planning.js?v=11"></script>
+<script src="/static/js/study.js?v=11"></script>
 </body>
 </html>

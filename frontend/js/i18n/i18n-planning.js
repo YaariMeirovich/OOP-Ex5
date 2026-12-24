@@ -18,6 +18,7 @@ Object.assign((window.SC_HE = window.SC_HE || {}), {
   'Checked in': 'נרשמתם',
   // ---- lecturer
   'Next class': 'השיעור הבא', 'Students prepare': 'הסטודנטים מתכוננים', 'My plan': 'התוכנית שלי',
+  'Share a goal or up to 4 topics. Students say what they need help with before class.': 'שתפו מטרה או עד 4 נושאים. הסטודנטים מסמנים לפני השיעור במה הם צריכים עזרה.',
   'Share a goal, a link or up to 4 topics. Students say what they need help with before class.': 'שתפו מטרה, קישור או עד 4 נושאים. הסטודנטים מסמנים לפני השיעור במה הם צריכים עזרה.',
   'Prepare the class': 'הכנת השיעור', 'Close preparation': 'סגירת ההכנה',
   'Close this preparation? Students will no longer see it.': 'לסגור את ההכנה? הסטודנטים לא יראו אותה יותר.',
@@ -27,7 +28,7 @@ Object.assign((window.SC_HE = window.SC_HE || {}), {
   'Topics to ask about (optional)': 'נושאים לשאול עליהם (לא חובה)', 'Topic': 'נושא',
   'Students already answered, so the topics stay as they are.': 'סטודנטים כבר ענו, ולכן הנושאים נשארים כמו שהם.',
   'Share with students': 'שיתוף עם הסטודנטים',
-  'Add what the class should come back to.': 'הוסיפו נושאים שכדאי לחזור אליהם בכיתה.', 'Add your own topic': 'הוספת נושא משלכם',
+  'Add what the class should come back to. Suggestions from class appear once 3 students take part.': 'הוסיפו נושאים שכדאי לחזור אליהם בכיתה. הצעות מהשיעור מופיעות אחרי ש-3 סטודנטים משתתפים.', 'Add your own topic': 'הוספת נושא משלכם',
   'Ask students about these topics before class': 'לשאול את הסטודנטים על הנושאים האלה לפני השיעור',
   'From your last lectures': 'מההרצאות האחרונות שלכם', 'More evidence': 'עוד ממצאים', 'Show less': 'הצגת פחות',
   'Remove from plan': 'הסרה מהתוכנית', 'Covered': 'נלמד', 'Class plan': 'תוכנית השיעור', 'What students prepared': 'מה הסטודנטים הכינו',

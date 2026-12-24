@@ -3,7 +3,7 @@ Object.assign((window.SC_HE = window.SC_HE || {}), {
   "Scan again": "סריקה חוזרת",
   "Type the new code": "הקלדת הקוד החדש",
   "Choose a new picture": "בחירת תמונה חדשה",
-  "That code has already changed": "הקוד הזה כבר התחלף",
+  "That code is not valid now": "הקוד הזה לא בתוקף עכשיו",
   "The code on the board changes every 10 seconds, so use the one showing now.": "הקוד על הלוח מתחלף כל 10 שניות. השתמשו בקוד שמוצג עכשיו.",
   "Check-in is closed": "הרישום סגור",
   "Ask your lecturer to reopen it before you leave the room.": "בקשו מהמרצה לפתוח אותו שוב לפני שיוצאים מהכיתה.",

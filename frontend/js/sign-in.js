@@ -68,6 +68,8 @@ function showTryRoles(open, code) {
     byId(`try-${role}`).classList.toggle('hidden', !open.includes(account) && !code.includes(account));
     byId(`try-${role}-code`).classList.toggle('hidden', !code.includes(account));
   }
+  byId('try-no-lecturer').classList.toggle('hidden', !byId('try-lecturer').classList.contains('hidden'));
+  byId('try-both').classList.toggle('hidden', byId('try-lecturer').classList.contains('hidden'));
   byId('try-box').classList.toggle('hidden', !open.length && !code.length);
   byId('try-shared').classList.toggle('hidden', Boolean(serverFeatures.demo));
 }
@@ -121,7 +123,11 @@ async function useInvite() {
 async function restoreSession() {
   try { if (!localStorage.getItem('smartclass-signed-in')) return; } catch (e) {}
   document.body.classList.add('restoring');
-  try { enterApp(await api('/api/auth/me')); }
+  try {
+    const lecture = sessionStorage.getItem('smartclass-lecture'), fromLink = location.hash.startsWith('#checkin=');
+    enterApp(await api('/api/auth/me'));
+    if (lecture && !fromLink) await openLecture(Number(lecture)).catch(() => {});  // deleted meanwhile: the course list stays
+  }
   catch (error) {
     if (error.status === 401) localStorage.removeItem('smartclass-signed-in');
     else setLoginMessage('Unable to reach SmartClass. Please try again.', true);
@@ -139,6 +145,7 @@ async function requestOtp() {
   setLoginMessage('Requesting your verification code…');
   try {
     const data = await api('/api/auth/request-otp', {method: 'POST', json: {email}});
+    if (serverFeatures.demo && !data.demo_code) return setLoginMessage('This email is not in the demo. Use one of the two buttons above.', true);
     otpEmail = email;
     otpResendAt = Date.now() + OTP_RESEND_MS;
     showOtpBox();
@@ -191,7 +198,14 @@ window.addEventListener('storage', event => {
   byId('account-reload').focus();
 });
 
+let lastUser = '';
 function enterApp(user) {
+  // Half-written forms wait for the same person after a session ends, and never for somebody else.
+  if (lastUser && lastUser !== user.email) {
+    document.querySelectorAll('#assignment-create-form, #edit-assignment-form, #poll-compose-form, .forum-composer').forEach(form => form.reset());
+    byId('course-title').value = '';
+  }
+  lastUser = user.email;
   currentUser = user;
   try { localStorage.setItem('smartclass-signed-in', '1'); localStorage.setItem('smartclass-account', user.email); } catch (e) {}
   const isLecturer = user.role === 'lecturer';
@@ -250,10 +264,12 @@ function startOtpTimer(seconds) {
 
 async function logout() {
   if (!await SCStudy.readyToSignOut()) return;  // unsaved notes
+  if (summaryDrafts.size && !confirm('A lecture summary is not saved yet. Sign out and lose it?')) return;
   try { await api('/api/auth/logout', {method: 'POST'}); }
   catch (error) { return showToast('Could not sign out. Check your connection and try again.', true); }
   showSignIn();
   SCStudy.forgetDrafts();
+  summaryDrafts.clear();
   byId('email-input').value = '';
 }
 

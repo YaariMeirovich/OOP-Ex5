@@ -91,7 +91,8 @@ def test_invite_codes_open_a_lecture_that_survives_a_restart(visitor, public_sit
     public_site.start()  # JWT_SECRET is empty: the saved secret must be the same one
     for page in (teacher, learner):
         page.reload()
-        expect(page.locator(".course-card.is-live")).to_be_visible()
+    expect(teacher.locator("#session-view-section")).to_be_visible()  # back in the lecture
+    expect(learner.locator(".course-card.is-live")).to_be_visible()
 
 
 def test_visitor_picks_a_test_learner_and_enters_without_a_code(visitor, open_site):

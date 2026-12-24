@@ -6,6 +6,7 @@ const SUMMARY_STAGES = {  // [start %, end %, label]
 };
 let summaryPollTimer = null;
 
+const summaryDrafts = new Map();  // person and lecture: text that was typed and not saved, kept until sign-out
 let savedSummaryText = '';  // what the editor held after the last load, to notice unsaved typing
 
 function resetSummaryPanel() {
@@ -27,7 +28,7 @@ async function loadSessionSummary() {
     if (summary) byId('ai-summary-text').innerHTML = `<div data-no-translate>${renderSummaryText(summary)}</div>`;
     else byId('ai-summary-text').textContent = 'No summary has been saved for this lecture yet.';
     const editor = byId('summary-editor');
-    if (editor.value === savedSummaryText) editor.value = summary;  // never replace text the lecturer is typing
+    if (editor.value === savedSummaryText) editor.value = summaryDrafts.get(lectureKey()) ?? summary;  // never replace text the lecturer is typing
     savedSummaryText = summary;
     byId('transcript-summary-box').classList.toggle('hidden', !data.transcript_summary);
     byId('transcript-summary-text').innerHTML = renderSummaryText(data.transcript_summary);
@@ -106,10 +107,16 @@ async function resumeSummaryJobIfRunning() {
   } catch (e) { console.warn('Summary status unavailable:', e); }
 }
 
+byId('summary-editor').addEventListener('input', ({target}) => {
+  if (target.value === savedSummaryText) summaryDrafts.delete(lectureKey()); else summaryDrafts.set(lectureKey(), target.value);
+});
+
 async function saveSessionSummary() {
-  const text = byId('summary-editor').value.trim();
+  const text = byId('summary-editor').value.trim(), key = lectureKey();
   try {
     await api(`/api/sessions/${currentSessionId}/summary`, {method: 'POST', json: {text}});
+    summaryDrafts.delete(key);
+    if (!currentUser || key !== lectureKey()) return;
     byId('summary-editor').value = savedSummaryText = text;
     await loadSessionSummary();
     showToast('✓ Summary saved. Students can read it now.');

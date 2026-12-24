@@ -429,3 +429,42 @@ def test_lecturer_filters_open_questions(people, api, classroom):
     api(student, "POST", f"/api/forum/{asked[0]}/status", {"status": "unclear"})
     board.wait_for_selector("#forum-filters button:has-text('Open questions (2)')")
     board.wait_for_selector("#session-forum-posts >> text=What is a stack?")
+
+
+def test_reload_returns_to_the_lecture(people, classroom):
+    student = people("student@example.com", phone=True)
+    open_lecture(student, classroom.id)
+    student.reload()
+    student.wait_for_selector("#session-view-section:not(.hidden)")
+    assert student.evaluate("currentSessionId") == classroom.id
+    student.evaluate("goHome()")
+    student.reload()
+    student.wait_for_selector("#dashboard-section:not(.hidden)")
+    student.wait_for_timeout(300)
+    assert student.is_hidden("#session-view-section")
+
+
+def test_demo_says_when_an_email_is_not_in_it(people):
+    page = people()
+    page.fill("#email-input", "somebody@example.com")
+    page.click("#otp-request")
+    page.wait_for_selector("#login-msg:has-text('This email is not in the demo')")
+    assert page.is_hidden("#otp-box")
+
+
+@pytest.mark.parametrize("hebrew", [False, True], ids=["en", "he"])
+def test_vote_now_shows_the_question_below_return_to_live(people, api, classroom, hebrew):
+    classroom.slides()
+    api(classroom.lecturer, "POST", f"/api/sessions/{classroom.id}/slide", {"slide": 2})
+    student = people("student@example.com", phone=True, hebrew=hebrew)
+    open_lecture(student, classroom.id)
+    student.click(".ls-nav button >> nth=0")
+    student.wait_for_selector(".ls-return:not(.hidden)")
+    for question in ("Which end does pop use?", "Which end does push use?"):
+        api(classroom.lecturer, "POST", f"/api/sessions/{classroom.id}/polls", {"question": question, "options": ["Top", "Bottom"]})
+    student.wait_for_selector("#vote-bar:not(.hidden)")
+    student.click("#vote-bar button")
+    student.wait_for_selector("#vote-bar.hidden", state="attached")
+    student.wait_for_timeout(700)  # the smooth scroll ends
+    question, bar = (student.locator(s).first.bounding_box() for s in ("#session-polls-list .poll-card h4", ".ls-return"))
+    assert question["y"] >= bar["y"] + bar["height"]

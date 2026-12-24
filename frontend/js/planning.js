@@ -226,7 +226,8 @@
   }
   function prepSummary(prep) {
     if (!prep) return [
-      el('p', 'pl-empty', 'Share a goal, a link or up to 4 topics. Students say what they need help with before class.'),
+      el('p', 'pl-empty', currentUser.public ? 'Share a goal or up to 4 topics. Students say what they need help with before class.'
+        : 'Share a goal, a link or up to 4 topics. Students say what they need help with before class.'),
       button('btn btn-marker', 'Prepare the class', 'prep', () => openPrepForm(planTopics()))];
     const nodes = [];
     if (prep.goal) nodes.push(userText('p', 'pl-goal', prep.goal));
@@ -369,7 +370,7 @@
       const list = el('ul', 'pl-plan');
       data.plan.forEach(item => list.append(editing === item.id ? renameRow(item) : planRow(item)));
       nodes.push(list);
-    } else nodes.push(el('p', 'pl-empty', 'Add what the class should come back to.'));
+    } else nodes.push(el('p', 'pl-empty', 'Add what the class should come back to. Suggestions from class appear once 3 students take part.'));
 
     const own = el('form', 'pl-own'), input = el('input', 'field-control');
     input.type = 'text'; input.maxLength = 200; input.dir = 'auto'; input.placeholder = 'Add your own topic'; input.dataset.key = 'own';

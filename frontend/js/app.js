@@ -150,7 +150,13 @@ window.addEventListener('hashchange', () => { readCheckinLink(); openCheckinLink
 function announcePage(name, detail = {}) { document.dispatchEvent(new CustomEvent(name, {detail})); }
 function announceCourse() { announcePage('sc:course', {courseId: currentCourseId, role: currentUser.role}); }
 
+// A page that is loaded again opens the lecture that was on the screen (sign-in.js).
+function rememberLecture(sessionId) {
+  try { if (sessionId) sessionStorage.setItem('smartclass-lecture', sessionId); else sessionStorage.removeItem('smartclass-lecture'); } catch (e) {}
+}
+
 function hideAllSections() {
+  rememberLecture(null);
   announcePage('sc:leave');
   if (!byId('camera-overlay').classList.contains('hidden')) closeClassCamera();
   window.SCLive?.close();
@@ -204,7 +210,7 @@ async function openCourseView(courseId, title, description = '') {
   currentSessionId = null;
   currentAssignmentId = null;
   lastCoursePayload = '';
-  courseHasLectures = courseHasStudents = true;
+  courseHasLectures = true;
   byId('course-guide').classList.add('hidden');
   hideAllSections();
   byId('course-view-section').classList.remove('hidden');
@@ -266,7 +272,6 @@ async function loadCourseStudents() {
     const signature = JSON.stringify(students);
     if (container.dataset.signature === signature) return;
     container.dataset.signature = signature;
-    courseHasStudents = students.length > 0;
     showCourseGuide();
     container.replaceChildren();
     if (!students.length) { container.innerHTML = '<div class="course-empty">No students yet. Share the course code, or add a student by email.</div>'; return; }
@@ -635,10 +640,10 @@ function showMainCourseAction() {
   start.classList.toggle('btn-quiet', quiet);
 }
 
-// Shown until the first lecture or the first student.
-let courseHasLectures = true, courseHasStudents = true;
+// Shown until the first lecture.
+let courseHasLectures = true;
 function showCourseGuide() {
-  byId('course-guide').classList.toggle('hidden', currentUser?.role !== 'lecturer' || courseHasLectures || courseHasStudents);
+  byId('course-guide').classList.toggle('hidden', currentUser?.role !== 'lecturer' || courseHasLectures);
 }
 
 async function startSession() {
@@ -665,6 +670,7 @@ async function openLecture(sessionId) {
 
 function openSessionView(sessionId, isActive) {
   hideAllSections();
+  rememberLecture(sessionId);
   currentSessionId = Number(sessionId);
   currentSessionIsActive = Boolean(isActive);
   tabUnread.forum = []; tabUnread.polls = [];
@@ -928,7 +934,7 @@ async function refreshCurrentView(manual = false) {
     ]);
     else if (!byId('assignment-view-section').classList.contains('hidden')) {
       if (!(await verifyCurrentAssignmentExists())) return;
-      await Promise.all([currentUser.role === 'lecturer' ? loadAssignmentSubmissions() : loadMyAssignmentSubmission(),loadAssignmentFeedbackForum()]);
+      await Promise.all([currentUser.role === 'lecturer' ? loadAssignmentSubmissions() : loadMyAssignmentSubmission(), loadAssignmentDetails(), loadAssignmentFeedbackForum()]);
     }
     if (manual && failedLoads > failedBefore) showToast('Could not update. Check your connection.', true);
     else if (manual) showToast('✓ Updated now');

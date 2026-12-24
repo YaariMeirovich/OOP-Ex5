@@ -213,3 +213,45 @@ def test_number_outside_the_photo_range_asks_first(people, api, server, classroo
         return api(board, "GET", f"/api/sessions/{classroom.id}/live-state")["crosscheck"]["people"]
     assert type_count("12", agree=False) is None
     assert type_count("12", agree=True) == 12
+
+
+def test_late_work_and_changed_homework_are_shown(people, api, server):
+    lecturer, student = people("lecturer@example.com"), people("student@example.com", phone=True)
+    made = lecturer.request.post(f"{server.url}/api/courses/{COURSE}/assignments", multipart={
+        "title": "Stack", "description": "Write a stack", "due_date": "2020-03-01"})
+    assignment = made.json()["assignment_id"]
+    student.evaluate("id => openAssignmentView(id, 'Stack')", assignment)
+    student.wait_for_selector("#assignment-instructions:has-text('Write a stack')")
+    if student.is_hidden("#submit-assignment-overlay"):
+        student.click("#open-submit-popup")
+    student.set_input_files("#student-file-upload", upload("stack.py", FIRST))
+    student.click("#submit-assignment-button")
+    student.wait_for_selector(".late-note:has-text('Submitted after the due date')")
+    lecturer.evaluate("id => openAssignmentView(id, 'Stack')", assignment)
+    lecturer.wait_for_selector(".sub-late:has-text('Submitted late')")
+    # The student's open page follows a change of the homework.
+    assert lecturer.request.patch(f"{server.url}/api/assignments/{assignment}", multipart={
+        "title": "Queue", "description": "Write a queue", "rubric": "", "due_date": "2031-05-02", "remove_file": "false"}).ok
+    student.evaluate("refreshCurrentView(true)")
+    student.wait_for_selector("#assignment-instructions:has-text('Write a queue')")
+    assert student.inner_text("#assignment-view-title") == "Queue"
+    student.wait_for_selector(".late-note", state="detached")
+
+
+def test_typed_text_waits_for_its_owner_only(people, api, classroom):
+    lecturer = classroom.lecturer
+    open_lecture(lecturer, classroom.id)
+    lecturer.evaluate("setSessionTab('summary')")
+    lecturer.fill("#summary-editor", "Half a summary")
+    lecturer.evaluate("goHome()")
+    open_lecture(lecturer, classroom.id)
+    lecturer.wait_for_function("byId('summary-editor').value === 'Half a summary'")
+    # The session ends, and another lecturer signs in on the same page.
+    lecturer.evaluate("byId('new-assignment-title').value = 'My draft'; sessionExpired()")
+    lecturer.fill("#email-input", "lecturer2@example.com")
+    lecturer.click("#otp-request")
+    code = lecturer.wait_for_selector("#demo-code:not(.hidden)").inner_text()[-8:]
+    lecturer.fill("#otp-input", code)
+    lecturer.click("#otp-signin")
+    lecturer.wait_for_selector("#dashboard-section:not(.hidden)")
+    assert lecturer.input_value("#new-assignment-title") == ""

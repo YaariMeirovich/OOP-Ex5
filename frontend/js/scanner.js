@@ -33,7 +33,7 @@ function scanAgain(method) {
 function checkinErrorCard(error, method) {
   switch (error.code) {
     case 'QR_EXPIRED':
-      return {title: 'That code has already changed', text: 'The code on the board changes every 10 seconds, so use the one showing now.', ...scanAgain(method)};
+      return {title: 'That code is not valid now', text: 'The code on the board changes every 10 seconds, so use the one showing now.', ...scanAgain(method)};
     case 'CLOSED':
       return {title: 'Check-in is closed', text: 'Ask your lecturer to reopen it before you leave the room.', label: 'Check again', action: 'refresh'};
     case 'NOT_ENROLLED':

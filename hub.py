@@ -10,9 +10,12 @@ import logging
 from collections.abc import Callable
 from dataclasses import dataclass, field
 
+import invites
+
 MERGE_SECONDS = 0.1
 SEND_TIMEOUT = 5
 RETRY_SECONDS = 1
+PUBLIC_SCREENS, PUBLIC_SCREENS_PER_ADDRESS = 200, 30  # open screens of test accounts that need no code
 
 log = logging.getLogger("smartclass.hub")
 _loop: asyncio.AbstractEventLoop | None = None
@@ -27,6 +30,7 @@ class Client:
     email: str
     role: str
     login_id: str
+    address: str = ""
     lock: asyncio.Lock = field(default_factory=asyncio.Lock)
     latest: str | None = None               # newest snapshot not sent yet; older ones are skipped
     sender: asyncio.Task | None = None
@@ -106,6 +110,12 @@ def leave(session_id: int, client: Client):
         if not room.clients:
             room.task.cancel()
             del _rooms[session_id]
+
+
+def crowded(address: str) -> bool:
+    """Visitors without a code cannot take all connections of the server."""
+    screens = [c.address for room in _rooms.values() for c in room.clients if invites.is_open(c.email)]
+    return len(screens) >= PUBLIC_SCREENS or screens.count(address) >= PUBLIC_SCREENS_PER_ADDRESS
 
 
 def online(session_id: int) -> int:

@@ -92,6 +92,11 @@
             <input class="form-input" type="text" id="otp-input" autocomplete="one-time-code" inputmode="numeric" maxlength="8" placeholder="8 digits" aria-describedby="demo-code login-msg" aria-label="Verification code, 8 digits" />
             <button class="primary-btn" id="otp-signin" type="button" onclick="verifyOtp()">Sign in</button>
           </div>
+          <div id="signup-name-box" class="signup-name hidden">
+            <label class="field-label" for="signup-name">Your full name (new students only)</label>
+            <input class="form-input" type="text" id="signup-name" autocomplete="name" maxlength="100" dir="auto" />
+          </div>
+          <p id="signup-note" class="signup-note hidden">New student? Enter your email. Your account is created when you confirm the code.</p>
           <p id="login-msg" aria-live="polite"></p>
           <div id="otp-timer-box" class="otp-timer-box hidden">
             <div class="timer-labels"><span>Verification code expires in</span><strong id="otp-timer-text">05:00</strong></div>
@@ -99,7 +104,17 @@
             <button id="otp-resend" class="timer-resend" type="button" onclick="requestOtp()">↻ Request a new code</button>
           </div>
 
-          <!-- Only on a public test site with private invite codes -->
+          <!-- Only on a public test site: fictional accounts, open or with a private code -->
+          <form id="try-box" class="invite-box hidden" onsubmit="event.preventDefault(); openTestAccount();">
+            <h3>Just looking? Try a test account</h3>
+            <p>Fictional and shared by all visitors. Do not enter personal information.</p>
+            <label class="field-label" for="try-account">Test account</label>
+            <div class="try-row">
+              <select id="try-account" class="field-control"></select>
+              <button class="primary-btn" id="try-enter" type="submit">Enter</button>
+            </div>
+            <p id="try-msg" class="invite-msg" role="alert"></p>
+          </form>
           <button id="invite-toggle" class="link-btn invite-toggle hidden" type="button" aria-expanded="false" aria-controls="invite-box" onclick="toggleInvite()">I have an invite code</button>
           <form id="invite-box" class="invite-box hidden" onsubmit="event.preventDefault(); useInvite();">
             <p>Test accounts with fictional names. Do not enter real personal information.</p>
@@ -107,7 +122,7 @@
             <select id="invite-account" class="field-control"></select>
             <label class="field-label" for="invite-code">Invite code</label>
             <input class="form-input" type="password" id="invite-code" autocomplete="off" maxlength="200" dir="ltr" aria-describedby="invite-msg" />
-            <p id="invite-msg" role="alert"></p>
+            <p id="invite-msg" class="invite-msg" role="alert"></p>
             <button class="primary-btn" id="invite-signin" type="submit">Sign in with invite code</button>
           </form>
 

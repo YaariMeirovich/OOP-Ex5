@@ -6,7 +6,7 @@ def test_application_starts_and_signs_in(lecturer):
 
 
 def test_health_never_reports_secrets(app):
-    assert app.get("/api/health").json() == {"ok": True, "demo": True, "email": False, "invites": False,
+    assert app.get("/api/health").json() == {"ok": True, "demo": True, "email": False, "invites": False, "signup": False,
                                             "gemini": False, "zoom": False}
 
 

@@ -15,10 +15,11 @@ import auth
 import config
 import discussion
 import hub
+import invites
 import media
 import models
 import uploads
-from common import is_lecturer, lecture_for_lecturer, lecture_for_member, one_at_a_time, require
+from common import is_lecturer, lecture_for_lecturer, lecture_for_member, no_paid_service, one_at_a_time, require
 from courses import write_lock
 from database import SessionLocal
 
@@ -124,8 +125,11 @@ async def lecture_socket(ws: WebSocket, session_id: int, view: str | None = None
     client = closed = None
     try:
         email, login_id, me = await run_in_threadpool(admit, ws, session_id, view)
+        address = auth.client_address(ws)
+        if invites.is_open(email) and hub.crowded(address):
+            return await ws.close(code=1013)  # the page tries again, and meanwhile asks every few seconds
         await ws.send_json(me)
-        client = hub.Client(ws, email, me["role"], login_id)
+        client = hub.Client(ws, email, me["role"], login_id, address)
         hub.join(session_id, client)
         closed = asyncio.create_task(until_closed(ws))
         while not (await asyncio.wait({closed}, timeout=RECHECK_SECONDS))[0]:
@@ -260,6 +264,7 @@ def signal_lost(session_id: int, body: Lost, user: auth.CurrentUser, db: auth.Db
 @router.post("/api/sessions/{session_id}/zoom")
 def create_zoom_meeting(session_id: int, user: auth.CurrentUser, db: auth.Db):
     lecture = lecture_for_lecturer(db, session_id, user)
+    no_paid_service(user)
     require_live(lecture)
     with one_at_a_time("zoom", session_id):
         db.refresh(lecture)

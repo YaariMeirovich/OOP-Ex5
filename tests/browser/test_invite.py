@@ -18,7 +18,18 @@ def public_site():
 
 
 @pytest.fixture
-def visitor(chromium, public_site):
+def open_site():
+    """Test learners for everybody, and open sign-up. No email leaves: nobody asks for a code of a real address."""
+    running = Server(DEMO="0", JWT_SECRET="", RAILWAY_PROJECT_ID="test", INSTRUCTOR_INVITE_CODE=TEACHER_CODE,
+                     PUBLIC_TEST_LEARNERS="1", OPEN_STUDENT_SIGNUP="1", BREVO_API_KEY="not-a-key",
+                     EMAIL_FROM="SmartClass <codes@example.com>")
+    yield running
+    running.stop()
+
+
+@pytest.fixture
+def visitor(chromium, request):
+    public_site = request.getfixturevalue("open_site" if "open_site" in request.fixturenames else "public_site")
     contexts, problems = [], []
 
     def make(phone=False):
@@ -71,3 +82,33 @@ def test_invite_codes_open_a_lecture_that_survives_a_restart(visitor, public_sit
     for page in (teacher, learner):
         page.reload()
         expect(page.locator(".course-card.is-live")).to_be_visible()
+
+
+def test_visitor_picks_a_test_learner_and_enters_without_a_code(visitor, open_site):
+    page = visitor(phone=True)
+    expect(page.locator("#try-box")).to_be_visible()
+    expect(page.locator("#invite-box")).to_be_hidden()  # only the lecturer needs a code
+    expect(page.locator("#invite-account option")).to_have_text(["Test Instructor"])
+    expect(page.locator("#signup-note")).to_be_visible()
+    page.click(".login-lang")
+    expect(page.locator("#try-enter")).to_have_text("כניסה")
+    expect(page.locator("#signup-note")).to_contain_text("סטודנטים חדשים")
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    if os.getenv("SHOTS"):
+        page.screenshot(path=os.path.join(os.environ["SHOTS"], "try-he.png"), full_page=True)
+    page.click(".login-lang")
+    if os.getenv("SHOTS"):
+        wide = visitor()
+        expect(wide.locator("#try-box")).to_be_visible()
+        wide.screenshot(path=os.path.join(os.environ["SHOTS"], "try.png"), full_page=True)
+    # The name field of a new student appears together with the code field. The address is reserved: no email is sent.
+    page.fill("#email-input", "someone@place.example")
+    page.click("#otp-request")
+    expect(page.locator("#signup-name")).to_be_visible()
+    page.select_option("#try-account", "learner1")
+    page.click("#try-enter")
+    expect(page.locator("#badge-name")).to_have_text("Test Learner 1")
+    expect(page.locator("#signup-name-box")).to_be_hidden()
+    expect(page.locator(".course-card")).to_have_count(1)
+    page.reload()
+    expect(page.locator(".course-card")).to_have_count(1)

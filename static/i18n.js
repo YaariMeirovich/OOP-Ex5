@@ -223,6 +223,11 @@
     "Checking your files": "בודקים את הקבצים",
     "Attendance steps": "שלבי הנוכחות",
     // ---- sign-in by email, sessions, live connection
+    'Just looking? Try a test account': 'רק רוצים להתרשם? נסו חשבון בדיקה', 'Fictional and shared by all visitors. Do not enter personal information.': 'חשבון בדוי שמשותף לכל המבקרים. אין להזין מידע אישי.', 'Enter': 'כניסה',
+    'Your full name (new students only)': 'שם מלא (לסטודנטים חדשים בלבד)', 'New student? Enter your email. Your account is created when you confirm the code.': 'סטודנטים חדשים? הזינו כתובת מייל. החשבון נוצר אחרי אימות הקוד.',
+    'Check your inbox and spam folder for an 8-digit code.': 'חפשו קוד בן 8 ספרות בתיבת המייל ובתיקיית הספאם.',
+    'Too many codes for this email today. Try again tomorrow': 'נשלחו יותר מדי קודים לכתובת הזו היום. נסו שוב מחר', 'The daily email limit is reached. Try again tomorrow': 'הגענו למכסת המיילים היומית. נסו שוב מחר',
+    'The test accounts are very busy. Try again in a few minutes': 'חשבונות הבדיקה עמוסים מאוד. נסו שוב בעוד כמה דקות', 'Public test accounts cannot upload files': 'אי אפשר להעלות קבצים מחשבון בדיקה ציבורי', 'Test accounts cannot use AI or Zoom': 'אי אפשר להשתמש ב-AI או ב-Zoom מחשבונות בדיקה',
     'I have an invite code': 'יש לי קוד הזמנה', 'Test account': 'חשבון בדיקה', 'Invite code': 'קוד הזמנה', 'Sign in with invite code': 'כניסה עם קוד הזמנה', 'Enter your invite code.': 'הזינו את קוד ההזמנה.',
     'Test accounts with fictional names. Do not enter real personal information.': 'חשבונות בדיקה עם שמות בדויים. אין להזין מידע אישי אמיתי.',
     'Test Instructor': 'מרצה לבדיקה', 'Test Learner 1': 'סטודנט לבדיקה 1', 'Test Learner 2': 'סטודנט לבדיקה 2', 'Test Learner 3': 'סטודנט לבדיקה 3', 'Test Learner 4': 'סטודנט לבדיקה 4', 'Test Learner 5': 'סטודנט לבדיקה 5',

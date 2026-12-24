@@ -104,6 +104,7 @@ for module in (auth, courses, attendance, count, discussion, live, media, summar
 def health():
     """Which optional services are configured. Never returns a key."""
     return {"ok": True, "demo": auth.demo(), "email": auth.email_ready(), "invites": bool(invites.accounts()),
+            "signup": auth.open_signup(),
             "gemini": ai.ready(), "zoom": media.zoom_ready()}
 
 

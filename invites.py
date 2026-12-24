@@ -1,7 +1,8 @@
-"""Private invite codes for a public test site: they open fictional test accounts, never a real one.
+"""Fictional test accounts for a public test site. They live in a sandbox and never meet a real account.
 
-INSTRUCTOR_INVITE_CODE opens one test lecturer, LEARNER_INVITE_CODE opens five test students. Without the
-variables this sign-in does not exist. Changing or removing a code also ends the sign-ins that were made with it.
+INSTRUCTOR_INVITE_CODE opens one test lecturer, LEARNER_INVITE_CODE opens five test students.
+PUBLIC_TEST_LEARNERS=1 opens the five test students to every visitor, without a code. Without the variables this
+sign-in does not exist. Changing or removing a setting also ends the sign-ins that were made with it.
 """
 import hmac
 import os
@@ -17,6 +18,15 @@ MIN_LENGTH = 20
 VARIABLES = {"lecturer": "INSTRUCTOR_INVITE_CODE", "student": "LEARNER_INVITE_CODE"}
 
 
+def is_test(email: str) -> bool:
+    return email.endswith(DOMAIN)
+
+
+def is_open(email: str) -> bool:
+    """A test student that every visitor can open."""
+    return email in LEARNERS and os.getenv("PUBLIC_TEST_LEARNERS") == "1" and not config.demo()
+
+
 def code_for(email: str) -> str:
     """The configured code of a test account, or an empty text. A demo has its own accounts."""
     if config.demo():
@@ -27,7 +37,7 @@ def code_for(email: str) -> str:
 
 
 def accounts() -> list[str]:
-    return [email for email in [INSTRUCTOR, *LEARNERS] if code_for(email)]
+    return [email for email in [INSTRUCTOR, *LEARNERS] if is_open(email) or code_for(email)]
 
 
 def check():

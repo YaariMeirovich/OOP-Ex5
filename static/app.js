@@ -166,22 +166,39 @@ async function loadServerFeatures() {
   try { serverFeatures = await api('/api/health'); } catch (error) { console.warn('Server status unavailable:', error); }
   byId('demo-note').classList.toggle('hidden', !serverFeatures.demo);
   if (serverFeatures.invites) loadInviteAccounts();
+  byId('signup-note').classList.toggle('hidden', !serverFeatures.signup);
   const noAi = serverFeatures.gemini === false;
   byId('summarize-video-button').disabled = noAi;
   byId('video-summary-off').classList.toggle('hidden', !noAi);
 }
 
-// A public test site: private codes open fictional accounts. Everywhere else this part stays hidden.
+// A public test site opens fictional accounts, some to everybody and some with a private code.
+// Everywhere else both parts stay hidden.
+function fillAccounts(id, names) {
+  byId(id).replaceChildren(...names.map(name => {
+    const number = name.replace(/\D/g, '');
+    return new Option(number ? `Test Learner ${number}` : 'Test Instructor', name);
+  }));
+}
+
 async function loadInviteAccounts() {
   try {
     const accounts = await api('/api/auth/invite');
-    byId('invite-account').replaceChildren(...accounts.map(name => {
-      const number = name.replace(/\D/g, '');
-      return new Option(number ? `Test Learner ${number}` : 'Test Instructor', name);
-    }));
-    byId('invite-toggle').classList.remove('hidden');
-    if (!serverFeatures.email) toggleInvite(true, false);  // the only way in
-  } catch (error) { console.warn('Invite sign-in unavailable:', error); }
+    fillAccounts('try-account', accounts.open);
+    byId('try-box').classList.toggle('hidden', !accounts.open.length);
+    fillAccounts('invite-account', accounts.code);
+    byId('invite-toggle').classList.toggle('hidden', !accounts.code.length);
+    if (!accounts.open.length && !serverFeatures.email) toggleInvite(true, false);  // the only way in
+  } catch (error) { console.warn('Test accounts unavailable:', error); }
+}
+
+async function openTestAccount() {
+  const button = byId('try-enter'), message = byId('try-msg');
+  message.textContent = '';
+  button.disabled = true;
+  try { enterApp(await api('/api/auth/invite', {method: 'POST', json: {account: byId('try-account').value}})); }
+  catch (error) { message.textContent = error.status ? error.message : 'Unable to sign in right now. Please try again.'; }
+  finally { button.disabled = false; }
 }
 
 function toggleInvite(open = byId('invite-box').classList.contains('hidden'), focus = true) {
@@ -232,7 +249,7 @@ async function requestOtp() {
     showOtpBox();
     startOtpTimer(data.expires_in_seconds);
     showDemoCode(data.demo_code);
-    setLoginMessage(data.demo_code ? ''
+    setLoginMessage(data.demo_code ? '' : serverFeatures.signup ? 'Check your inbox and spam folder for an 8-digit code.'
       : 'Check your inbox. If this email is registered, an 8-digit code is on its way.');
   } catch (error) {
     if (error.status === 429) { otpEmail = email; showOtpBox(); }  // a code sent before a page reload still works
@@ -245,6 +262,7 @@ async function requestOtp() {
 
 function showOtpBox() {
   byId('otp-box').classList.remove('hidden');
+  byId('signup-name-box').classList.toggle('hidden', !serverFeatures.signup);
   byId('otp-signin').disabled = false;
   byId('otp-input').value = '';
   byId('otp-input').focus();
@@ -264,7 +282,7 @@ async function verifyOtp() {
   if (otpDeadline && Date.now() >= otpDeadline) return setLoginMessage('Code expired. Request a fresh code.', true);
   byId('otp-signin').disabled = true;
   try {
-    enterApp(await api('/api/auth/verify-otp', {method: 'POST', json: {email, code}}));
+    enterApp(await api('/api/auth/verify-otp', {method: 'POST', json: {email, code, name: byId('signup-name').value.trim()}}));
   } catch (error) {
     setLoginMessage(error.status ? error.message : 'Unable to sign in right now. Please try again.', true);
     byId('otp-input').select();
@@ -278,7 +296,8 @@ function enterApp(user) {
   stopOtpTimer();
   showDemoCode(null);
   otpEmail = ''; otpResendAt = 0;
-  ['login-section', 'otp-timer-box', 'otp-box'].forEach(id => byId(id).classList.add('hidden'));
+  byId('signup-name').value = '';
+  ['login-section', 'otp-timer-box', 'otp-box', 'signup-name-box'].forEach(id => byId(id).classList.add('hidden'));
   ['sync-controls', 'notification-wrap', 'user-badge', 'logout-btn'].forEach(id => byId(id).classList.remove('hidden'));
   byId('badge-name').textContent = user.name;
   byId('badge-role').textContent = user.role;
@@ -679,7 +698,7 @@ function showSignIn() {
   notificationState = {unread_total: 0, unread_by_course: {}, items: []};
   notificationInitialized = false;
   byId('notification-count').classList.add('hidden');
-  ['user-badge', 'logout-btn', 'otp-box', 'otp-timer-box', 'sync-controls', 'notification-wrap', 'notification-panel',
+  ['user-badge', 'logout-btn', 'otp-box', 'signup-name-box', 'otp-timer-box', 'sync-controls', 'notification-wrap', 'notification-panel',
    'join-course-overlay', 'edit-assignment-overlay', 'submit-assignment-overlay'].forEach(id => byId(id).classList.add('hidden'));
   byId('login-section').classList.remove('hidden');
   byId('otp-input').value = '';

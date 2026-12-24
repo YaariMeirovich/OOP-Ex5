@@ -7,17 +7,21 @@ import httpx
 import pytest
 from fastapi.testclient import TestClient
 
+import ai
 import attendance
 import auth
 import config
 import invites
+import hub
 import live
 import main
+import media
 import models
 import serve
-from conftest import ROOT, STUDENT
+from conftest import COURSE, LECTURER, ROOT, STUDENT
 
 TEACHER_CODE, LEARNER_CODE = "teacher-code-for-tests-only", "learner-code-for-tests-only"
+LEARNERS = [f"learner{n}" for n in range(1, 6)]
 
 
 @pytest.fixture
@@ -104,7 +108,7 @@ def test_qr_and_websocket_use_the_public_domain(site, monkeypatch):
 def test_invite_opens_only_its_own_fictional_accounts(site, db):
     client = site()
     assert client.get("/api/health").json()["invites"] is True
-    assert client.get("/api/auth/invite").json() == ["instructor"] + [f"learner{n}" for n in range(1, 6)]
+    assert client.get("/api/auth/invite").json() == {"open": [], "code": ["instructor", *LEARNERS]}
     for account, code in (("instructor", LEARNER_CODE), ("learner1", TEACHER_CODE), ("learner6", LEARNER_CODE),
                           (STUDENT, LEARNER_CODE), ("instructor", "קוד שגוי")):
         assert enter(client, account, code).status_code in (401, 422)
@@ -132,7 +136,7 @@ def test_changing_or_removing_a_code_ends_its_sign_ins(site, monkeypatch):
     assert client.get("/api/auth/me").status_code == 401
     monkeypatch.delenv("LEARNER_INVITE_CODE")
     assert client.get("/api/auth/me").status_code == 401
-    assert enter(client, "learner1", "").status_code == 422
+    assert enter(client, "learner1", "").status_code == 401
     assert enter(client, "learner1", LEARNER_CODE).status_code == 401
 
 
@@ -157,7 +161,7 @@ def test_weak_or_equal_codes_stop_the_server_without_showing_them(site, monkeypa
 
 def test_without_codes_and_in_a_demo_there_is_no_invite(app, monkeypatch):
     monkeypatch.setenv("INSTRUCTOR_INVITE_CODE", TEACHER_CODE)  # DEMO=1 in the tests
-    assert app.get("/api/auth/invite").json() == [] and enter(app, "instructor", TEACHER_CODE).status_code == 404
+    assert app.get("/api/auth/invite").json() == {"open": [], "code": []} and enter(app, "instructor", TEACHER_CODE).status_code == 404
 
 
 # ---- Email over HTTPS ----
@@ -197,3 +201,217 @@ def test_refused_email_cancels_the_code_and_logs_no_secret(site, resend, db, cap
 def test_no_email_is_sent_to_a_fictional_account(site, resend):
     assert site().post("/api/auth/request-otp", json={"email": invites.INSTRUCTOR}).status_code == 200
     assert resend[1] == []
+
+
+@pytest.fixture
+def brevo(site, resend, monkeypatch):
+    monkeypatch.setenv("BREVO_API_KEY", "brevo-key")
+    return resend
+
+
+def test_brevo_sends_the_code_and_is_used_first(site, brevo):
+    assert site().post("/api/auth/request-otp", json={"email": STUDENT}).status_code == 200
+    (url, request), = brevo[1]
+    assert url == "https://api.brevo.com/v3/smtp/email" and request["headers"] == {"api-key": "brevo-key"}
+    body = request["json"]
+    assert body["sender"] == {"name": "SmartClass", "email": "codes@example.com"} and body["to"] == [{"email": STUDENT}]
+    assert "code is " in body["textContent"]
+
+
+def test_a_key_without_a_valid_sender_is_not_ready(site, monkeypatch):
+    monkeypatch.setenv("BREVO_API_KEY", "brevo-key")
+    assert not auth.email_ready()
+    monkeypatch.setenv("EMAIL_FROM", "not an address")
+    assert not auth.email_ready()
+
+
+# ---- Public test learners: a closed sandbox ----
+@pytest.fixture
+def world(site, monkeypatch):
+    """(test lecturer, public test student, real lecturer, real student), all signed in."""
+    monkeypatch.setenv("PUBLIC_TEST_LEARNERS", "1")
+    teacher, visitor = site(), site()
+    assert enter(teacher, "instructor", TEACHER_CODE).status_code == 200
+    assert visitor.post("/api/auth/invite", json={"account": "learner1"}).status_code == 200
+    monkeypatch.setenv("DEMO", "1")
+    real = []
+    for email in (LECTURER, STUDENT):
+        client = site()
+        code = client.post("/api/auth/request-otp", json={"email": email}).json()["demo_code"]
+        client.post("/api/auth/verify-otp", json={"email": email, "code": code})
+        real.append(client)
+    monkeypatch.setenv("DEMO", "0")
+    return teacher, visitor, *real
+
+
+def test_visitor_opens_only_a_learner_without_a_code(site, monkeypatch):
+    monkeypatch.setenv("PUBLIC_TEST_LEARNERS", "1")
+    client = site()
+    assert client.get("/api/auth/invite").json() == {"open": LEARNERS, "code": ["instructor"]}
+    for account in ("instructor", "learner6", STUDENT):
+        assert client.post("/api/auth/invite", json={"account": account}).status_code in (401, 422)
+    assert client.post("/api/auth/invite", json={"account": "learner1"}).json()["role"] == "student"
+    monkeypatch.delenv("PUBLIC_TEST_LEARNERS")
+    assert client.get("/api/auth/me").status_code == 401  # switching it off ends the visits
+    monkeypatch.delenv("LEARNER_INVITE_CODE")
+    assert client.post("/api/auth/invite", json={"account": "learner1"}).status_code == 401
+
+
+def test_sandbox_and_real_courses_never_meet(world, db):
+    teacher, visitor, lecturer, student = world
+    for client, course in ((visitor, COURSE), (student, invites.COURSE)):
+        answer = client.post("/api/courses/join", json={"course_id": course})
+        unknown = client.post("/api/courses/join", json={"course_id": "CRS-000000"})
+        assert (answer.status_code, answer.json()) == (unknown.status_code, unknown.json()) == (404, unknown.json())
+    # The same answer for a real person and an unknown one: the test lecturer learns nothing about who is registered.
+    known, unknown = (teacher.post(f"/api/courses/{invites.COURSE}/students", json={"email": email})
+                      for email in (STUDENT, "nobody@example.com"))
+    assert (known.status_code, known.json()) == (unknown.status_code, unknown.json()) == (404, known.json())
+    assert lecturer.post(f"/api/courses/{COURSE}/students", json={"email": invites.LEARNERS[0]}).status_code == 404
+    assert db.query(models.JoinRequest).count() == 0
+    assert visitor.post("/api/courses", json={"title": "Mine"}).status_code == 403
+
+
+def test_a_wrong_row_in_the_database_still_opens_nothing(world, db):
+    _, visitor, lecturer, student = world
+    lecture = lecturer.post("/api/sessions/start", json={"course_id": COURSE}).json()["session_id"]
+    db.add(models.StudentCourse(student_email=invites.LEARNERS[0], course_id=COURSE))
+    db.add(models.StudentCourse(student_email=STUDENT, course_id=invites.COURSE))
+    db.commit()
+    assert visitor.get(f"/api/courses/{COURSE}").status_code == 403
+    assert visitor.get(f"/api/sessions/{lecture}/live-state").status_code == 403
+    assert student.get(f"/api/courses/{invites.COURSE}").status_code == 403
+    with visitor.websocket_connect(f"wss://class.up.railway.app/ws/sessions/{lecture}") as socket:
+        assert socket.receive()["code"] == 4403
+
+
+def test_roster_cannot_touch_the_sandbox(site, tmp_path):
+    file = tmp_path / "roster.csv"
+    header = "email,name,course_id,course_title,role\n"
+    for row in (f"{invites.LEARNERS[0]},Name,{COURSE},Introduction to Computer Science,student",
+                f"new@example.com,New,{invites.COURSE},Test course,student"):
+        file.write_text(header + row + "\n", encoding="utf-8")
+        with pytest.raises(ValueError):
+            auth.import_csv(file)
+
+
+def test_sandbox_never_uploads_publicly_or_uses_paid_services(world, monkeypatch):
+    teacher, visitor, *_ = world
+    monkeypatch.setattr(ai, "ready", lambda: True)
+    monkeypatch.setattr(media, "zoom_ready", lambda: True)
+    lecture = teacher.post("/api/sessions/start", json={"course_id": invites.COURSE}).json()["session_id"]
+    assignment = teacher.post(f"/api/courses/{invites.COURSE}/assignments",
+                              data={"title": "T", "description": "D", "due_date": "2030-01-01"})
+    assert assignment.status_code == 200
+    number = visitor.get(f"/api/courses/{invites.COURSE}/assignments").json()[0]["id"]
+    sent = visitor.post(f"/api/assignments/{number}/submissions", files={"files": ("a.txt", b"x", "text/plain")})
+    assert sent.status_code == 403 and "upload" in sent.text
+    for path in (f"/api/sessions/{lecture}/zoom", f"/api/sessions/{lecture}/summarize-video",
+                 f"/api/sessions/{lecture}/photos"):
+        answer = teacher.post(path)
+        assert answer.status_code == 403 and "AI or Zoom" in answer.text, path
+
+
+def test_public_writes_and_screens_are_limited(world, monkeypatch):
+    teacher, visitor, *_ = world
+    lecture = teacher.post("/api/sessions/start", json={"course_id": invites.COURSE}).json()["session_id"]
+    monkeypatch.setattr(auth, "WRITES_PER_ADDRESS", 3)
+    codes = [visitor.post("/api/notifications/read-all").status_code for _ in range(4)]
+    assert codes == [200, 200, 200, 429]
+    assert visitor.get("/api/courses").status_code == 200  # reading and the lecturer are not affected
+    assert teacher.post("/api/notifications/read-all").status_code == 200
+    monkeypatch.setattr(hub, "PUBLIC_SCREENS_PER_ADDRESS", 1)
+    with visitor.websocket_connect(f"wss://class.up.railway.app/ws/sessions/{lecture}") as first:
+        assert first.receive_json()["type"] == "me" and first.receive_json()["type"] == "state"
+        with visitor.websocket_connect(f"wss://class.up.railway.app/ws/sessions/{lecture}") as second:
+            assert second.receive()["code"] == 1013
+        with teacher.websocket_connect(f"wss://class.up.railway.app/ws/sessions/{lecture}") as third:
+            assert third.receive_json()["type"] == "me"
+
+
+# ---- Open sign-up ----
+NEW = "new.person@example.com"
+
+
+def ask(client, email=NEW):
+    return client.post("/api/auth/request-otp", json={"email": email})
+
+
+def last_code(sent):
+    return sent[1][-1][1]["json"]["textContent"].split("code is ")[1][:8]
+
+
+def test_unknown_email_gets_nothing_unless_sign_up_is_open(site, brevo, db):
+    assert ask(site()).status_code == 200
+    assert brevo[1] == [] and db.get(models.LoginChallenge, NEW) is None
+    assert site().get("/api/health").json()["signup"] is False
+
+
+def test_sign_up_creates_a_student_only_after_the_right_code(site, brevo, db, monkeypatch):
+    monkeypatch.setenv("OPEN_STUDENT_SIGNUP", "1")
+    client = site()
+    assert client.get("/api/health").json()["signup"] is True
+    known, unknown = ask(client, STUDENT), ask(client)
+    assert known.json() == unknown.json()  # the answer does not tell who is registered
+    code = last_code(brevo)
+    assert code not in unknown.text and db.query(models.User).filter_by(email=NEW).first() is None
+    wrong = "00000001" if code == "00000000" else "00000000"
+    assert client.post("/api/auth/verify-otp", json={"email": NEW, "code": wrong}).status_code == 401
+    assert db.query(models.User).filter_by(email=NEW).first() is None
+    answer = client.post("/api/auth/verify-otp", json={"email": NEW, "code": code, "name": " New \u202e  Person ",
+                                                       "role": "lecturer"})
+    assert answer.json() == {"email": NEW, "name": "New Person", "role": "student"}
+    assert client.get("/api/courses").json() == []
+    assert client.post("/api/courses", json={"title": "Mine"}).status_code == 403
+    assert client.get(f"/api/courses/{COURSE}").status_code == 403
+    assert client.post("/api/courses/join", json={"course_id": COURSE}).json()["status"] == "requested"
+    assert client.get("/api/courses").json() == []  # the lecturer still decides
+
+
+def test_sign_up_never_renames_a_registered_person(site, brevo, monkeypatch):
+    monkeypatch.setenv("OPEN_STUDENT_SIGNUP", "1")
+    client = site()
+    ask(client, STUDENT)
+    answer = client.post("/api/auth/verify-otp", json={"email": STUDENT, "code": last_code(brevo), "name": "Other"})
+    assert answer.json()["name"] == "Noa Student"
+
+
+def test_closing_sign_up_stops_a_code_that_was_already_sent(site, brevo, monkeypatch):
+    monkeypatch.setenv("OPEN_STUDENT_SIGNUP", "1")
+    client = site()
+    ask(client)
+    monkeypatch.delenv("OPEN_STUDENT_SIGNUP")
+    assert client.post("/api/auth/verify-otp", json={"email": NEW, "code": last_code(brevo)}).status_code == 401
+
+
+def test_daily_quota_is_stored_and_keeps_half_for_registered_people(site, brevo, db, monkeypatch):
+    monkeypatch.setenv("OPEN_STUDENT_SIGNUP", "1")
+    monkeypatch.setenv("EMAIL_DAILY_LIMIT", "4")
+    client = site()
+    assert [ask(client, f"new{n}@example.com").status_code for n in range(3)] == [200, 200, 200]
+    assert len(brevo[1]) == 2  # half of 4; the third got the usual answer and no email
+    auth._recent.clear()  # like a restart: the count is in the database
+    assert ask(client, STUDENT).status_code == ask(client, LECTURER).status_code == 200
+    assert len(brevo[1]) == 4
+    known, unknown = ask(client, "student2@example.com"), ask(client, "new9@example.com")
+    assert known.status_code == unknown.status_code == 503 and known.json() == unknown.json()
+    assert len(brevo[1]) == 4
+    count, = db.query(models.MailCount).all()
+    assert (count.sent, count.to_new) == (4, 2)
+    monkeypatch.setenv("EMAIL_DAILY_LIMIT", "many")
+    with pytest.raises(RuntimeError):
+        auth.init()
+
+
+def test_sign_up_is_limited_per_address_and_per_email(site, brevo, monkeypatch):
+    monkeypatch.setenv("OPEN_STUDENT_SIGNUP", "1")
+    monkeypatch.setattr(auth, "NEW_PER_ADDRESS", 2)
+    client = site()
+    for n in range(4):
+        ask(client, f"new{n}@example.com")
+    ask(client, "someone@place.example")
+    assert len(brevo[1]) == 2
+    monkeypatch.setattr(auth, "CODES_PER_DAY", 1)
+    monkeypatch.setattr(auth, "OTP_WAIT_SECONDS", 0)
+    for email in (LECTURER, "nobody@example.com"):  # registered or not: the same answers
+        assert [ask(client, email).status_code for _ in range(2)] == [200, 429]

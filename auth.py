@@ -15,6 +15,7 @@ import tempfile
 import time
 from collections import defaultdict, deque
 from email.message import EmailMessage
+from email.utils import parseaddr
 from pathlib import Path
 from typing import Annotated
 
@@ -45,6 +46,10 @@ SESSION_SECONDS = 8 * 3600
 ADDRESS_LIMIT, ADDRESS_WINDOW = 400, 600
 CSV_HEADER = ["email", "name", "course_id", "course_title", "role"]
 INVITE_FAILURES = 10  # wrong invite codes from one address in ADDRESS_WINDOW
+CODES_PER_DAY = 10  # for one email, so nobody can flood somebody else's inbox
+NEW_PER_ADDRESS, NEW_WINDOW = 60, 3600  # new accounts asked for from one address: a class shares one
+WRITES_PER_ADDRESS, WRITES_IN_ALL, WRITE_WINDOW = 300, 3000, 600  # by test accounts that need no code
+_recent: dict[tuple, deque] = defaultdict(deque)
 _requests: dict[str, deque] = defaultdict(deque)
 _wrong_invites: dict[str, deque] = defaultdict(deque)
 _last_code: dict[str, float] = {}
@@ -84,17 +89,35 @@ def saved_key() -> bytes:
     return _saved_key
 
 
-def resend_ready() -> bool:
-    return all(os.getenv(name) for name in ("RESEND_API_KEY", "EMAIL_FROM"))
+def https_provider() -> str:
+    """Brevo or Resend, for hosting services that block SMTP."""
+    if valid_email(parseaddr(os.getenv("EMAIL_FROM", ""))[1].lower()):
+        for name in ("BREVO", "RESEND"):
+            if os.getenv(name + "_API_KEY", "").strip():
+                return name
+    return ""
+
+
+def daily_limit() -> int:
+    value = os.getenv("EMAIL_DAILY_LIMIT", "").strip() or "200"
+    if not value.isdigit():
+        raise RuntimeError("EMAIL_DAILY_LIMIT must be a whole number")
+    return int(value)
+
+
+def open_signup() -> bool:
+    """OPEN_STUDENT_SIGNUP=1: an unknown address becomes a student after it proved that it receives the code."""
+    return os.getenv("OPEN_STUDENT_SIGNUP") == "1" and not demo() and email_ready()
 
 
 def email_ready() -> bool:
-    return resend_ready() or all(os.getenv(name) for name in ("SMTP_HOST", "SMTP_USER", "SMTP_PASSWORD", "SMTP_FROM"))
+    return bool(https_provider()) or all(os.getenv(name) for name in ("SMTP_HOST", "SMTP_USER", "SMTP_PASSWORD", "SMTP_FROM"))
 
 
 def init():
     key()
     invites.check()
+    daily_limit()
     with SessionLocal.begin() as db:
         invites.seed(db)
     if demo():
@@ -121,7 +144,7 @@ def import_csv(path) -> int:
                 raise ValueError(f"Wrong number of columns at {where}")
             email, name, course, title, role = (raw[column].strip() for column in CSV_HEADER)
             email = email.lower()
-            if not valid_email(email) or not 1 <= len(name) <= 100 or role not in ("student", "lecturer"):
+            if not valid_email(email) or invites.is_test(email) or not 1 <= len(name) <= 100 or role not in ("student", "lecturer"):
                 raise ValueError(f"Invalid email, name or role at {where}")
             if not re.fullmatch(r"[A-Za-z0-9_-]{1,40}", course) or not 1 <= len(title) <= 100:
                 raise ValueError(f"Invalid course at {where}")
@@ -147,6 +170,8 @@ def import_csv(path) -> int:
             owner = lecturers.get(course_id)
             if not course and not owner:
                 raise ValueError(f"New course {course_id} needs a lecturer row")
+            if course and invites.is_test(course.lecturer_email):
+                raise ValueError(f"{course_id} belongs to the test accounts. Use another course ID")
             if course and owner and course.lecturer_email != owner:
                 raise ValueError(f"{course_id} already belongs to another lecturer")
             if course:
@@ -169,7 +194,15 @@ def digest(email: str, code: str) -> bytes:
 def send_code(email: str, code: str):
     subject = "SmartClass sign-in code"
     text = f"Your SmartClass code is {code}. It is valid for 5 minutes. Do not share it."
-    if resend_ready():  # HTTPS, for hosting services that block SMTP
+    provider = https_provider()
+    if provider == "BREVO":
+        name, address = parseaddr(os.environ["EMAIL_FROM"])
+        httpx.post("https://api.brevo.com/v3/smtp/email", timeout=12,
+                   headers={"api-key": os.environ["BREVO_API_KEY"].strip()},
+                   json={"sender": {"name": name or "SmartClass", "email": address}, "to": [{"email": email}],
+                         "subject": subject, "textContent": text}).raise_for_status()
+        return
+    if provider == "RESEND":
         httpx.post("https://api.resend.com/emails", timeout=12,
                    headers={"Authorization": f"Bearer {os.environ['RESEND_API_KEY'].strip()}"},
                    json={"from": os.environ["EMAIL_FROM"], "to": [email], "subject": subject, "text": text},
@@ -197,11 +230,26 @@ def deliver(email: str, code: str):
                 models.LoginChallenge.email == email, models.LoginChallenge.digest == digest(email, code)))
 
 
-def client_address(request: Request) -> str:
+def client_address(request: HTTPConnection) -> str:
     """Behind Railway every request comes from its proxy, which names the real address in X-Real-IP."""
     if config.on_railway() and (real := request.headers.get("x-real-ip", "").strip()):
         return real[:64]
     return request.client.host if request.client else ""
+
+
+def over_limit(kind: str, key: str, limit: int, window: int) -> bool:
+    """Counts one more event, or answers True when there were already too many."""
+    now = time.time()
+    if len(_recent) > 10_000:
+        for old in [k for k, times in list(_recent.items()) if not times or times[-1] < now - 86400]:
+            _recent.pop(old, None)
+    times = _recent[kind, key]
+    while times and times[0] <= now - window:
+        times.popleft()
+    if len(times) >= limit:
+        return True
+    times.append(now)
+    return False
 
 
 def limit_address(address: str):
@@ -222,6 +270,8 @@ def limit_email(email: str):
     now = time.time()
     if now - _last_code.get(email, 0) < OTP_WAIT_SECONDS:
         raise HTTPException(429, "Wait one minute before requesting a new code")
+    if not demo() and over_limit("codes", email, CODES_PER_DAY, 86400):
+        raise HTTPException(429, "Too many codes for this email today. Try again tomorrow")
     if len(_last_code) > 5000:
         for old in [e for e, at in _last_code.items() if now - at >= OTP_WAIT_SECONDS]:
             del _last_code[old]
@@ -234,19 +284,31 @@ class Address(BaseModel):
 
 class Login(Address):
     code: str = Field(pattern=r"^[0-9]{8}$")
+    name: str = Field("", max_length=100)  # used only when this creates a new student
 
 
 @router.post("/request-otp")
 def request_otp(body: Address, request: Request, tasks: BackgroundTasks, db: Session = Depends(get_db)):
-    limit_address(client_address(request))
+    address = client_address(request)
+    limit_address(address)
     if not demo() and not email_ready():
         raise HTTPException(503, "Email delivery is not configured on the server")
     email, now = body.email.strip().lower(), int(time.time())
     answer = {"message": "If this email is registered, a code is on its way", "expires_in_seconds": OTP_SECONDS}
     limit_email(email)
-    if email.endswith(invites.DOMAIN) or not db.query(models.User).filter_by(email=email).first():
+    db.connection().exec_driver_sql("BEGIN IMMEDIATE")  # the daily count is exact, also for parallel requests
+    mails = db.get(models.MailCount, now // 86400) or models.MailCount(day=now // 86400, sent=0, to_new=0)
+    if not demo() and mails.sent >= daily_limit():  # before the lookup, so it says nothing about this email
+        log.warning("The daily limit of sign-in emails is reached")
+        raise HTTPException(503, "The daily email limit is reached. Try again tomorrow")
+    known = db.query(models.User).filter_by(email=email).first()
+    if invites.is_test(email) or not known and not may_sign_up(email, address, mails):
         return answer
     code = f"{secrets.randbelow(100_000_000):08d}"
+    if not demo():
+        mails.sent, mails.to_new = mails.sent + 1, mails.to_new + (not known)
+        db.add(mails)
+    db.execute(delete(models.LoginChallenge).where(models.LoginChallenge.issued <= now - OTP_SECONDS))
     db.merge(models.LoginChallenge(email=email, digest=digest(email, code), issued=now, attempts=0))
     db.commit()
     if demo():
@@ -255,31 +317,56 @@ def request_otp(body: Address, request: Request, tasks: BackgroundTasks, db: Ses
     return answer
 
 
+def may_sign_up(email: str, address: str, mails: models.MailCount) -> bool:
+    """New addresses use at most half of the daily emails, so they never lock out the registered people.
+
+    A refusal is only logged: a different answer would reveal which emails are registered."""
+    if not open_signup() or not valid_email(email) or email.endswith(
+            (".example", ".test", ".invalid", ".local")):
+        return False
+    if mails.to_new >= daily_limit() // 2:
+        log.warning("The daily limit of sign-in emails to new addresses is reached")
+        return False
+    return not over_limit("new", address, NEW_PER_ADDRESS, NEW_WINDOW)
+
+
+def display_name(name: str, email: str) -> str:
+    return " ".join("".join(c if c.isprintable() else " " for c in name).split()) or email.split("@")[0]
+
+
 @router.post("/verify-otp")
 def verify_otp(body: Login, response: Response, db: Session = Depends(get_db)):
     email, now = body.email.strip().lower(), int(time.time())
     db.connection().exec_driver_sql("BEGIN IMMEDIATE")  # two parallel guesses cannot share one attempt
     challenge = db.get(models.LoginChallenge, email)
     user = db.query(models.User).filter_by(email=email).first()
-    if not user or not challenge or challenge.attempts >= OTP_ATTEMPTS or now - challenge.issued >= OTP_SECONDS:
+    allowed = user or open_signup() and valid_email(email) and not invites.is_test(email)
+    if not allowed or not challenge or challenge.attempts >= OTP_ATTEMPTS or now - challenge.issued >= OTP_SECONDS:
         raise HTTPException(401, "Invalid or expired code")
     if not hmac.compare_digest(challenge.digest, digest(email, body.code)):
         challenge.attempts += 1
         db.commit()
         raise HTTPException(401, "Invalid or expired code")
     db.delete(challenge)
+    if not user:  # only here, after the correct code: always a student, and in no course
+        user = models.User(email=email, name=display_name(body.name, email), role="student")
+        db.add(user)
+        db.flush()
     return open_session(user, response, db)
 
 
 class Invite(BaseModel):
     account: str = Field(max_length=40)
-    code: str = Field(min_length=1, max_length=200)
+    code: str = Field("", max_length=200)
 
 
 @router.get("/invite")
 def invite_accounts():
-    """The names of the fictional test accounts that can be opened with a private code. Empty when it is off."""
-    return [email.removesuffix(invites.DOMAIN) for email in invites.accounts()]
+    """The names of the fictional test accounts: open to every visitor, or with a private code."""
+    names = {"open": [], "code": []}
+    for email in invites.accounts():
+        names["open" if invites.is_open(email) else "code"].append(email.removesuffix(invites.DOMAIN))
+    return names
 
 
 @router.post("/invite")
@@ -288,13 +375,15 @@ def use_invite(body: Invite, request: Request, response: Response, db: Session =
         raise HTTPException(404, "Invite codes are not in use on this server")
     address, now = client_address(request), time.time()
     limit_address(address)
+    email = body.account + invites.DOMAIN
+    user = db.query(models.User).filter_by(email=email).first()
+    if user and invites.is_open(email):
+        return open_session(user, response, db)
     wrong = _wrong_invites[address]
     while wrong and wrong[0] < now - ADDRESS_WINDOW:
         wrong.popleft()
     if len(wrong) >= INVITE_FAILURES:
         raise HTTPException(429, "Too many wrong codes. Try again in a few minutes")
-    email = body.account + invites.DOMAIN
-    user = db.query(models.User).filter_by(email=email).first()
     if not invites.matches(email, body.code) or not user:
         if len(_wrong_invites) > 5000:
             for old in [a for a, times in _wrong_invites.items() if not times or times[-1] < now - ADDRESS_WINDOW]:
@@ -308,7 +397,7 @@ def use_invite(body: Invite, request: Request, response: Response, db: Session =
 
 def invite_mark(email: str) -> str:
     """Ties a test sign-in to the present code: a changed or removed code ends it."""
-    code = invites.code_for(email)
+    code = "open" if invites.is_open(email) else invites.code_for(email)
     return hmac.digest(key(), f"invite:{email}:{code}".encode(), "sha256").hex() if code else ""
 
 
@@ -345,6 +434,10 @@ def identify(conn: HTTPConnection, db: Session) -> models.User:
     if user.email.endswith(invites.DOMAIN) and not (
             token.get("invite") and hmac.compare_digest(token["invite"], invite_mark(user.email))):
         raise HTTPException(401, "Session ended. Sign in again")
+    if invites.is_open(user.email) and conn.scope.get("method", "GET") not in ("GET", "HEAD") and (
+            over_limit("writes", client_address(conn), WRITES_PER_ADDRESS, WRITE_WINDOW)
+            or over_limit("writes", "", WRITES_IN_ALL, WRITE_WINDOW)):
+        raise HTTPException(429, "The test accounts are very busy. Try again in a few minutes")
     return user
 
 

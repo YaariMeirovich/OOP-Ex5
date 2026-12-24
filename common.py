@@ -5,6 +5,7 @@ from threading import Lock
 from fastapi import HTTPException
 from sqlalchemy.orm import Session
 
+import invites
 import models
 
 MIN_GROUP = 3  # class totals about needs or answers are hidden from the lecturer below this many students
@@ -27,8 +28,18 @@ def lecturer_course(db: Session, course_id: str, user: models.User) -> models.Co
     return course
 
 
+def same_world(course: models.Course, email: str) -> bool:
+    """Test accounts belong only in courses of the test lecturer, and real people never do."""
+    return invites.is_test(course.lecturer_email) == invites.is_test(email)
+
+
+def no_paid_service(user: models.User):
+    require(not invites.is_test(user.email), 403, "Test accounts cannot use AI or Zoom")
+
+
 def member_course(db: Session, course_id: str, user: models.User) -> models.Course:
     course = find_course(db, course_id)
+    require(same_world(course, user.email), 403, "You are not enrolled in this course")
     require(course.lecturer_email == user.email or db.query(models.StudentCourse).filter_by(
         course_id=course_id, student_email=user.email).first(), 403, "You are not enrolled in this course")
     return course

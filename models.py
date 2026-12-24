@@ -35,6 +35,14 @@ class LoginChallenge(Base):
     attempts = Column(Integer, nullable=False, default=0)
 
 
+class MailCount(Base):
+    """Sign-in emails of one day (UTC). Stored, so a restart does not reset the daily limit."""
+    __tablename__ = "mail_counts"
+    day = Column(Integer, primary_key=True)
+    sent = Column(Integer, nullable=False, default=0)
+    to_new = Column(Integer, nullable=False, default=0)  # to addresses that had no account yet
+
+
 class LoginSession(Base):
     """Lets the server end a JWT before it expires (sign-out)."""
     __tablename__ = "login_sessions"

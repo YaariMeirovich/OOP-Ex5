@@ -17,9 +17,10 @@ from starlette.concurrency import run_in_threadpool
 import ai
 import auth
 import hub
+import invites
 import models
 import uploads
-from common import lecture_for_lecturer, require
+from common import lecture_for_lecturer, no_paid_service, require
 from courses import refuse, write_lock
 from database import SessionLocal
 
@@ -59,13 +60,16 @@ def authorize(request: Request, session_id: int):
     token = request.headers.get("x-photo-token")
     with SessionLocal() as db:
         if token is None:
-            require_open_round(lecture_for_lecturer(db, session_id, auth.identify(request, db)))
+            user = auth.identify(request, db)
+            require_open_round(lecture_for_lecturer(db, session_id, user))
+            no_paid_service(user)
             return
         lecture = db.get(models.Session, session_id)
         # Approval and the end of the lecture delete the stored token. All failures look the same.
         if not lecture or not lecture.photo_token or not secrets.compare_digest(
                 lecture.photo_token.encode(), token.encode()):
             refuse(403, "PHOTO_LINK_INVALID", "This photo link is no longer valid. Scan the new link")
+        require(not invites.is_test(lecture.course.lecturer_email), 403, "Test accounts cannot use AI or Zoom")
 
 
 def prepare(file: UploadFile) -> dict:

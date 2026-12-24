@@ -12,7 +12,7 @@ import auth
 import hub
 import media
 import models
-from common import course_members, find_course, lecturer_course, member_course, notify, require
+from common import course_members, find_course, lecturer_course, member_course, notify, require, same_world
 
 router = APIRouter(tags=["courses"])
 CourseTitle = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100)]
@@ -96,6 +96,7 @@ def create_course(body: NewCourse, user: auth.CurrentUser, db: auth.Db):
 
 def enroll(db, course, email: str, title: str, message: str) -> bool:
     """Add the student inside the open transaction. False if already enrolled."""
+    require(same_world(course, email), 404, "Student is not registered in the institution")
     if db.query(models.StudentCourse).filter_by(course_id=course.course_id, student_email=email).first():
         return False
     db.query(models.JoinRequest).filter_by(course_id=course.course_id, student_email=email).delete()
@@ -110,6 +111,7 @@ def join_course(body: CourseRef, user: auth.CurrentUser, db: auth.Db):
     require(user.role == "student", 403, "Student account required")
     with write_lock(db):
         course = find_course(db, body.course_id.strip())
+        require(same_world(course, user.email), 404, "Course not found")
         key = {"course_id": course.course_id, "student_email": user.email}
         if db.query(models.StudentCourse).filter_by(**key).first():
             return {"course_id": course.course_id, "status": "enrolled"}
@@ -219,8 +221,8 @@ def add_student(course_id: str, body: StudentRef, user: auth.CurrentUser, db: au
     email = body.email.strip().lower()
     with write_lock(db):
         course = lecturer_course(db, course_id, user)
-        require(db.query(models.User).filter_by(email=email, role="student").first(), 404,
-                "Student is not registered in the institution")
+        known = db.query(models.User).filter_by(email=email, role="student").first()
+        require(known and same_world(course, email), 404, "Student is not registered in the institution")
         added = enroll(db, course, email, "Added to a course", "You have been enrolled in")
     return {"message": "Student added" if added else "Student is already enrolled", "already_enrolled": not added}
 

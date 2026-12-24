@@ -29,8 +29,9 @@ class Server:
     def __init__(self, **settings):
         self.data = tempfile.mkdtemp(prefix="smartclass-browser-")
         self.env = {name: value for name, value in os.environ.items()
-                    if not name.startswith(("GEMINI_", "GOOGLE_API", "ZOOM_", "SMTP_", "RESEND_", "RAILWAY_"))
-                    and name not in ("PUBLIC_URL", "EMAIL_FROM", "INSTRUCTOR_INVITE_CODE", "LEARNER_INVITE_CODE")}
+                    if not name.startswith(("GEMINI_", "GOOGLE_API", "ZOOM_", "SMTP_", "RESEND_", "BREVO_", "RAILWAY_"))
+                    and name not in ("PUBLIC_URL", "EMAIL_FROM", "INSTRUCTOR_INVITE_CODE", "LEARNER_INVITE_CODE",
+                                     "PUBLIC_TEST_LEARNERS", "OPEN_STUDENT_SIGNUP", "EMAIL_DAILY_LIMIT")}
         self.env.update(SMARTCLASS_DATA_DIR=self.data, DEMO="1", PYTHONIOENCODING="utf-8",
                         JWT_SECRET="test-only-secret-test-only-secret-1234", RAILWAY_VOLUME_MOUNT_PATH=self.data)
         self.env.update(settings)

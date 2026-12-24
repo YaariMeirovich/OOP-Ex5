@@ -28,9 +28,11 @@ from starlette.concurrency import run_in_threadpool
 
 import ai
 import auth
+import invites
 import models
 import uploads
-from common import course_members, find_course, lecturer_course, member_course, notify, one_at_a_time, require
+from common import (course_members, find_course, lecturer_course, member_course, no_paid_service, notify, one_at_a_time,
+                    require)
 from database import SessionLocal
 
 router = APIRouter(prefix="/api", tags=["homework"])
@@ -145,7 +147,7 @@ def clean_assessment(reply: str) -> dict:
 
 def first_status(submission: models.Submission) -> tuple[str, str | None]:
     """The honest state right after an upload, before any AI call."""
-    if not ai.ready():
+    if not ai.ready() or invites.is_test(submission.student_email):
         return "pending_configuration", "Gemini API key is not configured on the server"
     if not submission.extracted_text.strip() and not sendable_pdf(submission.stored_path):
         return "pending_content", "The submitted file has no readable text (try PDF, DOCX, ZIP or source files)"
@@ -588,6 +590,7 @@ async def submit(assignment_id: int, request: Request, user: auth.CurrentUser, d
     counts until the new one is approved. After a revision request: checklist (JSON list of the items the student saw),
     done (item numbers in it, from 0) and note. 409 REVISION_CHANGED when the request is not the same any more."""
     await run_in_threadpool(allow, db, assignment_for_student, assignment_id, user)
+    require(not invites.is_open(user.email), 403, "Public test accounts cannot upload files")
     async with upload_form(request, MAX_FILES) as form:
         with one_at_a_time("homework", user.email):  # reading files is slow: one student cannot fill the server
             return await run_in_threadpool(save_submission, form, db, assignment_id, user)
@@ -715,6 +718,7 @@ def set_grade(submission_id: int, body: Grade, user: auth.CurrentUser, db: auth.
 def rerun_review(submission_id: int, user: auth.CurrentUser, db: auth.Db):
     """For example after the Gemini key was added on the server, or after the requirements changed."""
     submission = submission_for_lecturer(db, submission_id, user)
+    no_paid_service(user)
     require(not submission.final_grade_approved, 409, "This grade is already approved, so its review stays as it is")
     version = submission.stored_path
     db.close()  # Gemini may take a minute
@@ -750,6 +754,7 @@ def readable(assignment: models.Assignment) -> list[tuple[str, models.Submission
 @router.post("/assignments/{assignment_id}/comparison")
 def run_comparison(assignment_id: int, user: auth.CurrentUser, db: auth.Db):
     assignment = assignment_for_lecturer(db, assignment_id, user)
+    no_paid_service(user)
     started = models.utcnow()  # work that arrives while Gemini writes makes the report outdated
     items = readable(assignment)
     require(len(items) >= 2, 400, "At least two readable submissions are required")

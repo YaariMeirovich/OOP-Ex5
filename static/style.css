@@ -1048,5 +1048,12 @@ html[dir="rtl"] :is(input, textarea)[dir="auto"]:placeholder-shown { direction: 
 .invite-box .field-label { display: block; margin-top: 12px; }
 .invite-box :is(.field-control, .form-input, .primary-btn) { width: 100%; min-height: 48px; }
 .invite-box .primary-btn { margin-top: 12px; }
-#invite-msg:empty { display: none; }
-#invite-msg { margin-top: 10px; color: var(--red); font-weight: 600; }
+.invite-box h3 { margin: 0 0 4px; font-size: 16px; }
+.try-row { display: flex; gap: 10px; }
+.try-row .field-control { flex: 1; min-width: 0; }
+.invite-box .try-row .primary-btn { flex: 0 0 104px; margin-top: 0; }
+#try-box { margin-top: 20px; }
+.signup-name { margin-top: 12px; }
+.signup-note { margin-top: 12px; }
+.invite-msg:empty { display: none; }
+.invite-msg { margin-top: 10px; color: var(--red); font-weight: 600; }

@@ -15,25 +15,24 @@ Object.assign((window.SC_HE = window.SC_HE || {}), {
   'Some of your notes are not saved yet. Sign out and lose them?': 'חלק מההערות שלכם עוד לא נשמרו. להתנתק ולאבד אותן?',
   'You came here from a practice question.': 'הגעתם לכאן משאלת תרגול.', 'Back to the question': 'חזרה לשאלה',
   // ---- my notes on the course page
-  'My notes': 'ההערות שלי', 'No notes yet': 'אין עדיין הערות', '1 note': 'הערה אחת',
+  'My notes': 'ההערות שלי', 'No notes yet': 'אין עדיין הערות',
   'Search my notes': 'חיפוש בהערות שלי', 'Bookmarks only': 'רק מסומנות', 'Bookmarked': 'מסומנת',
-  'Download as Markdown': 'הורדה כקובץ Markdown', 'No note matches.': 'אין הערה מתאימה.', 'Open the lecture': 'פתיחת ההרצאה',
+  'Download as Markdown': 'הורדה כקובץ Markdown', 'No note matches.': 'אין הערה מתאימה.',
   'Open a lecture and write under a slide. Your notes from every lecture are collected here.':
     'פתחו הרצאה וכתבו מתחת לשקופית. ההערות מכל ההרצאות נאספות כאן.',
   // ---- practice
-  'Practice questions': 'שאלות תרגול', 'All solved': 'הכול נפתר', 'Answers': 'תשובות',
-  'Check my answer': 'בדיקת התשובה', 'Try again': 'ניסיון נוסף', 'Correct': 'נכון', 'Not this one': 'לא זו', 'Not yet': 'עדיין לא',
+  'All solved': 'הכול נפתר', 'Answers': 'תשובות',
+  'Check my answer': 'בדיקת התשובה', 'Correct': 'נכון', 'Not this one': 'לא זו', 'Not yet': 'עדיין לא',
   'Look at the slide it comes from, then try again.': 'הסתכלו בשקופית שממנה השאלה לקוחה ונסו שוב.',
   'Look at the lecture it comes from, then try again.': 'חזרו להרצאה שממנה השאלה לקוחה ונסו שוב.',
-  'Show the explanation': 'הצגת ההסבר', 'Why': 'למה', 'Next question': 'לשאלה הבאה', 'Done': 'סיום',
+  'Show the explanation': 'הצגת ההסבר', 'Why': 'למה', 'Next question': 'לשאלה הבאה', 'Finish': 'סיום',
   'You solved every question. You can read the explanations again below.': 'פתרתם את כל השאלות. אפשר לקרוא שוב את ההסברים למטה.',
   'There are no practice questions now.': 'אין כרגע שאלות תרגול.',
   'Students see these after class. You see class totals only, without names.':
     'הסטודנטים רואים את השאלות אחרי השיעור. אתם רואים רק סיכום כיתתי, בלי שמות.',
-  'Fewer than 3 students have tried it': 'פחות מ-3 סטודנטים ניסו', 'Remove from practice': 'הסרה מהתרגול',
+  'Fewer than 3 students have tried it': 'פחות מ-3 סטודנטים ניסו',
   // ---- server messages
-  'Only a concept question can be used for practice': 'רק שאלת הבנה מתאימה לתרגול', 'Close the voting first': 'סגרו קודם את ההצבעה',
-  'Choose the correct answer first': 'בחרו קודם את התשובה הנכונה', 'The class is still voting on this question': 'הכיתה עדיין מצביעה על השאלה הזאת',
+  'The class is still voting on this question': 'הכיתה עדיין מצביעה על השאלה הזאת',
   'This question is not in practice': 'השאלה הזאת לא נמצאת בתרגול', 'Try to answer first': 'נסו קודם לענות'
 });
 

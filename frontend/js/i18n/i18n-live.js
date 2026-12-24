@@ -21,12 +21,11 @@ Object.assign((window.SC_HE = window.SC_HE || {}), {
   // ---- questions
   'This question is': 'השאלה היא', 'General question': 'כללית', 'All questions': 'כל השאלות',
   'Unanswered': 'ללא תשובה', 'Not confirmed': 'ממתינה לאישור השואל', 'Got it': 'הבנתי', 'Still unclear': 'עדיין לא ברור',
-  'Did this answer your question?': 'זה ענה על השאלה?', 'Your reply': 'התגובה שלכם', 'Lecturer': 'מרצה',
+  'Did this answer your question?': 'זה ענה על השאלה?', 'Your reply': 'התגובה שלכם',
   'Showing general questions': 'מוצגות שאלות כלליות', 'Show all questions': 'הצגת כל השאלות',
   'No open questions': 'אין שאלות פתוחות', 'Every question here has an answer, and nobody marked it as still unclear.': 'כל השאלות כאן נענו, ואף אחד לא סימן שעדיין לא ברור.',
   'No questions here': 'אין כאן שאלות', 'Choose another slide or show all questions.': 'בחרו שקופית אחרת או הציגו את כל השאלות.',
   "Students' questions appear here.": 'שאלות של סטודנטים יופיעו כאן.',
-  'No questions yet': 'עדיין אין שאלות', 'Ask the first one above. Everyone in the course can answer.': 'שאלו ראשונים למעלה. כל חברי הקורס יכולים לענות.',
   'Me too': 'גם אני', 'Sort by Me too': 'מיון לפי "גם אני"', 'Only the number is shown, not your name.': 'מוצג רק המספר, לא השם שלכם.',
   'Your name is shown with your question.': 'השם שלכם מוצג ליד השאלה.',
   'Forum is unavailable.': 'הפורום לא זמין.',
@@ -43,8 +42,8 @@ Object.assign((window.SC_HE = window.SC_HE || {}), {
   'Second vote is open. Give the class a minute to discuss.': 'ההצבעה השנייה פתוחה. תנו לכיתה דקה לדון.',
   'Select one or more answers': 'אפשר לבחור תשובה אחת או יותר', 'Multiple answers allowed': 'אפשר לבחור כמה תשובות',
   'Change after discussion': 'השינוי אחרי הדיון', 'Before': 'לפני', 'After': 'אחרי', 'Remove option': 'הסרת אפשרות',
-  'Unable to load polls.': 'לא ניתן לטעון את הסקרים.', 'No polls yet. New polls will appear automatically.': 'אין סקרים עדיין. סקרים חדשים יופיעו אוטומטית.',
-  'Add to practice': 'הוספה לתרגול', 'Edit practice': 'עריכת התרגול', 'In practice': 'בתרגול', 'Remove from practice': 'הסרה מהתרגול', 'Skip': 'דילוג', 'Save': 'שמירה',
+  'Unable to load polls.': 'לא ניתן לטעון את הסקרים.',
+  'Add to practice': 'הוספה לתרגול', 'Edit practice': 'עריכת התרגול', 'In practice': 'בתרגול', 'Skip': 'דילוג',
   '✓ Added to practice': '✓ נוסף לתרגול', 'Why is this the answer?': 'למה זו התשובה?', 'Choose the correct answer': 'בחרו את התשובה הנכונה',
   'Students can try this question again on their own after class. They see your explanation once they solve it.': 'הסטודנטים יכולים לנסות את השאלה שוב לבד אחרי השיעור. הם רואים את ההסבר שלכם אחרי שהם פותרים אותה.',
   'A poll is open': 'יש סקר פתוח', 'Vote now': 'להצבעה', 'Comments open after voting closes.': 'התגובות נפתחות אחרי סגירת ההצבעה.',
@@ -53,7 +52,7 @@ Object.assign((window.SC_HE = window.SC_HE || {}), {
   // ---- projector
   'Connecting…': 'מתחברים…', 'Connection lost. Reconnecting…': 'החיבור נותק. מתחברים מחדש…',
   'Scan to check in': 'סרקו כדי להירשם', 'Or type this code in SmartClass': 'או הקלידו את הקוד ב-SmartClass', 'Getting a new code…': 'מביאים קוד חדש…',
-  'Check in': 'רישום נוכחות', 'Welcome. Scan the code to check in.': 'ברוכים הבאים. סרקו את הקוד כדי להירשם.', 'Welcome': 'ברוכים הבאים',
+  'Welcome. Scan the code to check in.': 'ברוכים הבאים. סרקו את הקוד כדי להירשם.', 'Welcome': 'ברוכים הבאים',
   'The lecture has ended': 'ההרצאה הסתיימה', 'Full screen': 'מסך מלא', 'Exit full screen': 'יציאה ממסך מלא', 'Show slide': 'הצגת השקופית', 'Show poll': 'הצגת הסקר',
   'Vote now in SmartClass': 'הצביעו עכשיו ב-SmartClass', 'Think and vote on your own': 'חשבו והצביעו לבד',
   'Discuss with a classmate, then vote again': 'דברו עם מי שלידכם והצביעו שוב', 'Results appear after voting closes': 'התוצאות יוצגו אחרי סגירת ההצבעה',
@@ -64,23 +63,22 @@ Object.assign((window.SC_HE = window.SC_HE || {}), {
   // ---- server messages: discussion.py, live.py, media.py, common.py
   'Question not found': 'השאלה לא נמצאה', 'This lecture has no such slide': 'אין שקופית כזאת בהרצאה',
   'Only the person who asked can do that': 'רק מי ששאל יכול לעשות את זה', 'Wait for an answer first': 'חכו קודם לתשובה',
-  'Poll not found': 'הסקר לא נמצא', 'This poll is closed': 'הסקר סגור', 'Each option must be different': 'כל אפשרות צריכה להיות שונה',
+  'Poll not found': 'הסקר לא נמצא', 'This poll is closed': 'הסקר סגור',
   'A concept question needs a live lecture': 'שאלת הבנה אפשרית רק בהרצאה חיה', 'A concept question has a single choice': 'בשאלת הבנה בוחרים תשובה אחת',
   'Invalid correct option': 'התשובה הנכונה שנבחרה לא תקינה', 'A poll after the lecture needs a duration': 'לסקר אחרי ההרצאה צריך לקבוע זמן הצבעה',
   'Only for a question of another student': 'רק לשאלה של סטודנט אחר',
   'This slide has not been shown yet': 'השקופית הזאת עדיין לא הוצגה', 'The slide changed. Tap again if needed': 'השקופית התחלפה. לחצו שוב אם צריך',
-  'Only a concept question can be used for practice': 'רק שאלת הבנה יכולה להיות בתרגול', 'Close the voting first': 'סגרו קודם את ההצבעה', 'Choose the correct answer first': 'בחרו קודם את התשובה הנכונה', '✓ Saved': '✓ נשמר',
+  '✓ Saved': '✓ נשמר',
   'Plan item not found': 'הפריט לא נמצא בתוכנית',
   'Only students can vote': 'רק סטודנטים יכולים להצביע', 'Invalid poll option': 'האפשרות שנבחרה לא קיימת',
   'Only a concept question has a second round': 'רק בשאלת הבנה יש הצבעה שנייה', 'The second round already started': 'ההצבעה השנייה כבר התחילה', 'Nobody has voted yet': 'עדיין אף אחד לא הצביע',
-  'Already in progress': 'הפעולה כבר מתבצעת', 'This lecture has ended': 'ההרצאה הסתיימה', 'This lecture already has slides': 'כבר יש מצגת להרצאה הזאת',
-  'Lecture not found': 'ההרצאה לא נמצאה', 'Slide not found': 'השקופית לא נמצאה', 'Only students can do that': 'רק סטודנטים יכולים לעשות את זה',
-  'Course not found': 'הקורס לא נמצא', "Only this course's lecturer can do that": 'רק מרצה הקורס יכול לעשות את זה', 'You are not enrolled in this course': 'אינכם רשומים לקורס הזה',
+  'Already in progress': 'הפעולה כבר מתבצעת', 'This lecture already has slides': 'כבר יש מצגת להרצאה הזאת',
+  'Slide not found': 'השקופית לא נמצאה', 'Only students can do that': 'רק סטודנטים יכולים לעשות את זה',
   'Invalid or oversized PowerPoint file': 'קובץ ה-PowerPoint לא תקין או גדול מדי', 'Maximum deck size is 20 MB': 'גודל המצגת המרבי הוא 20MB', 'Use a PDF or PPTX file': 'השתמשו בקובץ PDF או PPTX',
   'Cannot read this deck. Try an unlocked PDF.': 'לא ניתן לקרוא את המצגת. נסו קובץ PDF לא נעול.',
   'PowerPoint files need LibreOffice on the server. Export the deck to PDF and retry.': 'לקובצי PowerPoint צריך LibreOffice בשרת. ייצאו את המצגת ל-PDF ונסו שוב.',
   'Zoom is not configured on the server': 'Zoom לא מוגדר בשרת', 'Zoom did not create the meeting. Try again.': 'Zoom לא יצר את הפגישה. נסו שוב.',
-  'An answer is still unclear': 'תשובה שעדיין לא ברורה'
+
 });
 
 (window.SC_HE_PATTERNS = window.SC_HE_PATTERNS || []).push(

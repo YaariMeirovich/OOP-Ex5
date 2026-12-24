@@ -17,7 +17,7 @@ Object.assign((window.SC_HE = window.SC_HE || {}), {
   "Your previous upload is still being saved. Wait a moment and submit again.": "ההעלאה הקודמת עדיין נשמרת. חכו רגע והגישו שוב.",
   "What I changed": "מה שיניתי",
   "A few words for your lecturer": "כמה מילים למרצה",
-  "Done": "בוצע",
+  "Marked as done": "בוצע",
   "Not marked as done": "לא סומן כבוצע",
   "AI review failed": "סקירת ה-AI נכשלה",
   "Waiting for your grade": "ממתין לציון שלכם",
@@ -36,8 +36,7 @@ Object.assign((window.SC_HE = window.SC_HE || {}), {
   "No text to compare. Open both files.": "אין טקסט להשוואה. פתחו את שני הקבצים.",
   "The text did not change.": "הטקסט לא השתנה.",
   "Long text: only part of the changes is shown. Open both files to see everything.": "הטקסט ארוך ומוצג רק חלק מהשינויים. פתחו את שני הקבצים כדי לראות הכול.",
-  "This submission has a new version or a new AI review. Check it before you approve": "להגשה הזו יש גרסה חדשה או סקירת AI חדשה. בדקו אותה לפני האישור",
-  "This grade is already approved, so its review stays as it is": "הציון הזה כבר אושר, ולכן הסקירה שלו לא משתנה",
+
   "This submission changed: a new version, AI review or grade. Check it before you save": "ההגשה השתנתה: גרסה חדשה, סקירת AI או ציון. בדקו אותה לפני השמירה",
   "Feedback for the student (optional)": "משוב לסטודנט (לא חובה)",
   "Only this student sees it, after you approve the grade.": "רק הסטודנט הזה רואה את המשוב, אחרי אישור הציון.",

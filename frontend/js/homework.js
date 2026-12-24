@@ -41,7 +41,9 @@ async function loadAssignmentsForCourse() {
   }
 }
 
-function today() { return new Date().toLocaleDateString('en-CA'); }  // YYYY-MM-DD, like the date field
+const localDate = moment => moment.toLocaleDateString('en-CA');  // YYYY-MM-DD, like the date field
+function today() { return localDate(new Date()); }
+const isLate = submission => localDate(new Date(submission.submitted_at)) > submission.due_date;
 
 function openCreateAssignmentUI(force = null) {
   const panel = byId('assignment-studio');
@@ -136,6 +138,7 @@ async function loadAssignmentDetails() {
     const data = await api(`/api/assignments/${id}`);
     if (id !== currentAssignmentId) return;
     currentAssignmentDetails = data;
+    byId('assignment-view-title').textContent = data.title;  // the lecturer may have changed it
     showDueDates();
     byId('assignment-instructions').textContent = data.description || 'Instructions are included in the attached official brief.';
     const rubric = byId('assignment-rubric-text');
@@ -150,7 +153,7 @@ async function loadAssignmentDetails() {
     if (data.extraction_note) {
       byId('assignment-instructions').textContent += '\n\n⚠ Visible only to you: the attached file could not be read automatically ('+data.extraction_note+'). The AI will still receive the PDF itself when possible; re-upload as PDF/DOCX if reviews look off.';
     }
-  } catch(e) {if (id === currentAssignmentId) byId('assignment-instructions').textContent = e.message;}
+  } catch(e) {if (id === currentAssignmentId && !currentAssignmentDetails) byId('assignment-instructions').textContent = e.message;}
 }
 
 
@@ -231,6 +234,7 @@ function displayMySubmission(data) {
   box.classList.remove('hidden');
   box.replaceChildren();
   const previous = data.previous;
+  if (isLate(data)) box.append(el('p', 'late-note', 'Submitted after the due date'));
 
   if (!data.final_grade_approved) {
     // The AI grade is the lecturer's recommendation; the student sees a grade only after the lecturer approves it.
@@ -563,6 +567,7 @@ async function loadAssignmentSubmissions() {
       chip.textContent=st==='approved'?'✓ Grade approved':st==='review'?'Waiting for your approval':
         sub.ai_status==='review_failed'?'AI review failed':sub.ai_status==='pending_content'?'File unreadable':
         sub.ai_status==='pending_configuration'?'Waiting for your grade':'AI review pending';
+      if (isLate(sub)) who.append(el('span','sub-late','Submitted late'));
       const score=document.createElement('div');score.className='sub-score';
       score.innerHTML=`<strong>${escapeHtml(sub.llm_grade??'—')}</strong><span>${st==='approved'?'Final grade':sub.llm_grade!=null&&sub.llm_review?'AI grade':'No grade yet'}</span>`;
       header.append(face,who,chip,score);card.append(header);

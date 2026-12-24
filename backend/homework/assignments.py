@@ -92,13 +92,20 @@ def open_revision(submission: models.Submission) -> dict | None:
     return submission.revision if submission.final_grade_approved else None
 
 
+def due_date(submission: models.Submission) -> str:
+    """The date this version was due: that of the revision it answers, or of the assignment."""
+    asked = submission.history[-1]["revision"] if submission.history else None
+    return (asked or {}).get("due_date") or submission.assignment.due_date
+
+
 def lecturer_view(submission: models.Submission, name: str | None) -> dict:
     return {"id": submission.id, "student_email": submission.student_email,
             "student_name": name or submission.student_email, "file_url": submission.filename,
             "llm_grade": submission.llm_grade, "llm_review": submission.llm_review, "feedback": submission.feedback,
             "final_grade_approved": submission.final_grade_approved, "ai_status": submission.ai_status,
             "ai_error": submission.ai_error, "extraction_note": submission.extraction_note,
-            "submitted_at": iso(submission.submitted_at), "version": version_of(submission),
+            "submitted_at": iso(submission.submitted_at), "due_date": due_date(submission),
+            "version": version_of(submission),
             "revision": open_revision(submission), "previous": previous_view(submission, student=False)}
 
 
@@ -112,7 +119,8 @@ def student_view(submission: models.Submission) -> dict:
             "llm_review": review, "feedback": submission.feedback if approved else None,
             "final_grade_approved": approved,
             "ai_status": "pending_content" if unreadable else "reviewed" if review else "pending",
-            "ai_error": submission.ai_error if unreadable else None, "submitted_at": iso(submission.submitted_at),
+            "ai_error": submission.ai_error if unreadable else None,
+            "submitted_at": iso(submission.submitted_at), "due_date": due_date(submission),
             "revision": open_revision(submission),
             "previous": previous_view(submission, student=True)}  # its grade counts until the new one is approved
 

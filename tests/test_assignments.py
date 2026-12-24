@@ -504,6 +504,7 @@ def test_revision_from_request_to_approval_without_ai(lecturer, student, assignm
     revise(student, assignment, content=b"class Stack:\n    items = []\nend")
     seen = mine(student, assignment)
     assert seen["llm_grade"] is None and seen["revision"] is None and not seen["final_grade_approved"]
+    assert seen["due_date"] == "2027-01-10"  # late only after the date of the request it answers
     assert seen["previous"]["grade"] == "70" and seen["previous"]["revision"]["note"] == "Added tests\nand docs"
     assert chip() == {"graded": False, "grade": "70", "revision": False}
 

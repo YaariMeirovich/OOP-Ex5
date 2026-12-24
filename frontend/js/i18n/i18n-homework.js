@@ -17,6 +17,7 @@ Object.assign((window.SC_HE = window.SC_HE || {}), {
   "Your previous upload is still being saved. Wait a moment and submit again.": "ההעלאה הקודמת עדיין נשמרת. חכו רגע והגישו שוב.",
   "What I changed": "מה שיניתי",
   "A few words for your lecturer": "כמה מילים למרצה",
+  "Submitted late": "הוגש באיחור", "Submitted after the due date": "הוגש אחרי מועד ההגשה",
   "Marked as done": "בוצע",
   "Not marked as done": "לא סומן כבוצע",
   "AI review failed": "סקירת ה-AI נכשלה",

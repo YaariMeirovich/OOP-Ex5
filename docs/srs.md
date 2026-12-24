@@ -145,7 +145,7 @@ Test names are in the `tests` folder. "Browser" means the browser tests in `test
 | NFR-6 | **AI honesty:** no key or a bad answer gives a clear message, never an invented count, grade or summary. | `test_without_a_key_nothing_is_invented`, `test_unusable_answer_is_refused`, `test_without_key_nothing_is_invented`, `test_invalid_ai_answers_give_no_grade` |
 | NFR-7 | **Student data for AI:** the student's name and email addresses in the text of homework are removed before it is sent. | `test_names_and_emails_do_not_reach_gemini_or_classmates` |
 | NFR-8 | **Small groups:** class totals about needs or practice are hidden below 3 students. | `test_totals_hide_small_groups_and_a_removal_reveals_nothing`. Practice totals: `test_practice_and_lost` |
-| NFR-9 | **Runs anywhere:** Windows, macOS, Linux or Docker. One worker, SQLite. | Local runs on Windows, and all tests on Linux. Docker: CI is configured, no run seen yet |
+| NFR-9 | **Runs anywhere:** Windows, macOS, Linux or Docker. One worker, SQLite. | Local runs on Windows, and all tests on Linux. Docker: CI is configured, no run seen yet. macOS was not tested |
 
 ## 4. Privacy: what is kept
 We write "names are not shown" and not "anonymous", because the server knows more than the screen shows.

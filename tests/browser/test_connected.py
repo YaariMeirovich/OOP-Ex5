@@ -78,7 +78,6 @@ def test_a_promised_answer_comes_back_until_it_is_written(people, api, classroom
     lecturer.click(".po-form button[type=submit]")
     lecturer.wait_for_function("document.querySelectorAll('#lecture-plan .po-list li').length === 1")
     other.evaluate("id => openCourseView(id)", COURSE)
-    other.wait_for_selector(".po-answered")
-    other.click(".po-answered [data-key^=question]")  # to the question itself
+    other.click(f"#course-next [data-key=answer{question}]")  # said once, under "Where to continue", and it opens the question itself
     other.wait_for_function("document.activeElement?.classList.contains('forum-post')")
     assert "range(5) ends at 4" in other.evaluate("document.activeElement.innerText")

@@ -181,3 +181,14 @@ def test_the_keyboard_keeps_its_place_after_a_check_in(people, api, classroom):
     phone.wait_for_function("document.querySelector('#checkin-result').contains(document.activeElement)")
     phone.wait_for_selector("#student-attendance-closed:not(.hidden)")
     assert phone.evaluate("document.activeElement.id") == "student-attendance-closed"
+
+
+def test_the_attendance_card_never_takes_the_keyboard(people, api, classroom):
+    lecturer = classroom.lecturer
+    open_lecture(lecturer, classroom.id)
+    lecturer.wait_for_selector("#attendance-exceptions summary")
+    lecturer.click("[data-key=now]")
+    lecturer.wait_for_function("document.activeElement.id === 'part-title'")
+    api(lecturer, "POST", f"/api/sessions/{classroom.id}/exceptions", {"email": "student2@example.com", "kind": "no_phone"})
+    lecturer.wait_for_selector("#attendance-exceptions .count-chip", state="attached")
+    assert lecturer.evaluate("document.activeElement.id") == "part-title"

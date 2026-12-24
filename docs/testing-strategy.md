@@ -95,6 +95,7 @@ python manage.py load-test
 | A double click on "Start" ended the part that had just started | Simulated users | `test_a_double_click_on_start_does_not_end_the_part` |
 | A mistake in the attendance could not be corrected after the lecture | Simulated users | `test_a_mistake_is_corrected_after_the_approval_and_the_approved_numbers_stay` |
 | A student who had scrolled down did not see a new task, and a screen reader heard "one minute left" at 6 seconds | Simulated users | `test_a_task_is_seen_and_said_correctly_further_down_the_page` |
+| When a student joined the attendance list, the attendance card took the keyboard from a lecturer who was typing elsewhere | Repeated browser tests on a busy computer | `test_the_attendance_card_never_takes_the_keyboard` |
 | Results of a vote hid a running task on the projector | Simulated users | `test_a_vote_during_a_task_gives_the_projector_back` |
 | On the public site one visitor could block the check-in of the next one | Simulated users | `test_wrong_codes_of_one_visitor_do_not_lock_the_next_one_out` |
 
@@ -114,7 +115,7 @@ Each round found more defects, and they were fixed after its scores. Nobody scor
 | Check | Result |
 |---|---|
 | Unit and API tests | 590 passed on Linux with LibreOffice, so the conversion of a real PPTX is included. Without LibreOffice this one test is skipped |
-| Browser tests | 97 passed in each look: light, future and classic |
+| Browser tests | 98 passed in each look: light, future and classic |
 | Private routes checked for permissions | 112, found automatically. The rest are public on purpose, such as sign-in and the health check |
 | GitHub Actions | Configured, but **no run seen yet**. So the Docker image is not verified |
 | Real phones on the class network | **Not done yet.** Only a phone-size window, and a scanner that reads a film of the code instead of a camera |

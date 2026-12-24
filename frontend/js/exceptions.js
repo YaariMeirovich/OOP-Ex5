@@ -89,7 +89,7 @@
     if (box.contains(document.activeElement) && document.activeElement.matches('select')) return;
     box.dataset.signature = signature;
     const waiting = entries.filter(isWaiting);
-    const focus = document.activeElement?.dataset.key;
+    const focus = box.contains(document.activeElement) && document.activeElement.dataset.key;  // never from a field elsewhere
     const card = makeNode('details', 'ax-card'), summary = makeNode('summary');
     card.open = open;
     card.addEventListener('toggle', () => { open = card.open; });

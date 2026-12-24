@@ -91,7 +91,7 @@ def init():
         invites.seed(db)
     if demo():
         with SessionLocal() as db:
-            if not db.query(models.User).first():
+            if not db.query(models.User).filter_by(email="lecturer@example.com").first():
                 roster.import_csv(config.EXAMPLES / "demo.csv")
 
 
@@ -210,6 +210,7 @@ def verify_otp(body: Login, response: Response, db: Session = Depends(get_db)):
         db.commit()
         raise HTTPException(401, "Invalid or expired code")
     db.delete(challenge)
+    _last_code.pop(email, None)  # the owner may sign out and ask for the next code at once
     if not user:  # only here, after the correct code: always a student, and in no course
         user = models.User(email=email, name=display_name(body.name, email), role="student")
         db.add(user)

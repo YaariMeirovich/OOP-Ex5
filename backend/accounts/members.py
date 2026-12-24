@@ -44,7 +44,7 @@ def read_file(path: Path) -> list[list[str]]:
     if not rows or [cell.strip().lower() for cell in rows[0]] != ["email", "name"]:
         raise ListError(f"{path.name}: the first line must be exactly: email,name")
     if wrong := [number for number, row in enumerate(rows[1:], 2) if len(row) != 2]:
-        raise ListError(f"{path.name}: entry {wrong[0] - 1} does not have two columns. "
+        raise ListError(f"{path.name}: row {wrong[0]} does not have two columns. "
                         "Put a name that contains a comma in \"quotes\"")
     return rows[1:]
 
@@ -59,9 +59,9 @@ def clean(lists: dict) -> dict[str, tuple[str, str]]:
     if sum(len(rows) for rows in lists.values()) > MOST_PEOPLE:
         raise ListError(f"At most {MOST_PEOPLE} people")
     for role, file in FILES.items():
-        for number, row in enumerate(lists[role], 1):
+        for number, row in enumerate(lists[role], 2):
             email, name = row[0].strip().lower(), " ".join(row[1].split())
-            where = f"{file}, entry {number}"
+            where = f"{file}, row {number}"  # row 1 holds the titles
             if not valid_email(email):
                 problems.append(f"{where}: this is not an email address")
             elif invites.is_test(email):

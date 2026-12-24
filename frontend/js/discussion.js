@@ -340,6 +340,21 @@ function openPollsOf(key) {
   byId('session-polls-list').replaceChildren();
 }
 
+// A link to one question leads to the question itself, also before the list has arrived.
+let wantedPoll = null;
+function showPoll(pollId) {
+  setSessionTab('polls');
+  wantedPoll = pollId;
+  goToWantedPoll();
+}
+function goToWantedPoll() {
+  const entry = wantedPoll && polls.nodes.get(wantedPoll);
+  if (!entry) return;
+  wantedPoll = null;
+  entry.root.tabIndex = -1;
+  setTimeout(() => { entry.root.scrollIntoView({block: 'center'}); entry.root.focus({preventScroll: true}); }, 50);
+}
+
 async function loadSessionPolls() {
   const sessionId = currentSessionId;
   if (!sessionId || !currentUser) return;
@@ -351,6 +366,7 @@ async function loadSessionPolls() {
     items.forEach(poll => polls.votes.set(poll.poll_id, {round: poll.round, options: poll.my_votes || []}));
     // If a live update arrived meanwhile, keep its newer results and only take my votes from this answer.
     renderPolls(request === polls.request ? items : polls.items);
+    goToWantedPoll();
     if (tabToChoose) setSessionTab(items.some(poll => poll.is_active) ? 'polls' : 'forum');
   } catch (error) {
     const container = byId('session-polls-list');

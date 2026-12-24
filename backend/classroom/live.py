@@ -12,7 +12,7 @@ from starlette.concurrency import run_in_threadpool
 
 from backend.accounts import auth, limits
 from backend.core import config, hub, invites, models
-from backend.classroom import attendance, discussion, media
+from backend.classroom import attendance, discussion, media, runner
 from backend.core.common import (is_lecturer, lecture_for_lecturer, lecture_for_member, MIN_GROUP,
                                  no_paid_service, one_at_a_time, require, require_live, require_student,
                                  write_lock)
@@ -63,11 +63,14 @@ def snapshot(session_id: int) -> dict | None:
             "exceptions_rev": revision(*((row.id, row.status, row.created_at, row.decided_at) for row in lecture.exceptions)),
             "forum_rev": discussion.forum_revision(db, session_id),
             "summary_rev": revision(lecture.ai_summary, lecture.transcript_summary)}
+        for_all, for_staff = runner.live_view(lecture)
+        shared.update(for_all)
         polls = [discussion.poll_view(poll, staff=True) for poll in discussion.find_polls(db, session_id)]
         checked_in = db.query(models.AttendanceRecord).filter_by(session_id=session_id).count()
     counters = {"online": hub.online(session_id), "checked_in_count": checked_in}
     safe = [discussion.student_safe(poll) for poll in polls]
-    return {"lecturer": {**shared, "polls": polls, **counters, "lost_count": len(_lost.get(session_id, ()))},
+    return {"lecturer": {**shared, "polls": polls, **counters, "lost_count": len(_lost.get(session_id, ())),
+                         **for_staff},
             "student": {**shared, "polls": safe},
             # Shown to the whole room: no names, comments or forum text.
             "projector": {**shared, **counters, "polls": [

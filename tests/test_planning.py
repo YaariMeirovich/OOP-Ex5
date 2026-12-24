@@ -405,7 +405,7 @@ def test_deleting_the_lecture_keeps_the_plan_label(lecturer, db):
 # ---- Next steps ----
 def test_day_one_is_empty(student, lecturer):
     assert student.get(STEPS).json() == {"steps": [], "prep": None, "explained": [], "promises": [], "lectures": {}}
-    assert lecturer.get(NEXT).json() == {"prep": None, "plan": [], "suggestions": [], "promises": []}
+    assert lecturer.get(NEXT).json() == {"prep": None, "plan": [], "suggestions": [], "promises": [], "parts": []}
 
 
 def test_steps_in_order_with_only_my_own_data(lecturer, student, student2, db):

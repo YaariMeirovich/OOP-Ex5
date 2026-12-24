@@ -1,0 +1,307 @@
+/* The class plan that runs the lecture (runner.py). One box at the top of the lecture page for both roles:
+   the lecturer starts the parts and sees what is next; a student sees the task that is running and its clock.
+   Also the editor of the parts on the course page. Text of people is only ever set with textContent. */
+window.SCRun = (() => {
+  let lecture = null;  // {id, courseId, staff, active, parts, part, signals, mine, rev}
+  let form = null;     // what the lecturer is typing: {id, target, kind, title, minutes, options, correct}
+  let listOpen = false, timer = null, said = '';
+  const clock = partClock();
+  const box = () => byId('class-run');
+  const el = makeNode;
+  const button = (look, label, key, onClick) => { const node = makeButton(look, label, onClick); node.dataset.key = key; return node; };
+  const minutesText = n => (n === 1 ? '1 minute' : `${n} minutes`);
+
+  async function act(node, path, json, method = 'POST') {
+    if (node.disabled) return false;
+    node.disabled = true;
+    try { await api(path, {method, ...(json ? {json} : {})}); return true; }
+    catch (error) { showToast(error.message, true); return false; }
+    finally { node.disabled = false; }
+  }
+
+  /* ---- State ---- */
+  async function loadParts() {
+    const asked = lecture;
+    if (!asked) return;
+    try {
+      const answer = await api(`/api/sessions/${asked.id}/parts`);
+      if (asked !== lecture) return;
+      asked.parts = answer.parts;
+      asked.mine = answer.my_signal;
+      draw();
+    } catch (error) { console.warn('Could not load the class plan:', error); }
+  }
+  document.addEventListener('sc:lecture', ({detail}) => {
+    lecture = {id: detail.sessionId, courseId: detail.courseId, staff: detail.role === 'lecturer', active: detail.isActive, parts: [], part: null};
+    form = null; listOpen = false; said = '';
+    draw();
+    loadParts();
+  });
+  document.addEventListener('sc:state', ({detail: {state, prev}}) => {
+    if (!lecture || state.session_id !== lecture.id) return;
+    const changed = lecture.part?.id !== state.part?.id || lecture.rev !== state.parts_rev || lecture.active !== state.is_active
+      || (lecture.part?.seconds_left || 0) < (state.part?.seconds_left || 0);  // more time: a student may ask again
+    Object.assign(lecture, {part: state.part, signals: state.signals, rev: state.parts_rev, active: state.is_active});
+    clock.set(state.part);
+    draw();
+    if (prev && changed) loadParts();
+  });
+  document.addEventListener('sc:leave', () => { lecture = form = null; box().className = 'hidden'; });
+  timer = setInterval(tick, 500);
+  function tick() {
+    if (!lecture?.part) { if (said) { said = ''; byId('class-run-said').textContent = ''; } return; }
+    const {part} = lecture, left = clock.left();
+    box().querySelectorAll('.rn-clock').forEach(node => { const text = clock.text(); if (node.textContent !== text) node.textContent = text; node.classList.toggle('rn-over', left <= 0); });
+    box().querySelectorAll('.rn-up').forEach(node => node.classList.toggle('hidden', left > 0));
+    box().querySelectorAll('.rn-in').forEach(node => { const text = `${clock.minutesIn()} of ${node.dataset.minutes} minutes`; if (node.dataset.text !== text) { node.dataset.text = text; node.textContent = text; } });
+    const words = clockWords(part, left);
+    if (words !== said) { said = words; byId('class-run-said').textContent = words; }
+  }
+
+  /* ---- Drawing ---- */
+  function draw() {
+    if (!lecture) return;
+    const root = box(), active = document.activeElement;
+    if (root.contains(active) && active.matches('input, textarea, select') && form) return;  // somebody is writing here
+    const nodes = lecture.active ? (lecture.staff ? lecturerNodes() : studentNodes()) : outline();
+    const key = root.contains(active) && active.dataset.key;
+    root.className = nodes.length ? `rn${lecture.staff ? ' rn-staff' : ''}` : 'hidden';
+    root.replaceChildren(...nodes);
+    if (key) root.querySelector(`[data-key="${CSS.escape(key)}"]`)?.focus({preventScroll: true});
+    tick();
+  }
+  function clockNode(part) {
+    const node = el('div', 'rn-time');
+    node.append(numberText('span', 'rn-clock', clock.text()), el('span', 'rn-up hidden', 'Time is up'));
+    node.firstChild.setAttribute('data-no-translate', '');
+    return node;
+  }
+  function heading(part, label) {
+    const node = el('div', 'rn-what');
+    node.append(el('span', 'rn-label', label), part.kind === 'break' ? el('strong', '', 'Break') : userText('strong', '', part.title));
+    if (part.kind === 'break' && part.title !== 'Break') node.append(userText('span', 'rn-more', part.title));
+    return node;
+  }
+
+  /* ---- Student ---- */
+  const SIGNALS = [['done', "I'm done"], ['more', 'Need more time'], ['stuck', "I'm stuck"]];
+  function studentNodes() {
+    const {part} = lecture;
+    if (!part || part.kind === 'question') return [];  // the poll has its own place and its own bar
+    if (part.kind === 'talk') { const line = el('p', 'rn-line'); line.append(el('span', '', 'Now:'), ' ', userText('strong', '', part.title)); return [line]; }
+    const card = el('div', 'rn-task');
+    card.append(heading(part, part.kind === 'break' ? '' : 'Task'), clockNode(part));
+    if (part.kind === 'task') {
+      const row = el('div', 'rn-signals');
+      row.setAttribute('role', 'group');
+      row.setAttribute('aria-label', 'How is it going?');
+      SIGNALS.forEach(([state, label]) => {
+        const node = button('btn btn-quiet', label, state, async () => {
+          const wanted = lecture.mine === state ? null : state, before = lecture.mine;
+          lecture.mine = wanted; draw();
+          if (!await act(node, `/api/parts/${part.id}/signal`, {state: wanted}) && lecture) { lecture.mine = before; draw(); }
+        });
+        node.setAttribute('aria-pressed', String(lecture.mine === state));
+        row.append(node);
+      });
+      card.append(row, el('p', 'sc-hint', 'Your lecturer sees only totals, and only from 3 students. Tap again to take it back.'));
+    }
+    return [card];
+  }
+
+  /* ---- Lecturer, in class ---- */
+  const START = {talk: 'Start this part', task: 'Start the task', question: 'Open the question', break: 'Start the break'};
+  const WHERE = {talk: 'Students see its title.', task: 'It goes to every phone and to the projector, with one clock.', question: 'The vote opens on every phone.', break: 'Every screen shows when the class goes on.'};
+  function lecturerNodes() {
+    const {part, parts} = lecture, waiting = parts.filter(item => item.status === 'planned');
+    const nodes = [];
+    if (part) {
+      const planned = parts.find(item => item.id === part.id)?.minutes, now = el('div', 'rn-now'), actions = el('div', 'rn-actions');
+      now.append(heading(part, 'Now'));
+      if (hasClock(part)) now.append(clockNode(part));
+      else if (planned) { const line = el('span', 'rn-in'); line.dataset.minutes = planned; now.append(line); }
+      if (part.kind === 'task') now.append(el('p', 'rn-totals', totals(lecture.signals)));
+      if (hasClock(part)) { const more = button('btn btn-quiet', '+2 minutes', 'more', () => act(more, `/api/parts/${part.id}/extend`)); actions.append(more); }
+      if (part.kind === 'question') actions.append(button('btn btn-quiet', 'Show the votes', 'votes', () => showPoll(part.poll_id)));
+      const end = button(waiting.length ? 'btn btn-quiet' : 'btn btn-ink', hasClock(part) ? 'Back to class' : part.kind === 'question' ? 'Close the question' : 'Finish this part', 'end', () => act(end, `/api/parts/${part.id}/end`));
+      actions.append(end);
+      now.append(actions);
+      nodes.push(now);
+    }
+    if (waiting.length) {
+      const next = waiting[0], row = el('div', 'rn-next'), actions = el('div', 'rn-actions');
+      const what = heading(next, 'Next'), about = el('span', 'rn-more');
+      about.append(el('span', '', PART_NAMES[next.kind]), ' · ', el('span', '', minutesText(next.minutes)), ' · ', el('span', '', WHERE[next.kind]));
+      what.append(about);
+      const start = button('btn btn-ink', START[next.kind], 'start', () => act(start, `/api/parts/${next.id}/start`));
+      actions.append(start);
+      row.append(what, actions);
+      nodes.push(row);
+    }
+    const foot = el('div', 'rn-foot');
+    if (waiting.length) {
+      const left = waiting.reduce((sum, item) => sum + item.minutes, 0);
+      foot.append(el('span', '', waiting.length === 1 ? `1 part left, ${left} minutes` : `${waiting.length} parts left, ${left} minutes`));
+    } else if (parts.length) foot.append(el('span', '', part ? 'This is the last part of the plan.' : 'All planned parts are done.'));
+    else foot.append(el('span', '', 'No parts were planned for this lecture.'));
+    if (parts.length) {
+      const all = button('link-btn', listOpen ? 'Hide all parts' : 'All parts', 'all', () => { listOpen = !listOpen; draw(); });
+      all.setAttribute('aria-expanded', String(listOpen));
+      foot.append(all);
+    }
+    if (!form) foot.append(button('link-btn', 'Give a task now', 'now', () => { form = {target: 'now', kind: 'task', title: '', minutes: 5, options: ['', ''], correct: ''}; draw(); byId('part-title')?.focus(); }));
+    nodes.push(foot);
+    if (form) nodes.push(editor(lecture.courseId, () => { form = null; loadParts(); draw(); }));
+    if (listOpen) nodes.push(liveList(parts));
+    return nodes;
+  }
+  function totals(signals) {
+    if (!signals || (signals.few && !signals.any)) return 'Nobody has answered yet';
+    if (signals.few) return 'Fewer than 3 students answered, so the totals are hidden';
+    return `Done: ${signals.done} · Need more time: ${signals.more} · Stuck: ${signals.stuck}`;
+  }
+  const LEFT_OUT = {moved: 'Not reached. Moved to the next class', dropped: 'Left out'};
+  function liveList(parts) {
+    const list = el('ol', 'rn-list');
+    parts.forEach(part => {
+      const row = el('li', `rn-${part.status}`), text = partText(part), actions = el('div', 'rn-actions');
+      if (part.status === 'planned') {
+        const next = button('link-btn', 'Move to the next class', `next${part.id}`, () => act(next, `/api/parts/${part.id}/leave`, {to: 'next'}));
+        const drop = button('link-btn', 'Leave out', `drop${part.id}`, () => { if (confirm('Leave this part out? Students see that it was left out.')) act(drop, `/api/parts/${part.id}/leave`, {to: 'drop'}); });
+        actions.append(next, drop);
+      }
+      row.append(text, actions);
+      list.append(row);
+    });
+    return list;
+  }
+  function partText(part) {
+    const text = el('div', 'rn-what'), about = el('span', 'rn-more');
+    text.append(part.title === 'Break' && part.kind === 'break' ? el('strong', '', 'Break') : userText('strong', '', part.title));
+    about.append(el('span', '', PART_NAMES[part.kind]));
+    if (part.status === 'current') about.append(' · ', el('span', '', 'Now'));
+    if (LEFT_OUT[part.status]) about.append(' · ', el('span', '', LEFT_OUT[part.status]));
+    else if (part.took && part.minutes) about.append(' · ', el('span', '', `Planned ${part.minutes} minutes, took ${part.took}`));
+    else if (part.took || part.minutes) about.append(' · ', el('span', '', minutesText(part.took || part.minutes)));
+    if (part.moved_from) about.append(' · ', el('span', '', 'From the last class'));
+    text.append(about);
+    return text;
+  }
+
+  /* ---- After the lecture: what the class did, with a way to each part. For whoever missed it, too ---- */
+  function outline() {
+    const parts = lecture.parts.filter(part => part.status !== 'planned');
+    if (!parts.length) return [];
+    const list = el('ol', 'rn-list');
+    parts.forEach(part => {
+      const row = el('li', `rn-${part.status}`), actions = el('div', 'rn-actions');
+      if (part.slide && part.kind !== 'break') actions.append(button('link-btn', `Slide ${part.slide}`, `slide${part.id}`, () => { SCLive.show(part.slide); byId('live-stage').scrollIntoView({block: 'start'}); }));
+      if (part.poll_id) actions.append(button('link-btn', 'See the question', `poll${part.id}`, () => showPoll(part.poll_id)));
+      row.append(partText(part), actions);
+      list.append(row);
+    });
+    return [el('h2', '', lecture.staff ? 'How the lecture went' : 'What the class did'), list];
+  }
+
+  /* ---- One form for a part, on the course page and in class ---- */
+  const TITLES = {talk: 'What is it about?', task: 'What should the class do?', question: 'The question', break: 'Break'};
+  function editor(courseId, done) {
+    const node = el('form', 'rn-form'), now = form.target === 'now';
+    const field = (label, control, id) => { const wrap = el('div', 'rn-field'), text = el('label', 'field-label', label); text.htmlFor = control.id = id; control.dataset.key = id; wrap.append(text, control); return wrap; };
+    const kind = el('select', 'field-control');
+    ['talk', 'task', 'question', 'break'].forEach(name => { const option = el('option', '', PART_NAMES[name]); option.value = name; kind.append(option); });
+    kind.value = form.kind;
+    const redraw = () => { const fresh = editor(courseId, done); node.replaceWith(fresh); return fresh; };
+    kind.addEventListener('change', () => { form.kind = kind.value; redraw().querySelector('#part-kind')?.focus(); });
+    const minutes = el('input', 'field-control');
+    Object.assign(minutes, {type: 'number', min: 1, max: 120, step: 1, value: form.minutes, inputMode: 'numeric', dir: 'ltr'});
+    minutes.addEventListener('input', () => { form.minutes = minutes.value; });
+    const top = el('div', 'rn-row');
+    if (!now) top.append(field('Kind', kind, 'part-kind'));
+    top.append(field('Minutes', minutes, 'part-minutes'));
+    const title = el('textarea', 'field-control');
+    Object.assign(title, {rows: 2, maxLength: 300, dir: 'auto', value: form.title});
+    title.addEventListener('input', () => { form.title = title.value; });
+    if (form.kind !== 'break') node.append(field(TITLES[form.kind], title, 'part-title'));
+    node.append(top);
+    if (form.kind === 'question') {
+      const set = el('fieldset', 'rn-options');
+      set.append(el('legend', 'field-label', 'Answers. Mark the correct one, if there is one.'));
+      form.options.forEach((text, index) => {
+        const row = el('div', 'rn-option'), mark = el('input'), input = el('input', 'field-control');
+        Object.assign(mark, {type: 'radio', name: 'part-correct', checked: form.correct === index});
+        mark.setAttribute('aria-label', `Answer ${index + 1} is correct`);
+        mark.addEventListener('change', () => { form.correct = index; });
+        Object.assign(input, {type: 'text', maxLength: 100, dir: 'auto', value: text});
+        input.setAttribute('aria-label', `Answer ${index + 1}`);
+        input.dataset.key = `answer${index}`;
+        input.addEventListener('input', () => { form.options[index] = input.value; });
+        row.append(mark, input);
+        set.append(row);
+      });
+      if (form.options.length < 6) set.append(button('link-btn', 'Add an answer', 'more-answers', () => { form.options.push(''); redraw().querySelector(`[data-key="answer${form.options.length - 1}"]`).focus(); }));
+      node.append(set);
+    }
+    const problem = el('p', 'pl-error'), actions = el('div', 'pl-actions');
+    problem.setAttribute('role', 'alert');
+    const save = el('button', 'btn btn-ink', now ? 'Start the task' : 'Save'); save.type = 'submit'; save.dataset.key = 'save';
+    actions.append(save, button('link-btn', 'Cancel', 'cancel', () => { form = null; done(); }));
+    node.append(problem, actions);
+    node.addEventListener('submit', async event => {
+      event.preventDefault();
+      problem.textContent = '';
+      const filled = form.options.map((text, index) => [text.trim(), index]).filter(([text]) => text);
+      const text = form.kind === 'break' ? 'Break' : form.title.trim(), long = Number(form.minutes);
+      if (!text) { problem.textContent = 'Write what the class will do.'; title.focus(); return; }
+      if (!Number.isInteger(long) || long < 1 || long > 120) { problem.textContent = 'Choose between 1 and 120 minutes.'; minutes.focus(); return; }
+      if (form.kind === 'question' && (filled.length < 2 || new Set(filled.map(([value]) => value)).size < filled.length)) { problem.textContent = 'Write at least two different answers.'; return; }
+      const json = {kind: form.kind, title: text, minutes: long};
+      if (form.kind === 'question') {
+        json.options = filled.map(([value]) => value);
+        const correct = filled.findIndex(([, index]) => index === form.correct);
+        if (correct >= 0) json.correct_option = correct;
+      }
+      if (now) json.session_id = lecture.id;
+      save.disabled = true;
+      try {
+        const part = await api(form.id ? `/api/parts/${form.id}` : `/api/courses/${encodeURIComponent(courseId)}/parts`, {method: form.id ? 'PATCH' : 'POST', json});
+        if (now) await api(`/api/parts/${part.id}/start`, {method: 'POST'});
+        form = null;
+        document.activeElement?.blur();
+        done();
+      } catch (error) { problem.textContent = error.message; save.disabled = false; }
+    });
+    return node;
+  }
+
+  /* ---- The course page: written the evening before ---- */
+  function courseSection(parts, courseId, reload) {
+    const section = el('section', 'rn-plan'), total = parts.reduce((sum, part) => sum + part.minutes, 0);
+    const again = onlyDraw => reload(onlyDraw === true);
+    section.append(el('h3', '', 'The parts of the class'));
+    if (parts.length) {
+      section.append(el('p', 'pl-note', `${minutesText(total)} together. In class, one button starts the next part.`));
+      const list = el('ol', 'rn-list'), ids = parts.map(part => part.id);
+      const move = async (node, from, to) => { const wanted = [...ids]; wanted.splice(to, 0, wanted.splice(from, 1)[0]); if (await act(node, `/api/courses/${encodeURIComponent(courseId)}/parts/order`, {ids: wanted})) again(); };
+      parts.forEach((part, index) => {
+        if (form?.id === part.id) { const row = el('li', 'editing'); row.append(editor(courseId, again)); list.append(row); return; }
+        const row = el('li'), actions = el('div', 'rn-actions');
+        const arrow = (label, sign, to) => { const node = button('btn btn-quiet btn-sm rn-arrow', sign, `${label}${part.id}`, () => move(node, index, to)); node.setAttribute('aria-label', label); node.disabled = to < 0 || to >= parts.length; return node; };
+        actions.append(arrow('Move up', '↑', index - 1), arrow('Move down', '↓', index + 1),
+          button('sc-text-btn', 'Edit', `edit-part${part.id}`, () => { form = {id: part.id, target: 'plan', kind: part.kind, title: part.kind === 'break' ? '' : part.title, minutes: part.minutes, options: part.options ? [...part.options] : ['', ''], correct: part.correct_option ?? ''}; again(true); byId('part-title')?.focus(); }));
+        const remove = button('sc-text-btn', 'Remove', `remove-part${part.id}`, async () => { if (confirm('Remove this part from the plan?') && await act(remove, `/api/parts/${part.id}`, null, 'DELETE')) again(); });
+        actions.append(remove);
+        row.append(partText(part), actions);
+        list.append(row);
+      });
+      section.append(list);
+    } else section.append(el('p', 'pl-empty', 'Write the talks, tasks, questions and breaks of the next class. In class, one button starts the next one on every screen.'));
+    if (form && !form.id && form.target === 'plan') section.append(editor(courseId, again));
+    else if (!form && parts.length < 8) section.append(button('btn btn-quiet', 'Add a part', 'add-part', () => { form = {target: 'plan', kind: 'talk', title: '', minutes: 10, options: ['', ''], correct: ''}; again(true); byId('part-title')?.focus(); }));
+    return section;
+  }
+
+  function forget() { form = null; }
+  return {courseSection, forget, get editing() { return Boolean(form); },
+          notReached: () => (lecture?.staff ? lecture.parts.filter(part => part.status === 'planned').length : 0)};
+})();

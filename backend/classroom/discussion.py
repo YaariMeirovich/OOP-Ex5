@@ -93,6 +93,10 @@ def forum_revision(db: Session, session_id: int) -> str:
     promised = db.execute(select(models.Promise.id, models.Promise.status).where(
         models.Promise.session_id == session_id).order_by(models.Promise.id)).all()
     state = [tuple(post) for post in posts], [tuple(row) for row in promised], last_reply, [tuple(row) for row in support]
+    return short_hash(state)
+
+
+def short_hash(state) -> str:
     return hashlib.sha256(repr(state).encode()).hexdigest()[:12]
 
 
@@ -341,29 +345,34 @@ def get_polls(session_id: int, user: auth.CurrentUser, db: auth.Db):
 @router.post("/sessions/{session_id}/polls")
 def create_poll(session_id: int, body: NewPoll, user: auth.CurrentUser, db: auth.Db):
     with write_lock(db):
-        lecture = lecture_for_lecturer(db, session_id, user)
-        sandbox.check_room(db, user, models.Poll, session_id=session_id)
-        require(len(set(body.options)) == len(body.options), 400, "Each option must be different")
-        if body.is_concept:
-            require(lecture.is_active, 409, "A concept question needs a live lecture")
-            require(not body.allow_multiple, 400, "A concept question has a single choice")
-        require(body.correct_option is None or body.is_concept and 0 <= body.correct_option < len(body.options),
-                400, "Invalid correct option")
-        require(lecture.is_active or body.duration_minutes, 400, "A poll after the lecture needs a duration")
-        if body.plan_item_id is not None:
-            item = db.get(models.PlanItem, body.plan_item_id)
-            require(item and item.course_id == lecture.course_id, 404, "Plan item not found")
-        closes_at = None if lecture.is_active else models.utcnow() + timedelta(minutes=body.duration_minutes)
-        poll = models.Poll(session_id=session_id, question=body.question, options=body.options,
-                           allow_multiple=body.allow_multiple, closes_at=closes_at, is_concept=body.is_concept,
-                           correct_option=body.correct_option, plan_item_id=body.plan_item_id,
-                           slide=lecture.slide if lecture.slide_count else None)
-        db.add(poll)
-        notify(db, course_members(db, lecture.course_id), lecture.course_id, "new_poll", "New class poll",
-               body.question, "session", session_id)
-        db.flush()
+        poll = add_poll(db, lecture_for_lecturer(db, session_id, user), user, body)
     hub.publish(session_id)
     return {"poll_id": poll.id}
+
+
+def add_poll(db: Session, lecture: models.Session, user: models.User, body: NewPoll) -> models.Poll:
+    """Inside an open transaction: from the poll form, and from a question of the class plan."""
+    sandbox.check_room(db, user, models.Poll, session_id=lecture.id)
+    require(len(set(body.options)) == len(body.options), 400, "Each option must be different")
+    if body.is_concept:
+        require(lecture.is_active, 409, "A concept question needs a live lecture")
+        require(not body.allow_multiple, 400, "A concept question has a single choice")
+    require(body.correct_option is None or body.is_concept and 0 <= body.correct_option < len(body.options),
+            400, "Invalid correct option")
+    require(lecture.is_active or body.duration_minutes, 400, "A poll after the lecture needs a duration")
+    if body.plan_item_id is not None:
+        item = db.get(models.PlanItem, body.plan_item_id)
+        require(item and item.course_id == lecture.course_id, 404, "Plan item not found")
+    closes_at = None if lecture.is_active else models.utcnow() + timedelta(minutes=body.duration_minutes)
+    poll = models.Poll(session_id=lecture.id, question=body.question, options=body.options,
+                       allow_multiple=body.allow_multiple, closes_at=closes_at, is_concept=body.is_concept,
+                       correct_option=body.correct_option, plan_item_id=body.plan_item_id,
+                       slide=lecture.slide if lecture.slide_count else None)
+    db.add(poll)
+    notify(db, course_members(db, lecture.course_id), lecture.course_id, "new_poll", "New class poll",
+           body.question, "session", lecture.id)
+    db.flush()
+    return poll
 
 
 @router.post("/polls/{poll_id}/vote")

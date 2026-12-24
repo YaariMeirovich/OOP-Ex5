@@ -16,7 +16,7 @@ from sqlalchemy.orm import joinedload, selectinload
 
 from backend.accounts import auth, sandbox
 from backend.core import config, hub, invites, models
-from backend.classroom import count, example, exceptions, media
+from backend.classroom import count, example, exceptions, media, runner
 from backend.core.common import (course_members, CourseRef, find_course, is_lecturer, iso,
                                  lecture_for_lecturer, lecture_for_member, lecture_title, lecturer_course,
                                  notify, one_at_a_time, refuse, require, require_live, write_lock)
@@ -93,8 +93,9 @@ def start_lecture(body: CourseRef, user: auth.CurrentUser, db: auth.Db):
     with write_lock(db):  # two quick clicks must not start two lectures
         course = lecturer_course(db, body.course_id, user)
         if public:
-            deleted, ended = sandbox.tidy(db, course.course_id, keep=example.TITLES)
+            deleted, ended = sandbox.tidy(db, course.course_id, keep=example.TITLES, finish=runner.finish)
             example.restore_plan(db, course.course_id)
+            example.plan_next_class(db, course.course_id)
         lecture = db.query(models.Session).filter_by(course_id=course.course_id, is_active=True).first()
         already_active = lecture is not None
         if not lecture:
@@ -102,6 +103,7 @@ def start_lecture(body: CourseRef, user: auth.CurrentUser, db: auth.Db):
             db.add(lecture)
             db.flush()
             attach_prep(db, course.course_id, lecture.id)
+            runner.take_drafts(db, lecture)
             notify(db, course_members(db, course.course_id), course.course_id, "new_session",
                    "New lecture started", "A live lecture is now available in your course", "session", lecture.id)
         result = {"session_id": lecture.id, "course_id": course.course_id, "already_active": already_active}
@@ -347,6 +349,7 @@ def close_lecture(session_id: int, body: Approval, user: auth.CurrentUser, db: a
         lecture = lecture_for_lecturer(db, session_id, user)
         require_live(lecture)
         check = approve_list(db, lecture, body.approve_mismatch)
+        runner.finish(db, lecture)
         lecture.is_active = lecture.attendance_open = False
         lecture.ended_at = models.utcnow()
         db.query(models.Poll).filter_by(session_id=session_id, closes_at=None).update(

@@ -19,12 +19,12 @@ ALLOWED = re.compile("/api/(" + "|".join([
     r"sessions/\d+/(qr-control|headcount|approve|reset-attendance|close|slide|lost|polls|forum|summary)",
     r"sessions/\d+/(from-home|exceptions|exceptions/decide|exceptions/\d+)", r"sessions/\d+/notes/\d+", r"forum/\d+/(replies|status|me-too|promise)", r"promises/\d+(/(answer|wait))?",
     r"polls/\d+/(vote|revote|close|comments|practice)", r"practice/\d+/(answer|reveal)",
-    r"courses/join", r"courses/[\w-]+/(prep|prep/answer|plan|promises)", r"plan/\d+",
+    r"courses/join", r"courses/[\w-]+/(prep|prep/answer|plan|promises|parts|parts/order)", r"plan/\d+", r"parts/\d+(/(start|end|extend|leave|signal))?",
     r"notifications(/.*)?"]) + ")")
 KEPT_LECTURES = 20
 LONGEST_LECTURE = timedelta(hours=3)
 LIMITS = {models.ForumPost: 100, models.ForumReply: 30, models.PollComment: 50, models.Poll: 20,
-          models.PlanItem: 30, models.Prep: 50, models.Promise: 30}
+          models.PlanItem: 30, models.Prep: 50, models.Promise: 30, models.ClassPart: 30}
 
 
 def check_action(method: str, path: str):
@@ -38,15 +38,16 @@ def check_room(db, user, table, **where):
         raise HTTPException(429, "The public test course is full. Start a new lecture to continue")
 
 
-def tidy(db, course_id: str, keep: tuple = ()) -> tuple[list[int], list[int]]:
+def tidy(db, course_id: str, keep: tuple = (), finish=lambda db, lecture: None) -> tuple[list[int], list[int]]:
     """Before a public lecture starts, inside its transaction: ends a forgotten lecture and deletes the oldest ones.
-    Lectures with a title in keep stay.
+    Lectures with a title in keep stay. finish(db, lecture) runs for a lecture that ends here.
 
     Returns the deleted and the ended lectures; the caller removes slides and tells open screens after the commit."""
     now, ended = models.utcnow(), []
     lectures = db.query(models.Session).filter_by(course_id=course_id).order_by(models.Session.id.desc()).all()
     for lecture in lectures:
         if lecture.is_active and now - lecture.started_at > LONGEST_LECTURE:
+            finish(db, lecture)
             lecture.is_active = lecture.attendance_open = False
             lecture.photo_token, lecture.ended_at = None, now
             ended.append(lecture.id)

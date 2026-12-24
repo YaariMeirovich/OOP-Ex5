@@ -2,7 +2,8 @@
    The server sends this view no names, emails, comments or questions, so nothing private can appear here. */
 
 const projector = {session: 0, state: null, mover: null, connection: null, showPoll: null, lastPoll: null,
-                   code: null, codeUntil: 0, codeTimer: null};
+                   code: null, codeUntil: 0, codeTimer: null,
+                   clock: partClock(), showTask: true};
 
 async function projectorRequest(path, json) {
   const options = {cache: 'no-store'};
@@ -31,6 +32,8 @@ function startProjector() {
       const before = projector.state;
       projector.state = message;
       projector.mover.confirmed(message.slide);
+      if (before?.part?.id !== message.part?.id) projector.showTask = true;
+      projector.clock.set(message.part);
       followPoll(before);
       if (message.attendance_open && !before?.attendance_open) refreshCode();
       drawProjector();
@@ -58,15 +61,18 @@ function drawProjector() {
   const slide = projector.mover.wanted || state.slide;
   const poll = state.polls.find(item => item.is_active) || state.polls[0];
   const pollShown = state.is_active && Boolean(poll) && (projector.showPoll ?? !state.slide_count);
-  const slideShown = state.is_active && !pollShown && state.slide_count > 0;
+  const taskShown = state.is_active && !pollShown && hasClock(state.part) && projector.showTask;
+  const slideShown = state.is_active && !pollShown && !taskShown && state.slide_count > 0;
   const checkin = state.is_active && state.attendance_open;
 
-  byId('pj-stage').dataset.main = pollShown ? 'poll' : slideShown ? 'slide' : 'title';
+  byId('pj-stage').dataset.main = pollShown ? 'poll' : taskShown ? 'task' : slideShown ? 'slide' : 'title';
   byId('pj-stage').classList.toggle('pj-with-checkin', checkin);
   byId('pj-checkin').classList.toggle('hidden', !checkin);
   byId('pj-slide').classList.toggle('hidden', !slideShown);
   byId('pj-poll').classList.toggle('hidden', !pollShown);
-  byId('pj-title').classList.toggle('hidden', pollShown || slideShown);
+  byId('pj-task').classList.toggle('hidden', !taskShown);
+  byId('pj-title').classList.toggle('hidden', pollShown || taskShown || slideShown);
+  if (taskShown) drawTask(state.part);
 
   if (slideShown) showSlideImage(byId('pj-slide'), slideUrl(projector.session, slide), `Slide ${slide}`);
   byId('pj-position').classList.toggle('hidden', !slideShown);
@@ -79,9 +85,27 @@ function drawProjector() {
   byId('pj-course').textContent = state.title ? `${state.course_title} · ${state.title}` : state.course_title;
   byId('pj-count').textContent = state.checked_in_count === 1 ? '1 student checked in' : `${state.checked_in_count} students checked in`;
   const switcher = byId('pj-switch');
-  switcher.classList.toggle('hidden', !(state.is_active && poll && state.slide_count));
-  switcher.textContent = pollShown ? 'Show slide' : 'Show poll';
+  const running = !poll?.is_active && hasClock(state.part);  // the task comes before a poll that already closed
+  switcher.classList.toggle('hidden', !(state.is_active && (poll || running) && state.slide_count));
+  switcher.dataset.turns = running ? 'task' : 'poll';
+  switcher.textContent = pollShown || taskShown ? 'Show slide' : running ? 'Show task' : 'Show poll';
 }
+
+function drawTask(part) {
+  const box = byId('pj-task'), title = box.querySelector('h1');
+  box.querySelector('.pj-task-kind').textContent = part.kind === 'break' ? '' : 'Task';
+  title.dir = 'auto';
+  title.toggleAttribute('data-no-translate', part.kind !== 'break');
+  title.textContent = part.title;
+  tickTask();
+}
+function tickTask() {
+  if (!hasClock(projector.state?.part)) return;
+  const box = byId('pj-task');
+  box.querySelector('.pj-task-clock').textContent = projector.clock.text();
+  box.querySelector('.pj-task-up').classList.toggle('hidden', projector.clock.left() > 0);
+}
+setInterval(tickTask, 500);
 
 function drawProjectorPoll(poll) {
   const box = byId('pj-poll');
@@ -134,7 +158,9 @@ document.addEventListener('fullscreenchange', () => {
   byId('pj-full').textContent = document.fullscreenElement ? 'Exit full screen' : 'Full screen';
 });
 byId('pj-switch').addEventListener('click', () => {
-  projector.showPoll = byId('pj-stage').dataset.main !== 'poll';
+  const main = byId('pj-stage').dataset.main;
+  if (byId('pj-switch').dataset.turns === 'task') { projector.showTask = main !== 'task'; projector.showPoll = false; }
+  else projector.showPoll = main !== 'poll';
   drawProjector();
 });
 // A lecturer with a clicker usually has this window in front. Clickers send Page Down and Page Up.
@@ -144,6 +170,9 @@ document.addEventListener('keydown', event => {
   const by = event.key === 'PageDown' ? 1 : event.key === 'PageUp' ? -1 : slideStep(event);
   if (!by) return;
   event.preventDefault();
+  // The class is busy with a vote or a task: a press on the clicker must not move a slide that nobody sees.
+  const main = byId('pj-stage').dataset.main;
+  if (main === 'task' || (main === 'poll' && state.polls.some(poll => poll.is_active))) return;
   const slide = (projector.mover.wanted || state.slide) + by;
   if (slide >= 1 && slide <= state.slide_count) projector.mover.go(slide);
 });

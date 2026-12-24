@@ -55,7 +55,8 @@ async function endLecture() {
     const state = await api(`/api/sessions/${id}/live-state`), missing = missingBeforeEnd(state);
     const lines = [END_WITHOUT[missing] || END_LECTURE], waiting = SCExceptions.waiting(state);
     if (waiting) lines.push(waiting === 1 ? REQUEST_WAITS : `${waiting} ${REQUESTS_WAIT}`);
-    const promised = SCPlan.promisedToday();
+    const left = SCRun.notReached(), promised = SCPlan.promisedToday();
+    if (left) lines.push(left === 1 ? '1 part was not reached. It moves to the next class.' : `${left} parts were not reached. They move to the next class.`);
     if (promised) lines.push(promised === 1 ? 'You promised 1 answer today. It opens your next class plan.' : `You promised ${promised} answers today. They open your next class plan.`);
     if (id !== currentSessionId || !confirm(lines.map(line => SC_I18N.t(line)).join('\n\n'))) return;
     const result = await api(`/api/sessions/${id}/close`, {method: 'POST', json: {approve_mismatch: missing !== null}});

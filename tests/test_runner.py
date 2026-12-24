@@ -1,0 +1,155 @@
+"""The class plan that runs the lecture: written before class, one part at a time, and nothing gets lost."""
+from datetime import timedelta
+
+import pytest
+
+from backend.core import models
+from conftest import COURSE, STUDENT
+from test_attendance import error_code
+
+QUESTION = {"kind": "question", "title": "What does range(5) end with?", "minutes": 5, "options": ["4", "5"], "correct_option": 0}
+TASK = {"kind": "task", "title": "Trace the loop in pairs", "minutes": 6}
+TALK = {"kind": "talk", "title": "Loops", "minutes": 15}
+
+
+def add(lecturer, body, **extra):
+    answer = lecturer.post(f"/api/courses/{COURSE}/parts", json={**body, **extra})
+    assert answer.status_code == 200, answer.text
+    return answer.json()["id"]
+
+
+def do(client, part, action, **body):
+    return client.post(f"/api/parts/{part}/{action}", json=body)
+
+
+def start_lecture(lecturer):
+    return lecturer.post("/api/sessions/start", json={"course_id": COURSE}).json()["session_id"]
+
+
+def parts(client, lecture):
+    return client.get(f"/api/sessions/{lecture}/parts").json()["parts"]
+
+
+def screen(client, lecture, view=""):
+    with client.websocket_connect(f"/ws/sessions/{lecture}{view}") as socket:
+        socket.receive_json()
+        return socket.receive_json()
+
+
+@pytest.fixture
+def planned(lecturer):
+    ids = [add(lecturer, body) for body in (TALK, QUESTION, TASK)]
+    return start_lecture(lecturer), ids
+
+
+def test_the_plan_of_the_evening_becomes_the_lecture(lecturer, planned):
+    lecture, ids = planned
+    assert [part["id"] for part in parts(lecturer, lecture)] == ids
+    assert lecturer.get(f"/api/courses/{COURSE}/next-class").json()["parts"] == []  # it is in the lecture now
+
+
+def test_students_and_the_projector_never_see_what_comes_next(lecturer, student, planned):
+    lecture, (talk, question, _) = planned
+    do(lecturer, talk, "start")
+    for view in (screen(student, lecture), screen(lecturer, lecture, "?view=projector")):
+        assert view["part"]["title"] == "Loops" and "range(5)" not in str(view) and "parts_rev" not in view
+    assert [part["title"] for part in parts(student, lecture)] == ["Loops"]
+    do(lecturer, question, "start")
+    seen = screen(student, lecture)
+    assert seen["polls"][0]["question"] == QUESTION["title"] and seen["polls"][0]["correct_option"] is None
+    assert "correct_option" not in seen["part"] and "correct_option" not in str(parts(student, lecture))
+
+
+def test_starting_the_next_part_ends_the_one_before(lecturer, planned):
+    lecture, (talk, question, task) = planned
+    do(lecturer, question, "start")
+    assert do(lecturer, question, "start").status_code == 200  # a second click
+    assert len(lecturer.get(f"/api/sessions/{lecture}/polls").json()) == 1
+    do(lecturer, task, "start")
+    assert lecturer.get(f"/api/sessions/{lecture}/polls").json()[0]["is_active"] is False
+    assert {part["id"]: part["status"] for part in parts(lecturer, lecture)} == {talk: "planned", question: "done", task: "current"}
+    assert error_code(do(lecturer, question, "start")) == (409, "PART_STARTED")  # an old window
+
+
+def test_one_clock_for_every_screen(lecturer, student, planned, db):
+    lecture, (_, _, task) = planned
+    do(lecturer, task, "start")
+    for client, view in ((student, ""), (lecturer, ""), (lecturer, "?view=projector")):
+        assert 355 <= screen(client, lecture, view)["part"]["seconds_left"] <= 360
+    db.get(models.ClassPart, task).clock_ends = models.utcnow() - timedelta(minutes=3)
+    db.commit()
+    assert screen(student, lecture)["part"]["seconds_left"] == 0  # time is up, and the task goes on until the lecturer ends it
+    assert 115 <= do(lecturer, task, "extend").json()["seconds_left"] <= 120
+    do(lecturer, task, "end")
+    assert screen(student, lecture)["part"] is None
+    assert error_code(do(lecturer, task, "extend")) == (409, "NO_CLOCK")
+
+
+def test_signals_are_totals_from_three_students(lecturer, student, student2, sign_in, planned):
+    lecture, (_, _, task) = planned
+    assert error_code(do(student, task, "signal", state="done")) == (409, "TASK_ENDED")  # not started yet
+    do(lecturer, task, "start")
+    do(student, task, "signal", state="stuck")
+    do(student, task, "signal", state="more")  # one answer for each student
+    do(student2, task, "signal", state="done")
+    assert screen(lecturer, lecture)["signals"] == {"few": True, "any": True}
+    do(sign_in("student3@example.com"), task, "signal", state="done")
+    assert screen(lecturer, lecture)["signals"] == {"done": 2, "more": 1, "stuck": 0}
+    assert "signals" not in screen(student, lecture) and "signals" not in screen(lecturer, lecture, "?view=projector")
+    assert STUDENT not in str(parts(lecturer, lecture))
+    assert student.get(f"/api/sessions/{lecture}/parts").json()["my_signal"] == "more"
+    do(lecturer, task, "extend")  # who needed time got it, and can say so again
+    assert student.get(f"/api/sessions/{lecture}/parts").json()["my_signal"] is None
+    do(student2, task, "signal", state=None)
+    assert screen(lecturer, lecture)["signals"]["few"]
+
+
+def test_what_was_not_reached_moves_or_is_dropped(lecturer, student, planned):
+    lecture, (talk, question, task) = planned
+    do(lecturer, talk, "start")
+    assert do(lecturer, question, "leave", to="drop").json() == {"status": "dropped"}
+    lecturer.post(f"/api/sessions/{lecture}/close", json={})  # the task was simply not reached
+    assert [(part["title"], part["status"]) for part in parts(student, lecture)] == [
+        ("Loops", "done"), (QUESTION["title"], "dropped"), (TASK["title"], "moved")]
+    [draft] = lecturer.get(f"/api/courses/{COURSE}/next-class").json()["parts"]
+    assert (draft["title"], draft["moved_from"], draft["minutes"]) == (TASK["title"], task, 6)
+    following = start_lecture(lecturer)
+    assert [part["title"] for part in parts(lecturer, following)] == [TASK["title"]]
+
+
+def test_a_task_in_the_middle_of_a_class_without_a_plan(lecturer, lecture):
+    part = add(lecturer, TASK, session_id=lecture)
+    do(lecturer, part, "start")
+    assert screen(lecturer, lecture)["part"]["title"] == TASK["title"]
+
+
+def test_editing_ordering_and_the_limit(lecturer):
+    first, second = add(lecturer, TALK), add(lecturer, TASK)
+    order = f"/api/courses/{COURSE}/parts/order"
+    assert lecturer.post(order, json={"ids": [second, first]}).status_code == 200
+    assert error_code(lecturer.post(order, json={"ids": [second]})) == (409, "PLAN_CHANGED")
+    assert lecturer.patch(f"/api/parts/{first}", json=QUESTION).json()["options"] == ["4", "5"]
+    assert [p["id"] for p in lecturer.get(f"/api/courses/{COURSE}/next-class").json()["parts"]] == [second, first]
+    assert lecturer.delete(f"/api/parts/{second}").status_code == 200
+    for _ in range(7):
+        add(lecturer, TALK)
+    assert lecturer.post(f"/api/courses/{COURSE}/parts", json=TALK).status_code == 409
+    for wrong in ({**QUESTION, "options": ["4", "4"]}, {**QUESTION, "options": None}, {**QUESTION, "correct_option": 2},
+                  {**TASK, "minutes": 0}):
+        assert lecturer.post(f"/api/courses/{COURSE}/parts", json=wrong).status_code == 422
+
+
+def test_deleting_a_lecture_or_a_course_deletes_its_parts(lecturer, planned, db):
+    lecture, _ = planned
+    lecturer.post(f"/api/sessions/{lecture}/close", json={})
+    assert lecturer.delete(f"/api/sessions/{lecture}").status_code == 200
+    assert {part.session_id for part in db.query(models.ClassPart)} == {None}  # the copies for the next class
+    assert lecturer.delete(f"/api/courses/{COURSE}").status_code == 200
+    db.expire_all()
+    assert db.query(models.ClassPart).count() == 0
+
+
+def test_a_student_cannot_run_the_lecture(student, planned):
+    _, (talk, *_) = planned
+    assert {do(student, talk, action, **body).status_code for action, body in
+            (("start", {}), ("end", {}), ("extend", {}), ("leave", {"to": "drop"}))} == {403}

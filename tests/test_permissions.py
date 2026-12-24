@@ -31,6 +31,8 @@ def routes():
 
 # Valid bodies, so that a refusal comes from the permission check and not from validation.
 BODIES = {
+    "/parts": {"kind": "talk", "title": "x", "minutes": 5}, "PATCH /api/parts/": {"kind": "talk", "title": "x", "minutes": 5},
+    "/order": {"ids": []}, "/leave": {"to": "drop"}, "/signal": {"state": "done"},
     "/promises/{promise_id}/answer": {"text": "x"}, "/promises": {"text": "x"}, "/promise": {"on": True}, "/wait": {"on": True},
     "PUT /api/courses/{course_id}/prep": {"goal": "x"}, "/prep/answer": {"prep_id": 1, "needs": []},
     "PUT /api/sessions/{session_id}/notes/{slide}": {"text": "x"}, "/answer": {"option": 0},
@@ -70,6 +72,7 @@ def world(lecturer, student, lecture, db):
     assert lecturer.put(f"/api/courses/{COURSE}/prep", json={"goal": "Read"}).status_code == 200
     assert lecturer.post(f"/api/courses/{COURSE}/plan", json={"kind": "own", "label": "x"}).status_code == 200
     assert lecturer.post(f"/api/courses/{COURSE}/promises", json={"text": "x"}).status_code == 200
+    assert lecturer.post(f"/api/courses/{COURSE}/parts", json={**BODIES["/parts"], "session_id": lecture}).status_code == 200
     return {"course_id": COURSE, "email": STUDENT, "slide": 1, "page": 1, "number": 1, "n": 1, "session_id": lecture}
 
 

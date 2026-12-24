@@ -77,6 +77,7 @@ class Course(Base):
     preps = children("Prep", "course")
     plan_items = children("PlanItem", "course")
     promises = children("Promise", "course")
+    parts = children("ClassPart", "course")
 
 
 class StudentCourse(Base):
@@ -144,6 +145,7 @@ class Session(Base):
     notes = children("Note", "session")
     class_list = relationship("ClassList", back_populates="session", uselist=False, cascade="all, delete-orphan")
     exceptions = children("AttendanceException", "session")
+    parts = children("ClassPart", "session")
 
 
 class AttendanceRecord(Base):
@@ -406,6 +408,47 @@ class PlanItem(Base):
     created_at = Column(DateTime, nullable=False, default=utcnow)
 
     course = relationship("Course", back_populates="plan_items")
+
+
+# ---- The class plan that runs the lecture ----
+class ClassPart(Base):
+    """One part of a lecture: a talk, a task with a clock, a question or a break.
+
+    Written before class it has no lecture yet. Starting a lecture takes all waiting parts into it."""
+    __tablename__ = "class_parts"
+    __table_args__ = {"sqlite_autoincrement": True}  # an old window must never start a newer part
+    id = Column(Integer, primary_key=True)
+    course_id = Column(String(40), ForeignKey("courses.course_id"), nullable=False, index=True)
+    session_id = Column(Integer, ForeignKey("sessions.id"), index=True)
+    position = Column(Integer, nullable=False)
+    kind = Column(String(10), nullable=False)     # talk, task, question or break
+    title = Column(String(300), nullable=False)   # the instruction of a task, the text of a question
+    minutes = Column(Integer, nullable=False)
+    options = Column(JSON)                        # only a question
+    correct_option = Column(Integer)
+    status = Column(String(10), nullable=False, default="planned")  # planned, current, done, moved or dropped
+    started_at = Column(DateTime)
+    ended_at = Column(DateTime)
+    clock_ends = Column(DateTime)                 # a task or a break: the same moment on every screen
+    slide = Column(Integer)                       # slide on screen when the part started
+    poll_id = Column(Integer, ForeignKey("polls.id", ondelete="SET NULL"))
+    moved_from = Column(Integer)                  # the part of the earlier lecture that was not reached
+
+    course = relationship("Course", back_populates="parts")
+    session = relationship("Session", back_populates="parts")
+    signals = children("PartSignal", "part")
+
+
+class PartSignal(Base):
+    """What a student pressed during a task. The lecturer sees totals only, and only from MIN_GROUP students."""
+    __tablename__ = "part_signals"
+    __table_args__ = (UniqueConstraint("part_id", "student_email"),)
+    id = Column(Integer, primary_key=True)
+    part_id = Column(Integer, ForeignKey("class_parts.id"), nullable=False)
+    student_email = Column(String(254), nullable=False)
+    state = Column(String(10), nullable=False)    # done, more or stuck
+
+    part = relationship("ClassPart", back_populates="signals")
 
 
 # ---- Homework ----

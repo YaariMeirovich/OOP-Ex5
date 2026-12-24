@@ -14,6 +14,7 @@ SLIDES = config.EXAMPLES / "demo.pdf"
 HARD_SLIDE = 3
 HARD_TOPIC = f"Slide {HARD_SLIDE}: What if I go offline?"
 OPEN_QUESTION = "Does the phone get every missed slide?"
+PAIRS = "In pairs: turn off the Wi-Fi of one phone for ten seconds. What does it show when it is back?"
 
 
 def lectures(db, course_id: str) -> list[models.Session]:
@@ -43,7 +44,31 @@ def add(db, course_id: str) -> list[int]:
     question(db, second, students, "A phone missed two slides. What does it show when it is back?",
              ["The two missed slides, one by one", "The slide on the board now"], [(0, 0, 1), (1, 1, 1)],
              slide=HARD_SLIDE, plan_item_id=topic.id)
+    checked = db.query(models.Poll).filter_by(session_id=second.id).one()
+    at = second.started_at
+    parts = [("talk", "What a phone does when it reconnects", 20, 24, 1, None), ("question", checked.question, 10, 9, HARD_SLIDE, checked.id),
+             ("break", "Break", 10, 11, None, None), ("task", PAIRS, 5, None, None, None)]
+    for position, (kind, title, minutes, took, slide, poll_id) in enumerate(parts, 1):
+        ends = took and at + timedelta(minutes=took)
+        db.add(models.ClassPart(course_id=course_id, session_id=second.id, position=position, kind=kind, title=title, minutes=minutes,
+                                status="done" if took else "moved", started_at=at if took else None, ended_at=ends, slide=slide,
+                                poll_id=poll_id, options=checked.options if poll_id else None))
+        at = ends or at
+    plan_next_class(db, course_id)
     return [first.id, second.id]
+
+
+def plan_next_class(db, course_id: str):
+    """Four short parts, so a visitor can run a lecture at once. Only when nothing waits: a plan of the lecturer stays."""
+    if db.query(models.ClassPart).filter_by(course_id=course_id, session_id=None).first():
+        return
+    missed = db.query(models.ClassPart.id).filter_by(course_id=course_id, title=PAIRS, status="moved").first()
+    for position, (kind, title, minutes, extra) in enumerate((
+            ("talk", OPEN_QUESTION, 10, {}), ("task", PAIRS, 5, {"moved_from": missed and missed.id}),
+            ("question", "The phone was offline for three slides. What does it show first?", 5,
+             {"options": ["The first slide it missed", "The slide on the board now", "Nothing until it is opened again"], "correct_option": 1}),
+            ("break", "Break", 5, {})), 1):
+        db.add(models.ClassPart(course_id=course_id, position=position, kind=kind, title=title, minutes=minutes, **extra))
 
 
 def finished_lecture(db, course_id, title, days_ago, students, everyone) -> models.Session:

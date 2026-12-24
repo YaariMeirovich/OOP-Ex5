@@ -17,7 +17,7 @@ from sqlalchemy.orm import joinedload, selectinload
 
 from backend.accounts import auth, sandbox
 from backend.core import invites, models
-from backend.classroom import exceptions, media, promises
+from backend.classroom import exceptions, media, promises, runner
 from backend.core.common import (course_members, lecture_for_lecturer, lecture_title, lecturer_course,
                                  limited_text, member_course, MIN_GROUP, notify, refuse, require,
                                  require_student, write_lock)
@@ -356,7 +356,8 @@ def next_class(course_id: str, user: auth.CurrentUser, db: auth.Db):
     found = find_evidence(db, course, recent, {(item.kind, item.source_id) for item in shown})
     prep = open_prep(db, course_id)
     return {"prep": prep and prep_totals(prep), "plan": plan_view(db, shown, found),
-            "suggestions": suggestions(found, recent, items), "promises": promises.views(db, course, user, only_open=True)}
+            "suggestions": suggestions(found, recent, items), "promises": promises.views(db, course, user, only_open=True),
+            "parts": [runner.staff_view(part) for part in runner.drafts(db, course_id)]}
 
 
 @router.post("/courses/{course_id}/plan")

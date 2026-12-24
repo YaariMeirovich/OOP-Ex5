@@ -87,7 +87,7 @@
   // Never replace a field while somebody writes in it.
   function typing() {
     const active = document.activeElement;
-    return Boolean(prepForm || editing || SCPromises.writing || (byId('course-next').contains(active) && active.matches('input[type="text"]') && active.value));
+    return Boolean(prepForm || editing || SCRun.editing || SCPromises.writing || (byId('course-next').contains(active) && active.matches('input[type="text"]') && active.value));
   }
   function draw() {
     if (!course || !data) return;  // the page was left while a request was running
@@ -117,7 +117,8 @@
     if (prep && prep.my_needs) nodes.push(prepBox(prep));
     return [...nodes, ...promisedList(), ...explainedList()];
   }
-  const reloadCourse = onlyDraw => { if (onlyDraw === true) { draw(); return null; } return load(); };
+  // After a change nothing is being written any more, so the page is always drawn.
+  const reloadCourse = async onlyDraw => { if (onlyDraw !== true) await load(); draw(); };
   function promisedList() {
     const open = data.promises.filter(item => item.status === 'open'), closed = data.promises.filter(item => item.status !== 'open');
     const part = (text, items) => items.length ? [el('h3', '', text), SCPromises.list(items, false, reloadCourse)] : [];
@@ -229,7 +230,7 @@
     owed.append(el('h3', '', 'Answers you promised'), data.promises.length ? SCPromises.list(data.promises, true, reloadCourse)
       : el('p', 'pl-empty', 'Nothing is open. In class, press "I\'ll get back to you" on a question, or write here what you promised aloud.'),
       SCPromises.aloudForm(course.courseId, load));
-    return [head, ...line, columns, owed];
+    return [head, SCRun.courseSection(data.parts, course.courseId, reloadCourse), ...line, columns, owed];
   }
   // The topics of the plan along the semester. A topic the lecturer only wrote down has no lecture to start from yet.
   function planLine() {
@@ -519,7 +520,7 @@
     const card = el('details', 'pl-live'), summary = el('summary');
     card.open = Boolean(lecture.open); summary.dataset.key = 'plan';
     card.addEventListener('toggle', () => { if (lecture) lecture.open = card.open; });
-    summary.append(el('span', 'pl-live-title', 'Class plan'), el('span', 'count-chip', ''));
+    summary.append(el('span', 'pl-live-title', 'Topics to cover'), el('span', 'count-chip', ''));
     const count = () => { summary.lastChild.textContent = `${plan.filter(item => item.done).length} of ${plan.length} covered`; };
     if (plan.length) count(); else summary.lastChild.remove();
     if (promises.length) summary.append(el('span', 'count-chip', promises.length === 1 ? '1 promised answer' : `${promises.length} promised answers`));
@@ -566,6 +567,7 @@
   function clear() {
     course = data = prepForm = editing = answer = lecture = null;
     held = [];
+    SCRun.forget();
     showAll = moreEvidence = false;
     byId('course-next').replaceChildren();
     byId('course-next').className = 'hidden';

@@ -58,7 +58,7 @@
   function redraw(root, build) {
     const key = root.contains(document.activeElement) && document.activeElement.dataset.key;
     root.replaceChildren(...build());
-    if (key) (root.querySelector(`[data-key="${CSS.escape(key)}"]`) || root.querySelector('h2, summary'))?.focus({preventScroll: true});
+    if (key) (root.querySelector(`[data-key="${CSS.escape(key)}"]`) || root.querySelector('h2, summary') || root.querySelector('button'))?.focus({preventScroll: true});
   }
   function heading(text) { const node = el('h2', '', text); node.tabIndex = -1; return node; }
   function link(url) {
@@ -521,7 +521,7 @@
   // After class: what is left to do from this lecture, and the way to the next one.
   function afterClassCard() {
     const mine = lecture.promises.filter(item => item.session_id === lecture.sessionId), card = el('section', 'pl-after');
-    if (mine.length) card.append(el('h2', '', 'Answers you promised'), SCPromises.list(mine, true, reloadLecture));
+    if (mine.length) card.append(heading('Answers you promised'), SCPromises.list(mine, true, reloadLecture));
     card.append(button('btn btn-quiet', 'Plan the next class', 'next-class', goBackToCourse));
     return [card];
   }

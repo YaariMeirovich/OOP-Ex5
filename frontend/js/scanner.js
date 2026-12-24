@@ -135,7 +135,7 @@ async function submitCheckin({sessionId, code, method}) {
   } finally {
     checkinBusy = false;
     byId('checkin-submit').disabled = false;
-    focusIfLost(byId('student-checkin-controls').classList.contains('hidden') ? byId('checkin-result') : byId('checkin-submit'));
+    focusIfLost([byId('checkin-submit'), byId('checkin-result').querySelector('button'), byId('checkin-result')].find(node => node?.checkVisibility()));
   }
 }
 

@@ -160,7 +160,11 @@ function rememberLecture(sessionId) {
 let turns = 0;  // counts the pages that were opened, so a slow answer never replaces a newer page
 function rememberPage(page) {
   const before = history.state?.page;
-  if (JSON.stringify(before) === JSON.stringify(page)) return;  // also after Back: the browser is already there
+  const which = ({home, course, lecture, assignment}) => JSON.stringify([home, course, lecture, assignment]);
+  if (before && which(before) === which(page)) {  // also after Back and a reload: the browser is already there
+    if (page.title) history.replaceState({...history.state, page}, '');  // the name may be known only now
+    return;
+  }
   history[before ? 'pushState' : 'replaceState']({page, who: currentUser.email}, '');
 }
 async function openPage({page, place} = {}) {
@@ -176,6 +180,7 @@ async function openPage({page, place} = {}) {
 let lastState = null;  // the history entry of the page on the screen
 window.addEventListener('popstate', event => {
   if (!currentUser) return;
+  toggleNotificationPanel(false);
   if (document.querySelector('.join-overlay:not(.hidden)') && lastState) {  // Back closes an open window, and the page under it stays
     history.pushState(lastState, '');
     return closeWindows();
@@ -240,13 +245,13 @@ function startNewPageAtTop() {
   shownPage = page;
 }
 
-function goHome() {
+function goHome(comesBack = false) {
   if (!currentUser) return;
   currentCourseId = null;
   currentSessionId = null;
   currentAssignmentId = null;
   hideAllSections();
-  rememberPage({home: true});
+  if (comesBack !== true) rememberPage({home: true});
   byId('dashboard-section').classList.remove('hidden');
   byId('btn-enroll').classList.toggle('hidden', currentUser.role !== 'student');
   byId('lecturer-course-actions').classList.toggle('hidden', currentUser.role !== 'lecturer');
@@ -731,7 +736,7 @@ async function openLecture(sessionId) {
 }
 
 function openSessionView(sessionId, isActive) {
-  const again = currentSessionId === Number(sessionId) && document.activeElement !== document.body;
+  const again = currentSessionId === Number(sessionId);
   hideAllSections();
   rememberLecture(sessionId);
   rememberPage({lecture: Number(sessionId)});

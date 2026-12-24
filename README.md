@@ -10,7 +10,9 @@ It continues our Ex2 project, [SmartClass](https://github.com/YairCohen3/OOP-Ex2
 
 ## Try it now
 
-**Open <https://oop-ex5-production.up.railway.app>. Nothing to install.**
+**On your own computer:** [three commands](#run-it), no key and no account. It opens the version described here.
+
+**Online:** <https://oop-ex5-production.up.railway.app>. It runs the version that was last published, so a feature described here can be missing there until the next release.
 
 1. Press **Enter as a lecturer**, open the course and press **Start new lecture**.
 2. On a phone, or in a private window, open the same site and press **Enter as a student**.
@@ -18,7 +20,7 @@ It continues our Ex2 project, [SmartClass](https://github.com/YairCohen3/OOP-Ex2
 
 The course already holds two finished lectures. **Next class** on the lecturer's page shows the main idea: a topic that three students found hard, how it came back, and the result.
 
-These are test accounts with invented names, shared by all visitors. To run everything on your own computer, see [Run it](#run-it).
+These are test accounts with invented names. Online they are shared by all visitors.
 
 ## Screenshots
 

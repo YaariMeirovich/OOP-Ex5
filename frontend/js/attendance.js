@@ -124,6 +124,7 @@ async function approveAttendance(approveMismatch) {
   try {
     await api(`/api/sessions/${currentSessionId}/approve`, {method: 'POST', json: {approve_mismatch: Boolean(approveMismatch)}});
     await loadLecturerLiveState();
+    focusIfLost(byId('summary-count-text'));
     showToast('✓ Attendance approved · The report is ready to download');
   } catch (error) { showToast(error.message, true); }
 }

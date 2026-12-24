@@ -129,8 +129,9 @@ async function restoreSession() {
   try {
     const {page, place, who} = history.state || {}, lecture = sessionStorage.getItem('smartclass-lecture'), fromLink = location.hash.startsWith('#checkin=');
     enterApp(await api('/api/auth/me'), true);
+    document.body.classList.remove('restoring');  // signed in: from here a slow page never hides the sign-in board
     if (who === currentUser.email && (page?.course || page?.assignment) && !fromLink) await openPage({page});
-    else if (lecture && !fromLink) await openLecture(Number(lecture)).then(() => { if (page?.lecture === Number(lecture)) returnToPlace(place); }, () => {});  // deleted meanwhile: the course list stays
+    else if (lecture && !fromLink) await openLecture(Number(lecture)).then(() => { if (page?.lecture === Number(lecture)) returnToPlace(place); }, () => history.replaceState({page: {home: true}, who: currentUser?.email}, ''));  // deleted meanwhile: the course list stays
   }
   catch (error) {
     if (error.status === 401) localStorage.removeItem('smartclass-signed-in');
@@ -232,10 +233,10 @@ function enterApp(user, reloaded = false) {
   notificationInitialized = false;
   loadNotifications();
   startAutoSync();
-  if (!reloaded || !history.state?.page) history.replaceState({page: {home: true}}, '');  // a new sign-in starts at home
-  movingInHistory = true;  // after a reload the page that was open comes next
-  goHome();
-  movingInHistory = false;
+  // A new sign-in starts at home. After a reload the page that was open comes next, so home is not a step of its own.
+  const comesBack = reloaded && history.state?.page && history.state.who === user.email;
+  if (!comesBack) history.replaceState({page: {home: true}, who: user.email}, '');
+  goHome(comesBack);
   openCheckinLink();
 }
 

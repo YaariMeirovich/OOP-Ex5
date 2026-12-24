@@ -125,6 +125,9 @@ Object.assign((window.SC_HE = window.SC_HE || {}), {
   "From home. The report says that you declared it and your lecturer accepted.": "מהבית. בדוח כתוב שזו הצהרה שלכם, ושהיא אושרה.",
   "Your lecturer added you as arrived late.": "נוספתם לרשימה כמי שהגיעו באיחור.",
   "Your lecturer added you, because your phone did not work.": "נוספתם לרשימה כי הטלפון לא עבד.",
+  "The approved list has this student as arrived late. Add them again with that reason": "ברשימה שאושרה הסיבה היא \"הגיע באיחור\". הוסיפו שוב עם אותה סיבה",
+  "The approved list has this student as without a working phone. Add them again with that reason": "ברשימה שאושרה הסיבה היא \"אין טלפון תקין\". הוסיפו שוב עם אותה סיבה",
+  "Your lecturer already decided about you in this lecture. Talk to your lecturer": "המרצה כבר החליט לגביכם בהרצאה הזו. פנו למרצה",
   "removed after approval": "הוסר אחרי האישור",
   "The students you added as late are not part of this number. If they were already in the room when you counted, one check-in too many is possible.": "מי שהוספתם כמאחרים לא נכללים במספר הזה. אם הם כבר היו בחדר כשספרתם, ייתכן שיש רישום אחד מיותר.",
   "The attendance report says you were absent": "בדוח הנוכחות כתוב שנעדרתם",
@@ -147,7 +150,6 @@ Object.assign((window.SC_HE = window.SC_HE || {}), {
   "This student was not in the course at this lecture": "הסטודנט/ית לא היו בקורס בהרצאה הזו",
   "This student already checked in": "הסטודנט/ית כבר נרשמו", "This student is already on the list": "הסטודנט/ית כבר ברשימה",
   "This entry no longer exists": "הרישום הזה כבר לא קיים",
-  "This student was part of the approved count. Restart attendance to change it": "הסטודנט/ית נכללו בספירה שאושרה. כדי לשנות, התחילו נוכחות מחדש",
   // ---- messages from attendance.py and count.py
   "Attendance is already approved. Restart attendance to change it": "הנוכחות כבר אושרה. כדי לשנות אותה, התחילו נוכחות מחדש",
   "Attendance is already approved": "הנוכחות כבר אושרה",

@@ -38,7 +38,7 @@ What we added to Ex2, which ideas we considered, and why we rejected some of the
 | Feature | Ex2 before | Now | Why | Evidence | Limit |
 |---|---|---|---|---|---|
 | Live updates | Refresh every 5 s | WebSocket with reconnect | Slides and votes must move together | `test_slide_sync_and_reconnect`, `tools/load_test.py` | One worker |
-| Slides | Nothing | PDF / PPTX on every phone | Gives questions and notes a place | `test_upload_slides` | One deck per lecture, no animations. PPTX: conversion not tested with a real file yet |
+| Slides | Nothing | PDF / PPTX on every phone | Gives questions and notes a place | `test_upload_slides` | One deck per lecture, no animations. PPTX: one real file was converted in a test on Linux |
 | Projector | Full-screen QR | Separate window without personal data | Names must not appear on a wall | `test_projector_shows_no_personal_or_forum_content` | The lecturer's own screen must not be mirrored |
 | "I'm lost" | Nothing | One button, only a number is shown | Many students will not ask aloud | `test_lost_is_an_anonymous_count` | A feeling, not a measure. See [privacy](srs.md#4-privacy-what-is-kept) |
 | Lost slides after class | Nothing | Highest number per slide, from 3 up | A silent hard slide looked fine | `test_lost_peak_is_remembered_for_the_lecturer` | Accidental taps count too |

@@ -7,6 +7,11 @@ def test_back_and_reload_stay_inside_the_app(people, classroom):
     phone.evaluate("id => openCourseView(id)", COURSE)
     phone.wait_for_selector("#course-view-section:not(.hidden)")
     open_lecture(phone, classroom.id)
+    steps = phone.evaluate("history.length")
+    for _ in range(2):
+        phone.reload()
+        phone.wait_for_selector("#session-view-section:not(.hidden)")
+    assert phone.evaluate("history.length") == steps  # a reload is not a new step
     phone.go_back()
     phone.wait_for_selector("#course-view-section:not(.hidden)")
     phone.reload()
@@ -107,7 +112,8 @@ def test_a_task_is_seen_and_said_correctly_further_down_the_page(people, api, cl
     phone.click(".forum-composer button[type=submit]")
     phone.wait_for_selector("#session-forum-posts :text('Is it on?')")
     phone.wait_for_function("document.activeElement !== document.body")  # the keyboard keeps its place
-    phone.evaluate("scrollTo({top: document.body.scrollHeight, behavior: 'instant'})")
+    phone.wait_for_function("document.querySelector('#live-stage img')?.naturalHeight > 0")
+    phone.wait_for_function("scrollTo({top: document.body.scrollHeight, behavior: 'instant'}) || scrollY > 500")
     open_lecture(lecturer, classroom.id)
     lecturer.click("[data-key=now]")  # with the mouse: the first letter already goes into the field
     lecturer.wait_for_function("document.activeElement.id === 'part-title'")
@@ -160,3 +166,18 @@ def test_the_slide_comes_first_once_attendance_is_done_and_a_promise_waits_after
     lecturer.click("#lecture-plan [data-key=next-class]")
     lecturer.wait_for_selector("#course-next .po-list")
     assert lecturer.evaluate("document.querySelector('#course-next .po-owed').nextElementSibling.classList.contains('rn-plan')")
+
+
+def test_the_keyboard_keeps_its_place_after_a_check_in(people, api, classroom):
+    phone = people("student@example.com", phone=True)
+    open_lecture(phone, classroom.id)
+    phone.fill("#scan-qr-token", "00000000")
+    phone.keyboard.press("Enter")
+    phone.wait_for_function("document.querySelector('#checkin-result').contains(document.activeElement)")
+    phone.reload()
+    phone.wait_for_selector("#scan-qr-token:visible")
+    phone.fill("#scan-qr-token", api(classroom.lecturer, "GET", f"/api/sessions/{classroom.id}/qr")["qr_code"][3:])
+    phone.keyboard.press("Enter")
+    phone.wait_for_function("document.querySelector('#checkin-result').contains(document.activeElement)")
+    phone.wait_for_selector("#student-attendance-closed:not(.hidden)")
+    assert phone.evaluate("document.activeElement.id") == "student-attendance-closed"

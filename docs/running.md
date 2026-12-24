@@ -41,7 +41,7 @@ One command switches, and the same command with another name switches back:
 | Email codes | Shown on the login page | `JWT_SECRET`, `BREVO_API_KEY` or `RESEND_API_KEY` with `EMAIL_FROM`, or `SMTP_*`; HTTPS, and no `DEMO` | **No.** Tests replace all three |
 | Gemini (photo estimate, video summary, homework review) | Off. The app says so and offers the manual way | `GEMINI_API_KEY` | **Not in this project.** Tests use prepared answers. Ex2 used it with real files |
 | Zoom link and transcript | Off. The button is hidden | Server-to-server app, `ZOOM_*`, a public HTTPS address | **No.** Tests use a simulated Zoom |
-| PowerPoint slides | PDF always works. PPTX needs LibreOffice | LibreOffice (included in the Docker image) | **No.** The test with a real file needs LibreOffice, which our computers do not have |
+| PowerPoint slides | PDF always works. PPTX needs LibreOffice | LibreOffice (included in the Docker image) | **Yes, one real file** in a test on Linux with LibreOffice. Not in the Docker image |
 
 A demo **ignores** Gemini, Google and Zoom keys that are already set on the computer, so it cannot cost money or send files away by accident. `DEMO_USE_SERVICES=1` turns them on. Demo and real data are kept in separate folders (`data/demo`, `data/real`).
 

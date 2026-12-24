@@ -117,6 +117,8 @@ def ask_from_home(session_id: int, body: CallNumber, user: auth.CurrentUser, db:
         if scanned(db, lecture, user.email):
             refuse(409, "CHECKED_IN", "You are already checked in")
         row = find(db, lecture, user.email)
+        if row and row.kind != "home":  # added by the lecturer, and removed after the approval
+            refuse(409, "REMOVED", "Your lecturer already decided about you in this lecture. Talk to your lecturer")
         if row:
             return receipt(db, lecture, user.email)  # also a declined one: asking again does not change the decision
         if not hmac.compare_digest(call_number(lecture).encode(), body.number.strip().encode()):
@@ -150,6 +152,9 @@ def add_exception(session_id: int, body: Addition, user: auth.CurrentUser, db: a
         if row and row.kind != "home":
             if row.status != "declined":
                 refuse(409, "ADDED", "This student is already on the list")
+            if row.kind != body.kind:  # the approved comparison counted this student with the first reason
+                was = "arrived late" if row.kind == "late" else "without a working phone"
+                refuse(409, "KIND_APPROVED", f"The approved list has this student as {was}. Add them again with that reason")
             row.status, row.decided_at = "accepted", models.utcnow()  # removed after the approval, and now back as it was
         elif row:  # asked from home, but the lecturer saw them in the room
             db.delete(row)

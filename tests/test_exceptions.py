@@ -106,7 +106,8 @@ def test_a_mistake_is_corrected_after_the_approval_and_the_approved_numbers_stay
     assert people[STUDENT][5] == "No working phone, removed after approval"
     assert details(lecturer, lecture)["Approved with a difference"] == "No"  # as it was at the approval
     assert mine(student, lecture)["said"] == "absent"
-    assert add(lecturer, lecture, STUDENT, "late").status_code == 200  # it was right after all
+    assert error_code(add(lecturer, lecture, STUDENT, "late")) == (409, "KIND_APPROVED")  # never a silent other reason
+    assert add(lecturer, lecture, STUDENT, "no_phone").status_code == 200  # it was right after all
     assert rows(lecturer, lecture)[STUDENT][3] == "Present"
     assert error_code(add(lecturer, lecture, STUDENT, "late")) == (409, "ADDED")
 

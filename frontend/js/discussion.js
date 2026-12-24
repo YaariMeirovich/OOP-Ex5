@@ -230,7 +230,7 @@ function createForumEntry(post) {
       if (on) showToast('✓ Saved. It stays open until you answer');
       await loadSessionForum();
     } catch (error) { showToast(error.message, true); }
-    promise.disabled = false;
+    promise.disabled = false; focusIfLost(promise);
   });
   composer.addEventListener('submit', async event => {
     event.preventDefault();

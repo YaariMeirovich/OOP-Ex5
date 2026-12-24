@@ -106,15 +106,17 @@ AI agents played students, lecturers, a QA engineer and a strict grader, and use
 | 1 | 79 (English), 81 (Hebrew, accessibility) | 78, and 80 on a first visit | 79 | 84 |
 | 2, after about 45 fixes | 85 | 85 | 86 | 89 |
 
-The second round found more defects, which were fixed after these scores.
+| 3, two fresh agents | 87 | 88 | 83 | 87 |
+
+Each round found more defects, and they were fixed after its scores. Nobody scored the version after round 3. The lowest score of round 3 came from a mistake in the fixes of round 2: a reload added steps to the Back button. `test_back_and_reload_stay_inside_the_app` now counts the steps.
 
 ## Results
 | Check | Result |
 |---|---|
-| Unit and API tests | 590 collected. The PPTX conversion with a real file is skipped on a computer without LibreOffice |
-| Browser tests | 96 in each look: light, future and classic |
+| Unit and API tests | 590 passed on Linux with LibreOffice, so the conversion of a real PPTX is included. Without LibreOffice this one test is skipped |
+| Browser tests | 97 passed in each look: light, future and classic |
 | Private routes checked for permissions | 112, found automatically. The rest are public on purpose, such as sign-in and the health check |
-| GitHub Actions | Configured, but **no run seen yet**. So the PPTX conversion with a real file and the Docker image are not verified |
+| GitHub Actions | Configured, but **no run seen yet**. So the Docker image is not verified |
 | Real phones on the class network | **Not done yet.** Only a phone-size window, and a scanner that reads a film of the code instead of a camera |
 
 **Load test**, 100 students, one worker, server and clients on the same computer: **pass**, nothing lost (Windows, Python 3.14, 16 logical processors). All times are in milliseconds.
@@ -128,6 +130,8 @@ The second round found more defects, which were fixed after these scores.
 | QR check-in request | 245 | 424 | 473 |
 | Reconnected with the current state | 253 | 255 | 255 |
 
+The same test on Linux with 4 processors and the final version: **pass**, nothing lost. Median: slide 108, poll 117, all votes of round 1 on every phone 2104, of round 2 1740, check-in request 853 (maximum 1545), reconnected 934.
+
 The test fails if one message, vote or check-in is missing, or if a result reaches a student before the voting closes. It does not measure Wi-Fi, slide download time or real phones.
 
 ## Rehearsal without credentials (10 minutes)
@@ -140,12 +144,12 @@ Start with `python manage.py demo`. Open two more **private** windows for two st
 | 0–1 | **Enter as a lecturer**. Open the course | **Next class**: one topic that came back and one that waits, and the parts of the class |
 | 1–2 | **Edit** one part, move one with the arrows | The order changes. Students do not see it |
 | 2–3 | **Start new lecture**, then **Project**. In the first private window: **Enter as a student**. In the second: sign in with the email `student2@example.com` and the code shown on the screen | The projector shows the QR and 8 digits |
-| 3–4 | One student types the 8 digits. The other presses **I'm not in the room** and types the 4-digit number from the lecturer's page | "You are checked in", and "Your request from home was sent" |
+| 3–4 | One student types the 8 digits. The other presses **I'm not in the room** and types the 4-digit number. It is on the lecturer's page, in the closed box "At home, late or without a phone" | "You are checked in", and "Your request from home was sent" |
 | 4–5 | **Close check-in**. Type 0, see the warning. Type 1, **Approve**. Accept the request from home | A warning first, then "The numbers match". The Excel says "Home, declared" |
 | 5–7 | **Start this part**, then **Start the task**. A student presses **I'm stuck**. Press **+2 minutes** | The same clock on every screen. "Fewer than 3 answers now", because totals need 3 students |
 | 7–8 | A student asks a question. The lecturer presses **I'll get back to you** | "Answer still coming" on the phone |
 | 8–9 | **Open the question**, vote, **Close the question**. **End lecture** | The dialog says what was not reached and what was promised |
-| 9–10 | **Write the answer** on the page of the lecture. The student opens the course | The answer is there, with a link to the question. **Continue from slide…** opens the slide |
+| 9–10 | **Write the answer** on the page of the lecture. The student opens the course | "Your question has an answer", with a link to it. **Continue from slide…** opens the slide |
 
 ## 10-minute demo
 **Before class (15 minutes earlier).** On one computer, `python manage.py demo` does steps 1, 3 and 5 for you, without `PUBLIC_URL`, so phones cannot connect.
@@ -186,7 +190,7 @@ This is the tightest part. If time is short, give the discussion only 20 seconds
 - A student who was added as late is never "one too many", so the app only warns that the lecturer may have counted that student.
 - "Home" is what the student says. The number of the call can be forwarded.
 - No screen reader was used. Tests check names, focus and spoken texts in the page.
-- With 100 students at the same moment, "Your next steps" took up to 8 seconds on a small server with 4 cores.
+- When 100 students open the course page at the same second on a small server with 4 cores, "Your next steps" can take several seconds (seen once, about 8; not part of the load test).
 - On the public test site the plan parts that one visitor writes stay for the next one.
 - Chromium only. Safari and Firefox were not tested automatically.
 - The filmed code and the phone-size window are not a real phone. Real phones need the manual check above.

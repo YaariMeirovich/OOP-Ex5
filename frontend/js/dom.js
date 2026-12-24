@@ -65,7 +65,8 @@ function syncChildren(parent, nodes) {
 
 /* A button that is switched off while it works, or that goes away, drops the keyboard focus to the page. This puts it back. */
 function focusIfLost(node) {
-  if (!node || (document.activeElement && document.activeElement !== document.body)) return;
+  const now = document.activeElement;
+  if (!node || (now && now !== document.body && now.checkVisibility())) return;
   if (!node.matches('button, input, textarea, select, summary, a[href]')) node.tabIndex = -1;
   node.focus({preventScroll: true});
 }

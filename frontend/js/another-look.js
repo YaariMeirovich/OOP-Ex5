@@ -67,7 +67,7 @@ window.SCAgain = (() => {
 
   function lectures() {
     const data = known.get(course.id), mine = marks(course.id), {cleared, solved} = seen();
-    const list = data ? data.lectures : mine.filter(entry => entry.ended || Date.now() - entry.at > LONG_AGO)
+    const list = data ? data.lectures : mine.filter(entry => course.failed || entry.ended || Date.now() - entry.at > LONG_AGO)
       .sort((a, b) => b.session - a.session)
       .map(entry => ({session_id: entry.session, title: entry.title || `Lecture #${entry.session}`, slide_count: 0, names: [], items: [], questions: []}));
     return list.map(lecture => {
@@ -91,7 +91,7 @@ window.SCAgain = (() => {
   }
   const waiting = () => lectures().flatMap(lecture => lecture.rows).filter(row => !row.cleared);
   const amount = rows => {
-    const word = rows.some(row => !row.slide) ? 'place' : 'slide';
+    const word = rows.some(row => !row.slide) ? 'topic' : 'slide';
     return rows.length === 1 ? `1 ${word}` : `${rows.length} ${word}s`;
   };
   const step = id => {  // the line of "Your next steps"
@@ -280,7 +280,7 @@ window.SCAgain = (() => {
     });
     return node;
   }
-  const wrongText = row => (row.slide ? 'Not this one. Look at the slide and try again.' : 'Not this one. Look at the lecture and try again.');
+  const wrongText = row => (row.slide ? 'Not this one. Look at the slide and try again.' : 'Not this one. Read the question once more and try again.');
 
   // One request at a time: a double tap, or "Clear now" while an answer is on its way, does nothing.
   async function busy(row, work) {
@@ -297,10 +297,17 @@ window.SCAgain = (() => {
     } finally { asked.busy = false; if (asked === course) box?.removeAttribute('aria-busy'); }
   }
 
+  // Only this device knows why the slide is in the list, so the answer is checked here and nothing is sent.
+  function checkHere(question, json) {
+    const solved = json?.option === question.known;
+    return {solved, tries: question.tries + (json ? 1 : 0), last_option: json?.option, correct_option: !json || solved ? question.known : null, explanation: null};
+  }
   function send(row, question, action, json) {
     return busy(row, async () => {
       const asked = course, mine = seen(), id = question.poll_id;
-      const {solved, tries, last_option, correct_option, explanation} = await api(`/api/${question.practice ? 'practice' : 'retry'}/${id}/${action}`, {method: 'POST', json});
+      const answer = row.version || question.practice
+        ? await api(`/api/${question.practice ? 'practice' : 'retry'}/${id}/${action}`, {method: 'POST', json}) : checkHere(question, json);
+      const {solved, tries, last_option, correct_option, explanation} = answer;
       const total = question.practice ? tries : Math.max(tries, question.tries + (action === 'answer'));
       const now = {solved, tries: total, last_option: last_option ?? question.last_option, correct_option, explanation};
       mine.tried.set(id, now);
@@ -330,6 +337,11 @@ window.SCAgain = (() => {
   function decide(row, action) {
     return busy(row, async () => {
       const asked = course, mine = seen(), order = waiting().map(item => item.key);
+      if (!order.includes(row.key) && !row.gone) {  // another tab already marked it as clear
+        draw();
+        say('This slide changed meanwhile. The list is up to date now');
+        return focus(course.panel.toggle);
+      }
       // A slide that only this device knows is decided here. A request would tell the server that somebody was lost on it.
       const {version} = row.version ? await put(row, action) : {version: null};
       if (action === 'clear' && row.lost) { unmark(row); store(hadKey(asked.id), {email: me()}); }
@@ -369,5 +381,13 @@ window.SCAgain = (() => {
   }
 
   document.addEventListener('sc:practice-changed', ({detail}) => { if (!detail?.inList) load(); });
-  return {open, close, load, step, remember, unmark, forget, here};
+  // On the page of a finished lecture: how many of its slides wait in the list. Asked for every lecture, so the request tells nothing.
+  async function amountIn(id, session) {
+    const data = await api(`/api/courses/${encodeURIComponent(id)}/another-look`), lecture = data.lectures.find(item => item.session_id === session);
+    if (!lecture) return null;
+    known.set(id, data);
+    const slides = new Set([...lecture.items.map(item => item.slide), ...(marks(id).find(entry => entry.session === session)?.slides || [])]);
+    return slides.size ? amount([...slides].map(slide => ({slide}))) : null;
+  }
+  return {open, close, load, amountIn, step, remember, unmark, forget, here};
 })();

@@ -114,8 +114,11 @@ def names(lecture: models.Session) -> list[str]:
 
 def question_view(poll: models.Poll, tries: dict) -> dict:
     mine = tries[models.PracticeAttempt if poll.in_practice else models.QuestionRetry].get(poll.id)
+    # The vote is closed, so the class already saw the right option ("known"). With it the phone checks an answer by itself
+    # on a slide that only the phone knows: a request would tell the server that this student had pressed "I'm lost".
+    known = {} if poll.in_practice else {"known": poll.correct_option}
     return {"poll_id": poll.id, "slide": poll.slide or 0, "question": poll.question, "options": poll.options,
-            "practice": poll.in_practice, **answer_view(poll, mine)}
+            "practice": poll.in_practice, **known, **answer_view(poll, mine)}
 
 
 # ---- What the student decides ----

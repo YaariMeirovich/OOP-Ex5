@@ -172,7 +172,7 @@ def test_the_question_again_the_slide_and_back(people, api, classroom, phone, he
     assert student.locator(".al .pr-option.right").count() == 1
     # Not yet: it stays. Clear now: the next row has the keyboard.
     student.locator(".al-choice .btn").nth(1).click()
-    said(student, "נשאר ברשימה" if hebrew else "Kept in your list")
+    said(student, "השקופית נשארה ברשימה" if hebrew else "Kept in your list")
     assert student.evaluate(FOCUSED) == first
     student.click(f"[data-key='{first}']")
     student.locator(".al-choice .btn").first.click()
@@ -279,10 +279,77 @@ def test_a_lecture_without_slides_opens_its_question(people, api, classroom):
     ask(api, classroom.lecturer, classroom.id, None, student, text="Which end does pop use?")
     end(api, classroom)
     course(student)
-    assert "1 place to revisit" in student.inner_text("[data-key=practiceagain]")
+    assert "1 topic to revisit" in student.inner_text("[data-key=practiceagain]")
     student.click(PANEL)
     student.click(ROW)
     assert "Which end does pop use?" in student.inner_text(ROW) and "null" not in student.inner_text(".al")
     student.click(".al-slide")
     student.wait_for_selector("#session-polls-list .poll-card:visible")
     assert student.evaluate("currentSessionId") == classroom.id
+
+
+@pytest.mark.parametrize("hebrew", [False, True], ids=["en", "he"])
+def test_a_question_that_only_the_phone_lists_is_checked_on_the_phone(people, api, classroom, hebrew):
+    """The student voted right and pressed "I'm lost". A request for a new try would tell the server about the press."""
+    classroom.slides(3)
+    phone = people(STUDENT, phone=True, hebrew=hebrew)
+    open_lecture(phone, classroom.id)
+    press(phone, "עכשיו הבנתי" if hebrew else "I understand now")
+    ask(api, classroom.lecturer, classroom.id, 1, phone, option=1)
+    end(api, classroom)
+    # The page of the finished lecture points to the list.
+    open_lecture(phone, classroom.id)
+    phone.wait_for_selector(".sn-back:has-text('%s')" % ("שקופית אחת לחזרה" if hebrew else "1 slide to revisit"))
+    phone.click(".sn-back .btn")
+    phone.wait_for_selector(ROW)
+    phone.click(ROW)
+    phone.wait_for_load_state("networkidle")  # opening the page marks notifications as read; that is not about the list
+    sent = []
+    phone.on("request", lambda request: sent.append(f"{request.method} {request.url}"))
+    phone.locator(".pr-card input").first.check()
+    phone.click(".pr-card [type=submit]")
+    phone.wait_for_selector(".pr-status:has-text('%s')" % ("לא זו." if hebrew else "Not this one."))
+    assert phone.locator(".pr-right").count() == 0
+    phone.locator(".pr-card input").last.check()
+    phone.click(".pr-card [type=submit]")
+    phone.wait_for_selector(".pr-right")
+    phone.wait_for_timeout(500)
+    assert [request for request in sent if not request.startswith("GET")] == []
+    assert sideways(phone) == 0
+
+
+def test_a_press_that_was_not_sent_can_be_taken_back(people, classroom):
+    classroom.slides(3)
+    phone = people(STUDENT, phone=True)
+    open_lecture(phone, classroom.id)
+    phone.wait_for_selector(".ls-pulse")
+    phone.wait_for_load_state("networkidle")
+    phone.context.set_offline(True)
+    phone.click(".ls-pulse")
+    phone.click(".ls-pulse-note button")
+    phone.wait_for_selector(".ls-pulse-note:has-text('The mark was removed from this phone.')")
+    assert phone.evaluate(MARKS) == [] and phone.evaluate("document.activeElement.matches('.ls-pulse')")
+
+
+def test_the_page_says_when_the_browser_saves_nothing(people, classroom):
+    classroom.slides(3)
+    phone = people(STUDENT, phone=True)
+    open_lecture(phone, classroom.id)
+    phone.wait_for_function("SCLive.connected")
+    phone.evaluate("() => { Storage.prototype.setItem = () => { throw new Error('full'); }; }")
+    phone.click(".ls-pulse")
+    phone.wait_for_selector(".ls-pulse-note:has-text('did not save the slide for later')")
+
+
+def test_a_mark_is_listed_without_the_server_even_when_the_phone_did_not_see_the_end(people, api, classroom):
+    classroom.slides(3)
+    phone = people(STUDENT, phone=True)
+    open_lecture(phone, classroom.id)
+    press(phone, "I understand now")
+    phone.evaluate("goHome()")
+    end(api, classroom)
+    phone.route("**/another-look", lambda route: route.abort())
+    course(phone)
+    phone.click(PANEL)
+    phone.wait_for_selector(ROW)
+    assert phone.locator(ROW).count() == 1

@@ -215,6 +215,18 @@ window.SCStudy = (() => {
     drawNote();
   }
 
+  // A finished lecture says that some of its slides wait in the list "Worth another look".
+  async function pointToList(id, session) {
+    const amount = await SCAgain.amountIn(id, session).catch(() => null);
+    if (!amount || back || lecture?.session !== session || !ui?.toggle?.isConnected) return;
+    const bar = ui.back = makeNode('div', 'sn-back');
+    const text = makeNode('span');
+    text.append(makeNode('span', '', 'From this lecture:'), ' ', makeNode('strong', '', `${amount} to revisit`));
+    bar.append(text, makeButton('btn btn-marker btn-sm', 'See them', () => openAgain(id)));
+    ui.toggle.closest('.sn').prepend(bar);
+    drawNote();
+  }
+
   // The way back stands directly under the slide. Without slides it stays above the note.
   function placeBack() {
     const board = document.querySelector('#live-stage .ls-board');
@@ -591,7 +603,11 @@ window.SCStudy = (() => {
     last = back = null;
     next = {};
   });
-  document.addEventListener('sc:lecture', ({detail}) => { if (detail.role === 'student') openNotes(detail.sessionId); });
+  document.addEventListener('sc:lecture', ({detail}) => { 
+    if (detail.role !== 'student') return;
+    openNotes(detail.sessionId);
+    if (!detail.isActive && back?.session !== detail.sessionId) pointToList(detail.courseId, detail.sessionId);
+  });
   document.addEventListener('sc:course', ({detail}) => { back = null; openCourse(detail.courseId, detail.role); });
   document.addEventListener('sc:open-practice', ({detail}) => openPractice(detail?.pollId));
   document.addEventListener('sc:open-again', () => openAgain());

@@ -126,6 +126,7 @@ window.SCLive = (() => {
   let id = null, connection = null, connected = false, state = null, mover = null;
   let lost = false, last = {}, announced = '', parts = null, shape = '', heatmap = null, heatmapRev = '', zoomReady = false;
   let signalRev = null;
+  let note = '';       // what happened to the last press, when that is not the usual thing
   let unsent = false;  // the last press did not reach the server, and the slide is kept on this device
   // The slide this person chose to look at. null = follow the class (or slide 1 after class).
   let browsing = null;
@@ -163,6 +164,7 @@ window.SCLive = (() => {
     Object.assign(byId('live-stage'), {className: 'live-stage hidden'}).replaceChildren();
     id = connection = state = mover = browsing = parts = heatmap = null;
     connected = lost = zoomReady = unsent = false;
+    note = '';
     shape = heatmapRev = announced = '';
   }
 
@@ -182,6 +184,7 @@ window.SCLive = (() => {
     if (signalRev !== null && signalRev !== next.signal_rev) lost = false;
     signalRev = next.signal_rev;
     if (prev && prev.slide !== next.slide) {
+      note = '';
       lost = unsent = false;  // the signal is about one slide
       if (!staff() && next.is_active && !browsing && prev.slide_count && writing()) browsing = prev.slide;
     }
@@ -231,8 +234,13 @@ window.SCLive = (() => {
       parts.promise.classList.toggle('hidden', lookingBack());
       parts.pulse.classList.toggle('on', lost);  // the words of the button say it, so no second state is read aloud
       parts.pulse.textContent = lost ? 'I understand now' : "I'm lost";
-      parts.pulseNote.textContent = lost ? 'Sent. Tap again when it is clear.'
-        : unsent ? SCAgain.here('Your mark was not sent, but the slide is saved on this phone.') : '';
+      const words = note || (lost ? 'Sent. Tap again when it is clear.'
+        : unsent ? SCAgain.here('Your mark was not sent, but the slide is saved on this phone.') : '');
+      if (parts.pulseNote.dataset.words !== words) {  // read aloud, so it is written only when it changes
+        parts.pulseNote.dataset.words = words;
+        parts.pulseNote.replaceChildren(...(words ? [makeNode('span', '', words)] : []));
+        if (unsent) parts.pulseNote.append(' ', makeButton('sc-text-btn', 'Remove the mark', takeBack));
+      }
     }
     drawZoom(live);
     if (parts.heatmap) drawHeatmap(slide);
@@ -453,15 +461,26 @@ window.SCLive = (() => {
     draw();
   }
 
+  function takeBack() {  // the press that never reached the server
+    SCAgain.unmark({session: id, slide: state.slide_count ? state.slide : 0});
+    unsent = false;
+    note = SCAgain.here('The mark was removed from this phone.');
+    draw();
+    parts.pulse.focus();
+  }
+
   async function toggleLost() {
     const wanted = !lost, session = id, slide = state.slide, who = currentUser.email;
     const mark = {session, course: currentCourseId, title: state.title, slide: state.slide_count ? slide : 0};
     lost = wanted;
-    unsent = false;
+    unsent = false; note = '';
     draw();
     try {
       await api(`/api/sessions/${session}/lost`, {method: 'POST', json: {lost: wanted, slide}});
-      if (currentUser?.email === who) { if (wanted) SCAgain.remember(mark); else SCAgain.unmark(mark); }  // for "Worth another look"
+      if (currentUser?.email === who) { 
+        if (!wanted) SCAgain.unmark(mark);
+        else if (!SCAgain.remember(mark) && id === session) { note = 'Sent, but this browser did not save the slide for later.'; draw(); }
+      }  // for "Worth another look"
     } catch (error) {
       // Without a connection the class is not told, now or later, but the student still finds the slide after class.
       const kept = wanted && !error.status && currentUser?.email === who && SCAgain.remember(mark);

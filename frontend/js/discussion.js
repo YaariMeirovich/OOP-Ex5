@@ -263,6 +263,7 @@ function forumNode(post) {
   else entry.meta.appendChild(makeNode('span', `fq-chip fq-${post.status}`, QUESTION_STATES[post.status] || ''));
   entry.promise.classList.toggle('hidden', currentUser.role !== 'lecturer' || post.is_lecturer || (!post.promised && !isOpenQuestion(post)));
   entry.promise.setAttribute('aria-pressed', String(post.promised));
+  entry.promise.textContent = post.promised ? 'Saved for follow-up' : 'Save for follow-up';
   const canJoin = currentUser.role === 'student' && !post.mine && !post.is_lecturer;
   entry.meTooBox.classList.toggle('hidden', !canJoin);
   entry.meToo.setAttribute('aria-pressed', String(Boolean(post.me_too_mine)));

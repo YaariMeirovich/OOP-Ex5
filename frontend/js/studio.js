@@ -127,7 +127,7 @@
   document.addEventListener('sc:open-practice', () => { if (!['overview', 'practice'].includes(page.dataset.place)) show('practice'); }, true);
 
   /* ---- Lecture: keys that bring a part of the page to the eye ---- */
-  const tabs = document.querySelector('.session-tabs'), room = el('nav', 'room-keys');
+  const tabs = document.querySelector('.session-tabs'), room = el('nav', 'room-keys'), control = byId('session-view-section');
   room.setAttribute('aria-label', 'Parts of the control room');
   const bring = (name, label, find) => { const key = makeButton('', label, () => bringIntoView(find)); key.dataset.key = name; room.append(key); };
   bring('plan', 'Plan', () => byId('class-run'));
@@ -137,7 +137,28 @@
   room.append(lesson);
   tabs.before(room);
   tabs.addEventListener('click', event => { if (event.target.closest('[role="tab"]')) bringIntoView(() => document.querySelector('.session-extras-grid')); });
-  document.addEventListener('sc:lecture', ({detail}) => { byId('session-view-section').dataset.role = detail.role; });
+  document.addEventListener('sc:lecture', ({detail}) => { control.dataset.role = detail.role; });
+  /* The key that is lit is the part in front of the eye: the questions are often open under the plan, not instead of it */
+  byId('class-run').addEventListener('click', event => { if (event.target.closest('[data-key="start"]')) bringIntoView(() => byId('class-run')); });
+  let marking = 0;
+  const mark = () => {
+    marking = 0;
+    if (!control.offsetParent) return;
+    const line = innerHeight * .4, atEnd = scrollY > 40 && innerHeight + scrollY >= document.documentElement.scrollHeight - 4;
+    const parts = [['plan', byId('class-run')], ['attendance', byId('lecturer-active-tools')], ['attendance', byId('session-attendance-summary')], ['talk', document.querySelector('.session-extras-grid')]]
+      .filter(([, node]) => node?.offsetParent && node.offsetHeight > 0).map(([name, node]) => [name, node.getBoundingClientRect().top]).sort((a, b) => a[1] - b[1]);
+    const past = parts.filter(([, top]) => top <= line || atEnd);
+    const staff = control.dataset.role === 'lecturer';
+    let at = (past.length ? past[past.length - 1] : (staff && parts[0]) || ['lesson'])[0];
+    if (!staff && at !== 'talk') at = 'lesson';
+    if (control.dataset.at === at) return;
+    control.dataset.at = at;
+    room.querySelectorAll('button').forEach(key => { if (key.dataset.key === at) key.setAttribute('aria-current', 'true'); else key.removeAttribute('aria-current'); });
+  };
+  const markSoon = () => { marking ||= requestAnimationFrame(mark); };
+  addEventListener('scroll', markSoon, {passive: true});
+  addEventListener('resize', markSoon);
+  new ResizeObserver(markSoon).observe(control);
 
   /* How many of those online are lost, as a length and not only as a number */
   document.addEventListener('sc:state', ({detail: {state}}) => {

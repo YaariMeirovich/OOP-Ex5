@@ -235,3 +235,17 @@ Then eight agents looked for problems and proposed 24 ideas, and ten other agent
 | Slide as text (R6) | Correct reading order in Hebrew |
 | Phone remote (D2), offline actions (D1) | Clear rules for two controls and for late votes |
 | Several workers | A shared message service instead of memory |
+
+## 9. Round 7: a new identity
+The calm grey look was correct but had no face, so the light look was drawn again from an empty page. Features, data and server stayed the same.
+
+Three separate directions were drawn, and a simulated student and a simulated lecturer chose between them. "The Lit Room" won: the product is one lecture hall, from the sign-in page to the projector.
+
+| Rule | Where it shows |
+|---|---|
+| Colour is a surface, not a line | The slide hangs on an ultramarine wall. What happens now is seafoam. What needs an answer is apricot |
+| One main action in every state | "Next" under the slide, "Start this part" beside it, "I'm lost" on the phone |
+| A course is a book | Every course code has one of six covers. The course page has places: overview, timeline, lectures, work, students |
+| Drawings are ours | The symbol (an open book that broadcasts), the hall, the icons. No image or font comes from another site |
+
+Two new critics then compared the running screens with the old ones. Their main findings were fixed: the lit tab did not match the part in view, the QR code was below the first screen, the page after class was a narrow column, and a small screen repeated its headings.

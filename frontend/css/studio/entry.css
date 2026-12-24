@@ -175,7 +175,7 @@ html[dir="rtl"] .ld-table :is(th, td) { padding: 13px 0 13px 20px; }
   .ld-lead span + span { display: none; }
   .login-lang { top: 10px; inset-inline-end: 12px; padding: 0 14px; background: var(--mist); color: var(--deep); }
   .auth-form { margin-top: 18px; }
-  .role-btn { min-height: 116px; padding: 12px 14px; background-size: auto 92px; background-position: right top; }
+  .role-btn { min-height: 116px; padding: 12px 14px; background-size: auto 78px; background-position: right top; }
   html[dir="rtl"] .role-btn { background-position: -100px 0; }
   .role-btn strong { font-size: 18px; }
   .role-btn small { font-size: 14px; }

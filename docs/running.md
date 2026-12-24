@@ -20,7 +20,7 @@ $env:DEMO = "1"; $env:PUBLIC_URL = "http://192.168.1.20:8000"   # the laptop's o
 
 | Look | What it is |
 |---|---|
-| `light` | The default: white pages, thin lines, dark ink, and one steel blue for what is live or done |
+| `light` | The default, "The Lit Room": porcelain pages, dark petrol ink, ultramarine for the main action and the wall with the slide, seafoam and apricot for states, and its own drawings and fonts, stored in the project |
 | `future` | A dark, futuristic look |
 | `classic` | The Ex2 style |
 
@@ -32,7 +32,7 @@ One command switches, and the same command with another name switches back:
 
 - Works while the server runs. Reload the page to see it.
 - Only one word is saved, in `theme.txt` in the data folder. If you changed `SMARTCLASS_DATA_DIR`, set the same value first. In Docker: `docker exec <container> python manage.py theme classic`.
-- `light` and `future` are one stylesheet each, in [frontend/css/themes](../frontend/css/themes), loaded after the classic ones. Features, code and data are the same in all three, and the browser tests run on all of them.
+- `future` is one stylesheet in [frontend/css/themes](../frontend/css/themes), loaded after the classic ones. `light` replaces them with its own files in [frontend/css/studio](../frontend/css/studio) and arranges the same page with [studio.js](../frontend/js/studio.js). Features, code and data are the same in all three, and the browser tests run on all of them.
 
 ## Demo mode and real services
 

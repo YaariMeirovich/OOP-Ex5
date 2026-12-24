@@ -47,6 +47,7 @@ button.pl-live { --sign: var(--i-live); --tile: var(--apricot); }
 
 /* ---- The shelf ---- */
 #dashboard-section .block { max-width: none; margin: 40px calc(-1 * var(--gap)) 0; padding: 34px max(var(--gap), 50vw - 660px) 0; background: linear-gradient(to top, var(--teal) 34px, var(--foam) 0); min-height: 380px; }
+#dashboard-section .block:has(.empty-state) { background: var(--foam); min-height: calc(100vh - 170px); }
 .block-head { display: flex; align-items: baseline; gap: 14px; margin-bottom: 26px; }
 .block-head h2 { font-size: 30px; }
 .block-head .count-chip { background: none; padding: 0; color: #24505a; font-size: 16px; }
@@ -54,6 +55,8 @@ button.pl-live { --sign: var(--i-live); --tile: var(--apricot); }
 #waiting-list bdi + bdi::before { content: ", "; }
 .shelf { display: flex; align-items: flex-end; flex-wrap: wrap; gap: 0 34px; }
 .shelf .empty-state { padding-bottom: 60px; }
+#dashboard-section:has(.shelf .empty-state) :is(#btn-enroll, .inline-create .btn) { background: var(--ultra); color: #fff; }
+#dashboard-section:has(.shelf .empty-state) :is(#btn-enroll, .inline-create .btn):hover { background: var(--deep); }
 .course-card { position: relative; display: flex; flex-direction: column; width: 216px; min-height: 288px; margin-bottom: 34px; padding: 18px 16px 14px 28px; border-radius: 3px 12px 12px 3px; background: var(--field, var(--paper)); color: var(--on, var(--ink)); cursor: pointer; transition: translate .14s; }
 html[dir="rtl"] .course-card { padding: 18px 28px 14px 16px; border-radius: 12px 3px 3px 12px; }
 .shelf:has(.course-card:nth-child(6)) .course-card { margin-bottom: 60px; }

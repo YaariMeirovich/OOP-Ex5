@@ -2,7 +2,7 @@
 Object.assign((window.SC_HE = window.SC_HE || {}), {
   // ---- student
   // ---- answers still coming
-  'Answer still coming': 'התשובה בדרך', 'Save for follow-up': 'לשמור להמשך', '✓ Saved. It stays open until you answer': '✓ נשמר. השאלה נשארת פתוחה עד שתענו',
+  'Answer still coming': 'התשובה בדרך', 'Save for follow-up': 'לשמור להמשך', 'Saved for follow-up': 'נשמר להמשך', '✓ Saved. It stays open until you answer': '✓ נשמר. השאלה נשארת פתוחה עד שתענו',
   'Still to come from your lecturer': 'תשובות שעוד יגיעו מהמרצה', 'Answers that arrived': 'תשובות שהגיעו', "I'm waiting too": 'גם אני מחכה',
   'Open the question': 'פתיחת השאלה', 'Your lecturer could not answer': 'למרצה אין תשובה',
   'Follow-up questions': 'שאלות להמשך', 'Open from last time': 'פתוח מהפעם הקודמת', 'From today': 'מהשיעור היום',

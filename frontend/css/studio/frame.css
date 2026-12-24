@@ -94,7 +94,9 @@ body:has(#session-header.live) .topbar :is(#side-course-list, .notice-panel) :fo
   :root { --gap: 16px; --bar: 56px; }
   .topbar { gap: 0; padding-inline: 12px 6px; }
   .brand { min-width: 44px; min-height: 44px; }
-  .brand > span:last-child, .badge-meta, #nav-home > span { display: none; }
+  .brand > span:last-child, .badge-meta { display: none; }
+  #nav-home { position: relative; }
+  #nav-home > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .topbar #nav-home { padding: 0 8px; }
   #nav-home > svg:first-child { display: block; width: 22px; height: 22px; }
   #side-course-list { position: absolute; width: min(330px, calc(100vw - 32px)); inset-inline-start: -44px; }
@@ -106,3 +108,5 @@ body:has(#session-header.live) .topbar :is(#side-course-list, .notice-panel) :fo
   .page-head h1 { font-size: 32px; }
   .title-edit { flex-basis: 100%; }
 }
+/* A long course name in the menu takes two lines, it is never cut at its beginning */
+#side-course-list .side-link span { white-space: normal; overflow-wrap: anywhere; line-height: 1.3; }

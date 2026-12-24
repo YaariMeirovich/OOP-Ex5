@@ -58,7 +58,8 @@ html[dir="rtl"] #course-view-section:is([data-place="lectures"], [data-place="wo
 #course-view-section[data-place="lectures"] .panel-top { --ground: var(--mist); }
 #course-view-section[data-place="work"] .panel-top { --ground: var(--apricot-2); }
 #course-view-section[data-place="lectures"] .panel-top:has(#past-lectures-heading) { background-image: url("/static/art/empty-room.svg"); background-size: 250px auto; }
-#course-view-section[data-place="work"] .panel-top:has(#course-assignments-heading) { background-image: url("/static/art/cover-stack.svg"); background-size: auto 150px; }
+#course-view-section[data-place="work"] .panel-top:has(#course-assignments-heading) { background-image: none; }
+#course-view-section .panel:has(#assignments-list .course-empty) #btn-create-assignment { background: var(--ultra); color: #fff; }
 #course-view-section:is([data-place="lectures"], [data-place="work"], [data-place="students"]) .panel-top .btn { background: #fff; }
 #course-view-section:is([data-place="lectures"], [data-place="work"], [data-place="students"]) .panel > :not(.panel-top) { max-width: 900px; }
 #course-view-section[data-role="student"][data-place="practice"] #course-study { grid-column: 2 / -1; align-content: start; padding: calc(var(--bar) + 20px) var(--gap) 40px; }
@@ -108,7 +109,7 @@ html[dir="rtl"] :is(.lecture-chevron, .tile-chevron) { transform: scaleX(-1); }
 .course-guide li .btn { margin-top: 8px; background: #fff; }
 
 /* ---- Lecturer: the next class ---- */
-#course-next.pl-class:not(.hidden) { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); gap: 0 40px; align-items: start; }
+#course-next.pl-class:not(.hidden) { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); gap: 0 40px; align-items: start; }
 .pl-class > * { grid-column: 1 / -1; min-width: 0; }
 .pl-head h2 { font-size: 40px; }
 .pl-head { margin-bottom: 14px; }
@@ -169,6 +170,8 @@ html[dir="rtl"] :is(.pl-plan, .pl-suggestions) li { padding: 13px 24px 13px 0; }
 .rn-more { color: var(--soft); font-size: 15px; }
 .rn-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
 .rn-plan .rn-list .rn-actions { flex-wrap: nowrap; }
+.rn-arrow.btn:not(:hover) { background: none; }
+.rn-arrow.btn + .rn-arrow { margin-inline-start: -8px; }
 .rn-arrow.btn { width: 42px; min-width: 42px; min-height: 42px; padding: 0; border-radius: 10px; }
 .rn-arrow + [data-key^="edit"] { margin-inline-start: 8px; }
 .rn-plan > .btn { margin-top: 14px; }
@@ -346,6 +349,7 @@ html[dir="rtl"] .course-assignment-tile { border-radius: 22px var(--sheet) var(-
 .assignment-chip.done { background: var(--mist); }
 .assignment-chip.graded { background: var(--foam); color: var(--teal-ink); }
 .roster-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 58px; }
+:is(.roster-name, .roster-email) { width: fit-content; }
 .roster-row > span { display: flex; align-items: center; gap: 13px; min-width: 0; }
 .roster-avatar { display: grid; place-items: center; flex: none; width: 42px; height: 42px; border-radius: 50%; background: var(--mist); font-weight: 600; }
 .roster-row:nth-child(3n+2) .roster-avatar { background: var(--foam); }
@@ -454,3 +458,7 @@ html[dir="rtl"] .join-request-who > * { justify-self: start; }
 @media (max-width: 1023px) { #course-view-section[data-place="overview"]:has(#join-requests:not(.hidden)):not(.hidden) { display: flex; flex-direction: column; } #course-view-section#course-view-section[data-place="overview"]:has(#join-requests:not(.hidden)) > .course-layout { padding-top: 22px !important; } }
 #course-view-section[data-place="overview"]:has(#join-requests:not(.hidden)) :is(.col-main, .col-side > :not(#course-students-panel), #course-students-panel > :not(#join-requests)) { display: none; }
 #course-view-section[data-place="overview"] #join-requests { margin: 0; }
+/* The student's first page ends with the nearest assignments and the grades that came back */
+#course-view-section[data-role="student"][data-place="overview"] > .course-layout { display: block; grid-column: 2; padding-top: 12px; background: none; }
+#course-view-section[data-role="student"][data-place="overview"] :is(.col-main, #course-students-panel, .course-assignment-tile:nth-child(n+4)) { display: none; }
+@media (min-width: 1024px) { #course-view-section[data-role="student"][data-place="overview"] > .page-head ~ #course-study { grid-row: 1 / -1; grid-column: 3; align-content: start; } }

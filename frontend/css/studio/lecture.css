@@ -37,7 +37,7 @@
 .ls-nav .btn { min-height: 54px; font-size: 17px; }
 .ls-nav .btn:last-child { background: #fff; color: var(--deep); }
 .ls-nav .btn:last-child:hover { background: var(--mist); }
-.ls-nav .btn[aria-disabled="true"], .ls-nav .btn[aria-disabled="true"]:hover { background: var(--lift); color: #fff; opacity: 1; cursor: default; }
+.ls-nav .btn[aria-disabled="true"], .ls-nav .btn[aria-disabled="true"]:hover { background: none; box-shadow: inset 0 0 0 1.5px var(--lift); color: #bcc6f9; opacity: 1; cursor: default; }
 .ls-position { min-width: 130px; font-size: 17px; text-align: center; font-variant-numeric: tabular-nums; }
 .ls-nav-note { order: 3; margin-top: 8px; color: #e0e5ff; font-size: 14px; text-align: center; }
 .ls-side > .sc-hint { margin-top: 8px; color: #e0e5ff; font-size: 14px; }
@@ -94,10 +94,11 @@ html:has(.ls-vote-bar:not(.hidden)) #app-toast { bottom: 92px; }
 
 /* ---- The desk ---- */
 .room-keys, .session-tabs { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; background: var(--paper); }
-:is(.room-keys, .session-tabs) button { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-width: 0; min-height: 70px; padding: 4px 2px; border: 0; background: none; color: var(--soft); font-size: 15px; font-weight: 600; }
+:is(.room-keys, .session-tabs) button { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-width: 0; min-height: 70px; padding: 4px 2px; border: 0; background: none; color: var(--soft); font-size: 14px; font-weight: 600; }
 :is(.room-keys, .session-tabs) button::before { content: ""; width: 23px; height: 23px; background: currentColor; mask: var(--sign) center / contain no-repeat; }
 :is(.room-keys, .session-tabs) button:hover { background: var(--mist-2); color: var(--deep); }
-.session-tabs button.active { background: var(--mist); color: var(--deep); }
+:is(.session-tabs button.active, .room-keys [aria-current]) { background: var(--mist); color: var(--deep); }
+#session-view-section[data-at]:not([data-at="talk"]) .session-tabs button.active:not(:hover) { background: none; color: var(--soft); }
 :is(.room-keys, .session-tabs) button:focus-visible { outline-offset: -4px; }
 [data-key="plan"] { --sign: var(--i-plan); } [data-key="attendance"] { --sign: var(--i-qr); } [data-key="lesson"] { --sign: var(--i-lecture); }
 #tab-forum { --sign: var(--i-question); } #tab-polls { --sign: var(--i-poll); } #tab-summary { --sign: var(--i-summary); }
@@ -172,7 +173,7 @@ html:has(.ls-vote-bar:not(.hidden)) #app-toast { bottom: 92px; }
 .sc-live-tools { padding: 18px 24px 24px; background: var(--paper); }
 .sc-live-title h2 { font-size: 23px; }
 .sc-live-title p, .live-indicator { display: none; }
-.att-steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; margin: 12px 0 16px; padding: 0; list-style: none; }
+.att-steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 12px 0 16px; padding: 0; list-style: none; }
 .att-steps li { display: block; padding-top: 10px; border-top: 6px solid var(--off); color: var(--soft); font-size: 14px; font-weight: 600; line-height: 1.3; }
 .att-steps b { display: none; }
 #lecturer-active-tools[data-stage="qr"] [data-step="1"], #lecturer-active-tools[data-stage="verify"]:not([data-photo="1"]) [data-step="2"], #lecturer-active-tools[data-stage="verify"][data-photo="1"] [data-step="3"] { border-color: var(--ultra); color: var(--ink); }
@@ -258,7 +259,10 @@ html:has(.ls-vote-bar:not(.hidden)) #app-toast { bottom: 92px; }
 /* At home, late, without a phone */
 .ax-card { background: var(--paper); }
 .ax-card > summary { display: flex; align-items: center; flex-wrap: wrap; gap: 2px 12px; min-height: 62px; padding: 8px 24px; font-weight: 600; border-top: 2px solid var(--hair); }
+.ax-card > summary { flex-wrap: nowrap; }
+.ax-card > summary > * { min-width: 0; }
 .ax-waiting { background: var(--apricot); color: var(--ink); }
+.ax-card > summary .ax-waiting { flex: none; padding: 4px 11px; border-radius: 8px; font-size: 14px; }
 .ax-card > :not(summary) { margin: 0 24px 16px; }
 .ax-number { display: flex; align-items: center; gap: 18px; padding: 14px 18px; border-radius: var(--sheet); background: var(--mist); }
 .ax-number b { font-size: 34px; font-weight: 700; letter-spacing: .05em; }
@@ -266,7 +270,7 @@ html:has(.ls-vote-bar:not(.hidden)) #app-toast { bottom: 92px; }
 .ax-number .sc-hint { color: #35525d; }
 .ax-list { padding: 0; list-style: none; }
 .ax-list li { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 12px; padding: 12px 0; border-bottom: 1.5px solid var(--hair); }
-.ax-list li > div:first-child { display: grid; min-width: 0; overflow-wrap: anywhere; }
+.ax-list li > div:first-child { display: grid; justify-items: start; min-width: 0; overflow-wrap: anywhere; }
 .ax-list small { color: var(--soft); font-size: 15px; }
 .ax-both { color: var(--teal-ink); font-weight: 600; }
 .ax-list li.ax-waiting { margin-inline: -10px; padding-inline: 10px; border: 0; border-radius: var(--sheet); }
@@ -352,6 +356,16 @@ html:has(.ls-vote-bar:not(.hidden)) #app-toast { bottom: 92px; }
 @media (min-width: 1180px) and (min-height: 600px) {
   #session-view-section { --desk: 416px; display: grid; grid-template-columns: minmax(0, 1fr) calc(var(--desk) * .4) calc(var(--desk) * .6); grid-template-rows: repeat(18, auto) 1fr; min-height: calc(100vh - var(--bar)); background: linear-gradient(to left, var(--paper) var(--desk), var(--ultra) 0); }
   html[dir="rtl"] #session-view-section { background: linear-gradient(to right, var(--paper) var(--desk), var(--ultra) 0); }
+  /* While people come in, the code has the first place on the desk. When a part is running, the part has it. */
+  #session-view-section:not(:has(.rn-now)) > #lecturer-active-tools[data-stage="qr"] { order: -1; }
+  #lecturer-active-tools[data-stage="qr"] #live-qr-img { width: 216px; }
+  /* After class the wall becomes a small screen at the side, and the room goes to what is read and written */
+  #session-view-section[data-role="lecturer"]:has(.lecture-head:not(.live)) { --desk: calc(100% - 500px); }
+  #session-view-section[data-role="lecturer"]:has(.lecture-head:not(.live)) > :not(.lecture-head, .live-stage, .room-keys, .session-tabs, #live-return, #session-attendance-summary) { padding-inline: 40px; }
+  #session-view-section[data-role="lecturer"]:has(.lecture-head:not(.live)) .session-extras-grid .session-extra-card { padding-inline: 0; }
+  #session-view-section[data-role="lecturer"]:has(.lecture-head:not(.live)) .ax-card > :is(summary, *) { margin-inline: 0; padding-inline: 0; }
+  #session-view-section[data-role="lecturer"]:has(.lecture-head:not(.live)) .ls-board { flex: none; container-type: normal; }
+  #session-view-section > #attendance-exceptions:has(li.ax-waiting) { order: -1; }
   .ls-heat { max-height: 34vh; overflow: auto; padding: 4px; }
   #session-view-section > * { grid-column: 2 / -1; }
   #session-view-section .lecture-head { position: sticky; top: 0; grid-column: 1 / -1; grid-row: 1; align-self: start; display: flex; align-items: center; flex-wrap: nowrap; height: var(--bar); margin: calc(-1 * var(--bar)) 396px 0 78px; background: none; pointer-events: none; }
@@ -413,7 +427,8 @@ html:has(.ls-vote-bar:not(.hidden)) #app-toast { bottom: 92px; }
   #session-view-section[data-role="lecturer"] .session-tabs { inset-inline: 40% 0; }
   :is(.room-keys, .session-tabs) button { min-height: var(--dock); color: #d5e2e8; font-size: 14px; }
   :is(.room-keys, .session-tabs) button:hover { background: #17414f; color: #fff; }
-  .session-tabs button.active { background: none; color: var(--apricot); }
+  :is(.session-tabs button.active, .room-keys [aria-current], .room-keys [aria-current]:hover) { background: none; color: var(--apricot); }
+  #session-view-section[data-at]:not([data-at="talk"]) .session-tabs button.active:not(:hover) { background: none; color: #d5e2e8; }
   .ls-vote-bar { position: fixed; inset-inline: 0; bottom: calc(var(--dock) + env(safe-area-inset-bottom)); }
   html:has(#session-view-section:not(.hidden)) { scroll-padding-bottom: calc(var(--dock) + 16px); }
   html:has(.ls-vote-bar:not(.hidden)) { scroll-padding-bottom: calc(var(--dock) + 84px); }
@@ -447,3 +462,16 @@ html:has(.ls-vote-bar:not(.hidden)) #app-toast { bottom: 92px; }
   .rs-actions .btn { flex: 1 1 auto; }
 }
 @media (max-width: 640px) { #session-view-section .checkin-card.is-done { padding: 0; } }
+@media (max-width: 640px) { .live-connection:not(.lost) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } #session-view-section .lecture-head { position: relative; } }
+#checkin-result:not(:empty) { margin-top: 16px; }
+/* On a phone the big key comes right under the slide, and the explanations after it */
+@media (max-width: 640px) {
+  .ls-main { display: contents; }
+  .ls-main > .ls-nav { order: 1; }
+  .ls-side { order: 2; }
+  .ls-main > :not(.ls-board, .ls-nav) { order: 3; }
+  .ls-body { gap: 0; }
+  .ls-side { margin-top: 12px; }
+}
+@media (max-width: 640px) { .ax-mine { padding-block: 8px; } .ax-receipt { display: flex; flex-wrap: wrap; gap: 0 10px; font-size: 15px; } }
+@media (max-width: 640px) { .ls-pulse.btn { font-size: 25px; } .ls-pulse.on { font-size: 21px; } }

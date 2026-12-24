@@ -136,6 +136,12 @@ html[dir="rtl"] .sub-grade { border-radius: 0 0 var(--sheet) 28px; }
 .versions-diff .added { background: var(--foam); }
 .versions-diff .removed { background: var(--stop-2); color: #7d1a14; }
 .versions-diff .gap { color: var(--soft); }
+/* The lecturer's desk uses the whole width: two works side by side, the comparison over them */
+.assignment-detail-grid:has(#lecturer-assignment-tools:not(.hidden)) { grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 1024px) {
+  #lecturer-submissions-container { grid-template-columns: 1fr 1fr; align-items: start; gap: 22px; }
+  #lecturer-submissions-container > :not(.student-submission-card) { grid-column: 1 / -1; margin: 0; }
+}
 @media (max-width: 1023px) { .assignment-detail-grid { grid-template-columns: minmax(0, 1fr); gap: 30px; } }
 @media (max-width: 640px) {
   #assignment-view-section { width: 100%; padding-inline: var(--gap); }

@@ -23,15 +23,16 @@
 .fq-slide-filter { display: inline-flex; align-items: center; gap: 10px; font-size: 15px; }
 .fq-slide-filter select { min-height: 42px; padding-block: 4px; }
 .fq-group { margin-top: 18px; font-size: 19px; }
-.forum-post { position: relative; display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 0 14px; padding: 18px 0; }
+.forum-post { position: relative; display: grid; grid-template-columns: 40px auto minmax(0, 1fr); gap: 0 14px; padding: 18px 0; }
 .forum-post + .forum-post { border-top: 2px solid var(--hair); }
 .forum-post > .avatar { grid-row: 1 / span 2; }
 .forum-post:nth-child(3n+2) > .avatar { background: var(--apricot); }
 .forum-post:nth-child(3n) > .avatar { background: var(--mist); }
-.forum-post > :not(.avatar) { grid-column: 2; }
+.forum-post > :not(.avatar) { grid-column: 2 / -1; }
 .forum-post > strong { font-size: 15px; }
 .forum-post > p { margin: 2px 0 6px; font-size: 17px; line-height: 1.45; white-space: pre-wrap; overflow-wrap: anywhere; }
-.forum-post > .sc-text-btn { justify-self: start; }
+.forum-post > .sc-text-btn { grid-column: 2; justify-self: start; margin-top: 8px; }
+.forum-post > .fq-promise { grid-column: 3; margin-inline-start: -4px; }
 .fq-who { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
 .fq-role { padding: 1px 9px; border-radius: 7px; background: var(--ink); color: #fff; font-size: 14px; font-weight: 600; }
 .fq-meta { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0; }
@@ -65,6 +66,7 @@ html[dir="rtl"] .forum-reply { border-radius: 20px var(--sheet) 20px 20px; }
 .poll-card:first-child { background: var(--mist); }
 .poll-card > strong { display: block; font: 400 22px/1.22 var(--head); overflow-wrap: anywhere; }
 .sc-poll-state { margin: 6px 0 10px; font-size: 15px; color: #35525d; }
+#session-polls .fq-chip { margin-top: 8px; }
 .sc-poll-hint { margin-bottom: 8px; font-weight: 600; }
 .sc-poll-option { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 56px; margin-top: 8px; padding: 10px 16px; border: 0; border-radius: var(--press); background: #fff; text-align: start; font-weight: 500; line-height: 1.35; }
 div.sc-poll-option { min-height: 0; padding: 8px 0 2px; background: none; border-radius: 0; font-weight: 600; }
@@ -137,3 +139,4 @@ button.sc-poll-option .pv-label { flex-wrap: nowrap; }
   .poll-card { padding: 20px 16px; }
   .forum-composer .btn { width: 100%; }
 }
+.poll-card > strong + * { margin-top: 10px; }

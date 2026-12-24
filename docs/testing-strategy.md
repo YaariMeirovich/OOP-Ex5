@@ -31,6 +31,7 @@ python manage.py load-test
 | Live lecture | Slides, reconnect, projector privacy, "I'm lost" | [test_live.py](../tests/test_live.py) |
 | Live engine | Many changes at once, frozen phone, failed read | [test_hub.py](../tests/test_hub.py) |
 | Questions, polls | Slide of a question, "Got it", "Me too", heatmap, two rounds, hidden results | [test_discussion.py](../tests/test_discussion.py) |
+| Check this slide | From 3 lost students to a decision, one vote at a time, and what students and the projector receive | [test_slide_check.py](../tests/test_slide_check.py), [browser](../tests/browser/test_slide_check.py) |
 | Slides, Zoom | Real PDF, bad files, signature, repeated event. A real PPTX when LibreOffice is installed | [test_media.py](../tests/test_media.py), [test_pptx_real.py](../tests/test_pptx_real.py) |
 | Summaries | Job stages, limits, the lecturer's text is not overwritten | [test_summaries.py](../tests/test_summaries.py) |
 | Homework | Nothing visible before approval, revision, versions, limits, names removed, comparison | [test_assignments.py](../tests/test_assignments.py) |
@@ -113,9 +114,9 @@ Each round found more defects, and they were fixed after its scores. Nobody scor
 ## Results
 | Check | Result |
 |---|---|
-| Unit and API tests | 590 passed on Linux with LibreOffice, so the conversion of a real PPTX is included. Without LibreOffice this one test is skipped |
+| Unit and API tests | 619 passed on Linux with LibreOffice, so the conversion of a real PPTX is included. Without LibreOffice this one test is skipped |
 | Browser tests | 98 passed in each look: light, future and classic |
-| Private routes checked for permissions | 112, found automatically. The rest are public on purpose, such as sign-in and the health check |
+| Private routes checked for permissions | 115, found automatically. The rest are public on purpose, such as sign-in and the health check |
 | GitHub Actions | Configured, but **no run seen yet**. So the Docker image is not verified |
 | Real phones on the class network | **Not done yet.** Only a phone-size window, and a scanner that reads a film of the code instead of a camera |
 

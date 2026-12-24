@@ -53,8 +53,10 @@ function startProjector() {
 /* An open poll takes the main area. When it closes the results stay until the slide changes. */
 function followPoll(before) {
   const {polls, slide} = projector.state;
-  const open = polls.find(poll => poll.is_active);
-  if (open && open.poll_id !== projector.lastPoll) { projector.lastPoll = open.poll_id; projector.showPoll = true; }
+  const open = polls.find(canVote), turn = open && `${open.poll_id}${open.pause ? ' again' : ''}`;
+  const pauses = list => list?.some(poll => poll.pause === 'now');
+  if (open && turn !== projector.lastPoll) { projector.lastPoll = turn; projector.showPoll = true; }
+  else if (pauses(polls) && !pauses(before?.polls)) projector.showPoll = false;  // the lecturer explains, so the slide is back
   else if (before && before.slide !== slide && !open) projector.showPoll = false;
 }
 
@@ -115,9 +117,10 @@ function drawProjectorPoll(poll) {
   const signature = JSON.stringify(poll);
   if (box.dataset.signature === signature) return;
   box.dataset.signature = signature;
-  const step = !poll.is_active ? '' : !poll.is_concept ? 'Vote now in SmartClass'
-    : poll.round === 1 ? 'Think and vote on your own' : 'Discuss with a classmate, then vote again';
+  const step = !canVote(poll) ? '' : !poll.is_concept ? 'Vote now in SmartClass'
+    : poll.round === 1 ? 'Think and vote on your own' : poll.pause ? 'Vote again after the explanation' : 'Discuss with a classmate, then vote again';
   const top = makeNode('div', 'pj-poll-top');
+  if (poll.slide) top.appendChild(makeNode('span', 'pj-poll-slide', `Vote about slide ${poll.slide}`));
   if (step) top.appendChild(makeNode('span', 'pj-poll-step', step));
   top.appendChild(makeNode('span', '', pollStatusText({...poll, expires_at: null})));
   const options = makeNode('div', 'pv-options');
@@ -177,7 +180,7 @@ document.addEventListener('keydown', event => {
   event.preventDefault();
   // The class is busy with a vote or a task: a press on the clicker must not move a slide that nobody sees.
   const main = byId('pj-stage').dataset.main;
-  if (main === 'task' || (main === 'poll' && (hasClock(state.part) || state.polls.some(poll => poll.is_active)))) return;
+  if (main === 'task' || (main === 'poll' && (hasClock(state.part) || state.polls.some(canVote)))) return;
   const slide = (projector.mover.wanted || state.slide) + by;
   if (slide >= 1 && slide <= state.slide_count) projector.mover.go(slide);
 });

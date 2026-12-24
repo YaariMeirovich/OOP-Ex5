@@ -1,7 +1,7 @@
 # Class & Sequence Diagrams
 
 ## 1. Class diagram
-All tables are in `backend/core/models.py`. Children are deleted with their parent. One student has at most one `AttendanceRecord`, one `AttendanceException` and one `LectureVisit` in a lecture, and one `PartSignal` in a part. The seven newest tables were added without changing an old one, so a database of an earlier version still opens.
+All tables are in `backend/core/models.py`. Children are deleted with their parent. One student has at most one `AttendanceRecord`, one `AttendanceException` and one `LectureVisit` in a lecture, and one `PartSignal` in a part. The eight newest tables were added without changing an old one, so a database of an earlier version still opens.
 
 ```mermaid
 classDiagram
@@ -127,6 +127,13 @@ classDiagram
         +bool in_practice
         +str explanation
         +int plan_item_id
+    }
+    class SlideCheck {
+        +int poll_id
+        +int lost
+        +datetime explained_at
+        +str decision
+        +datetime decided_at
     }
     class PollVote {
         +int id
@@ -326,6 +333,7 @@ classDiagram
     ForumPost "1" *-- "*" QuestionSupport : supports
     Poll "1" *-- "*" PracticeAttempt : practice_attempts
     Poll "1" *-- "*" PollVote : votes
+    Poll "1" *-- "0..1" SlideCheck : slide_check
     Poll "1" *-- "*" PollComment : comments
     Prep "1" *-- "*" PrepResponse : responses
     Assignment "1" *-- "*" Submission : submissions
@@ -348,6 +356,7 @@ A filled diamond means "belongs to and is deleted with". A plain arrow is an opt
 | `StudentCourse`, `JoinRequest` | student, course | One enrollment and one request |
 | `AttendanceRecord` | lecture, student | One check-in, even with two quick scans |
 | `PollVote` | poll, round, student, option | The first and second vote are separate |
+| `SlideCheck` | poll | One check for a vote. Numbers only, no person |
 | `QuestionSupport` | question, student | "Me too" counts once |
 | `SlidePulse` | lecture, slide | One number, no person and no time |
 | `PrepResponse` | preparation, student | One answer that can be changed |
@@ -374,7 +383,8 @@ A filled diamond means "belongs to and is deleted with". A plain arrow is an opt
 | Where to continue | `resume.for_course`, `resume.reached` |
 | Photo estimate | `count.prepare`, `count.ask_gemini`, `count.summarize` |
 | Live | `live.snapshot`, `hub.publish`, `hub.kick` |
-| Polls | `discussion.poll_view`, `discussion.student_safe` |
+| Polls | `discussion.poll_view`, `discussion.student_safe`, `discussion.require_free` |
+| Slide check | `slide_check.open_check`, `slide_check.decide`, `discussion.check_view`, `planning.bring_back` |
 | Homework | `review.review_once`, `assignments.student_view`, `assignments.set_grade` |
 
 ## 2. Sequence diagrams

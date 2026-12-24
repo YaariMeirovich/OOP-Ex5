@@ -23,7 +23,7 @@ from backend.core.common import (course_members, lecture_for_lecturer, lecture_t
                                  require_student, write_lock)
 from backend.classroom.attendance import open_prep
 from backend.learning import resume
-from backend.classroom.discussion import OPEN, question_status
+from backend.classroom.discussion import check_view, checked_polls, OPEN, question_status
 
 router = APIRouter(prefix="/api", tags=["planning"])
 
@@ -257,14 +257,15 @@ def find_evidence(db, course, recent=(), wanted=()) -> dict:
                                me_too=me_too, status=status))
 
     polls = (db.query(models.Poll).join(models.Session)
-             .options(joinedload(models.Poll.session), selectinload(models.Poll.votes),
+             .options(joinedload(models.Poll.session), selectinload(models.Poll.votes), joinedload(models.Poll.slide_check),
                       selectinload(models.Poll.practice_attempts))
              .filter(in_course, closed_concept(),
                      or_(models.Session.id.in_(recent), models.Poll.id.in_(ids["poll"] + ids["practice"]))))
     for poll in polls:
         result = last_round(poll)
+        # A slide check is told on its slide below, so the same topic is not suggested twice.
         found.append(candidate("poll", poll.id, poll.session, poll.slide, poll.question,
-                               wrong_share(result["correct"], result["voters"]), plan_item_id=poll.plan_item_id, **result,
+                               None if poll.slide_check else wrong_share(result["correct"], result["voters"]), plan_item_id=poll.plan_item_id, **result,
                                both=both_rounds(poll)))
         if poll.in_practice:
             tried = len(poll.practice_attempts)
@@ -275,15 +276,20 @@ def find_evidence(db, course, recent=(), wanted=()) -> dict:
                                    wrong_share(numbers["correct"], numbers["students"]), plan_item_id=poll.plan_item_id,
                                    **numbers))
 
+    # The last check of every slide.
+    checks = {(poll.session_id, poll.slide): check_view(poll) for poll in checked_polls(db, {*recent, *ids["lost"]})}
     pulses = (db.query(models.SlidePulse).join(models.Session).options(joinedload(models.SlidePulse.session))
               .filter(in_course, or_(models.Session.id.in_(recent), models.Session.id.in_(ids["lost"]))))
     texts = {}  # one file per lecture
     for pulse in pulses:
         if pulse.session_id not in texts:
             texts[pulse.session_id] = slide_names(pulse.session_id)
+        check = checks.get((pulse.session_id, pulse.slide))
+        # A slide that was marked as clear keeps its story, after the slides that still wait for something.
+        strength = 0 if check and check["decision"] == "clear" else pulse.peak
         found.append(candidate("lost", f"{pulse.session_id}:{pulse.slide}", pulse.session, pulse.slide,
-                               slide_label(pulse.session, pulse.slide, texts[pulse.session_id]), pulse.peak,
-                               peak=pulse.peak))
+                               slide_label(pulse.session, pulse.slide, texts[pulse.session_id]), strength,
+                               peak=pulse.peak, **({"check": check} if check else {})))
 
     # The open preparation counts too: its needs are what the next class is about.
     preps = (db.query(models.Prep).options(selectinload(models.Prep.responses))
@@ -359,6 +365,27 @@ def next_class(course_id: str, user: auth.CurrentUser, db: auth.Db):
     return {"prep": prep and prep_totals(prep), "plan": plan_view(db, shown, found),
             "suggestions": suggestions(found, recent, items), "promises": promises.views(db, course, user, only_open=True),
             "parts": [runner.staff_view(part) for part in runner.drafts(db, course_id)]}
+
+
+def bring_back(db, lecture: models.Session, slide: int, user) -> int:
+    """The slide goes into the plan like a suggestion that was accepted. Inside an open transaction; returns the topic.
+
+    A topic that already waits, from this slide or with the same name, is used again."""
+    source = f"{lecture.id}:{slide}"
+    found = find_evidence(db, lecture.course, wanted=[("lost", source)]).get(("lost", source))
+    require(found, 404, "This topic is no longer available")
+    items = db.query(models.PlanItem).filter_by(course_id=lecture.course_id).all()
+    old = (next((item for item in items if (item.kind, item.source_id) == ("lost", source)), None)
+           or next((item for item in items if not item.done and topic_key(item.label) == topic_key(found["label"])), None))
+    if old:
+        old.done, old.covered_at = False, None
+        return old.id
+    sandbox.check_room(db, user, models.PlanItem, course_id=lecture.course_id)
+    item = models.PlanItem(course_id=lecture.course_id, kind="lost", source_id=source, session_id=lecture.id, slide=slide,
+                           label=found["label"])
+    db.add(item)
+    db.flush()
+    return item.id
 
 
 @router.post("/courses/{course_id}/plan")

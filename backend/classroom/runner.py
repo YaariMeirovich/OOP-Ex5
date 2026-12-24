@@ -230,7 +230,7 @@ def begin(db, part, user):
         close_question(before)
         end_part(before)
     now = models.utcnow()
-    part.status, part.started_at = "current", now
+    part.status, part.started_at = "current", now  # a question is refused below when another vote is open
     part.slide = lecture.slide if lecture.slide_count else None
     if part.kind in CLOCK:
         part.clock_ends = now + timedelta(minutes=part.minutes)

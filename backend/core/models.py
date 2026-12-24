@@ -305,6 +305,21 @@ class Poll(Base):
     practice_attempts = children("PracticeAttempt", "poll")
     votes = children("PollVote", "poll")
     comments = children("PollComment", "poll")
+    slide_check = relationship("SlideCheck", back_populates="poll", uselist=False, cascade="all, delete-orphan")
+
+
+class SlideCheck(Base):
+    """A question the lecturer asked because students were lost on a slide. A table of its own, so older databases still open.
+
+    The slide is Poll.slide. Only numbers are kept about the lost students: never who they were."""
+    __tablename__ = "slide_checks"
+    poll_id = Column(Integer, ForeignKey("polls.id"), primary_key=True)
+    lost = Column(Integer)                        # lost when the question was asked; None = fewer than 3 by then
+    explained_at = Column(DateTime)               # the first vote closed, and the lecturer explains before the second one
+    decision = Column(String(10))                 # None = not decided, "clear" or "next"
+    decided_at = Column(DateTime)
+
+    poll = relationship("Poll", back_populates="slide_check")
 
 
 class PollVote(Base):

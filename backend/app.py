@@ -13,7 +13,7 @@ from backend.accounts import auth, sync
 from backend.core import config, database, hub, invites, theme
 from backend.classroom import attendance, count, discussion, example, exceptions, live, media, promises, runner
 from backend.core import models  # noqa: F401  (registers the tables)
-from backend.courses import courses, planning
+from backend.courses import courses, planning, slide_check
 from backend.homework import assignments, comparison, review
 from backend.learning import resume, study, summaries
 from backend.services import ai, mail
@@ -84,7 +84,7 @@ async def protect(request: Request, call_next):
     return response
 
 
-for module in (auth, sync, courses, attendance, exceptions, count, discussion, promises, runner, live, media, summaries, assignments,
+for module in (auth, sync, courses, attendance, exceptions, count, discussion, promises, runner, live, slide_check, media, summaries, assignments,
                comparison, planning, resume, study, theme):
     app.include_router(module.router)
 

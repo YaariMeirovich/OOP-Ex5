@@ -65,3 +65,4 @@ body.projector .pj-poll .pv-options:has(.pv-round) div.sc-poll-option { margin-t
 #phone-message:not(:empty) { margin-top: 16px; }
 /* While up to four answers are open for voting there is room for larger type */
 body.projector .pj-poll .pv-options:not(:has(.sc-poll-results, .sc-poll-option:nth-child(5))) div.sc-poll-option { margin-top: 2vh; padding-block: 2.4vh; font-size: max(18px, 2vw); }
+.pj-poll-slide { padding: .15em .8em; border-radius: .5em; background: #fff; color: var(--ink); font-weight: 600; }

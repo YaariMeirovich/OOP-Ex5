@@ -424,10 +424,13 @@ function renderPolls(items) {
   if (waits.length) polls.timer = setTimeout(loadSessionPolls, Math.min(Math.max(0, Math.min(...waits)) + 1500, 3600000));
 }
 
+// The first vote on a slide closed and the lecturer explains: the question is still open, and nobody can vote now.
+const canVote = poll => poll.is_active && poll.pause !== 'now';
+
 // The first open poll this student has not answered in its current round. Unknown until my votes were loaded.
 function pollWaitingForMe() {
   if (currentUser?.role !== 'student') return null;
-  return polls.items.find(poll => poll.is_active && polls.votes.has(poll.poll_id) && !myVotesIn(poll).length) || null;
+  return polls.items.find(poll => canVote(poll) && polls.votes.has(poll.poll_id) && !myVotesIn(poll).length) || null;
 }
 
 // The bar is only needed while the options themselves are not on the screen.
@@ -443,6 +446,8 @@ function refreshVoteBar() {
     Object.assign(voteSight, {options, visible: false});
     if (options) voteObserver.observe(options);
   }
+  const text = poll?.slide ? `Vote about slide ${poll.slide}` : 'A poll is open', label = byId('vote-bar').querySelector('span');
+  if (poll && label.dataset.text !== text) { label.dataset.text = text; label.textContent = text; }
   byId('vote-bar').classList.toggle('hidden', !poll || voteSight.visible);
 }
 
@@ -470,7 +475,7 @@ function pollStatusText(poll) {
   const people = poll.allow_multiple || poll.is_concept ? (one ? 'voter' : 'voters') : (one ? 'vote' : 'votes');
   const until = poll.expires_at
     ? ` · Until ${new Date(poll.expires_at).toLocaleString(pageLocale(), {dateStyle: 'short', timeStyle: 'short'})}` : '';
-  return `${poll.is_active ? '● Voting open' : '○ Voting closed'} · ${poll.total_votes} ${people}${until}`;
+  return `${poll.pause === 'now' ? '○ First vote closed' : poll.is_active ? '● Voting open' : '○ Voting closed'} · ${poll.total_votes} ${people}${until}`;
 }
 
 function resultBar(count, total, extraClass = '') {
@@ -501,15 +506,15 @@ function pollOptionNodes(poll, {mine = [], onVote = null} = {}) {
   const nodes = [];
   if (compare) {
     const head = makeNode('div', 'pv-compare-head');
-    head.append(makeNode('strong', '', 'Change after discussion'),
+    head.append(makeNode('strong', '', poll.pause ? 'Change after the explanation' : 'Change after discussion'),
       makeNode('span', 'pv-key pv-key-first', `First vote: ${poll.first_total_votes} ${poll.first_total_votes === 1 ? 'voter' : 'voters'}`),
-      makeNode('span', 'pv-key pv-key-second', `After discussion: ${poll.total_votes} ${poll.total_votes === 1 ? 'voter' : 'voters'}`));
+      makeNode('span', 'pv-key pv-key-second', `${poll.pause ? 'After the explanation' : 'After discussion'}: ${poll.total_votes} ${poll.total_votes === 1 ? 'voter' : 'voters'}`));
     nodes.push(head);
   }
   // Only people who voted twice, so nobody who left or joined between the votes changes this comparison.
   if (poll.both_rounds) {
     const {students, before_correct, after_correct} = poll.both_rounds;
-    nodes.push(makeNode('p', 'pv-both', `Of the ${students} who voted twice: ${before_correct} correct before, ${after_correct} after`));
+    nodes.push(makeNode('p', 'pv-both', `Of the ${students} who voted twice: ${before_correct} correct before, ${after_correct} after${poll.pause ? ' the explanation' : ''}`));
   }
   if (poll.movement) nodes.push(movementNode(poll.movement));
   poll.options.forEach((option, index) => {
@@ -546,6 +551,9 @@ function pollOptionNodes(poll, {mine = [], onVote = null} = {}) {
 }
 
 function pollHint(poll, staff) {
+  if (poll.pause === 'now') return staff ? 'Only you see the results. Explain again, then open a second vote.'
+    : 'The first vote is closed. A second vote opens after the explanation';
+  if (poll.pause && poll.is_active && !staff) return 'Vote again after the explanation. Results appear after voting closes.';
   if (poll.is_concept && poll.is_active) {
     if (staff) return poll.round === 1
       ? 'Only you see the results. If the answers are split, let students discuss and vote again.'
@@ -602,6 +610,7 @@ function pollNode(poll) {
     [entry.title, entry.list, entry.composer].forEach(node => node.classList.toggle('hidden', Boolean(poll.comments_paused)));
     entry.paused.classList.toggle('hidden', !poll.comments_paused);
     entry.top.replaceChildren();
+    if (poll.slide) entry.top.appendChild(makeNode('span', 'fq-chip pv-slide', `Vote about slide ${poll.slide}`));
     if (poll.is_concept) {
       entry.top.appendChild(makeNode('span', 'fq-chip', !poll.is_active ? 'Concept question'
         : poll.round === 1 ? 'Concept question: first vote' : 'Concept question: second vote'));
@@ -609,7 +618,7 @@ function pollNode(poll) {
     entry.top.appendChild(makeNode('div', 'sc-poll-state', pollStatusText(poll)));
     const hint = pollHint(poll, staff);
     if (hint) entry.top.appendChild(makeNode('div', 'sc-poll-hint', hint));
-    const onVote = poll.is_active && !staff ? index => voteInSessionPoll(poll.poll_id, index) : null;
+    const onVote = canVote(poll) && !staff ? index => voteInSessionPoll(poll.poll_id, index) : null;
     keepFocus(entry.body, () => entry.body.replaceChildren(...pollOptionNodes(poll, {mine, onVote})));
     keepFocus(entry.actions, () => {
       entry.actions.replaceChildren();

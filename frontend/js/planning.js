@@ -365,6 +365,7 @@
       if (evidence.both && !evidence.both.few) parts.push(`${evidence.both.voters} voted twice: ${evidence.both.before} correct, then ${evidence.both.after}`);
     }
     if (evidence.type === 'lost') parts.push(`Up to ${evidence.peak} students were lost at the same time`);
+    if (evidence.check) parts.push(...SCCheck.story(evidence.check));
     if (evidence.type === 'prep') parts.push(`${evidence.needs} of ${evidence.answered} need help`);
     if (evidence.type === 'practice') parts.push(`${evidence.correct} of ${evidence.students} correct on the first try`);
     return parts.join(' · ');

@@ -190,3 +190,50 @@ body.projector .pj-poll .pv-options:has(.pv-round) div.sc-poll-option { margin-t
   .ls-position { min-width: 0; flex: 1; white-space: nowrap; }
   .pv-round { padding-inline: 2px; }
 }
+
+/* ---------- Check this slide (slide-check.js): one step at a time under the slide ---------- */
+.ls-check { flex-basis: 100%; }
+.ls-check:empty { display: none; }
+.ls-check .btn { width: 100%; min-height: 44px; margin-top: 8px; background: var(--marker); color: var(--marker-ink); }
+.ls-check .btn:hover { background: var(--marker-hi); }
+.ls-readout:has(.ls-check:not(:empty)) small { display: none; }
+#session-view-section.checking > :not(.lecture-head, .live-stage, #live-return, .session-tabs, #slide-check, .sr-only) { display: none; }
+.ck { margin-top: 18px; border: 1px solid var(--rule); border-radius: var(--r-lg); background: var(--sheet); box-shadow: var(--shadow); }
+.ck-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 14px 22px; border-bottom: 1px solid var(--rule); }
+.ck-head h2 { font-size: 22px; }
+.ck-head h2:focus { outline: 0; }
+.ck-close { display: grid; place-items: center; flex: none; width: 44px; height: 44px; margin-inline-end: -10px; border: 0; border-radius: 10px; background: none; color: inherit; font-size: 26px; line-height: 1; }
+.ck-close:hover { background: var(--tint); }
+.ck-body { max-width: 720px; padding: 18px 22px; }
+.ck-lead, .ck-lost { color: var(--ink-2); }
+.ck-big { font-family: var(--serif); font-size: 21px; font-weight: 700; }
+.ck-question { margin-top: 14px; padding: 12px 16px; border-radius: var(--r); background: var(--tint); font-weight: 600; overflow-wrap: anywhere; }
+.ck-fact { margin-top: 12px; font-size: 17px; font-weight: 600; text-wrap: balance; }
+.ck-lost { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--rule); }
+.ck-body > .sc-hint { margin-top: 12px; }
+.ck-decided { margin-bottom: 14px; }
+.ck-bars { display: grid; grid-template-columns: max-content minmax(0, 1fr) max-content; align-items: center; gap: 10px 12px; font-size: 14px; font-weight: 600; }
+.ck-bars .sc-poll-results { margin: 0; }
+.ck-foot { position: sticky; bottom: 0; display: flex; flex-wrap: wrap; gap: 8px; padding: 14px 22px 16px; border-top: 1px solid var(--rule); border-radius: 0 0 var(--r-lg) var(--r-lg); background: var(--sheet); }
+.ck-foot .btn[aria-disabled="true"] { opacity: .6; cursor: default; }
+.ck-problem:empty { display: none; }
+.ck-problem { display: grid; justify-items: start; gap: 8px; flex-basis: 100%; color: var(--red); font-weight: 600; }
+.ck-plan:empty { display: none; }
+.ck-plan { margin-top: 14px; }
+.ck-plan h3 { font: inherit; font-size: 15px; font-weight: 600; }
+.ck-plan ul { display: grid; gap: 6px; margin: 8px 0 0; padding: 0; list-style: none; }
+.ck-planned { width: 100%; min-height: 44px; padding: 8px 14px; border: 1px solid var(--rule-2); border-radius: 10px; background: none; color: inherit; font-weight: 600; text-align: start; overflow-wrap: anywhere; }
+.ck-planned:hover, .ck-planned[aria-pressed="true"] { border-color: var(--ink); background: var(--tint); }
+.ck-answers { display: grid; gap: 8px; min-width: 0; margin: 0; padding: 0; border: 0; }
+.ck-answers legend { padding: 0; }
+.ck-answer { display: flex; align-items: center; }
+.ck-answer .field-control { flex: 1; min-width: 0; }
+.ck-mark { display: grid; place-items: center start; flex: none; width: 44px; height: 44px; cursor: pointer; }
+.ck-mark input { width: 20px; height: 20px; }
+.ck-answers .link-btn { justify-self: start; min-height: 44px; margin-inline-start: 44px; }
+.pj-poll-slide { padding: 4px 16px; border: 2px solid currentColor; border-radius: 999px; font-weight: 700; }
+.pv-slide { margin-block-end: 6px; margin-inline-end: 6px; }
+.ls-heat-check { font-weight: 600; }
+@media (max-width: 640px) { .ck-foot .btn { width: 100%; } :is(.ck-head, .ck-body, .ck-foot) { padding-inline: 16px; } }
+#session-view-section.checking .session-tabs button.active:not(:focus-visible) { border-color: transparent; background: none; color: inherit; box-shadow: none; }
+#session-view-section.checking .session-tabs button.active::after { display: none; }

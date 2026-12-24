@@ -3,6 +3,7 @@ import asyncio
 import hashlib
 import hmac
 import secrets
+from collections import Counter
 from threading import Lock
 from urllib.parse import urlsplit
 
@@ -26,6 +27,8 @@ RECHECK_SECONDS = 15
 # slide, the largest group lost at the same time, for the lecturer's review after class.
 _pulse_key = secrets.token_bytes(32)
 _lost: dict[int, set[bytes]] = {}
+_ready: dict[int, int] = {}  # lecture -> the slide where 3 were lost, so "Check this slide" stays until the slide changes
+_resets: Counter[int] = Counter()  # grows when the lecturer clears the signals, so the phones reset their button
 _pulse_lock = Lock()  # a tap and a slide change happen one after the other, so a tap belongs to one slide
 
 
@@ -40,6 +43,20 @@ def forget(session_ids, email: str):
             _lost.get(session_id, set()).discard(pulse_id(session_id, email))
 
 
+def clear_signals(session_id: int):
+    """The slide changed or it is clear now. The caller holds _pulse_lock."""
+    _lost.pop(session_id, None)
+    _ready.pop(session_id, None)
+
+
+def settle(session_id: int, clear: bool):
+    """The lecturer decided about the slide on the screen. The caller holds _pulse_lock."""
+    _ready.pop(session_id, None)
+    if clear:
+        _lost.pop(session_id, None)
+        _resets[session_id] += 1
+
+
 # ---- State sent to every open screen ----
 def revision(*values) -> str:
     return hashlib.sha256(repr(values).encode()).hexdigest()[:12]
@@ -49,10 +66,10 @@ def snapshot(session_id: int) -> dict | None:
     with SessionLocal() as db:
         lecture = db.get(models.Session, session_id)
         if not lecture:
-            _lost.pop(session_id, None)
+            clear_signals(session_id)
             return None
         if not lecture.is_active:
-            _lost.pop(session_id, None)
+            clear_signals(session_id)
         shared = {
             "session_id": lecture.id, "title": lecture.title, "course_title": lecture.course.title,
             "is_active": lecture.is_active, "slide": lecture.slide, "slide_count": lecture.slide_count,
@@ -65,13 +82,17 @@ def snapshot(session_id: int) -> dict | None:
             "summary_rev": revision(lecture.ai_summary, lecture.transcript_summary)}
         for_all, for_staff = runner.live_view(lecture)
         shared.update(for_all)
-        polls = [discussion.poll_view(poll, staff=True) for poll in discussion.find_polls(db, session_id)]
+        rows = discussion.find_polls(db, session_id)
+        polls = [discussion.poll_view(poll, staff=True) for poll in rows]
+        # Never part of a poll, because students receive those: a new field there would reach them.
+        checks = [discussion.check_view(poll) for poll in rows if poll.slide_check]
+        can_check = lecture.is_active and _ready.get(session_id) == lecture.slide
         checked_in = db.query(models.AttendanceRecord).filter_by(session_id=session_id).count()
     counters = {"online": hub.online(session_id), "checked_in_count": checked_in}
     safe = [discussion.student_safe(poll) for poll in polls]
     return {"lecturer": {**shared, "polls": polls, **counters, "lost_count": len(_lost.get(session_id, ())),
-                         **for_staff},
-            "student": {**shared, "polls": safe},
+                         "checks": checks, "can_check": can_check, **for_staff},
+            "student": {**shared, "polls": safe, "signal_rev": _resets[session_id]},
             # Shown to the whole room: no names, comments or forum text.
             "projector": {**shared, **counters, "polls": [
                 {name: value for name, value in poll.items() if not name.startswith("comments")} for poll in safe]}}
@@ -213,7 +234,7 @@ def move_to_slide(session_id: int, body: SlideNumber, user: auth.CurrentUser, db
             lecture.max_slide = max(discussion.shown_slides(lecture), body.slide)
             lecture.slide = body.slide
             db.commit()
-            _lost.pop(session_id, None)  # the signal is about one slide
+            clear_signals(session_id)  # the signal is about one slide
     if changed:
         hub.publish(session_id)
     return {"slide": body.slide}
@@ -252,6 +273,7 @@ def signal_lost(session_id: int, body: Lost, user: auth.CurrentUser, db: auth.Db
         (signals.add if body.lost else signals.discard)(student)
         if body.lost and lecture.slide_count and len(signals) >= MIN_GROUP:
             remember_peak(db, session_id, lecture.slide, len(signals))
+            _ready[session_id] = lecture.slide
     hub.publish(session_id)
     return {"lost": body.lost}
 

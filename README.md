@@ -52,7 +52,7 @@ In a large lecture the lecturer does not know who is lost, and a topic that was 
 1. **Prepare** – the lecturer shares a goal, a link and up to 4 topics. Students tick where they need help. The lecturer sees totals, not names.
 2. **Attend** – students scan a QR code that changes every 10 seconds, or type its 8 digits. The lecturer counts the room, compares, approves, and downloads Excel or CSV. A student at home, late or without a phone is a separate decision of the lecturer, and the report says so.
 3. **Run the class** – the lecturer writes the parts the evening before: talk, task, question, break. In class one button starts the next one. A task shows one instruction and one clock on every screen, and what was not reached moves to the next class.
-4. **Follow** – every phone shows the lecturer's slide. A student can look back at earlier slides and return to live, write a private note, ask about a slide, add "Me too", or press "I'm lost".
+4. **Follow** – every phone shows the lecturer's slide. A student can look back at earlier slides and return to live, write a private note, ask about a slide, add "Me too", or press "I'm lost". When 3 are lost, **Check this slide** asks a short question, waits for the explanation, and shows what a second vote changed.
 5. **Ask** – **Save for follow-up** keeps a question open until everybody can read the answer, also after the lecture.
 6. **Practise** – in class: vote, discuss with a classmate, vote again. After class: the questions the lecturer approved, with an explanation. A missed question becomes a private next step that opens its slide, and disappears once solved.
 7. **Continue** – each student sees which slides are not opened yet and what was answered since the last visit, also after a missed lecture.

@@ -1,0 +1,373 @@
+"""Check this slide: students are lost, one question, an explanation, a second vote, and what the lecturer decided."""
+from concurrent.futures import ThreadPoolExecutor
+
+import pytest
+
+from backend.classroom import live
+from backend.core import config, models
+from conftest import COURSE, STUDENT
+from test_attendance import error_code
+
+DECK = config.EXAMPLES / "demo.pdf"
+QUESTION = {"question": "Which slide does a phone show when it is back?", "options": ["The first one", "The one on the board"],
+            "correct_option": 1}
+PLANNED = {"kind": "question", "title": "Waiting plan question", "minutes": 5, "options": ["4", "5"], "correct_option": 0}
+SECRET = ("checks", "can_check", "lost_count", "decision", "explained_at", "movement")  # only on the lecturer's screen
+
+
+@pytest.fixture(autouse=True)
+def fresh_signals():
+    for memory in (live._lost, live._ready, live._resets):
+        memory.clear()  # a new test database starts again from lecture 1
+
+
+@pytest.fixture
+def group(sign_in, student, student2):
+    return [student, student2, sign_in("student3@example.com")]
+
+
+@pytest.fixture
+def slides(lecturer, lecture):
+    answer = lecturer.post(f"/api/sessions/{lecture}/slides", files={"file": ("d.pdf", DECK.read_bytes(), "application/pdf")})
+    assert answer.status_code == 200 and answer.json()["slide_count"] >= 3
+    go(lecturer, lecture, 2)
+    return lecture
+
+
+def go(lecturer, lecture, slide):
+    assert lecturer.post(f"/api/sessions/{lecture}/slide", json={"slide": slide}).status_code == 200
+
+
+def press(people, lecture, lost=True):
+    for person in people:
+        assert person.post(f"/api/sessions/{lecture}/lost", json={"lost": lost}).status_code == 200
+
+
+def ask(lecturer, lecture, slide=2, **change):
+    return lecturer.post(f"/api/sessions/{lecture}/check", json={"slide": slide, **QUESTION, **change})
+
+
+def step(client, poll, action, **body):
+    return client.post(f"/api/checks/{poll}/{action}", json=body)
+
+
+def vote(people, poll, options, **extra):
+    for person, option in zip(people, options):
+        answer = person.post(f"/api/polls/{poll}/vote", json={"option": option, **extra})
+        assert answer.status_code == 200, answer.text
+
+
+def screen(client, lecture, view=""):
+    with client.websocket_connect(f"/ws/sessions/{lecture}{view}") as socket:
+        socket.receive_json()
+        return socket.receive_json()
+
+
+@pytest.fixture
+def opened(lecturer, slides, group):
+    press(group, slides)
+    answer = ask(lecturer, slides)
+    assert answer.status_code == 200, answer.text
+    return slides, answer.json()["poll_id"]
+
+
+def finish(lecturer, group, poll, first=(0, 0, 1), second=(1, 1, 0)):
+    vote(group, poll, first)
+    assert step(lecturer, poll, "explain").status_code == 200
+    assert lecturer.post(f"/api/polls/{poll}/revote").status_code == 200
+    vote(group, poll, second)
+    assert lecturer.post(f"/api/polls/{poll}/close").status_code == 200
+
+
+# ---- The whole way ----
+def test_from_lost_to_clear(lecturer, group, opened):
+    lecture, poll = opened
+    check = screen(lecturer, lecture)["checks"][0]
+    assert (check["slide"], check["stage"], check["lost"], check["voted"], check["first"]) == (2, "first", 3, 0, None)
+    vote(group, poll, (0, 0, 1))
+    assert step(lecturer, poll, "explain").json()["first"] == {"correct": 1, "voters": 3}
+    lecturer.post(f"/api/polls/{poll}/revote")
+    vote(group, poll, (1, 1, 1))
+    assert screen(lecturer, lecture)["checks"][0]["stage"] == "second"
+    lecturer.post(f"/api/polls/{poll}/close")
+    check = screen(lecturer, lecture)["checks"][0]
+    assert check["stage"] == "result" and check["both"] == {"students": 3, "before_correct": 1, "after_correct": 3}
+    assert step(lecturer, poll, "decide", decision="clear").json()["decision"] == "clear"
+    assert step(lecturer, poll, "decide", decision="clear").status_code == 200  # a second click
+    assert error_code(step(lecturer, poll, "decide", decision="next")) == (409, "DECIDED")
+
+
+def test_the_button_waits_for_three_and_stays_until_the_slide_changes(lecturer, group, slides):
+    press(group[:2], slides)
+    assert screen(lecturer, slides)["can_check"] is False
+    assert error_code(ask(lecturer, slides)) == (409, "NOT_LOST")
+    press(group[2:], slides)
+    assert screen(lecturer, slides)["can_check"] is True
+    press(group[:2], slides, lost=False)
+    assert screen(lecturer, slides)["can_check"] is True  # it does not run away from the pointer
+    assert ask(lecturer, slides).json()["lost"] is None  # fewer than 3 by now: that small number is not kept
+    go(lecturer, slides, 3)
+    assert screen(lecturer, slides)["can_check"] is False
+
+
+def test_the_first_vote_closes_without_the_answer(lecturer, student, opened):
+    lecture, poll = opened
+    vote([student], poll, (0,))
+    step(lecturer, poll, "explain")
+    refused = student.post(f"/api/polls/{poll}/vote", json={"option": 1, "round": 1})
+    assert error_code(refused) == (409, "VOTE_PAUSED")
+    for view in (screen(student, lecture), screen(lecturer, lecture, "?view=projector")):
+        assert view["polls"][0]["pause"] == "now" and view["polls"][0]["is_active"]
+        assert view["polls"][0]["correct_option"] is None and view["polls"][0]["results"] is None
+    assert student.post(f"/api/polls/{poll}/comments", json={"message": "It is 1"}).status_code == 409
+    lecturer.post(f"/api/polls/{poll}/revote")
+    assert screen(student, lecture)["polls"][0]["round"] == 2  # a phone that comes back late is in this round
+    assert screen(student, lecture)["polls"][0]["pause"] == "over"
+    assert error_code(student.post(f"/api/polls/{poll}/vote", json={"option": 1, "round": 1})) == (409, "ROUND_CHANGED")
+    assert step(lecturer, poll, "explain").status_code == 409
+
+
+def test_a_vote_without_voters_simply_closes(lecturer, opened):
+    lecture, poll = opened
+    check = step(lecturer, poll, "explain").json()
+    assert (check["stage"], check["first"], check["both"]) == ("result", None, None)
+    assert step(lecturer, poll, "decide", decision="clear").status_code == 200
+
+
+def test_fewer_than_three_who_voted_twice_are_not_compared(lecturer, group, opened):
+    lecture, poll = opened
+    vote(group, poll, (0, 0, 1))
+    step(lecturer, poll, "explain")
+    lecturer.post(f"/api/polls/{poll}/revote")
+    vote(group[:2], poll, (1, 1))
+    lecturer.post(f"/api/polls/{poll}/close")
+    assert screen(lecturer, lecture)["checks"][0]["both"] is None
+
+
+# ---- Refusals ----
+def test_who_may_check_and_when(lecturer, student, outsider, other_lecturer, slides, group):
+    press(group, slides)
+    assert ask(lecturer, 999).status_code == 404
+    for person in (student, outsider, other_lecturer):
+        assert ask(person, slides).status_code == 403
+    poll = ask(lecturer, slides).json()["poll_id"]
+    for person in (student, outsider, other_lecturer):
+        assert step(person, poll, "explain").status_code == step(person, poll, "decide", decision="clear").status_code == 403
+    assert step(lecturer, 999, "explain").status_code == 404
+    assert error_code(step(lecturer, poll, "decide", decision="clear")) == (409, "POLL_OPEN")
+    lecturer.post(f"/api/sessions/{slides}/close", json={})
+    for answer in (ask(lecturer, slides), step(lecturer, poll, "explain"), step(lecturer, poll, "decide", decision="clear")):
+        assert error_code(answer) == (409, "ENDED")
+
+
+def test_an_ordinary_poll_is_not_a_check(lecturer, lecture):
+    poll = lecturer.post(f"/api/sessions/{lecture}/polls", json={"question": "Q", "options": ["a", "b"]}).json()["poll_id"]
+    assert step(lecturer, poll, "explain").status_code == 404
+    assert screen(lecturer, lecture)["checks"] == [] and screen(lecturer, lecture)["polls"][0]["slide"] is None
+
+
+def test_a_correct_answer_and_slides_are_needed(lecturer, group, lecture):
+    press(group, lecture)
+    assert screen(lecturer, lecture)["can_check"] is False
+    assert error_code(ask(lecturer, lecture, slide=1)) == (409, "NO_SLIDES")
+    for change in ({"correct_option": None}, {"options": ["one"]}, {"question": "  "}):
+        assert ask(lecturer, lecture, **change).status_code == 422
+
+
+def test_wrong_options_open_nothing(lecturer, group, slides):
+    press(group, slides)
+    assert ask(lecturer, slides, options=["same", "same"]).status_code == 400
+    assert ask(lecturer, slides, correct_option=2).status_code == 400
+    assert screen(lecturer, slides)["polls"] == []
+
+
+def test_the_question_belongs_to_the_slide_on_the_screen(lecturer, group, slides):
+    press(group, slides)
+    go(lecturer, slides, 3)
+    refused = ask(lecturer, slides, slide=2)
+    assert error_code(refused) == (409, "SLIDE_CHANGED") and "slide 3" in refused.json()["detail"]["message"]
+    go(lecturer, slides, 2)
+    poll = ask(lecturer, slides, slide=2).json()["poll_id"]  # three were lost here before
+    go(lecturer, slides, 3)
+    assert screen(lecturer, slides)["checks"][0] == {**screen(lecturer, slides)["checks"][0], "slide": 2, "poll_id": poll}
+
+
+# ---- One vote at a time ----
+def test_a_check_and_other_votes_are_never_open_together(lecturer, group, slides):
+    press(group, slides)
+    part = lecturer.post(f"/api/courses/{COURSE}/parts", json={**PLANNED, "session_id": slides}).json()["id"]
+    path = f"/api/sessions/{slides}/polls"
+    plain = lecturer.post(path, json={"question": "Break?", "options": ["Yes", "No"]}).json()["poll_id"]
+    assert error_code(ask(lecturer, slides)) == (409, "POLL_OPEN")
+    assert error_code(lecturer.post(f"/api/parts/{part}/start")) == (409, "POLL_OPEN")
+    assert lecturer.get(f"/api/sessions/{slides}/parts").json()["parts"][-1]["status"] == "planned"  # nothing half started
+    lecturer.post(f"/api/polls/{plain}/close")
+    assert lecturer.post(f"/api/parts/{part}/start").status_code == 200
+    assert error_code(ask(lecturer, slides)) == (409, "POLL_OPEN")
+    assert error_code(lecturer.post(path, json={"question": "Q", "options": ["a", "b"]})) == (409, "POLL_OPEN")
+    lecturer.post(f"/api/parts/{part}/end")
+    assert ask(lecturer, slides).status_code == 200
+
+
+def test_two_windows_open_one_vote(lecturer, group, slides, db):
+    press(group, slides)
+    with ThreadPoolExecutor(6) as pool:
+        answers = list(pool.map(lambda _: ask(lecturer, slides).status_code, range(6)))
+    assert sorted(answers) == [200] + [409] * 5
+    assert db.query(models.Poll).filter_by(session_id=slides).count() == db.query(models.SlideCheck).count() == 1
+
+
+def test_an_ad_hoc_and_a_planned_question_race_for_one_place(lecturer, slides, db):
+    part = lecturer.post(f"/api/courses/{COURSE}/parts", json={**PLANNED, "session_id": slides}).json()["id"]
+    calls = [lambda: lecturer.post(f"/api/parts/{part}/start"),
+             lambda: lecturer.post(f"/api/sessions/{slides}/polls", json={"question": "Q", "options": ["a", "b"]})]
+    with ThreadPoolExecutor(2) as pool:
+        assert sorted(pool.map(lambda call: call().status_code, calls)) == [200, 409]
+    assert db.query(models.Poll).filter_by(session_id=slides, is_active=True).count() == 1
+
+
+def test_a_question_of_the_plan_is_asked_and_leaves_the_plan(lecturer, group, slides):
+    press(group, slides)
+    part = lecturer.post(f"/api/courses/{COURSE}/parts", json={**PLANNED, "session_id": slides}).json()["id"]
+    body = {"question": PLANNED["title"], "options": PLANNED["options"], "correct_option": 0, "part_id": part}
+    poll = ask(lecturer, slides, **body).json()["poll_id"]
+    shown = lecturer.get(f"/api/sessions/{slides}/parts").json()["parts"][0]
+    assert (shown["status"], shown["poll_id"], shown["slide"]) == ("current", poll, 2)
+    vote(group, poll, (0, 0, 1))
+    lecturer.post(f"/api/polls/{poll}/close")
+    step(lecturer, poll, "decide", decision="clear")
+    assert lecturer.get(f"/api/sessions/{slides}/parts").json()["parts"][0]["status"] == "done"
+    assert error_code(ask(lecturer, slides, **body)) == (409, "PART_STARTED")
+    assert ask(lecturer, slides, **{**body, "part_id": 999}).status_code == 404
+
+
+# ---- What the lecturer decided ----
+def test_clear_now_resets_the_signals_and_the_phones(lecturer, group, opened):
+    lecture, poll = opened
+    finish(lecturer, group, poll)
+    before = screen(group[0], lecture)["signal_rev"]
+    step(lecturer, poll, "decide", decision="clear")
+    state = screen(lecturer, lecture)
+    assert state["lost_count"] == 0 and state["can_check"] is False
+    assert screen(group[0], lecture)["signal_rev"] != before
+    with group[0].websocket_connect(f"/ws/sessions/{lecture}") as phone:
+        assert phone.receive_json()["lost"] is False
+    press(group[:1], lecture)
+    step(lecturer, poll, "decide", decision="clear")  # a repeated click does not clear newer signals
+    assert screen(lecturer, lecture)["lost_count"] == 1
+    lecturer.post(f"/api/sessions/{lecture}/close", json={})
+    heat = lecturer.get(f"/api/sessions/{lecture}/question-heatmap").json()["slides"][1]
+    assert heat["lost_peak"] == 3 and heat["check"]["decision"] == "clear" and heat["check"]["both"]["before_correct"] == 1
+
+
+def test_clear_now_leaves_the_signals_of_another_slide(lecturer, group, opened):
+    lecture, poll = opened
+    finish(lecturer, group, poll)
+    go(lecturer, lecture, 3)
+    press(group, lecture)
+    step(lecturer, poll, "decide", decision="clear")
+    state = screen(lecturer, lecture)
+    assert state["lost_count"] == 3 and state["can_check"] is True
+
+
+def test_bring_back_uses_the_plan_once(lecturer, group, opened):
+    lecture, poll = opened
+    finish(lecturer, group, poll)
+    step(lecturer, poll, "decide", decision="next")
+    step(lecturer, poll, "decide", decision="next")
+    assert screen(lecturer, lecture)["lost_count"] == 3
+    lecturer.post(f"/api/sessions/{lecture}/close", json={})
+    page = lecturer.get(f"/api/courses/{COURSE}/next-class").json()
+    [topic] = page["plan"]
+    assert (topic["kind"], topic["slide"], topic["evidence"]["check"]["decision"]) == ("lost", 2, "next")
+    assert topic["evidence"]["check"]["both"] == {"students": 3, "before_correct": 1, "after_correct": 2}
+    assert [item for item in page["suggestions"] if item["session_id"] == lecture] == []
+    same = {"kind": "lost", "source_id": f"{lecture}:2", "label": "x"}
+    assert lecturer.post(f"/api/courses/{COURSE}/plan", json=same).json() == {"id": topic["id"], "already": True}
+
+
+def test_a_slide_that_already_waits_is_not_planned_twice(lecturer, group, opened, db):
+    lecture, poll = opened
+    same = {"kind": "lost", "source_id": f"{lecture}:2", "label": "My words"}
+    lecturer.post(f"/api/courses/{COURSE}/plan", json=same)
+    lecturer.post(f"/api/polls/{poll}/close")
+    step(lecturer, poll, "decide", decision="next")
+    assert [item.label for item in db.query(models.PlanItem).filter_by(course_id=COURSE)] == ["My words"]
+
+
+def test_the_suggestion_tells_the_whole_story_once(lecturer, group, opened):
+    lecture, poll = opened
+    finish(lecturer, group, poll, second=(0, 0, 1))
+    lecturer.post(f"/api/sessions/{lecture}/close", json={})
+    found = [item for item in lecturer.get(f"/api/courses/{COURSE}/next-class").json()["suggestions"] if item["session_id"] == lecture]
+    assert [item["kind"] for item in found] == ["lost"]  # not again as a hard poll
+    check = found[0]["evidence"]["check"]
+    assert check["lost"] == 3 and check["decision"] is None and check["both"]["after_correct"] == 1
+
+
+def test_a_lecture_that_ends_midway_keeps_the_first_vote(lecturer, student, group, opened):
+    lecture, poll = opened
+    vote(group, poll, (0, 0, 1))
+    step(lecturer, poll, "explain")
+    lecturer.post(f"/api/sessions/{lecture}/close", json={})
+    assert student.post(f"/api/polls/{poll}/vote", json={"option": 1}).status_code == 409
+    check = lecturer.get(f"/api/sessions/{lecture}/question-heatmap").json()["slides"][1]["check"]
+    assert (check["stage"], check["first"], check["both"], check["decision"]) == ("result", {"correct": 1, "voters": 3}, None, None)
+
+
+def test_older_lectures_have_no_check(lecturer, group, slides):
+    press(group, slides)
+    lecturer.post(f"/api/sessions/{slides}/close", json={})
+    heat = lecturer.get(f"/api/sessions/{slides}/question-heatmap").json()["slides"][1]
+    assert heat["lost_peak"] == 3 and heat["check"] is None
+    [item] = [s for s in lecturer.get(f"/api/courses/{COURSE}/next-class").json()["suggestions"] if s["session_id"] == slides]
+    assert item["evidence"] == {"type": "lost", "peak": 3}
+
+
+# ---- Nothing leaks ----
+@pytest.mark.parametrize("stage", ["first", "explain", "second", "result", "decided"])
+def test_students_and_the_projector_never_see_the_check(lecturer, group, opened, stage):
+    lecture, poll = opened
+    lecturer.post(f"/api/courses/{COURSE}/parts", json={**PLANNED, "session_id": lecture})
+    steps = [lambda: vote(group, poll, (0, 0, 1)), lambda: step(lecturer, poll, "explain"),
+             lambda: lecturer.post(f"/api/polls/{poll}/revote"), lambda: vote(group, poll, (1, 1, 1)),
+             lambda: lecturer.post(f"/api/polls/{poll}/close"), lambda: step(lecturer, poll, "decide", decision="clear")]
+    for action in steps[:{"first": 1, "explain": 2, "second": 4, "result": 5, "decided": 6}[stage]]:
+        action()
+    phone, board = screen(group[0], lecture), screen(lecturer, lecture, "?view=projector")
+    routes = [group[0].get(f"/api/sessions/{lecture}/{name}").json() for name in ("polls", "parts", "question-heatmap")]
+    for payload in (phone, board, *routes):
+        text = str(payload)
+        for name in (*SECRET, PLANNED["title"], "lost_peak", "'lost'", "'peak'"):
+            assert name not in text, (name, text)
+    polls = [phone["polls"][0], board["polls"][0], routes[0][0]]
+    for seen in polls:
+        assert seen["slide"] == 2
+        if stage in ("first", "explain", "second"):
+            assert [seen[name] for name in ("correct_option", "results", "first_results", "both_rounds")] == [None] * 4
+        else:
+            assert seen["correct_option"] == 1
+
+
+def test_the_table_and_the_lecturer_hold_no_names(lecturer, opened, db, caplog):
+    lecture, poll = opened
+    row = db.get(models.SlideCheck, poll)
+    stored = {column.name: getattr(row, column.name) for column in models.SlideCheck.__table__.columns}
+    assert stored == {"poll_id": poll, "lost": 3, "explained_at": None, "decision": None, "decided_at": None}
+    state = screen(lecturer, lecture)
+    for text in (str(state["checks"]), str(state["can_check"]), caplog.text, ask(lecturer, lecture).text):
+        assert "example.com" not in text and live.pulse_id(lecture, STUDENT).hex() not in text
+
+
+def test_deleting_the_lecture_deletes_the_check(lecturer, opened, db):
+    lecture, _ = opened
+    lecturer.post(f"/api/sessions/{lecture}/close", json={})
+    assert lecturer.delete(f"/api/sessions/{lecture}").status_code == 200
+    assert db.query(models.SlideCheck).count() == 0
+
+
+def test_deleting_the_course_deletes_the_check(lecturer, opened, db):
+    lecture, _ = opened
+    lecturer.post(f"/api/sessions/{lecture}/close", json={})
+    assert lecturer.delete(f"/api/courses/{COURSE}").status_code == 200
+    assert db.query(models.SlideCheck).count() == 0

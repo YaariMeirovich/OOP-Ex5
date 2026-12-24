@@ -103,6 +103,8 @@ Test names are in the `tests` folder. "Browser" means the browser tests in `test
 | FR-49 | Until a concept question closes, students and the projector receive no results and no correct answer from any route. | M | ● | `test_concept_results_do_not_leak_through_any_screen`, `tools/load_test.py` |
 | FR-50 | The lecturer can approve a closed concept question for practice, with an explanation. A student can try again, and a wrong answer links to the slide. The answer is sent only after it is solved, or revealed after a wrong try. | S | ● | `test_answer_leaves_the_server_only_when_solved_or_asked_for`, browser: `test_missed_question_to_its_slide_and_back_until_solved` |
 | FR-79 | After two rounds the lecturer sees how the answers of the same students changed, with groups only from 5 students. | S | ● | `test_movement_shows_what_equal_totals_hide` |
+| FR-80 | "Check this slide": when 3 students are lost on the slide of the class, the lecturer asks one question with a marked answer about it, written now or taken from the plan. The first vote closes without showing the answer, the lecturer explains, and the class votes again. Only students who voted twice are compared, from 3 up. The lost are shown as a separate number and never called the same people. The lecturer marks the slide as clear, which starts the signals again, or brings it back next class. | S | ● | `test_slide_check.py`, browser: `test_from_lost_to_clear`, `test_a_question_of_the_plan_a_reload_and_the_other_tabs`, `test_problems_keep_the_text_and_say_what_to_do` |
+| FR-81 | In a live lecture a concept question (asked freely, from the class plan or about a slide) is the only open vote. A second one is refused with a clear message, also from two windows at once. | S | ● | `test_a_check_and_other_votes_are_never_open_together`, `test_two_windows_open_one_vote`, `test_an_ad_hoc_and_a_planned_question_race_for_one_place` |
 
 ### Improve: homework
 | ID | Requirement | P | New | Verified by |
@@ -171,7 +173,7 @@ We write "names are not shown" and not "anonymous", because the server knows mor
 **"I'm lost": people see only a number.** The technical limits:
 - While a slide is on screen, the server memory keeps a keyed hash for each student who pressed, so that pressing twice counts once. The key is random and disappears on restart. The hash is not written to the database, but somebody who controls the running server could match it to an email.
 - The web server's access log can show that an address called the "lost" route and when, but not whether it was turned on or off.
-- The database keeps one number per slide, the highest count, and only if it was 3 or more.
+- The database keeps one number per slide, the highest count, and only if it was 3 or more. When the lecturer checks a slide, it also keeps how many were lost at that moment, again only from 3.
 - The live number is shown also for one or two students, so in a very small class a lecturer can guess who pressed.
 
 **Why 3 and not 5?** A higher limit protects better, but then a small class would never see any total. We chose 3 and say so. It reduces the chance of recognizing somebody and does not remove it.

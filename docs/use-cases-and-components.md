@@ -222,7 +222,7 @@ flowchart TB
         RUN["runner.py: parts, clock, signals"]
         LIVE["live.py: WebSocket, slides, lost signal"]
         DISC["discussion.py, promises.py: questions, promised answers, polls"]
-        PLAN["planning.py: preparation, plan"]
+        PLAN["planning.py, slide_check.py: preparation, plan, check of a slide"]
         STUDY["study.py, resume.py: notes, practice, where to continue"]
         HW["assignments.py, review.py, comparison.py, uploads.py: homework"]
         SUM["summaries.py: recordings"]
@@ -268,6 +268,7 @@ flowchart TB
 | **backend/core/hub.py** | Sends one fresh state to all open screens of a lecture. Joins many quick changes into one update |
 | **backend/classroom/live.py** | WebSocket, slide position, "I'm lost", Zoom link |
 | **backend/classroom/discussion.py** | Questions, replies, "Me too", heatmap, polls |
+| **backend/courses/slide_check.py** | A question about a slide where many are lost: two votes, the explanation between them, and the decision |
 | **backend/courses/planning.py** | Preparation, suggested topics, plan, student's next steps |
 | **backend/learning/study.py** | Private notes, notebook, practice |
 | **backend/homework/assignments.py, backend/homework/uploads.py** | Homework files, submissions, approval, revision |

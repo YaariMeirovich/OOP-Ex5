@@ -125,6 +125,7 @@ function iconButton(className, icon, text, onClick, iconLast = false) {
 window.SCLive = (() => {
   let id = null, connection = null, connected = false, state = null, mover = null;
   let lost = false, last = {}, announced = '', parts = null, shape = '', heatmap = null, heatmapRev = '', zoomReady = false;
+  let signalRev = null;
   // The slide this person chose to look at. null = follow the class (or slide 1 after class).
   let browsing = null;
 
@@ -172,10 +173,13 @@ window.SCLive = (() => {
   }
 
   function onMessage(message) {
-    if (message.type === 'me') { lost = message.lost; announce('sc:me', message); draw(); return; }
+    if (message.type === 'me') { lost = message.lost; signalRev = null; announce('sc:me', message); draw(); return; }
     if (message.type !== 'state') return;
     const prev = state;
     const {type, ...next} = message;
+    // "Clear now" of the lecturer: the signals start again, also on this phone. On a new connection "me" already said it.
+    if (signalRev !== null && signalRev !== next.signal_rev) lost = false;
+    signalRev = next.signal_rev;
     if (prev && prev.slide !== next.slide) {
       lost = false;  // the signal is about one slide
       if (!staff() && next.is_active && !browsing && prev.slide_count && writing()) browsing = prev.slide;
@@ -305,7 +309,7 @@ window.SCLive = (() => {
         const [node, value] = cell('Lost right now');
         made.lost = value;
         made.lostOf = makeNode('small');
-        node.appendChild(made.lostOf);
+        node.append(made.lostOf, makeNode('span', 'ls-check'));  // "Check this slide", see slide-check.js
         side.append(readouts, makeNode('p', 'sc-hint', 'Names are not shown. The count starts again when you change the slide.'));
       } else {
         made.pulse = makeButton('btn btn-lg ls-pulse', '', toggleLost);
@@ -401,7 +405,7 @@ window.SCLive = (() => {
     parts.heatmap.dataset.signature = signature;
     keepFocus(parts.heatmap, () => {
       const grid = makeNode('div', 'ls-heat-grid');
-      const cell = (label, count, open, value, lostPeak = null) => {
+      const cell = (label, count, open, value, lostPeak = null, check = null) => {
         const button = makeButton('ls-heat-cell', '', () => pick(value));
         button.style.setProperty('--heat', `${Math.round(count / most * 45)}%`);
         button.setAttribute('aria-pressed', String(forum.slide === value));
@@ -409,11 +413,12 @@ window.SCLive = (() => {
         button.append(makeNode('span', '', label), makeNode('strong', '', String(count)));
         if (open) button.appendChild(makeNode('small', '', `${open} open`));
         if (lostPeak) button.appendChild(makeNode('small', 'ls-heat-lost', `Most students lost at once: ${lostPeak}`));
+        if (check) SCCheck.story(check).forEach(text => button.appendChild(makeNode('small', 'ls-heat-check', text)));
         grid.appendChild(button);
       };
       // Only the lecturer receives lost_peak. It is a second fact, not part of the question count or its color.
       grid.classList.toggle('ls-with-lost', heatmap.slides.some(item => item.lost_peak));
-      heatmap.slides.forEach(item => cell(`Slide ${item.slide}`, item.questions, item.open, item.slide, item.lost_peak));
+      heatmap.slides.forEach(item => cell(`Slide ${item.slide}`, item.questions, item.open, item.slide, item.lost_peak, item.check));
       if (heatmap.general) cell('General', Math.min(heatmap.general, 9999), 0, GENERAL);
       parts.heatmap.replaceChildren(makeNode('h3', '', 'Questions by slide'),
         makeNode('p', 'sc-hint', 'The number is how many questions were asked. Choose a slide to see it with its questions.'), grid);

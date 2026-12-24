@@ -43,8 +43,10 @@ BODIES = {
     "/approve": {"approve_mismatch": True}, "/close": {"approve_mismatch": True}, "PATCH /api/sessions/": {"title": "x"},
     "/attendance/scan": {"qr_code": "QR-00000000"}, "/forum": {"message": "x"}, "/replies": {"message": "x"},
     "/me-too": {"on": True},
+    "/checks/{poll_id}/decide": {"decision": "clear"},  # before "/decide", which ends the same way
     "/from-home": {"number": "0000"}, "/exceptions": {"email": STUDENT, "kind": "late"}, "/decide": {"ids": [1], "accept": True},
     "/status": {"status": "got_it"}, "/polls": {"question": "x", "options": ["a", "b"]}, "/vote": {"option": 0},
+    "/check": {"slide": 1, "question": "x", "options": ["a", "b"], "correct_option": 0},
     "/comments": {"message": "x"}, "/slide": {"slide": 1}, "/lost": {"lost": True}, "/summary": {"text": "x"},
     "/grade": {"grade": "90", "approved": True, "version": "x"}, "/read-course": {"course_id": COURSE},
 }

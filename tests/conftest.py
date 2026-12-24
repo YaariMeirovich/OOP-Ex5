@@ -14,7 +14,7 @@ os.environ["JWT_SECRET"] = "test-only-secret-test-only-secret-1234"
 for name in list(os.environ):
     if name.startswith(("GEMINI_", "GOOGLE_API", "ZOOM_", "SMTP_", "RESEND_", "BREVO_", "RAILWAY_")) or name in (
             "PUBLIC_URL", "EMAIL_FROM", "INSTRUCTOR_INVITE_CODE", "LEARNER_INVITE_CODE", "PUBLIC_TEST_LEARNERS", "PUBLIC_TEST_INSTRUCTOR",
-            "OPEN_STUDENT_SIGNUP", "EMAIL_DAILY_LIMIT"):
+            "OPEN_STUDENT_SIGNUP", "MEMBERS_SYNC_KEY", "EMAIL_DAILY_LIMIT"):
         del os.environ[name]
 
 import httpx  # noqa: E402

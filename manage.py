@@ -2,6 +2,7 @@
 
     python manage.py demo                 a ready-made demo in a temporary folder
     python manage.py theme classic        switch the look (without a name: show it)
+    python manage.py members preview      compare the accounts with institution/*.csv (then: apply)
     python manage.py roster FILE.csv      merge people, courses and enrollments from one file
     python manage.py load-test            100 students in one lecture
     python manage.py evaluate-counts      compare photo counting rules, offline
@@ -13,7 +14,7 @@ import sys
 from pathlib import Path
 
 COMMANDS = {"demo": "tools.demo", "theme": "backend.core.theme", "roster": "backend.accounts.auth",
-            "load-test": "tools.load_test", "evaluate-counts": "tools.evaluate_counts", "serve": "tools.serve"}
+            "members": "tools.members", "load-test": "tools.load_test", "evaluate-counts": "tools.evaluate_counts", "serve": "tools.serve"}
 
 
 def main():

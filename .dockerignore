@@ -6,6 +6,7 @@ venv
 data
 tests
 docs
+institution
 test-results
 **/__pycache__
 .pytest_cache

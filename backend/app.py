@@ -9,7 +9,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
-from backend.accounts import auth, invites
+from backend.accounts import auth, invites, sync
 from backend.classroom import attendance, count, discussion, hub, live, media
 from backend.core import config, database, theme
 from backend.core import models  # noqa: F401  (registers the tables)
@@ -25,6 +25,7 @@ database.refuse_older_version()  # here and not at startup, so the terminal show
 async def lifespan(_app):
     database.create_tables()
     auth.init()
+    sync.check()
     hub.start()
     assignments.requeue_reviews()
     yield
@@ -81,7 +82,7 @@ async def protect(request: Request, call_next):
     return response
 
 
-for module in (auth, courses, attendance, count, discussion, live, media, summaries, assignments,
+for module in (auth, sync, courses, attendance, count, discussion, live, media, summaries, assignments,
                planning, study, theme):
     app.include_router(module.router)
 

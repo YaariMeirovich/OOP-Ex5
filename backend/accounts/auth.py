@@ -27,7 +27,8 @@ from sqlalchemy import delete
 from sqlalchemy.orm import Session
 from starlette.requests import HTTPConnection
 
-from backend.accounts import invites, sandbox
+from backend.accounts import invites, members, sandbox
+from backend.accounts.members import valid_email
 from backend.classroom import hub
 from backend.core import config, models
 from backend.core.database import SessionLocal, get_db
@@ -126,10 +127,6 @@ def init():
 
 
 # ---- Roster ----
-def valid_email(email: str) -> bool:
-    return len(email) <= 254 and bool(re.fullmatch(r"[a-z0-9][a-z0-9._%+-]*@[a-z0-9.-]+\.[a-z]{2,}", email))
-
-
 def import_csv(path) -> int:
     """Merge a UTF-8 roster of users and courses. Any bad row cancels the whole import."""
     rows, people, titles, lecturers, seen = [], {}, {}, {}, set()
@@ -251,6 +248,11 @@ def over_limit(kind: str, key: str, limit: int, window: int) -> bool:
     return False
 
 
+def is_over(kind: str, key: str, limit: int, window: int) -> bool:
+    """The same question as over_limit, without counting."""
+    return sum(at > time.time() - window for at in list(_recent.get((kind, key), ()))) >= limit
+
+
 def limit_address(address: str):
     now = time.time()
     if len(_requests) > 5000:
@@ -301,7 +303,7 @@ def request_otp(body: Address, request: Request, tasks: BackgroundTasks, db: Ses
         log.warning("The daily limit of sign-in emails is reached")
         raise HTTPException(503, "The daily email limit is reached. Try again tomorrow")
     known = db.query(models.User).filter_by(email=email).first()
-    if invites.is_test(email) or not known and not may_sign_up(email, address, mails):
+    if invites.is_test(email) or members.blocked(db, email) or not known and not may_sign_up(email, address, mails):
         return answer
     code = f"{secrets.randbelow(100_000_000):08d}"
     if not demo():
@@ -339,7 +341,8 @@ def verify_otp(body: Login, response: Response, db: Session = Depends(get_db)):
     db.connection().exec_driver_sql("BEGIN IMMEDIATE")  # two parallel guesses cannot share one attempt
     challenge = db.get(models.LoginChallenge, email)
     user = db.query(models.User).filter_by(email=email).first()
-    allowed = user or open_signup() and valid_email(email) and not invites.is_test(email)
+    allowed = not members.blocked(db, email) and (
+        user or open_signup() and valid_email(email) and not invites.is_test(email))
     if not allowed or not challenge or challenge.attempts >= OTP_ATTEMPTS or now - challenge.issued >= OTP_SECONDS:
         raise HTTPException(401, "Invalid or expired code")
     if not hmac.compare_digest(challenge.digest, digest(email, body.code)):
@@ -428,7 +431,8 @@ def identify(conn: HTTPConnection, db: Session) -> models.User:
     token = read_token(conn)
     login = db.get(models.LoginSession, token["jti"])
     user = db.query(models.User).filter_by(email=token["sub"]).first()
-    if not user or not login or login.email != user.email or login.expires <= time.time():
+    if not user or not login or login.email != user.email or login.expires <= time.time() or members.blocked(
+            db, user.email):
         raise HTTPException(401, "Session ended. Sign in again")
     if user.email.endswith(invites.DOMAIN) and not (
             token.get("invite") and hmac.compare_digest(token["invite"], invite_mark(user.email))):

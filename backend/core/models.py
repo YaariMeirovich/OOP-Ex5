@@ -26,6 +26,15 @@ class User(Base):
     role = Column(String(10), nullable=False)  # "lecturer" or "student"
 
 
+class Member(Base):
+    """A person managed by institution/*.csv. Not active: removed from the files, so no sign-in, but all history stays."""
+    __tablename__ = "members"
+    email = Column(String(254), primary_key=True)
+    role = Column(String(10), nullable=False)
+    active = Column(Boolean, nullable=False, default=True)
+    changed_at = Column(DateTime, nullable=False, default=utcnow)
+
+
 class LoginChallenge(Base):
     """The latest one-time code of an email. Only an HMAC of the code is stored."""
     __tablename__ = "login_challenges"

@@ -7,7 +7,7 @@ from typing import Annotated
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field, StringConstraints
 
-from backend.accounts import auth
+from backend.accounts import auth, members
 from backend.classroom import hub, media
 from backend.core import models
 from backend.core.common import course_members, find_course, lecturer_course, member_course, notify, require, same_world
@@ -221,7 +221,7 @@ def add_student(course_id: str, body: StudentRef, user: auth.CurrentUser, db: au
     with write_lock(db):
         course = lecturer_course(db, course_id, user)
         known = db.query(models.User).filter_by(email=email, role="student").first()
-        require(known and same_world(course, email), 404, "Student is not registered in the institution")
+        require(known and same_world(course, email) and not members.blocked(db, email), 404, "Student is not registered in the institution")
         added = enroll(db, course, email, "Added to a course", "You have been enrolled in")
     return {"message": "Student added" if added else "Student is already enrolled", "already_enrolled": not added}
 

@@ -11,58 +11,11 @@ import secrets
 import socket
 import tempfile
 import threading
-import warnings
 import webbrowser
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 COURSE = "CRS-101"
-STUDENTS = ("student", "student2", "student3")
-
-
-def prepare(app, auth):
-    """Use the app like people would, so the demo starts after a first lecture."""
-    warnings.filterwarnings("ignore", message="Using `httpx` with")  # a note for developers
-    from fastapi.testclient import TestClient
-
-    def call(client, method, path, **data):
-        answer = client.request(method, "/api" + path, **data)
-        if not answer.is_success:
-            raise RuntimeError(f"{method} {path}: {answer.status_code} {answer.text}")
-        return answer.json()
-
-    def sign_in(name):
-        client, email = TestClient(app), f"{name}@example.com"
-        code = call(client, "POST", "/auth/request-otp", json={"email": email})["demo_code"]
-        call(client, "POST", "/auth/verify-otp", json={"email": email, "code": code})
-        return client
-
-    with TestClient(app):
-        lecturer, students = sign_in("lecturer"), [sign_in(name) for name in STUDENTS]
-        lecture = call(lecturer, "POST", "/sessions/start", json={"course_id": COURSE})["session_id"]
-        here = f"/sessions/{lecture}"
-        call(lecturer, "PATCH", here, json={"title": "Live updates"})
-        deck = (ROOT / "examples" / "demo.pdf").read_bytes()
-        call(lecturer, "POST", here + "/slides", files={"file": ("demo.pdf", deck, "application/pdf")})
-        for slide in (2, 3):
-            call(lecturer, "POST", here + "/slide", json={"slide": slide})
-        for student in students:
-            call(student, "POST", here + "/lost", json={"lost": True, "slide": 3})
-        call(students[0], "POST", here + "/forum", json={"message": "Does the phone get every missed slide?", "slide": 3})
-        poll = call(lecturer, "POST", here + "/polls", json={
-            "question": "Who decides which slide the class sees?", "options": ["Each phone", "The lecturer's screen"],
-            "is_concept": True, "correct_option": 1})["poll_id"]
-        for student, option in zip(students, (0, 1, 1)):
-            call(student, "POST", f"/polls/{poll}/vote", json={"option": option})
-        call(lecturer, "POST", f"/polls/{poll}/close")
-        call(lecturer, "PATCH", f"/polls/{poll}/practice", json={
-            "in_practice": True, "correct_option": 1, "explanation": "Every phone follows the lecturer's slide."})
-        call(lecturer, "POST", here + "/close", json={})
-        for topic in call(lecturer, "GET", f"/courses/{COURSE}/next-class")["suggestions"]:
-            if topic["kind"] in ("lost", "question"):
-                call(lecturer, "POST", f"/courses/{COURSE}/plan",
-                     json={name: topic[name] for name in ("kind", "source_id", "label")})
-    auth._last_code.clear()
 
 
 def main():
@@ -83,11 +36,14 @@ def main():
         import uvicorn
 
         from backend.accounts import auth
+        from backend.classroom import example
         from backend.core import database
         import main as smartclass
         (Path(folder) / "theme.txt").write_text(options.theme, encoding="utf-8")
-        print("Preparing a course with one finished lecture...", flush=True)
-        prepare(smartclass.app, auth)
+        print("Preparing a course with two finished lectures...", flush=True)
+        database.create_tables()
+        auth.init()
+        example.prepare(database.SessionLocal, COURSE)
         address = f"http://127.0.0.1:{options.port}"  # not localhost: a sign-in here must not replace one on your own server
         print(f"\n  SmartClass Live demo: {address}\n\n"
               "  Lecturer   lecturer@example.com\n"

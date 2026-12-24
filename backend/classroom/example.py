@@ -1,0 +1,108 @@
+"""A finished example of the main idea: one hard topic, from the first lecture to the next one.
+
+The demo and the public test course start with it, so a visitor does not meet an empty course. All of it is invented.
+Lecture 1: three students are lost on slide 3. Lecture 2: they ask for help with it, vote twice, and it is covered.
+A question from lecture 1 is still open, for the next class.
+"""
+from datetime import timedelta
+
+from backend.classroom import media
+from backend.core import config, models
+
+TITLES = ("Live updates", "Recovery after a break")
+SLIDES = config.EXAMPLES / "demo.pdf"
+HARD_SLIDE = 3
+HARD_TOPIC = f"Slide {HARD_SLIDE}: What if I go offline?"
+OPEN_QUESTION = "Does the phone get every missed slide?"
+
+
+def lectures(db, course_id: str) -> list[models.Session]:
+    return db.query(models.Session).filter(
+        models.Session.course_id == course_id, models.Session.title.in_(TITLES)).order_by(models.Session.id).all()
+
+
+def add(db, course_id: str) -> list[int]:
+    """Adds the two lectures and the plan when neither lecture exists. Returns the lectures that need slides."""
+    if lectures(db, course_id):
+        return []
+    students = (db.query(models.User).join(models.StudentCourse, models.StudentCourse.student_email == models.User.email)
+                .filter(models.StudentCourse.course_id == course_id).order_by(models.User.id).limit(3).all())
+    first, second = (finished_lecture(db, course_id, title, days, students) for title, days in zip(TITLES, (7, 2)))
+    db.add(models.SlidePulse(session_id=first.id, slide=HARD_SLIDE, peak=len(students)))
+    db.add(models.ForumPost(session_id=first.id, student_email=students[0].email, student_name=students[0].name,
+                            message=OPEN_QUESTION, slide=HARD_SLIDE, created_at=first.started_at))
+    question(db, first, students, "Who decides which slide the class sees?", ["Each phone", "The lecturer's screen"], [(0, 1, 1)],
+             slide=2, in_practice=True, explanation="Every phone follows the lecturer's slide.")
+    prep = models.Prep(course_id=course_id, goal="Read the last slide again", topics=[HARD_TOPIC], is_open=False,
+                       session_id=second.id, created_at=second.started_at - timedelta(days=1))
+    db.add(prep)
+    db.flush()
+    db.add_all(models.PrepResponse(prep_id=prep.id, student_email=student.email, needs=[0]) for student in students)
+    topic = restore_plan(db, course_id)
+    question(db, second, students, "A phone missed two slides. What does it show when it is back?",
+             ["The two missed slides, one by one", "The slide on the board now"], [(0, 0, 1), (1, 1, 1)],
+             slide=HARD_SLIDE, plan_item_id=topic.id)
+    return [first.id, second.id]
+
+
+def finished_lecture(db, course_id, title, days_ago, students) -> models.Session:
+    start = models.utcnow() - timedelta(days=days_ago)
+    end = start + timedelta(minutes=90)
+    lecture = models.Session(course_id=course_id, title=title, started_at=start, ended_at=end, is_active=False,
+                             attendance_open=False, headcount=len(students), approved_at=start + timedelta(minutes=10))
+    db.add(lecture)
+    db.flush()
+    db.add_all(models.AttendanceRecord(session_id=lecture.id, student_email=student.email, student_name=student.name,
+                                       timestamp=start + timedelta(minutes=1)) for student in students)
+    return lecture
+
+
+def question(db, lecture, students, text, options, rounds, **fields):
+    """A closed concept question. Each round holds the choice of every student, and option 1 is correct."""
+    poll = models.Poll(session_id=lecture.id, question=text, options=options, is_concept=True, correct_option=1,
+                       is_active=False, round=len(rounds), **fields)
+    db.add(poll)
+    db.flush()
+    db.add_all(models.PollVote(poll_id=poll.id, round=number, student_email=student.email, option=option)
+               for number, choices in enumerate(rounds, 1) for student, option in zip(students, choices))
+
+
+def restore_plan(db, course_id: str) -> models.PlanItem | None:
+    """Visitors of the public course may delete topics; the two of the example come back. Returns the covered one."""
+    found = lectures(db, course_id)
+    if len(found) != len(TITLES):  # the lecturer deleted or renamed one, and that choice stays
+        return None
+    first, second = found
+    post = db.query(models.ForumPost.id).filter_by(session_id=first.id, message=OPEN_QUESTION).first()
+    wanted = [("lost", f"{first.id}:{HARD_SLIDE}", HARD_TOPIC, second.ended_at)]
+    if post:
+        wanted.append(("question", str(post.id), OPEN_QUESTION, None))
+    items = []
+    for kind, source, label, covered_at in wanted:
+        item = db.query(models.PlanItem).filter_by(course_id=course_id, kind=kind, source_id=source).first()
+        if not item:
+            item = models.PlanItem(course_id=course_id, kind=kind, source_id=source, label=label, session_id=first.id,
+                                   slide=HARD_SLIDE, done=covered_at is not None, covered_at=covered_at)
+            db.add(item)
+        items.append(item)
+    db.flush()
+    return items[0]
+
+
+def add_slides(db, lecture_ids: list[int]):
+    """After the commit, because drawing the slides takes a moment."""
+    for lecture_id in lecture_ids:
+        lecture = db.get(models.Session, lecture_id)
+        lecture.slide_count = media.save_deck(lecture_id, SLIDES.name, SLIDES.read_bytes())
+        lecture.slide = lecture.max_slide = lecture.slide_count
+        db.commit()
+
+
+def prepare(session_factory, course_id: str):
+    """Once at the start of a demo or a public test site."""
+    with session_factory.begin() as db:
+        new = add(db, course_id)
+        if not new:
+            restore_plan(db, course_id)
+    with session_factory() as db:
+        add_slides(db, new)

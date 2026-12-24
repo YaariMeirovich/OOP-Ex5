@@ -14,7 +14,7 @@ from pydantic import BaseModel, Field, StrictInt
 
 from backend.accounts import auth, sandbox
 from backend.core import config, hub, invites, models
-from backend.classroom import count, media
+from backend.classroom import count, example, media
 from backend.core.common import (course_members, CourseRef, find_course, is_lecturer, iso, lecture_for_lecturer,
                                  lecture_for_member, lecturer_course, notify, one_at_a_time, refuse, require,
                                  write_lock)
@@ -95,7 +95,8 @@ def start_lecture(body: CourseRef, user: auth.CurrentUser, db: auth.Db):
     with write_lock(db):  # two quick clicks must not start two lectures
         course = lecturer_course(db, body.course_id, user)
         if public:
-            deleted, ended = sandbox.tidy(db, course.course_id)
+            deleted, ended = sandbox.tidy(db, course.course_id, keep=example.TITLES)
+            example.restore_plan(db, course.course_id)
         lecture = db.query(models.Session).filter_by(course_id=course.course_id, is_active=True).first()
         already_active = lecture is not None
         if not lecture:

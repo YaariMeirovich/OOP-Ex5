@@ -11,7 +11,7 @@ from fastapi.staticfiles import StaticFiles
 
 from backend.accounts import auth, sync
 from backend.core import config, database, hub, invites, theme
-from backend.classroom import attendance, count, discussion, live, media
+from backend.classroom import attendance, count, discussion, example, live, media
 from backend.core import models  # noqa: F401  (registers the tables)
 from backend.courses import courses, planning
 from backend.homework import assignments, comparison, review
@@ -25,6 +25,8 @@ database.refuse_older_version()  # here and not at startup, so the terminal show
 async def lifespan(_app):
     database.create_tables()
     auth.init()
+    if invites.accounts():
+        example.prepare(database.SessionLocal, invites.COURSE)
     sync.check()
     hub.start()
     review.requeue_reviews()

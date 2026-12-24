@@ -38,8 +38,9 @@ def check_room(db, user, table, **where):
         raise HTTPException(429, "The public test course is full. Start a new lecture to continue")
 
 
-def tidy(db, course_id: str) -> tuple[list[int], list[int]]:
+def tidy(db, course_id: str, keep: tuple = ()) -> tuple[list[int], list[int]]:
     """Before a public lecture starts, inside its transaction: ends a forgotten lecture and deletes the oldest ones.
+    Lectures with a title in keep stay.
 
     Returns the deleted and the ended lectures; the caller removes slides and tells open screens after the commit."""
     now, ended = models.utcnow(), []
@@ -51,7 +52,7 @@ def tidy(db, course_id: str) -> tuple[list[int], list[int]]:
             ended.append(lecture.id)
             db.query(models.Poll).filter_by(session_id=lecture.id, closes_at=None).update(
                 {models.Poll.is_active: False}, synchronize_session=False)
-    gone = [lecture for lecture in lectures if not lecture.is_active][KEPT_LECTURES - 1:]
+    gone = [lecture for lecture in lectures if not lecture.is_active and lecture.title not in keep][KEPT_LECTURES - 1:]
     ids = [lecture.id for lecture in gone]
     for lecture in gone:
         db.delete(lecture)

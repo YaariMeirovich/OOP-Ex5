@@ -6,6 +6,10 @@ window.SCRun = (() => {
   let form = null;     // what the lecturer is typing: {id, target, kind, title, minutes, options, correct}
   let listOpen = false, outlineOpen = null, outlineOf = null, saidFor = null, stage = null, moreTime = false, wanted = null;
   let changedAt = -1e4, pressed = false, late = false, drawn = '';
+  let at = {x: 0, y: 0}, pressedAt = null;  // where the last press was, and the last one that started or ended a part; the keyboard is always 0, 0
+  document.addEventListener('click', event => { at = {x: event.clientX, y: event.clientY}; if (event.detail === 0) at = {x: 0, y: 0}; }, true);
+  // The second half of a double click lands on empty ground after the box changed. It must not take the focus away.
+  document.addEventListener('mousedown', event => { if (performance.now() - changedAt < 700 && !event.target.closest('button, a, input, textarea, select, summary, [tabindex]')) event.preventDefault(); });
   const clock = partClock();
   const box = () => byId('class-run');
   const el = makeNode;
@@ -16,7 +20,11 @@ window.SCRun = (() => {
     // Busy, not disabled: a disabled button would lose the focus of the keyboard.
     if (node.getAttribute('aria-disabled') === 'true') return false;
     // A double click on "Start" must not also press the button that takes its place.
-    if (/\/(start|end)$/.test(path) && performance.now() - changedAt < 700) return false;
+    // A quick press somewhere else is meant, so it counts.
+    if (/\/(start|end)$/.test(path)) {
+      if (performance.now() - changedAt < 700 && pressedAt && Math.hypot(at.x - pressedAt.x, at.y - pressedAt.y) < 24) return false;
+      pressedAt = {...at};
+    }
     node.setAttribute('aria-disabled', 'true');
     try { await api(path, {method, ...(json ? {json} : {})}); return true; }
     catch (error) { showToast(error.message, true); return false; }
@@ -91,7 +99,7 @@ window.SCRun = (() => {
     if (now === drawn && root.childElementCount) { tick(); return; }
     drawn = now;
     const nodes = lecture.active ? (lecture.staff ? lecturerNodes() : studentNodes()) : outline();
-    const key = root.contains(active) && active.dataset.key;
+    const inside = active !== root && root.contains(active), key = inside && active.dataset.key;
     root.className = nodes.length ? `rn${lecture.staff ? ' rn-staff' : ''}` : 'hidden';
     // Somebody may be writing in the form, so that one stays and everything around it is new.
     const writing = form && root.querySelector(':scope > .rn-form'), at = nodes.findIndex(node => node.matches('.rn-form'));
@@ -100,8 +108,8 @@ window.SCRun = (() => {
       writing.before(...nodes.slice(0, at));
       writing.after(...nodes.slice(at + 1));
     } else root.replaceChildren(...nodes);
-    if (key && !(writing && at >= 0 && writing.contains(document.activeElement))) {
-      const place = root.querySelector(`[data-key="${CSS.escape(key)}"]`) || root.querySelector('.rn-what strong') || byId('lecture-title');
+    if (inside && !(writing && at >= 0 && writing.contains(document.activeElement))) {
+      const place = (key && root.querySelector(`[data-key="${CSS.escape(key)}"]`)) || root.querySelector('.rn-what strong') || byId('lecture-title');
       if (!place.matches('button, input, textarea, summary')) place.tabIndex = -1;
       place.focus({preventScroll: true});
     }

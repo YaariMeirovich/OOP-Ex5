@@ -17,8 +17,8 @@ REFUSED = "This is turned off for public test accounts"
 ALLOWED = re.compile("/api/(" + "|".join([
     r"attendance/scan", r"sessions/start",
     r"sessions/\d+/(qr-control|headcount|approve|reset-attendance|close|slide|lost|polls|forum|summary|visit|check)",
-    r"sessions/\d+/(from-home|exceptions|exceptions/decide|exceptions/\d+)", r"sessions/\d+/notes/\d+", r"forum/\d+/(replies|status|me-too|promise)", r"promises/\d+(/(answer|wait))?",
-    r"polls/\d+/(vote|revote|close|comments|practice)", r"practice/\d+/(answer|reveal)",
+    r"sessions/\d+/(from-home|exceptions|exceptions/decide|exceptions/\d+)", r"sessions/\d+/(notes|another-look)/\d+", r"forum/\d+/(replies|status|me-too|promise)", r"promises/\d+(/(answer|wait))?",
+    r"polls/\d+/(vote|revote|close|comments|practice)", r"(practice|retry)/\d+/(answer|reveal)",
     r"checks/\d+/(explain|decide)", r"courses/join", r"courses/[\w-]+/(prep|prep/answer|plan|promises|parts|parts/order)", r"plan/\d+", r"parts/\d+(/(start|end|extend|leave|signal))?",
     r"notifications(/.*)?"]) + ")")
 KEPT_LECTURES = 20

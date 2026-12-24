@@ -278,6 +278,7 @@ async function logout() {
   catch (error) { return showToast('Could not sign out. Check your connection and try again.', true); }
   showSignIn();
   SCStudy.forgetDrafts();
+  SCAgain.forget();  // the "I'm lost" marks of this device
   try { sessionStorage.removeItem(DRAFT); } catch (e) {}  // the question somebody was writing
   forgetSummaryDrafts();
   byId('email-input').value = '';

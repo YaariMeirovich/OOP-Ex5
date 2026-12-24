@@ -146,6 +146,7 @@ class Session(Base):
     class_list = relationship("ClassList", back_populates="session", uselist=False, cascade="all, delete-orphan")
     exceptions = children("AttendanceException", "session")
     visits = children("LectureVisit", "session")
+    looks = children("SlideLook", "session")
     parts = children("ClassPart", "session")
 
 
@@ -303,6 +304,7 @@ class Poll(Base):
 
     session = relationship("Session", back_populates="polls")
     practice_attempts = children("PracticeAttempt", "poll")
+    retries = children("QuestionRetry", "poll")
     votes = children("PollVote", "poll")
     comments = children("PollComment", "poll")
     slide_check = relationship("SlideCheck", back_populates="poll", uselist=False, cascade="all, delete-orphan")
@@ -421,6 +423,36 @@ class PracticeAttempt(Base):
     revealed = Column(Boolean, nullable=False, default=False)
 
     poll = relationship("Poll", back_populates="practice_attempts")
+
+
+class SlideLook(Base):
+    """What a student decided about a slide of "Worth another look". No row: nothing was decided. Shown to nobody else."""
+    __tablename__ = "slide_looks"
+    __table_args__ = (UniqueConstraint("session_id", "student_email", "slide"),)
+    id = Column(Integer, primary_key=True)
+    session_id = Column(Integer, ForeignKey("sessions.id"), nullable=False)
+    student_email = Column(String(254), nullable=False, index=True)
+    slide = Column(Integer, nullable=False)       # 0 = the lecture itself
+    cleared = Column(JSON, nullable=False, default=list)  # the reasons that were marked as clear; a new one lists it again
+    before = Column(JSON, nullable=False, default=list)   # the same before the last "Clear now", for Undo
+    version = Column(Integer, nullable=False, default=0)  # detects two open tabs
+
+    session = relationship("Session", back_populates="looks")
+
+
+class QuestionRetry(Base):
+    """A class question tried again alone, without the approval of the lecturer. Never counted in any class total."""
+    __tablename__ = "question_retries"
+    __table_args__ = (UniqueConstraint("poll_id", "student_email"),)
+    id = Column(Integer, primary_key=True)
+    poll_id = Column(Integer, ForeignKey("polls.id"), nullable=False)
+    student_email = Column(String(254), nullable=False, index=True)
+    last_option = Column(Integer)
+    tries = Column(Integer, nullable=False, default=0)
+    solved = Column(Boolean, nullable=False, default=False)
+    revealed = Column(Boolean, nullable=False, default=False)
+
+    poll = relationship("Poll", back_populates="retries")
 
 
 class PlanItem(Base):

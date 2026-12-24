@@ -129,6 +129,12 @@ def slide_texts(session_id: int) -> list[str]:
     return json.loads(path.read_text(encoding="utf-8")) if path.is_file() else []
 
 
+def slide_names(session_id: int) -> list[str]:
+    """The titles of the slides; a deck without titles.json has only its key sentences."""
+    path = folder(session_id) / "titles.json"
+    return json.loads(path.read_text(encoding="utf-8")) if path.is_file() else slide_texts(session_id)
+
+
 # ---- Zoom (optional) ----
 def zoom_settings() -> list[str | None]:
     return [os.getenv("ZOOM_" + name) for name in ("ACCOUNT_ID", "CLIENT_ID", "CLIENT_SECRET", "HOST")]

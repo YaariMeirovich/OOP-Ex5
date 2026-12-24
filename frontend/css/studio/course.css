@@ -330,6 +330,40 @@ html[dir="rtl"] .sm-lanes { background: repeating-linear-gradient(to left, #0b2e
 .pr-old + .pr-old { border-top: 2px solid var(--hair); }
 .pr-old > strong { overflow-wrap: anywhere; }
 
+/* Worth another look: a row for each slide, and one of them open like a sheet */
+.al .st-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+.al-lecture { margin: 14px 0 0; font-size: 19px; overflow-wrap: anywhere; }
+.al-list { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; margin: 0; padding: 0; list-style: none; }
+.al-item { border-radius: var(--sheet); background: var(--foam-2); }
+.al-row { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 72px; padding: 12px 16px; border: 0; border-radius: var(--sheet); background: none; text-align: start; scroll-margin: 176px 0 90px; }
+.al-row:hover { background: #cfeee5; }
+.al-what { flex: 1; display: grid; gap: 3px; min-width: 0; }
+.al-place { display: grid; overflow-wrap: anywhere; line-height: 1.35; }
+.al-place strong { font-size: 17px; }
+.al-why { color: #35525d; font-size: 15px; line-height: 1.4; }
+.al-mark { color: var(--teal-ink); font-size: 15px; font-weight: 600; }
+.al-row .st-chevron { flex: none; }
+.al-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; padding: 4px 16px 18px; }
+.al-slide { justify-self: start; background: #fff; }
+.al .pr-card h4 { margin-bottom: 12px; font-size: 17px; overflow-wrap: anywhere; }
+.al .pr-option { background: #fff; }
+.al .pr-option.wrong { background: var(--stop-2); }
+.al .pr-option.right { background: var(--foam); box-shadow: inset 0 0 0 3px var(--teal); }
+.al .pr-status { margin-top: 12px; }
+.al .pr-buttons { margin-top: 12px; }
+.al .pr-buttons .btn { background: var(--mist); color: var(--deep); }
+.al .pr-buttons .btn:disabled { background: #fff; color: var(--soft); }
+.al-choice { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; padding-top: 16px; border-top: 2px solid #0b2e3a1c; }
+.al-choice .btn { min-height: 50px; padding-inline: 8px; white-space: normal; }
+.al-choice .btn-quiet { background: #fff; }
+.al-choice .btn-quiet:hover, .al-slide:hover { background: var(--mist); }
+.al-cleared { display: flex; align-items: center; gap: 14px; min-height: 72px; padding: 10px 16px; background: none; box-shadow: inset 0 0 0 2px var(--foam); }
+.al-cleared .btn { flex: none; }
+.al-failed { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 14px; padding: 12px 16px; border-radius: var(--sheet); background: var(--apricot-2); }
+.al-failed p { flex: 1 1 160px; }
+.al-all { justify-self: start; min-height: 44px; }
+.al-done { margin-top: 8px; }
+
 /* ---- Lectures, work, students ---- */
 .course-layout { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 0 48px; background: var(--paper); }
 #course-view-section > .course-layout { padding-bottom: 72px; }
@@ -445,6 +479,9 @@ html[dir="rtl"] .join-request-who > * { justify-self: start; }
   .pr-buttons .btn { flex: 1 1 auto; }
   .lecture-mark { width: 48px; }
   .st-toggle, .st-body { padding-inline: 16px; }
+  .al .st-body { padding-inline: 10px; }
+  .al .st-body > :is(p, h3) { padding-inline: 6px; }
+  .al-row, .al-body, .al-cleared { padding-inline: 12px; }
 }
 /* The first part cannot go up and the last cannot go down: a faint arrow, so it is not read as a grey key like Edit */
 .rn-arrow.btn:disabled { background: none; color: #8ea2ab; }

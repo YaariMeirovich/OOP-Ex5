@@ -63,6 +63,8 @@ def add(db, course_id: str) -> list[int]:
                             asker_status="got_it", created_at=second.started_at, replies=[models.ForumReply(
                                 author_email=teacher.email, author_name=teacher.name, created_at=answered_at,
                                 message="No. The text stays on your screen, and you can send it again when you are back.")]))
+    # Worth another look: the wrong vote on slide 2 is there already, and this student also marked the hard slide.
+    db.add(models.Note(session_id=first.id, student_email=students[0].email, slide=HARD_SLIDE, bookmark=True, updated_at=first.ended_at))
     stop_early(db, second, students[0].email)
     plan_next_class(db, course_id)
     return [first.id, second.id]
@@ -124,6 +126,8 @@ def restore_plan(db, course_id: str) -> models.PlanItem | None:
     came = db.query(models.AttendanceRecord).filter_by(session_id=second.id).order_by(models.AttendanceRecord.id).first()
     if came and db.query(models.LectureVisit).filter_by(session_id=second.id, student_email=came.student_email).first():
         stop_early(db, second, came.student_email)
+        db.query(models.SlideLook).filter(models.SlideLook.session_id.in_([first.id, second.id]),
+                                          models.SlideLook.student_email == came.student_email).delete()
     items = []
     for kind, source, label, covered_at in wanted:
         item = db.query(models.PlanItem).filter_by(course_id=course_id, kind=kind, source_id=source).first()

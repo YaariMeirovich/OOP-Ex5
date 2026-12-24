@@ -136,7 +136,7 @@ window.SCStudy = (() => {
   let lecture = null;       // {session, open, whole, loaded, failed}
   let last = null;          // the same lecture opens again when it ends; the note then stays open
   let next = {};            // what the coming lecture page should show: {open, whole, back}
-  let back = null;          // {course, session, poll}: a practice question waits for me
+  let back = null;          // {course, session, poll}: a practice question waits for me; {.., again}: a row of the list "Worth another look"
   let ui = null;            // elements of the note
 
   const shownSlide = () => lecture.whole ? 0 : SCLive.view().slide;
@@ -176,11 +176,9 @@ window.SCStudy = (() => {
     const own = ui = {};  // leaving the page clears ui, and only then does the text box lose focus
     if (back) {
       const bar = ui.back = makeNode('div', 'sn-back');
-      bar.append(makeNode('span', '', 'You came here from a practice question.'),
-        makeButton('btn btn-marker btn-sm', 'Back to the question', () => {
-          const {course: id, poll} = back;
-          openPractice(poll, id);
-        }));
+      const {course: id, poll, again} = back;
+      bar.append(makeNode('span', '', again ? 'You came here from your list.' : 'You came here from a practice question.'),
+        makeButton('btn btn-marker btn-sm', again ? 'Back to the list' : 'Back to the question', () => (again ? openAgain(id) : openPractice(poll, id))));
       root.appendChild(bar);
     }
     const line = makeNode('div', 'sn-line');
@@ -280,7 +278,7 @@ window.SCStudy = (() => {
   const memory = new Map();      // course id -> what was open, so coming back from a slide continues there
 
   function remembered(id) {
-    if (!memory.has(id)) memory.set(id, {notes: false, practice: false, query: '', marked: false, poll: null, picks: new Map()});
+    if (!memory.has(id)) memory.set(id, {again: false, notes: false, practice: false, query: '', marked: false, poll: null, picks: new Map()});
     return memory.get(id);
   }
 
@@ -300,7 +298,8 @@ window.SCStudy = (() => {
       } catch (error) { if (course === here && !here[name]) here.at = 0; }  // the next sync tries again
     };
     await Promise.all([load('cards', `${base}/practice`, drawPractice),
-      role === 'student' ? load('notes', `${base}/notebook`, drawNotebook) : null]);
+      role === 'student' ? load('notes', `${base}/notebook`, drawNotebook) : null,
+      role === 'student' ? SCAgain.load().then(ok => { if (!ok && course === here) here.at = 0; }) : null]);
   }
 
   function panel(name, title) {
@@ -323,7 +322,9 @@ window.SCStudy = (() => {
 
   function buildCourse() {
     panels = {practice: panel('practice', 'Practice questions'), notes: panel('notes', 'My notes')};
-    byId('course-study').replaceChildren(panels.practice.root, panels.notes.root);
+    if (course.role === 'student') panels = {again: panel('again', 'Worth another look'), ...panels};
+    byId('course-study').replaceChildren(...Object.values(panels).map(({root}) => root));
+    if (panels.again) SCAgain.open(course.id, panels.again);
     const seen = remembered(course.id), box = panels.notes;
     box.tools = makeNode('div', 'nb-tools');
     const search = makeNode('input', 'field-control');
@@ -382,15 +383,16 @@ window.SCStudy = (() => {
     }
   }
 
-  async function openAt(session, slide, {open, whole, poll} = {}) {
+  async function openAt(session, slide, {open, whole, poll, again, show} = {}) {
     next = {open, whole};
-    back = poll ? {course: course.id, session, poll} : null;
+    back = poll || again ? {course: course.id, session, poll, again} : null;
     try {
       const opening = openLecture(session);
       // The slide area is empty until the first state arrives; then it is brought into view once.
-      document.addEventListener('sc:view', () => bringIntoView(() => byId('live-stage')), {once: true});
+      if (!show) document.addEventListener('sc:view', () => bringIntoView(() => byId('live-stage')), {once: true});
       await opening;
       if (slide) SCLive.show(slide);
+      if (show) showPoll(show);  // a question of a lecture without slides
     } catch (error) { next = {}; back = null; showToast(error.message, true); }
   }
 
@@ -437,29 +439,37 @@ window.SCStudy = (() => {
       () => openAt(card.session_id, card.slide, {poll: card.poll_id}));
   }
 
+  // The answers of a question, here and in "Worth another look".
+  function optionGroup(card, name, picked, onPick) {
+    const known = card.correct_option !== null, wrong = card.tries > 0 && !card.solved;
+    const group = makeNode('div', 'pr-options');
+    group.setAttribute('role', 'radiogroup');
+    group.setAttribute('aria-label', 'Answers');
+    card.options.forEach((text, index) => {
+      const row = makeNode('label', 'pr-option'), input = makeNode('input');
+      Object.assign(input, {type: 'radio', name, value: index, disabled: card.solved,
+        checked: card.solved ? index === card.correct_option : picked === index});
+      input.dataset.key = `${name}-${index}`;
+      input.addEventListener('change', () => onPick(index));
+      row.append(input, userText('span', '', text));
+      if (known && index === card.correct_option) { row.classList.add('right'); row.appendChild(makeNode('small', '', 'Correct')); }
+      else if (wrong && index === card.last_option) { row.classList.add('wrong'); row.appendChild(makeNode('small', '', 'Not this one')); }
+      group.appendChild(row);
+    });
+    return group;
+  }
+
   function questionCard(card, left) {
     const seen = remembered(course.id), form = makeNode('form', 'pr-card');
     const known = card.correct_option !== null, wrong = card.tries > 0 && !card.solved;
     form.dataset.poll = card.poll_id;
     form.append(lectureName('span', 'pr-from', card.lecture_title), userText('h3', '', card.question));
     form.querySelector('h3').tabIndex = -1;
-    const group = makeNode('div', 'pr-options');
-    group.setAttribute('role', 'radiogroup');
-    group.setAttribute('aria-label', 'Answers');
     const check = makeNode('button', 'btn btn-marker', wrong ? 'Try again' : 'Check my answer');
     check.type = 'submit';
     check.disabled = !seen.picks.has(card.poll_id);
-    card.options.forEach((text, index) => {
-      const row = makeNode('label', 'pr-option'), input = makeNode('input');
-      Object.assign(input, {type: 'radio', name: `practice-${card.poll_id}`, value: index, disabled: card.solved,
-        checked: card.solved ? index === card.correct_option : seen.picks.get(card.poll_id) === index});
-      input.addEventListener('change', () => { seen.picks.set(card.poll_id, index); check.disabled = false; });
-      row.append(input, userText('span', '', text));
-      if (known && index === card.correct_option) { row.classList.add('right'); row.appendChild(makeNode('small', '', 'Correct')); }
-      else if (wrong && index === card.last_option) { row.classList.add('wrong'); row.appendChild(makeNode('small', '', 'Not this one')); }
-      group.appendChild(row);
-    });
-    form.appendChild(group);
+    form.appendChild(optionGroup(card, `practice-${card.poll_id}`, seen.picks.get(card.poll_id),
+      index => { seen.picks.set(card.poll_id, index); check.disabled = false; }));
 
     const status = makeNode('div', 'pr-status');
     if (card.solved) status.append(makeNode('strong', 'pr-right', 'Correct'), ...explanation(card));
@@ -560,9 +570,17 @@ window.SCStudy = (() => {
     focusQuestion();
   }
 
+  // Only when the student asks for it: the list opens, and the keyboard goes to its title or to the row it left.
+  async function openAgain(id = currentCourseId) {
+    if (!await showPanel('again', id) || panels.again.root.contains(document.activeElement)) return;
+    panels.again.toggle.focus({preventScroll: true});
+    bringIntoView(() => panels?.again?.root);
+  }
+
   /* ---- Page events ---- */
   document.addEventListener('sc:leave', () => {
     saveAll();
+    SCAgain.close();
     lecture = ui = course = panels = null;
     byId('slide-notes').replaceChildren();
     byId('course-study').replaceChildren();
@@ -576,6 +594,10 @@ window.SCStudy = (() => {
   document.addEventListener('sc:lecture', ({detail}) => { if (detail.role === 'student') openNotes(detail.sessionId); });
   document.addEventListener('sc:course', ({detail}) => { back = null; openCourse(detail.courseId, detail.role); });
   document.addEventListener('sc:open-practice', ({detail}) => openPractice(detail?.pollId));
+  document.addEventListener('sc:open-again', () => openAgain());
+  document.addEventListener('sc:practice-changed', ({detail}) => {  // answered in the list above: the same question is here too
+    if (detail?.inList && course) { course.at = 0; openCourse(course.id, course.role); }
+  });
   document.addEventListener('sc:open-source', ({detail}) => openAt(detail.sessionId, detail.slide, {poll: detail.pollId}));
   document.addEventListener('sc:view', drawNote);
   document.addEventListener('sc:state', drawNote);
@@ -587,5 +609,5 @@ window.SCStudy = (() => {
     if (document.hidden) saveAll(); else loadNotes();  // the note may have changed on the phone meanwhile
   });
 
-  return {openPractice, readyToSignOut, forgetDrafts: () => forgetDrafts()};
+  return {openPractice, openAt, optionGroup, explanation, readyToSignOut, forgetDrafts: () => forgetDrafts()};
 })();

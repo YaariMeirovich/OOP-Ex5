@@ -2,7 +2,6 @@
 
 The lecturer gets evidence as counts with their base, never names. Totals about needs and answers stay hidden
 below common.MIN_GROUP students."""
-import json
 import re
 from collections import Counter
 from datetime import date
@@ -197,12 +196,6 @@ def candidate(kind, source_id, lecture, slide, label, strength, at=None, plan_it
             "at": at or (lecture and lecture.started_at), "plan_item_id": plan_item_id}
 
 
-def slide_names(session_id: int) -> list[str]:
-    """The titles of the slides; a deck without titles.json has only its key sentences."""
-    path = media.folder(session_id) / "titles.json"
-    return json.loads(path.read_text(encoding="utf-8")) if path.is_file() else media.slide_texts(session_id)
-
-
 def slide_label(lecture, slide: int, texts: list[str]) -> str:
     """A name that says what the slide is about, because students read it in the preparation."""
     lines = (" ".join(line.split()) for line in (texts[slide - 1] if 0 < slide <= len(texts) else "").splitlines())
@@ -283,7 +276,7 @@ def find_evidence(db, course, recent=(), wanted=()) -> dict:
     texts = {}  # one file per lecture
     for pulse in pulses:
         if pulse.session_id not in texts:
-            texts[pulse.session_id] = slide_names(pulse.session_id)
+            texts[pulse.session_id] = media.slide_names(pulse.session_id)
         check = checks.get((pulse.session_id, pulse.slide))
         # A slide that was marked as clear keeps its story, after the slides that still wait for something.
         strength = 0 if check and check["decision"] == "clear" else pulse.peak

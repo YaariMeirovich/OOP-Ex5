@@ -124,7 +124,9 @@
     page.dataset.cover = coverOf(detail.courseId);
     lastCourse.set(detail.courseId);
   });
-  document.addEventListener('sc:open-practice', () => { if (!['overview', 'practice'].includes(page.dataset.place)) show('practice'); }, true);
+  ['sc:open-practice', 'sc:open-again'].forEach(name => document.addEventListener(name, () => {
+    if (!['overview', 'practice'].includes(page.dataset.place)) show('practice');
+  }, true));
 
   /* ---- Lecture: keys that bring a part of the page to the eye ---- */
   const tabs = document.querySelector('.session-tabs'), room = el('nav', 'room-keys'), control = byId('session-view-section');

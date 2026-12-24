@@ -95,6 +95,32 @@ html[dir="rtl"] :is(#slide-notes, #course-study) :not(input, textarea)[dir="auto
 .pr-old > strong { font-family: var(--serif); font-size: 16.5px; overflow-wrap: anywhere; }
 .pr-old .link-btn { min-height: 44px; }
 
+/* ---------- Worth another look ---------- */
+.al .st-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+.al-lecture { margin: 12px 0 0; font-size: 16.5px; font-weight: 700; overflow-wrap: anywhere; }
+.al-list { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; margin: 0; padding: 0; list-style: none; }
+.al-item { border: 1px solid var(--rule); border-radius: 10px; }
+.al-row { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 60px; padding: 10px 14px; border: 0; border-radius: 10px; background: none; color: inherit; font: inherit; text-align: start; scroll-margin: 160px 0 30px; }
+.al-row:hover strong { text-decoration: underline; text-decoration-color: var(--marker); text-underline-offset: 4px; }
+.al-what { flex: 1; display: grid; gap: 2px; min-width: 0; }
+.al-place { display: grid; overflow-wrap: anywhere; }
+.al-place strong { font-size: 16px; }
+.al-why { color: var(--ink-3); font-size: 14px; }
+.al-mark { color: var(--live-dark); font-size: 14px; font-weight: 600; }
+.al-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; padding: 4px 14px 14px; }
+.al-slide { justify-self: start; min-height: 44px; }
+.al .pr-card h4 { margin: 0 0 10px; font-size: 16.5px; font-weight: 700; overflow-wrap: anywhere; }
+.al .pr-option.right { border-color: var(--live); box-shadow: inset 0 0 0 1px var(--live); }
+.al-choice { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; padding-top: 14px; border-top: 1px solid var(--rule); }
+.al-choice .btn { min-height: 46px; padding-inline: 8px; white-space: normal; }
+.al-cleared { display: flex; align-items: center; gap: 14px; min-height: 60px; padding: 8px 14px; border-style: dashed; }
+.al-cleared .btn { flex: none; min-height: 44px; }
+.al-failed { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 14px; padding: 10px 14px; border-radius: 10px; background: var(--amber-tint); }
+.al-failed p { flex: 1 1 160px; }
+.al-failed .btn, .al-all { min-height: 44px; }
+.al-all { justify-self: start; }
+.al-done { margin-top: 6px; }
+
 @media (max-width: 640px) {
   .st-toggle { padding-inline: 16px; }
   .st-body { padding-inline: 16px; }

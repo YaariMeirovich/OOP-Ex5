@@ -8,7 +8,6 @@ Object.assign((window.SC_HE = window.SC_HE || {}), {
   'Students online': 'סטודנטים מחוברים', 'Lost right now': 'לא מבינים עכשיו',
   'Names are not shown. The count starts again when you change the slide.': 'השמות אינם מוצגים. הספירה מתאפסת במעבר לשקופית אחרת.',
   "I'm lost": 'לא הבנתי', 'I understand now': 'עכשיו הבנתי',
-  'Your name is not shown. Your lecturer sees only a number, and the highest count per slide is kept after class.': 'השם שלכם לא מוצג. המרצה רואה רק מספר, והמספר הגבוה ביותר בכל שקופית נשמר אחרי השיעור.',
   'Sent. Tap again when it is clear.': 'נשלח. לחצו שוב כשיהיה ברור.',
   'Show your slides to the class': 'הציגו את המצגת לכיתה', 'Choose slides': 'בחירת מצגת',
   'PDF or PowerPoint, up to 20 MB. Students follow the slide you are on and ask about it.': 'PDF או PowerPoint, עד 20MB. הסטודנטים רואים את השקופית שבה אתם נמצאים ושואלים עליה.',

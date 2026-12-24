@@ -60,6 +60,8 @@ def save_note(session_id: int, slide: int, body: NoteBody, user: auth.CurrentUse
         if empty:
             db.delete(note)
             return {"slide": slide, "text": "", "bookmark": False, "version": 0, "updated_at": None}
+        if body.bookmark and not (note and note.bookmark):
+            bookmarked_again(db, session_id, slide, user.email)
         if not note:
             # Starts from the clock, so a note that is deleted and written again never repeats a version.
             note = models.Note(session_id=session_id, student_email=user.email, slide=slide,
@@ -70,6 +72,14 @@ def save_note(session_id: int, slide: int, body: NoteBody, user: auth.CurrentUse
         note.text, note.bookmark, note.updated_at = body.text, body.bookmark, models.utcnow()
         db.flush()
         return note_view(note)
+
+
+def bookmarked_again(db, session_id: int, slide: int, email: str):
+    """A new bookmark on a slide that was marked as clear brings it back to "Worth another look"."""
+    look = db.query(models.SlideLook).filter_by(session_id=session_id, slide=slide, student_email=email).first()
+    if look:
+        look.version += 1
+        look.cleared, look.before = ([key for key in keys if key != "bookmark"] for keys in (look.cleared, look.before))
 
 
 def notebook(db, course_id: str, user: models.User, q: str = "", bookmarks: bool = False) -> list[models.Note]:
@@ -147,7 +157,7 @@ def set_practice(poll_id: int, body: PracticeSettings, user: auth.CurrentUser, d
             require(0 <= body.correct_option < len(poll.options), 400, "Invalid correct option")
             if poll.correct_option != body.correct_option:
                 poll.correct_option = body.correct_option
-                for attempt in poll.practice_attempts:  # judged by the old answer
+                for attempt in [*poll.practice_attempts, *poll.retries]:  # judged by the old answer
                     attempt.solved, attempt.revealed = attempt.last_option == body.correct_option, False
         require(not body.in_practice or poll.correct_option is not None, 400, "Choose the correct answer first")
         if body.explanation is not None:

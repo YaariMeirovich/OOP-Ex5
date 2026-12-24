@@ -2,6 +2,7 @@
    Text of students and lecturers is only ever set with textContent. */
 (function () {
   const PRACTICE_TITLE = 'Practice questions', PREP_TITLE = 'Prepare for the next class';
+  const REVISIT = /^\d+ (slide|place)s? to revisit$/;
   const STEPS_SHOWN = 3, SUGGESTIONS_SHOWN = 3;
   const STEP_NAMES = {live: 'Live now', revision: 'Revise', overdue: 'Late', prep: 'Prepare', due: 'Homework',
     confirm: 'Answered', waiting: 'Waiting', missed: 'Try again', practice: 'Practise'};
@@ -19,7 +20,7 @@
 
   /* ---- Small DOM helpers ---- */
   const el = makeNode;
-  const isDefault = text => /^(Lecture #|Slide )\d+$/.test(text) || text === PRACTICE_TITLE || text === PREP_TITLE;
+  const isDefault = text => /^(Lecture #|Slide )\d+$/.test(text) || text === PRACTICE_TITLE || text === PREP_TITLE || REVISIT.test(text);
   /* "Slide 3: What if I go offline?" is half ours: only "Slide 3:" is translated. It is always stored in English,
      so students and lecturers in both languages read the same topic. */
   const SLIDE_TOPIC = /^(Slide \d+(?::| of)) (.+)$/s;
@@ -99,15 +100,26 @@
   }
 
   /* ---- Student: next steps ---- */
+  // "3 slides to revisit" says more than "Practice questions" and takes its place. During a live lecture the class comes first.
+  let revisit = null;  // the words of this row on the page now
+  function withRevisit(steps) {
+    const text = steps.some(step => step.kind === 'live') ? null : SCAgain.step(course.courseId);
+    revisit = text;
+    if (!text) return steps;
+    const row = {kind: 'practice', title: text, detail: 'Worth another look', target_type: 'again', target_id: 'again'};
+    const at = steps.findIndex(step => step.kind === 'practice'), last = steps.findIndex(step => step.kind === 'waiting');
+    const place = at >= 0 ? at : last >= 0 ? last : steps.length;
+    return [...steps.slice(0, place), row, ...steps.slice(at >= 0 ? place + 1 : place)];
+  }
   function studentCard() {
-    const {steps, prep} = data;
+    const {prep} = data, steps = withRevisit(data.steps);
     const nodes = [heading('Your next steps')];
     if (!steps.length && !prep && !data.promises.length && !data.resume.length) {
       nodes.push(el('p', 'pl-empty', 'Nothing to do. Your next class will appear here.'));
       return [...nodes, ...explainedList()];
     }
-    // The preparation always stays in sight, also when more urgent steps fill the first places.
-    const visible = steps.filter((step, index) => showAll || index < STEPS_SHOWN || step.kind === 'prep');
+    // The preparation and the slides to revisit always stay in sight, also when more urgent steps fill the first places.
+    const visible = steps.filter((step, index) => showAll || index < STEPS_SHOWN || step.kind === 'prep' || step.target_type === 'again');
     if (steps.length) {
       const list = el('ol', 'pl-list');
       visible.forEach(step => { const row = el('li'); row.append(step.kind === 'prep' ? prepBox(prep) : stepRow(step)); list.append(row); });
@@ -149,6 +161,7 @@
   async function openStep(step) {
     if (step.target_type === 'assignment') return openAssignmentView(step.target_id, step.title);
     if (step.target_type === 'practice') return announcePage('sc:open-practice');  // study.js shows it
+    if (step.target_type === 'again') return announcePage('sc:open-again');
     // The slide it comes from, with a way back to this question.
     if (step.target_type === 'practice_question') return announcePage('sc:open-source', {pollId: step.poll_id, sessionId: step.session_id, slide: step.slide});
     await openLecture(step.target_id);
@@ -603,6 +616,9 @@
   document.addEventListener('sc:polls-changed', () => { if (lecture) loadLecturePlan(); });  // a closed vote is a new result
   document.addEventListener('sc:state', ({detail: {state, prev}}) => { if (lecture && prev && prev.forum_rev !== state.forum_rev) loadLecturePlan(); });
   document.addEventListener('sc:practice-changed', load);
+  document.addEventListener('sc:again-changed', () => {
+    if (course?.role === 'student' && data && revisit !== SCAgain.step(course.courseId)) draw();
+  });
   // Said once at the end of the lecture, while the class is still there.
   window.SCPlan = {promisedToday: () => (lecture?.promises || []).filter(item => item.session_id === lecture.sessionId).length};
   window.addEventListener('focus', load);

@@ -198,6 +198,7 @@ flowchart LR
 2. **Continue from slide 7** opens this slide. A new answer opens the question itself, and practice opens the question that is left.
 3. A student who missed the lecture starts from slide 1 and sees the parts of the class.
 4. During class, a phone that lost the connection shows which slides were missed.
+5. **Worth another look** lists the slides that were not clear. The student opens the slide, tries its question again, and presses **Clear now** or **Not yet**.
 
 ## 4. Main software components
 
@@ -207,7 +208,7 @@ flowchart TB
         HOME["Course pages: app.js, sign-in.js, notifications.js, homework.js, summary.js"]
         CHECK["Attendance: scanner.js, attendance.js, exceptions.js"]
         LIVEJS["Live lecture: live.js, runner.js, clock.js, discussion.js"]
-        LOOP["Learning loop: planning.js, promises.js, resume.js, study.js"]
+        LOOP["Learning loop: planning.js, promises.js, resume.js, study.js, another-look.js"]
         PROJ["Projector: projector.js, clock.js"]
     end
 
@@ -223,7 +224,7 @@ flowchart TB
         LIVE["live.py: WebSocket, slides, lost signal"]
         DISC["discussion.py, promises.py: questions, promised answers, polls"]
         PLAN["planning.py, slide_check.py: preparation, plan, check of a slide"]
-        STUDY["study.py, resume.py: notes, practice, where to continue"]
+        STUDY["study.py, resume.py, another_look.py: notes, practice, where to continue, slides to revisit"]
         HW["assignments.py, review.py, comparison.py, uploads.py: homework"]
         SUM["summaries.py: recordings"]
         HUB["hub.py: one room per lecture"]
@@ -265,6 +266,7 @@ flowchart TB
 | **backend/classroom/runner.py** | The parts of a class: order, start, one clock, totals, and what moves to the next class |
 | **backend/classroom/promises.py** | Answers that the lecturer promised, and who waits for them |
 | **backend/learning/resume.py** | Slides that a student did not open yet, and what is new since the last visit |
+| **backend/learning/another_look.py** | Slides that were not clear to this student, "Clear now", and a class question tried again |
 | **backend/core/hub.py** | Sends one fresh state to all open screens of a lecture. Joins many quick changes into one update |
 | **backend/classroom/live.py** | WebSocket, slide position, "I'm lost", Zoom link |
 | **backend/classroom/discussion.py** | Questions, replies, "Me too", heatmap, polls |

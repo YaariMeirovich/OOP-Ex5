@@ -1,0 +1,42 @@
+/* Hebrew for "Worth another look" (another-look.js, another_look.py). */
+Object.assign((window.SC_HE = window.SC_HE || {}), {
+  'Worth another look': 'כדאי לחזור על זה', 'Only you can see this list.': 'רק אתם רואים את הרשימה הזאת.',
+  '1 slide to revisit': 'שקופית אחת לחזרה', '1 place to revisit': 'מקום אחד לחזרה', '1 slide': 'שקופית אחת', '1 place': 'מקום אחד',
+  'No slides now': 'אין כרגע שקופיות', 'Loading the list…': 'טוענים את הרשימה…',
+  'We could not load the whole list.': 'לא הצלחנו לטעון את כל הרשימה.',
+  'You have been through everything. No slides to revisit now.': 'עברתם על הכול. אין כרגע שקופיות לחזרה.',
+  'The slides where you pressed "I\'m lost" are saved only on this phone. Signing out deletes them.':
+    'השקופיות שבהן לחצתם "לא הבנתי" שמורות רק בטלפון הזה. הן נמחקות כשמתנתקים.',
+  'The slides where you pressed "I\'m lost" are saved only on this device. Signing out deletes them.':
+    'השקופיות שבהן לחצתם "לא הבנתי" שמורות רק במכשיר הזה. הן נמחקות כשמתנתקים.',
+  // ---- why a slide is here
+  'You pressed "I\'m lost"': 'לחצתם "לא הבנתי"', 'Your vote was not correct': 'התשובה בהצבעה לא הייתה נכונה',
+  'You bookmarked it': 'סימנתם את השקופית', 'You bookmarked this lecture': 'סימנתם את ההרצאה',
+  'A practice question is still open': 'שאלת תרגול עוד לא נפתרה', 'The whole lecture': 'כל ההרצאה',
+  // ---- one slide
+  'Show all': 'הצגת הכול', 'Open slide': 'לשקופית', 'Show the answer': 'הצגת התשובה', 'Undo': 'ביטול',
+  'There is no question for this slide. Look through it and decide if it is clear.': 'אין שאלה על השקופית הזאת. עברו עליה והחליטו אם היא ברורה.',
+  'There is no question for this lecture. Look through it and decide if it is clear.': 'אין שאלה על ההרצאה הזאת. עברו עליה והחליטו אם היא ברורה.',
+  'The question of this slide appears once the list is loaded.': 'השאלה על השקופית תופיע כשהרשימה תיטען.',
+  'Not this one. Look at the slide and try again.': 'לא זו. חזרו לשקופית ונסו שוב.',
+  'Not this one. Look at the lecture and try again.': 'לא זו. חזרו להרצאה ונסו שוב.',
+  'Kept in your list': 'נשאר ברשימה', 'Back in your list': 'חזר לרשימה',
+  'You came here from your list.': 'הגעתם לכאן מהרשימה שלכם.', 'Back to the list': 'חזרה לרשימה',
+  // ---- under "I'm lost" in class
+  'Your lecturer sees only a number, no names. The highest number per slide is kept. Your own mark stays only on this phone.':
+    'המרצה רואה רק מספר, בלי שמות. המספר הגבוה בכל שקופית נשמר. הסימון שלכם נשמר רק בטלפון הזה.',
+  'Your lecturer sees only a number, no names. The highest number per slide is kept. Your own mark stays only on this device.':
+    'המרצה רואה רק מספר, בלי שמות. המספר הגבוה בכל שקופית נשמר. הסימון שלכם נשמר רק במכשיר הזה.',
+  'Your mark was not sent, but the slide is saved on this phone.': 'הסימון לא נשלח, אבל השקופית נשמרה בטלפון הזה.',
+  'Your mark was not sent, but the slide is saved on this device.': 'הסימון לא נשלח, אבל השקופית נשמרה במכשיר הזה.',
+  // ---- server messages
+  'This slide changed meanwhile. The list is up to date now': 'השקופית הזאת השתנתה בינתיים. הרשימה מעודכנת עכשיו',
+  'The lecture is still running': 'ההרצאה עוד מתקיימת', 'This question is in practice now': 'השאלה הזאת נמצאת עכשיו בתרגול',
+  'This question has no marked answer': 'לשאלה הזאת לא סומנה תשובה נכונה'
+});
+(window.SC_HE_PATTERNS = window.SC_HE_PATTERNS || []).push(
+  [/^(\d+) slides to revisit$/, '$1 שקופיות לחזרה'],
+  [/^(\d+) places to revisit$/, '$1 מקומות לחזרה'],
+  [/^(\d+) slides$/, '$1 שקופיות'],
+  [/^(\d+) places$/, '$1 מקומות']
+);

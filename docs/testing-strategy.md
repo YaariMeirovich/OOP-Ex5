@@ -43,6 +43,7 @@ python manage.py load-test
 | Promised answers | Who waits, no names, answered, taken back, back again when still unclear | [test_promises.py](../tests/test_promises.py), [browser](../tests/browser/test_connected.py) |
 | Home, late, no phone | Wrong numbers, decisions, comparison with the headcount, corrections after the approval, both Excel files | [test_exceptions.py](../tests/test_exceptions.py), [browser](../tests/browser/test_connected.py) |
 | Where to continue | Lost connection, missed lecture, new answers, nobody else sees it | [test_resume.py](../tests/test_resume.py), [browser](../tests/browser/test_resume.py) |
+| Worth another look | Which slides are listed, privacy, two tabs, Undo, what never leaves the phone | [test_another_look.py](../tests/test_another_look.py), [browser](../tests/browser/test_another_look.py) |
 | Look | Switch between the three looks while the server runs, data stays | [test_theme.py](../tests/test_theme.py), `test_look_switches_while_the_lecture_runs` |
 | Public site | Start on Railway, email services, daily limits, invite codes, sign-up | [test_hosting.py](../tests/test_hosting.py) |
 | Test accounts | What a visitor can and cannot do, and that no way leads to real data | [test_public_instructor.py](../tests/test_public_instructor.py), [browser](../tests/browser/test_invite.py) |

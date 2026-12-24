@@ -186,6 +186,24 @@ classDiagram
         +bool solved
         +bool revealed
     }
+    class QuestionRetry {
+        +int id
+        +int poll_id
+        +str student_email
+        +int last_option
+        +int tries
+        +bool solved
+        +bool revealed
+    }
+    class SlideLook {
+        +int id
+        +int session_id
+        +str student_email
+        +int slide
+        +list cleared
+        +list before
+        +int version
+    }
     class PlanItem {
         +int id
         +str course_id
@@ -332,6 +350,8 @@ classDiagram
     ForumPost "1" *-- "*" ForumReply : replies
     ForumPost "1" *-- "*" QuestionSupport : supports
     Poll "1" *-- "*" PracticeAttempt : practice_attempts
+    Poll "1" *-- "*" QuestionRetry : retries
+    Session "1" *-- "*" SlideLook : looks
     Poll "1" *-- "*" PollVote : votes
     Poll "1" *-- "0..1" SlideCheck : slide_check
     Poll "1" *-- "*" PollComment : comments
@@ -362,6 +382,8 @@ A filled diamond means "belongs to and is deleted with". A plain arrow is an opt
 | `PrepResponse` | preparation, student | One answer that can be changed |
 | `Note` | lecture, student, slide | One private note for each slide |
 | `PracticeAttempt` | poll, student | The first answer is kept, later tries are counted |
+| `QuestionRetry` | poll, student | A class question tried again alone, never in a class total |
+| `SlideLook` | lecture, student, slide | What the student marked as clear in "Worth another look" |
 | `AttendanceException` | lecture, student | At home, late or without a phone: one entry, one decision |
 | `PartSignal` | part, student | "I'm done", "Need more time" or "I'm stuck", and it can change |
 | `Promise` | question | A question is promised once |
@@ -381,6 +403,7 @@ A filled diamond means "belongs to and is deleted with". A plain arrow is an opt
 | Promised answers | `promises.views`, `promises.waiting`, `promises.open_again` |
 | Home, late, no phone | `exceptions.call_number`, `exceptions.receipt`, `exceptions.lecturer_view` |
 | Where to continue | `resume.for_course`, `resume.reached` |
+| Worth another look | `another_look.reasons`, `another_look.decide`, `another_look.my_retry` |
 | Photo estimate | `count.prepare`, `count.ask_gemini`, `count.summarize` |
 | Live | `live.snapshot`, `hub.publish`, `hub.kick` |
 | Polls | `discussion.poll_view`, `discussion.student_safe`, `discussion.require_free` |

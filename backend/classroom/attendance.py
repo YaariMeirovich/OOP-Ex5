@@ -225,16 +225,16 @@ def scan(body: Scan, user: auth.CurrentUser, db: auth.Db):
 def crosscheck(scanned: int, people: int | None) -> dict:
     """Compare check-ins with the lecturer's own headcount. Photo estimates never enter here."""
     if people is None:
-        status, message = "no_count", "Count the people in the room and type the number to verify the check-ins."
+        status, message = "no_count", "Count the students in the room, without yourself, and type the number."
     elif scanned > people:
         status = "more_checkins"
-        message = (f"{scanned} checked in but {people} counted in the room. "
+        message = (f"{scanned} checked in but {people} students were counted. "
                    "Restart attendance, count again, or approve with the discrepancy noted.")
     elif people > scanned:
         status = "more_people"
         missing = people - scanned
-        message = (f"{people} in the room, {scanned} checked in. "
-                   f"{missing} {'person' if missing == 1 else 'people'} did not check in.")
+        message = (f"{people} students counted, {scanned} checked in. "
+                   f"{missing} {'student' if missing == 1 else 'students'} did not check in.")
     else:
         status, message = "match", f"{scanned} check-ins match the headcount."
     return {"status": status, "scanned": scanned, "people": people,
@@ -253,7 +253,7 @@ def approve_list(db, lecture, approve_mismatch: bool) -> dict:
     uncounted = check["status"] == "no_count" and check["scanned"] > 0  # an empty list needs no headcount
     mismatch = check["status"] == "more_checkins"
     if uncounted and not approve_mismatch:
-        refuse(409, "NO_HEADCOUNT", "Type how many people are in the room before approving")
+        refuse(409, "NO_HEADCOUNT", "Type how many students are in the room before approving")
     if mismatch and not approve_mismatch:
         refuse(409, "MORE_CHECKINS", check["message"])
     lecture.attendance_open = False

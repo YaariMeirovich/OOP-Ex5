@@ -1,3 +1,11 @@
+const SUMMARY_STAGES = {  // [start %, end %, label]
+  queued:      [35, 38, 'Starting'],
+  sending:     [38, 55, 'Sending the video to Gemini'],
+  processing:  [55, 72, 'Gemini is processing the video'],
+  summarizing: [72, 97, 'Gemini is writing the summary']
+};
+let summaryPollTimer = null;
+
 let savedSummaryText = '';  // what the editor held after the last load, to notice unsaved typing
 
 function resetSummaryPanel() {

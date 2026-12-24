@@ -1,3 +1,6 @@
+/* The shell of the site: shared state, server calls, courses, the lecture page, dialogs and refresh.
+   Each other area has its own file. All files share one page, so app.js loads first. */
+
 let currentUser = null;
 let currentCourseId = null;
 let currentSessionId = null;
@@ -6,21 +9,10 @@ let currentCourseTitle = '';
 let currentCourseDescription = '';
 let currentSessionIsActive = false;
 let qrInterval = null;
-let html5QrCode = null;
-let otpTimerId = null;
-let otpDeadline = 0;
-let otpEmail = '';       // the address the current code was requested for
-let otpResendAt = 0;     // the server refuses a second code for the same address within a minute
-const OTP_RESEND_MS = 60000;
-let serverFeatures = {}; // GET /api/health: which optional services this server has
-let qrExpiresAt = 0;
-let qrDurationMs = 10000;
-let qrRefreshing = false;
 let autoSyncInterval = null;
 let lastSyncRun = 0;
 let refreshInProgress = false;
 let mobilePhotoPath = '';
-let lastAttendanceScans=0, lastAttendancePeople=null, lastAttendanceState=null;
 let lastCoursePayload = '';
 // Unread badges on the Questions and Polls tabs. What a user has seen is kept per user and lecture
 // in localStorage; anything that was on screen while its tab was open counts as read.
@@ -69,12 +61,8 @@ function updateTabBadges() {
 document.addEventListener('visibilitychange', () => { if (currentUser) updateTabBadges(); });
 // Coming back to the home page shows at once which lecture is live.
 window.addEventListener('focus', () => { if (currentUser && !byId('dashboard-section').classList.contains('hidden')) loadCourses(); });
-let notificationState = {unread_total:0,unread_by_course:{},items:[]};
-let notificationInitialized = false;
-let notificationMutationVersion = 0;
 let qrIsEnabled = true;
 let tabToChoose = false;  // a live lecture just opened and nobody chose a tab yet
-let lastNotificationIds = new Set();
 
 const byId = (id) => document.getElementById(id);
 /* One entry point for server calls. The session cookie identifies the user, so no call sends an email or role.
@@ -116,19 +104,6 @@ function qrImageUrl(text, dark = '#1c2b4a', level = 'M') {
   return canvas.toDataURL('image/png');
 }
 
-function setLoginMessage(message, isError = false) {
-  const node = byId('login-msg');
-  node.textContent = message;
-  node.classList.toggle('error', isError);
-  if (isError) node.scrollIntoView({block: 'nearest'});  // short phone screens
-}
-
-// A demo server returns the code. It stays above the input until a new code or a sign-in, whatever goes wrong meanwhile.
-function showDemoCode(code) {
-  byId('demo-code').textContent = code ? `Demo mode: your verification code is ${code}` : '';
-  byId('demo-code').classList.toggle('hidden', !code);
-}
-
 function escapeHtml(value) {
   return String(value ?? '').replace(/[&<>"']/g, (char) => ({
     '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
@@ -159,192 +134,6 @@ document.addEventListener('DOMContentLoaded', () => {
   loadServerFeatures();
   restoreSession();
 });
-
-/* ---- Sign in ---- */
-function loginEmail() { return byId('email-input').value.trim().toLowerCase(); }
-
-async function loadServerFeatures() {
-  try { serverFeatures = await api('/api/health'); } catch (error) { console.warn('Server status unavailable:', error); }
-  byId('demo-note').classList.toggle('hidden', !serverFeatures.demo);
-  // Without a mail service a code never arrives, so this way in is not offered.
-  const noMail = !serverFeatures.demo && serverFeatures.email === false && serverFeatures.invites;
-  ['email-way', 'or-email'].forEach(id => byId(id).classList.toggle('hidden', Boolean(noMail)));
-  if (serverFeatures.invites) loadInviteAccounts();
-  else showTryRoles(serverFeatures.demo, serverFeatures.demo, false);
-  byId('signup-note').classList.toggle('hidden', !serverFeatures.signup);
-  const noAi = serverFeatures.gemini === false;
-  byId('summarize-video-button').disabled = noAi;
-  document.body.classList.toggle('no-ai', noAi);
-  byId('video-summary-off').classList.toggle('hidden', !noAi);
-}
-
-// A public test site opens fictional accounts, some to everybody and some with a private code.
-// Everywhere else both parts stay hidden.
-function fillAccounts(id, names) {
-  byId(id).replaceChildren(...names.map(name => {
-    const number = name.replace(/\D/g, '');
-    return new Option(number ? `Test Learner ${number}` : 'Test Instructor', name);
-  }));
-}
-
-async function loadInviteAccounts() {
-  try {
-    const accounts = await api('/api/auth/invite');
-    fillAccounts('try-account', accounts.open);
-    byId('try-other').classList.toggle('hidden', accounts.open.length < 2);
-    showTryRoles(accounts.open.includes('instructor'), accounts.open.includes('learner1'), true);
-    fillAccounts('invite-account', accounts.code);
-    byId('invite-toggle').classList.toggle('hidden', !accounts.code.length);
-    if (!accounts.open.length && !serverFeatures.email) toggleInvite(true, false);  // the only way in
-  } catch (error) { console.warn('Test accounts unavailable:', error); }
-}
-
-function showTryRoles(lecturer, student, shared) {
-  byId('try-box').classList.toggle('hidden', !lecturer && !student);
-  byId('try-lecturer').classList.toggle('hidden', !lecturer);
-  byId('try-student').classList.toggle('hidden', !student);
-  byId('try-shared').classList.toggle('hidden', !shared);
-}
-
-// A demo asks for a code like everybody else and shows it, so the real way in can be seen.
-async function tryRole(role) {
-  if (!serverFeatures.demo) {
-    byId('try-account').value = role === 'lecturer' ? 'instructor' : 'learner1';
-    return openTestAccount();
-  }
-  byId('email-input').value = `${role}@example.com`;
-  await requestOtp();
-}
-
-async function openTestAccount() {
-  const button = byId('try-enter'), message = byId('try-msg');
-  message.textContent = '';
-  button.disabled = true;
-  try { enterApp(await api('/api/auth/invite', {method: 'POST', json: {account: byId('try-account').value}})); }
-  catch (error) { message.textContent = error.status ? error.message : 'Unable to sign in right now. Please try again.'; }
-  finally { button.disabled = false; }
-}
-
-function toggleInvite(open = byId('invite-box').classList.contains('hidden'), focus = true) {
-  byId('invite-box').classList.toggle('hidden', !open);
-  byId('invite-toggle').setAttribute('aria-expanded', String(open));
-  if (open && focus) byId('invite-account').focus();
-}
-
-async function useInvite() {
-  const code = byId('invite-code').value.trim(), message = byId('invite-msg');
-  message.textContent = '';
-  if (!code) { byId('invite-code').focus(); message.textContent = 'Enter your invite code.'; return; }
-  byId('invite-signin').disabled = true;
-  try {
-    enterApp(await api('/api/auth/invite', {method: 'POST', json: {account: byId('invite-account').value, code}}));
-    byId('invite-code').value = '';
-  } catch (error) {
-    message.textContent = error.status ? error.message : 'Unable to sign in right now. Please try again.';
-    byId('invite-code').select();
-  } finally { byId('invite-signin').disabled = false; }
-}
-
-// The session cookie survives a page reload; the login board stays hidden until the server answers.
-// localStorage only remembers that someone signed in here, so a first visit does not ask (and get a 401) for nothing.
-async function restoreSession() {
-  try { if (!localStorage.getItem('smartclass-signed-in')) return; } catch (e) {}
-  document.body.classList.add('restoring');
-  try { enterApp(await api('/api/auth/me')); }
-  catch (error) {
-    if (error.status === 401) localStorage.removeItem('smartclass-signed-in');
-    else setLoginMessage('Unable to reach SmartClass. Please try again.', true);
-  }
-  finally { document.body.classList.remove('restoring'); }
-}
-
-async function requestOtp() {
-  const email = loginEmail();
-  if (!email) { byId('email-input').focus(); return setLoginMessage('Please enter your institutional email.', true); }
-  const wait = Math.ceil((otpResendAt - Date.now()) / 1000);
-  if (email === otpEmail && wait > 0) return setLoginMessage(`You can request a new code in ${wait} seconds.`, true);
-  const buttons = [byId('otp-request'), byId('otp-resend')];
-  buttons.forEach(b => { b.disabled = true; });
-  setLoginMessage('Requesting your verification code…');
-  try {
-    const data = await api('/api/auth/request-otp', {method: 'POST', json: {email}});
-    otpEmail = email;
-    otpResendAt = Date.now() + OTP_RESEND_MS;
-    showOtpBox();
-    startOtpTimer(data.expires_in_seconds);
-    showDemoCode(data.demo_code);
-    setLoginMessage(data.demo_code ? '' : serverFeatures.signup ? 'Check your inbox and spam folder for an 8-digit code.'
-      : 'Check your inbox. If this email is registered, an 8-digit code is on its way.');
-  } catch (error) {
-    if (error.status === 429) { otpEmail = email; showOtpBox(); }  // a code sent before a page reload still works
-    setLoginMessage(error.status ? error.message : 'Unable to reach SmartClass. Please try again.', true);
-  } finally {
-    byId('otp-request').disabled = false;
-    updateResendButton();
-  }
-}
-
-function showOtpBox() {
-  byId('otp-box').classList.remove('hidden');
-  byId('signup-name-box').classList.toggle('hidden', !serverFeatures.signup);
-  byId('otp-signin').disabled = false;
-  byId('otp-input').value = '';
-  byId('otp-input').focus();
-}
-
-function updateResendButton() {
-  const wait = Math.ceil((otpResendAt - Date.now()) / 1000);
-  byId('otp-resend').disabled = wait > 0;
-  const label = wait > 0 ? `New code available in ${wait}s` : '↻ Request a new code';
-  if (byId('otp-resend').textContent !== label) byId('otp-resend').textContent = label;
-}
-
-async function verifyOtp() {
-  const email = loginEmail();
-  const code = byId('otp-input').value.trim();
-  if (!/^\d{8}$/.test(code)) { byId('otp-input').focus(); return setLoginMessage('Enter the 8-digit code to continue.', true); }
-  if (otpDeadline && Date.now() >= otpDeadline) return setLoginMessage('Code expired. Request a fresh code.', true);
-  byId('otp-signin').disabled = true;
-  try {
-    enterApp(await api('/api/auth/verify-otp', {method: 'POST', json: {email, code, name: byId('signup-name').value.trim()}}));
-  } catch (error) {
-    setLoginMessage(error.status ? error.message : 'Unable to sign in right now. Please try again.', true);
-    byId('otp-input').select();
-  } finally { byId('otp-signin').disabled = false; }
-}
-
-// One browser holds one sign-in. When another tab signs in as somebody else, this tab must not go on in the wrong name.
-window.addEventListener('storage', event => {
-  if (event.key !== 'smartclass-account' || !currentUser || !event.newValue || event.newValue === currentUser.email) return;
-  byId('account-changed').classList.remove('hidden');
-  byId('account-reload').focus();
-});
-
-function enterApp(user) {
-  currentUser = user;
-  try { localStorage.setItem('smartclass-signed-in', '1'); localStorage.setItem('smartclass-account', user.email); } catch (e) {}
-  const isLecturer = user.role === 'lecturer';
-  document.body.classList.toggle('public-account', Boolean(user.public));
-  stopOtpTimer();
-  showDemoCode(null);
-  otpEmail = ''; otpResendAt = 0;
-  byId('signup-name').value = '';
-  ['login-section', 'otp-timer-box', 'otp-box', 'signup-name-box'].forEach(id => byId(id).classList.add('hidden'));
-  ['sync-controls', 'notification-wrap', 'user-badge', 'logout-btn'].forEach(id => byId(id).classList.remove('hidden'));
-  byId('badge-name').textContent = user.name;
-  byId('badge-role').textContent = user.role;
-  byId('badge-avatar').textContent = user.name.split(/\s+/).map(part => part[0]).slice(0, 2).join('').toUpperCase();
-  byId('dashboard-user-name').textContent = user.name;
-  byId('account-type').textContent = isLecturer ? 'Lecturer account' : 'Student account';
-  byId('dashboard-role-copy').textContent = isLecturer
-    ? 'Manage your courses, start classroom sessions, and organize assignments.'
-    : 'Pick up where you left off and keep your learning moving forward.';
-  notificationInitialized = false;
-  loadNotifications();
-  startAutoSync();
-  goHome();
-  openCheckinLink();
-}
 
 /* ---- Attendance link: the QR on the board is <site>/#checkin=<lecture>.<code>, so a phone's own camera can open it ---- */
 let pendingCheckin = null;
@@ -586,8 +375,6 @@ async function loadCourses() {
   }
 }
 
-
-
 let lastDashboardPayload = '';
 function showWaitingRequests(courseIds) {
   const box = byId('waiting-requests');
@@ -713,49 +500,6 @@ async function deleteCourse(course) {
     await api(`/api/courses/${encodeURIComponent(course.course_id)}`, {method: 'DELETE'});
     await loadCourses();
   } catch (error) { showToast(error.message, true); }
-}
-
-async function logout() {
-  if (!await SCStudy.readyToSignOut()) return;  // unsaved notes
-  try { await api('/api/auth/logout', {method: 'POST'}); }
-  catch (error) { return showToast('Could not sign out. Check your connection and try again.', true); }
-  showSignIn();
-  SCStudy.forgetDrafts();
-  byId('email-input').value = '';
-}
-
-// The server no longer accepts this session (8 hours passed, or signed out in another tab).
-function sessionExpired() {
-  if (!currentUser) return;
-  const email = currentUser.email;
-  showSignIn();
-  byId('email-input').value = email;
-  setLoginMessage('Your session ended. Sign in again to continue.', true);
-}
-
-function showSignIn() {
-  currentUser = null;
-  try { localStorage.removeItem('smartclass-signed-in'); } catch (e) {}
-  hideAllSections();
-  clearTimeout(summaryPollTimer);
-  if (autoSyncInterval) clearInterval(autoSyncInterval);
-  autoSyncInterval = null;
-  stopOtpTimer();
-  lastDashboardPayload = '';
-  currentCourseId = currentSessionId = currentAssignmentId = null;
-  currentCourseTitle = currentCourseDescription = '';
-  // Nothing of the previous user stays in the page for the next person at this computer.
-  ['courses-list', 'side-course-list', 'course-students-list', 'notification-items'].forEach(id => byId(id).replaceChildren());
-  delete byId('course-students-list').dataset.signature;
-  notificationState = {unread_total: 0, unread_by_course: {}, items: []};
-  notificationInitialized = false;
-  byId('notification-count').classList.add('hidden');
-  ['user-badge', 'logout-btn', 'otp-box', 'signup-name-box', 'otp-timer-box', 'sync-controls', 'notification-wrap', 'notification-panel',
-   'join-course-overlay', 'edit-assignment-overlay', 'submit-assignment-overlay'].forEach(id => byId(id).classList.add('hidden'));
-  byId('login-section').classList.remove('hidden');
-  byId('otp-input').value = '';
-  setLoginMessage('');
-  byId('email-input').focus();
 }
 
 /* ---- Dialogs: focus moves in, Tab stays inside, and closing returns to the button that opened it ---- */
@@ -1068,144 +812,6 @@ function goBackToCourse() {
   openCourseView(currentCourseId, currentCourseTitle, currentCourseDescription);
 }
 
-const SUMMARY_STAGES = {  // [start %, end %, label]
-  queued:      [35, 38, 'Starting'],
-  sending:     [38, 55, 'Sending the video to Gemini'],
-  processing:  [55, 72, 'Gemini is processing the video'],
-  summarizing: [72, 97, 'Gemini is writing the summary']
-};
-let summaryPollTimer = null;
-
-/* Persistent in-app notifications: polled with the existing 5s sync. */
-function updateCourseUnreadBadges() {
-  document.querySelectorAll('.course-card[data-course-id]').forEach(card => {
-    const count = Number((notificationState.unread_by_course || {})[card.dataset.courseId] || 0);
-    const badge = card.querySelector('.course-notice-count');
-    if (badge) {badge.classList.toggle('hidden', !count);badge.textContent = count > 99 ? '99+' : String(count);}
-  });
-}
-
-function toggleNotificationPanel(force = null) {
-  const node = byId('notification-panel');
-  const open = force === null ? node.classList.contains('hidden') : Boolean(force);
-  node.classList.toggle('hidden', !open);
-  byId('notification-button').setAttribute('aria-expanded', String(open));
-  if (open) loadNotifications();
-}
-
-function formatNoticeTime(iso) {
-  if (!iso) return '';
-  const value = new Date(iso);
-  return Number.isNaN(value.valueOf()) ? ''
-    : value.toLocaleString(SC_I18N.lang === 'he' ? 'he-IL' : 'en-GB', {dateStyle: 'short', timeStyle: 'short'});
-}
-
-async function loadNotifications() {
-  if (!currentUser) return;
-  const userEmail = currentUser.email;
-  const version = notificationMutationVersion;
-  try {
-    const data = await api('/api/notifications');
-    if (!currentUser || currentUser.email !== userEmail || version !== notificationMutationVersion) return;
-    const ids = new Set((data.items || []).map(n => n.id));
-    if (notificationInitialized) {
-      const latest = (data.items || []).find(n => !n.read && !lastNotificationIds.has(n.id));
-      if (latest) showToast('🔔 ' + latest.title);
-      if ((data.items || []).some(n => n.kind === 'enrolled' && !lastNotificationIds.has(n.id))) loadCourses();
-    }
-    lastNotificationIds = ids;
-    notificationInitialized = true;
-    const signature = JSON.stringify(data);
-    if (signature === JSON.stringify(notificationState)) return;
-    notificationState = data;
-    byId('notification-count').classList.toggle('hidden', !data.unread_total);
-    byId('notification-count').textContent = data.unread_total > 99 ? '99+' : String(data.unread_total);
-    updateCourseUnreadBadges();
-    const list = byId('notification-items');
-    list.replaceChildren();
-    if (!data.items || !data.items.length) {
-      list.innerHTML = '<div class="notice-empty">You are all caught up. New course activity will appear here.</div>';
-      return;
-    }
-    data.items.forEach(note => {
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'notice-entry' + (!note.read ? ' unread' : '');
-      const title = document.createElement('strong'); title.dir = 'auto'; title.textContent = note.title;
-      const message = document.createElement('span'); message.dir = /[א-ת]/.test(note.message) ? 'rtl' : 'auto'; message.textContent = note.message;
-      const meta = document.createElement('small'); meta.textContent = `${note.course_id} · ${formatNoticeTime(note.created_at)}`;
-      btn.append(title,message,meta);
-      btn.onclick = () => openNotification(note);
-      list.appendChild(btn);
-    });
-  } catch (e) { console.warn('Notification sync unavailable:',e); }
-}
-
-async function markCourseNotificationsRead(courseId) {
-  if (!currentUser || !courseId) return;
-  try {
-    await api('/api/notifications/read-course', {method: 'POST', json: {course_id: courseId}});
-    await loadNotifications();
-  } catch (e) { console.warn('Could not mark course notifications:', e); }
-}
-async function deleteAllNotifications() {
-  if (!currentUser) return;
-  const email = currentUser.email;
-  const button = document.querySelector('.notice-delete');
-  if (button) button.disabled = true;
-  notificationMutationVersion++;
-  try {
-    await api('/api/notifications', {method: 'DELETE'});
-    if (!currentUser || currentUser.email !== email) return;
-    notificationState = {unread_total:0,unread_by_course:{},items:[]};
-    lastNotificationIds.clear();
-    notificationInitialized = false;
-    byId('notification-count').classList.add('hidden');
-    byId('notification-count').textContent = '0';
-    byId('notification-items').innerHTML = '<div class="notice-empty">All messages deleted.</div>';
-    updateCourseUnreadBadges();
-    showToast('All notification messages deleted');
-    await loadNotifications();
-  } catch(e) { showToast(e.message,true); await loadNotifications(); }
-  finally { if (button) button.disabled = false; }
-}
-
-async function markAllNotificationsRead() {
-  if (!currentUser) return;
-  try {
-    await api('/api/notifications/read-all', {method: 'POST'});
-    await loadNotifications();
-  } catch (e) {showToast(e.message,true);}
-}
-
-async function openNotification(note) {
-  toggleNotificationPanel(false);
-  api(`/api/notifications/${note.id}/read`, {method: 'POST'}).then(loadNotifications).catch(e => console.warn(e));
-  if (note.kind === 'join_declined') return showToast(note.message);  // the student has no access to that course
-  try {
-    if (note.kind === 'enrolled') loadCourses();
-    if (note.target_type === 'session' && note.target_id) return await openLecture(note.target_id);
-    const course = await api(`/api/courses/${encodeURIComponent(note.course_id)}`);
-    await openCourseView(course.course_id, course.title, course.description);
-    if (note.kind === 'join_request') byId('course-students-panel').scrollIntoView({behavior: 'smooth', block: 'center'});
-    if (note.target_type === 'assignment' && note.target_id) {
-      const assignment = await api(`/api/assignments/${note.target_id}`);
-      openAssignmentView(assignment.id, assignment.title);
-    }
-  } catch (e) { if (currentUser) { goHome(); showToast(e.message, true); } }
-}
-
-document.addEventListener('click', event => {
-  if (!byId('notification-wrap').contains(event.target)) toggleNotificationPanel(false);
-});
-
-let currentAssignmentDetails = null;
-
-/* Submission popup (requirement: clicking an assignment opens a popup with the option to add files) */
-const MAX_SUBMIT_FILES = 10, MAX_SUBMIT_BYTES = 50 * 1024 * 1024;
-let pendingFiles = [];
-let currentAssignmentMeta = null;   // {id, title, due_date, submitted}
-
 // Messages pop up at the bottom of the screen so they are visible on every screen size
 // (the small header label is hidden on phones and narrow windows).
 let toastTimer = null;
@@ -1300,37 +906,6 @@ function requestWithProgress({url, method = 'POST', body = null, holder, expecte
   });
 }
 
-function stopOtpTimer() {
-  if (otpTimerId) clearInterval(otpTimerId);
-  otpTimerId = null;
-  otpDeadline = 0;
-}
-
-function startOtpTimer(seconds) {
-  stopOtpTimer();
-  otpDeadline = Date.now() + seconds * 1000;
-  byId('otp-signin').disabled = false;
-  byId('otp-timer-box').classList.remove('hidden');
-  const tick = () => {
-    const remaining = Math.max(0, otpDeadline - Date.now());
-    const secs = Math.ceil(remaining / 1000);
-    updateResendButton();
-    const m = String(Math.floor(secs / 60)).padStart(2, '0');
-    const s = String(secs % 60).padStart(2, '0');
-    byId('otp-timer-text').textContent = `${m}:${s}`;
-    byId('otp-timer-bar').style.width = `${Math.max(0, remaining / (seconds * 1000) * 100)}%`;
-    byId('otp-timer-bar').classList.toggle('expired', remaining === 0);
-    byId('otp-signin').disabled = remaining === 0;
-    if (remaining === 0) {
-      clearInterval(otpTimerId);
-      otpTimerId = null;
-      setLoginMessage('Verification code expired. Request a new one.', true);
-    }
-  };
-  tick();
-  otpTimerId = setInterval(tick, 250);
-}
-
 function startAutoSync() {
   if (autoSyncInterval) clearInterval(autoSyncInterval);
   autoSyncInterval = setInterval(() => {
@@ -1405,7 +980,6 @@ async function verifyCurrentCourseAccess() {
     return false;
   }
 }
-
 
 async function refreshSessionStatus() {
   const id = currentSessionId;
@@ -1516,17 +1090,3 @@ document.addEventListener('keydown', event => {
   setSessionTab(next.dataset.tab);
   next.focus();
 });
-
-/* Attendance runs itself in three stages (decided by the server state, so a page refresh keeps the stage):
-   qr      → check-ins open: the QR fills the screen and only "End check-in" closes it
-   verify  → check-ins locked: classroom photo + cross-check
-   done    → approved: the whole attendance section is replaced by one summary line */
-
-let photoPhoneOrigin = location.origin;
-
-// ---- Classroom photo from the computer's camera --------------------------------------
-// <input capture> opens the camera only on phones; desktop browsers show a file picker instead.
-// On a computer we open the webcam in a dialog, capture a frame and send it like a chosen file.
-let classCameraStream = null, classCameraFacing = 'environment', classCameraBlob = null;
-
-const MAX_POLL_OPTIONS = 12;

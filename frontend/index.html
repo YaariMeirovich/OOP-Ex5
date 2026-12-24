@@ -8,13 +8,13 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Bitter:wght@500;600;700;800&family=Fira+Sans:wght@400;500;600;700&family=Frank+Ruhl+Libre:wght@500;700&family=Assistant:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/static/css/style.css?v=4" />
-  <link rel="stylesheet" href="/static/css/attendance.css?v=4" />
-  <link rel="stylesheet" href="/static/css/live.css?v=4" />
-  <link rel="stylesheet" href="/static/css/planning.css?v=4" />
-  <link rel="stylesheet" href="/static/css/study.css?v=4" />
-  <link rel="stylesheet" href="/static/css/homework.css?v=4" />
-  <link rel="stylesheet" href="/theme.css?v=4" />
+  <link rel="stylesheet" href="/static/css/style.css?v=5" />
+  <link rel="stylesheet" href="/static/css/attendance.css?v=5" />
+  <link rel="stylesheet" href="/static/css/live.css?v=5" />
+  <link rel="stylesheet" href="/static/css/planning.css?v=5" />
+  <link rel="stylesheet" href="/static/css/study.css?v=5" />
+  <link rel="stylesheet" href="/static/css/homework.css?v=5" />
+  <link rel="stylesheet" href="/theme.css?v=5" />
   </head>
 <body>
   <header class="topbar">
@@ -237,7 +237,7 @@
     <div id="course-study"></div>
 
     <section id="assignment-studio" class="assignment-studio hidden" aria-label="Create assignment">
-      <div class="assignment-studio-header"><div><span class="eyebrow">Assignment studio</span><h2>Publish a new assignment</h2><p>Upload the assignment brief and describe what students must deliver. AI reviews will use these requirements.</p></div><button class="assignment-close" type="button" onclick="openCreateAssignmentUI(false)">✕ Close</button></div>
+      <div class="assignment-studio-header"><div><span class="eyebrow">Assignment studio</span><h2>Publish a new assignment</h2><p>Upload the assignment brief and describe what students must deliver. <span class="needs-ai">AI reviews will use these requirements.</span></p></div><button class="assignment-close" type="button" onclick="openCreateAssignmentUI(false)">✕ Close</button></div>
       <form id="assignment-create-form" class="assignment-studio-body" onsubmit="createCourseAssignment(event)">
         <div class="assignment-form-grid">
           <div class="assignment-field"><label for="new-assignment-title">Assignment title *</label><input id="new-assignment-title" class="field-control" maxlength="200" placeholder="e.g. Data structures · Exercise 3" required /></div>
@@ -246,7 +246,7 @@
           <div class="assignment-field full"><label for="new-assignment-brief">Official assignment file</label><label class="assignment-upload" for="new-assignment-brief"><span class="upload-icon">↥</span><span><strong>Choose your assignment document</strong><small id="assignment-brief-name">PDF, Word, ZIP or source file · up to 50 MB</small></span><input id="new-assignment-brief" type="file" accept=".pdf,.docx,.txt,.md,.zip,.py,.java,.js,.html,.json,.cpp" onchange="updateAssignmentBriefName()" /></label></div>
           <div class="assignment-field full"><label for="new-assignment-rubric">Evaluation rubric (optional)</label><textarea id="new-assignment-rubric" class="field-control" rows="3" placeholder="Correctness — 60%
 Code quality — 25%
-Documentation — 15%"></textarea><span class="hint">The rubric guides Gemini. The lecturer always approves the final grade.</span></div>
+Documentation — 15%"></textarea><span class="hint"><span class="needs-ai">The rubric guides Gemini.</span> The lecturer always approves the final grade.</span></div>
         </div>
         <div class="assignment-studio-footer"><span class="hint">Students will receive a notification immediately after publication.</span><button id="assignment-publish-button" class="primary-btn" type="submit">Publish assignment</button></div>
         <p id="assignment-create-feedback" class="assignment-status" aria-live="polite"></p>
@@ -418,7 +418,7 @@ Documentation — 15%"></textarea><span class="hint">The rubric guides Gemini. T
         </section>
         <section class="session-extra-card session-extra-wide" data-panel="summary" role="tabpanel">
           <h3>Lecture summary</h3>
-          <p class="session-helper">The summary saved for this lecture. The lecturer can write it or generate it from the recording.</p>
+          <p class="session-helper">The summary saved for this lecture. <span class="needs-ai">The lecturer can write it or generate it from the recording.</span></p>
           <article id="ai-summary-text" class="sc-summary-body">Loading summary…</article>
           <section id="transcript-summary-box" class="summary-source hidden" aria-labelledby="transcript-summary-title">
             <h4 id="transcript-summary-title">From the Zoom transcript</h4>
@@ -483,7 +483,7 @@ Documentation — 15%"></textarea><span class="hint">The rubric guides Gemini. T
           </section>
           <section id="lecturer-assignment-tools" class="assignment-detail-card hidden">
             <div class="panel-head"><h3>Student submissions</h3><button class="secondary-btn future-hidden" type="button" onclick="loadAssignmentSubmissions()">↻ Refresh</button></div>
-            <p class="assignment-help">Review the real files and AI recommendations before approving a final grade. Comparisons are visible only to the lecturer.</p>
+            <p class="assignment-help">Read the submitted files before approving a final grade. Comparisons are visible only to the lecturer.</p>
             <div id="lecturer-submissions-container" class="dynamic-list"></div>
           </section>
         </div>
@@ -568,23 +568,25 @@ Documentation — 15%"></textarea><span class="hint">The rubric guides Gemini. T
   </div>
   <div id="join-course-overlay" class="join-overlay hidden" role="presentation" onclick="if(event.target===this)closeJoinCourseDialog()"><section class="join-dialog" role="dialog" aria-modal="true" aria-labelledby="join-dialog-title"><button class="join-x" type="button" aria-label="Close" onclick="closeJoinCourseDialog()">×</button><span class="join-icon">🎓</span><h2 id="join-dialog-title">Join a course</h2><p>Enter the course ID from your lecturer. The course opens after your lecturer approves the request.</p><form id="join-course-form" onsubmit="submitJoinCourse(event)"><label for="join-course-id">COURSE ID</label><input id="join-course-id" placeholder="e.g. CRS-729" autocomplete="off" required maxlength="40"><div id="join-course-error" class="join-error" role="alert"></div><div class="join-buttons"><button type="button" class="join-cancel" onclick="closeJoinCourseDialog()">Cancel</button><button id="join-course-submit" type="submit" class="join-submit">Send request</button></div></form></section></div>
 
-<script src="/static/js/i18n/i18n.js?v=4"></script>
-<script src="/static/js/i18n/i18n-attendance.js?v=4"></script>
-<script src="/static/js/i18n/i18n-live.js?v=4"></script>
-<script src="/static/js/i18n/i18n-planning.js?v=4"></script>
-<script src="/static/js/i18n/i18n-study.js?v=4"></script>
-<script src="/static/js/i18n/i18n-homework.js?v=4"></script>
+<script src="/static/js/i18n/i18n.js?v=5"></script>
+<script src="/static/js/i18n/i18n-attendance.js?v=5"></script>
+<script src="/static/js/i18n/i18n-live.js?v=5"></script>
+<script src="/static/js/i18n/i18n-planning.js?v=5"></script>
+<script src="/static/js/i18n/i18n-study.js?v=5"></script>
+<script src="/static/js/i18n/i18n-homework.js?v=5"></script>
 <script src="/static/vendor/html5-qrcode.min.js"></script>
 <script src="/static/vendor/qrcode.js"></script>
-<script src="/static/js/app.js?v=4"></script>
-<script src="/static/js/scanner.js?v=4"></script>
-<script src="/static/js/room-photos.js?v=4"></script>
-<script src="/static/js/attendance.js?v=4"></script>
-<script src="/static/js/discussion.js?v=4"></script>
-<script src="/static/js/summary.js?v=4"></script>
-<script src="/static/js/homework.js?v=4"></script>
-<script src="/static/js/live.js?v=4"></script>
-<script src="/static/js/planning.js?v=4"></script>
-<script src="/static/js/study.js?v=4"></script>
+<script src="/static/js/app.js?v=5"></script>
+<script src="/static/js/sign-in.js?v=5"></script>
+<script src="/static/js/notifications.js?v=5"></script>
+<script src="/static/js/scanner.js?v=5"></script>
+<script src="/static/js/room-photos.js?v=5"></script>
+<script src="/static/js/attendance.js?v=5"></script>
+<script src="/static/js/discussion.js?v=5"></script>
+<script src="/static/js/summary.js?v=5"></script>
+<script src="/static/js/homework.js?v=5"></script>
+<script src="/static/js/live.js?v=5"></script>
+<script src="/static/js/planning.js?v=5"></script>
+<script src="/static/js/study.js?v=5"></script>
 </body>
 </html>

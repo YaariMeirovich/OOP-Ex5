@@ -21,12 +21,18 @@ def valid_email(email: str) -> bool:
     return len(email) <= 254 and bool(re.fullmatch(r"[a-z0-9][a-z0-9._%+-]*@[a-z0-9.-]+\.[a-z]{2,}", email))
 
 
+def begin_write(db):
+    """Take SQLite's single write lock before reading. Everything read earlier is read again, never trusted."""
+    db.rollback()
+    db.connection().exec_driver_sql("BEGIN IMMEDIATE")
+
+
 @contextmanager
 def write_lock(db):
-    """Take SQLite's single write lock before reading, so a check and the change it allows are one step.
+    """begin_write() as a block, so a check and the change it allows are one step.
 
     Commits at the end. An error rolls back at once and releases the lock."""
-    db.connection().exec_driver_sql("BEGIN IMMEDIATE")
+    begin_write(db)
     try:
         yield
         db.commit()

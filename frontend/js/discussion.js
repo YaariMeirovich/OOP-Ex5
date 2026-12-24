@@ -2,6 +2,8 @@
    Both lists keep one DOM node per question or poll and only change the parts that differ, so an update
    from the classroom never clears a half-written answer or moves the keyboard focus. */
 
+const MAX_POLL_OPTIONS = 12;
+
 // ---- Small DOM helpers (also used by live.js and projector.js) ----
 function makeNode(tag, className = '', text = '') {
   const node = document.createElement(tag);
@@ -122,7 +124,8 @@ function renderForum() {
 }
 
 function forumEmptyNote() {
-  const [title, text] = !forum.posts.length ? ['No questions yet', 'Ask the first one above. Everyone in the course can answer.']
+  const first = currentUser.role === 'lecturer' ? "Students' questions appear here." : 'Ask the first one above. Everyone in the course can answer.';
+  const [title, text] = !forum.posts.length ? ['No questions yet', first]
     : forum.onlyOpen ? ['No open questions', 'Every question here has an answer, and nobody marked it as still unclear.']
     : ['No questions here', 'Choose another slide or show all questions.'];
   const box = makeNode('div', 'forum-empty');

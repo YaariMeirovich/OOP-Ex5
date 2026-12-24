@@ -11,7 +11,7 @@
 | Load | 100 students in one lecture over real HTTP and WebSocket | `tools/load_test.py` |
 | Manual | Real phones, projector and the demo script | Checklist below |
 
-Tests use a temporary data folder. A blocked network makes a test fail if it tries to call Gemini or Zoom, and email is replaced by a simulated server. **A green test of email, Gemini or Zoom therefore says that our side works, not that the real service was tried.** One PPTX test uses the real LibreOffice. It is skipped on a computer without it. The browser tests run twice, once in each look (`TEST_THEME=classic` or `future`).
+Tests use a temporary data folder. A blocked network makes a test fail if it tries to call Gemini or Zoom, and email is replaced by a simulated server. **A green test of email, Gemini or Zoom therefore says that our side works, not that the real service was tried.** One PPTX test uses the real LibreOffice. It is skipped on a computer without it. The browser tests run three times, once in each look (`TEST_THEME=light`, `future` or `classic`).
 
 ```bash
 pytest -q --ignore=tests/browser
@@ -68,9 +68,9 @@ python manage.py load-test
 | A slow vote of the first round counted in the second | Review | `test_late_first_vote_is_not_a_second_vote` |
 | A covered topic came back as a new suggestion, so the circle never closed | Demo review | `test_topic_from_plan_to_practice` |
 | Poll results on the projector were too small for the back row | Design review | `test_results_can_be_read_from_the_back_row` |
-| Home did not show that a lecture is live, so a reload in class was confusing | Final review | `test_core.py` |
-| "Discuss and revote" worked with 0 votes and ended the first round | Final review | `test_discussion.py` |
-| On a wrong headcount the brightest button was "Approve anyway" | Final review | `test_core.py` |
+| Home did not show that a lecture is live, so a reload in class was confusing | Final review | `test_home_shows_the_live_lecture_until_it_ends` |
+| "Discuss and revote" worked with 0 votes and ended the first round | Final review | `test_concept_poll_hides_results_until_closed` |
+| On a wrong headcount the brightest button was "Approve anyway" | Final review | `test_more_check_ins_than_people_suggests_another_count` |
 | A database of an older version started, and then some pages failed | Installation review | `test_older_database_is_refused_and_not_changed` |
 | After an update a browser could run old scripts with the new page | Last review | `test_the_browser_never_mixes_two_versions` |
 | One mailbox with many addresses could use up all sign-in emails of a day | Last review | `test_self_made_accounts_do_not_use_up_the_mail_of_the_institution` |
@@ -83,11 +83,11 @@ python manage.py load-test
 ## Results
 | Check | Result |
 |---|---|
-| Unit and API tests | 525 passed, 1 skipped (real PPTX conversion, needs LibreOffice) |
-| Browser tests | 57 passed in each look: light, future and classic |
+| Unit and API tests | 526 passed, 1 skipped (real PPTX conversion, needs LibreOffice) |
+| Browser tests | 62 passed in each look: light, future and classic |
 | Private routes checked for permissions | 90, found automatically. The rest are public on purpose, such as sign-in and the health check |
 | GitHub Actions | Configured, but **no run seen yet**. So the PPTX conversion with a real file and the Docker image are not verified |
-| Real phones on the class network | **Not done yet.** Only a phone-size window and a simulated camera |
+| Real phones on the class network | **Not done yet.** Only a phone-size window, and a scanner that reads a film of the code instead of a camera |
 
 **Load test**, 100 students, one worker, server and clients on the same computer: **pass**, nothing lost (Windows, Python 3.14, 16 logical processors). All times are in milliseconds.
 
@@ -138,7 +138,7 @@ This is the tightest part. If time is short, give the discussion only 20 seconds
 
 ## Known limits
 - Chromium only. Safari and Firefox were not tested automatically.
-- The fake camera and phone-size window are not a real phone. Real phones need the manual check above.
+- The filmed code and the phone-size window are not a real phone. Real phones need the manual check above.
 - No test with real students, so we have no evidence about learning.
 - Gemini's accuracy for counting or grading was not measured in this project.
 - The load test covers one lecture. Several full lectures at the same time were not tested.

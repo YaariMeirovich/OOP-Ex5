@@ -14,7 +14,7 @@ from backend.core import config, database, hub, invites, theme
 from backend.classroom import attendance, count, discussion, live, media
 from backend.core import models  # noqa: F401  (registers the tables)
 from backend.courses import courses, planning
-from backend.homework import assignments
+from backend.homework import assignments, comparison, review
 from backend.learning import study, summaries
 from backend.services import ai, mail
 
@@ -27,7 +27,7 @@ async def lifespan(_app):
     auth.init()
     sync.check()
     hub.start()
-    assignments.requeue_reviews()
+    review.requeue_reviews()
     yield
     await hub.stop()
 
@@ -83,7 +83,7 @@ async def protect(request: Request, call_next):
 
 
 for module in (auth, sync, courses, attendance, count, discussion, live, media, summaries, assignments,
-               planning, study, theme):
+               comparison, planning, study, theme):
     app.include_router(module.router)
 
 

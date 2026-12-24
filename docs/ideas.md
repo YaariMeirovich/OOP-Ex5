@@ -32,7 +32,7 @@ What we added to Ex2, which ideas we considered, and why we rejected some of the
 | Room count | One photo decided, manual correction | The lecturer's headcount decides | An AI number must not judge students | `test_estimate_does_not_replace_a_headcount` | The lecturer has to count |
 | Photo estimate | One photo | 1–3 photos of the same whole room, median and range, never a sum | Another angle may show hidden people | `test_counts_are_never_added_and_never_become_the_headcount` | **A hypothesis.** Accuracy never measured here |
 | Photo disagreement | Nothing | "The photos disagree. Count by hand." | Different numbers are a warning | `test_photos_that_disagree` | Photos that agree can all be wrong |
-| Report | Students who checked in, Excel | All course students, Present / Absent, Excel and CSV | Absent students matter too | `test_report_has_the_whole_roster` | Times are in UTC |
+| Report | Students who checked in, Excel | All course students, Present / Absent, Excel and CSV | Absent students matter too | `test_report_has_the_whole_roster` | Times follow the clock of the lecturer's computer |
 
 ### Follow
 | Feature | Ex2 before | Now | Why | Evidence | Limit |
@@ -154,7 +154,7 @@ This time two challengers attacked the plan before the code was written.
 **Status and evidence:** all parts of the loop are built. The whole path is clicked through in `test_topic_from_plan_to_practice`, and the parts are tested in `test_planning.py`, `test_study.py` and `test_assignments.py`. Not built: the "Use median" button and a separate catch-up page.
 
 ## 6. Round 4: a new look and an outside review
-**Look.** The classic Ex2 style is kept, with the new features in it, and stays one command away. The new one is a separate stylesheet on top of it, so a design change cannot break a feature. We studied four example sites at [claudecms.com/examples](https://claudecms.com/examples/) and took principles, not designs:
+**Look.** The classic Ex2 style is kept, with the new features in it, and stays one command away. The new one of that round, now called `future`, is a separate stylesheet on top of it, so a design change cannot break a feature. We studied four example sites at [claudecms.com/examples](https://claudecms.com/examples/) and took principles, not designs:
 
 | Example | Principle we used |
 |---|---|
@@ -163,7 +163,9 @@ This time two challengers attacked the plan before the code was written.
 | Grain City | Restraint: thin lines, little decoration |
 | Tarn Fusion | One bright colour, only for what matters |
 
-In round 1 we rejected a dark mode (D5) as an extra switch with little value. This is a different decision: one new default look for the whole app, with the old one kept as a backup.
+In round 1 we rejected a dark mode (D5) as an extra switch with little value. This was a different decision: one look for the whole app, with the old one kept as a backup.
+
+**Later: a light default.** In a bright classroom and on a projector dark ink on white is easier to read, and the reviewers found too many equal buttons on the dark pages. So the default is now `light`: white pages like a clean whiteboard, one blue for the main action, and one yellow only for what is live now. `future` and `classic` are still one command away. We have not measured which look students read faster.
 
 **Review.** Independent agents checked security, correctness and usability without seeing each other's results. The defects and their tests are in the [Testing Strategy](testing-strategy.md#bugs-we-found-and-fixed-with-a-test). Two findings changed the product:
 

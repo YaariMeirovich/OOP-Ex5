@@ -52,9 +52,9 @@ Test names are in the `tests` folder. "Browser" means the browser tests in `test
 |---|---|---|---|---|
 | FR-14 | The QR changes every 10 seconds. Only the lecturer can read the code from the server. | M | ◐ | `test_student_never_receives_the_code`, `test_qr_payload` |
 | FR-15 | The current and the previous code are accepted, so a code works for at most 20 seconds and only for its own lecture. | M | ◐ | `test_code_is_valid_for_its_slot_and_the_next`, `test_code_of_another_lecture_is_refused` |
-| FR-16 | A student checks in with the phone camera link, the in-page scanner, a picture of the QR, or the typed digits. | M | ◐ | Browser |
+| FR-16 | A student checks in with the phone camera link, the in-page scanner, a picture of the QR, or the typed digits. | M | ◐ | Browser: `test_check_in_with_the_code_on_the_board`, `test_picture_of_the_qr_checks_in`, `test_scanner_in_the_page_reads_the_board`. A real phone: not yet |
 | FR-17 | Only enrolled students, once per lecture. Scanning again is a success message with the original time. | M | ◐ | `test_who_cannot_check_in`, `test_parallel_scans_make_one_row`, `test_already_checked_in_is_success_even_later` |
-| FR-18 | Every check-in problem shows one message and one next step. | S | ● | Browser. Error codes: `test_pause_and_reopen`, `test_who_cannot_check_in` |
+| FR-18 | Every check-in problem shows one message and one next step. | S | ● | `test_every_check_in_problem_has_one_next_step`. Error codes: `test_pause_and_reopen`, `test_who_cannot_check_in` |
 | FR-19 | The lecturer sees the number and the list of check-ins live. | M | | `test_live_state_lists_everyone_newest_first`, `test_changes_reach_live_screens` |
 | FR-20 | The lecturer types a headcount. This locks check-in and is the only number compared with the check-ins. | M | ◐ | `test_headcount_locks_check_in`, `test_crosscheck` |
 | FR-21 | More check-ins than people: restart, count again, or approve with the difference recorded. No headcount also needs an explicit choice. | M | ◐ | `test_more_check_ins_than_people_needs_an_explicit_choice`, `test_missing_headcount_needs_an_explicit_choice` |
@@ -79,7 +79,7 @@ Test names are in the `tests` folder. "Browser" means the browser tests in `test
 |---|---|---|---|---|
 | FR-33 | Members ask and reply during and after the lecture. A question can belong to a slide. | M | ◐ | `test_question_slide_is_validated_and_defaults_to_the_current_one`, `test_forum_shows_names_but_no_emails` |
 | FR-34 | The asker marks an answer "Got it" or "Still unclear". No mark is shown as "Not confirmed". A new reply clears the mark. | S | ● | `test_only_the_asker_confirms_and_a_new_answer_resets_it` |
-| FR-35 | The lecturer can filter open questions (unanswered or still unclear), grouped by slide. | S | ● | Browser |
+| FR-35 | The lecturer can filter open questions (unanswered or still unclear), grouped by slide. | S | ● | `test_lecturer_filters_open_questions` |
 | FR-36 | A student can press "Me too" on a classmate's question. Everyone sees the number and nobody sees who. | S | ● | `test_me_too_counts_each_student_once`, `test_me_too_never_names_the_supporter`, `test_me_too_is_for_other_enrolled_students` |
 | FR-37 | After class a heatmap shows how many questions each slide got and how many are open. | S | ● | `test_heatmap` |
 

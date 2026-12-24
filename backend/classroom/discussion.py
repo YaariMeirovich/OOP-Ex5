@@ -1,7 +1,7 @@
 """Questions tied to slides, and polls: ordinary ones and "vote, discuss, vote again" concept questions."""
 import hashlib
 from collections import Counter
-from datetime import datetime, timedelta
+from datetime import timedelta
 from typing import Annotated, Literal
 
 from fastapi import APIRouter
@@ -11,7 +11,7 @@ from sqlalchemy.orm import Session, object_session, selectinload
 
 from backend.accounts import auth, sandbox
 from backend.core import hub, models
-from backend.core.common import (course_members, find_course, is_lecturer, lecture_for_lecturer, lecture_for_member,
+from backend.core.common import (iso, course_members, find_course, is_lecturer, lecture_for_lecturer, lecture_for_member,
                                  MIN_GROUP, notify, require, write_lock)
 
 router = APIRouter(prefix="/api", tags=["discussion"])
@@ -19,10 +19,6 @@ router = APIRouter(prefix="/api", tags=["discussion"])
 
 def text(limit: int):
     return Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=limit)]
-
-
-def iso(value: datetime | None) -> str | None:
-    return value.isoformat() + "Z" if value else None
 
 
 # ---- Slides that were already shown ----

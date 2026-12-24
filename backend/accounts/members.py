@@ -14,7 +14,7 @@ from sqlalchemy import delete
 from sqlalchemy.orm import Session
 
 from backend.core import config, invites, models
-from backend.core.common import valid_email
+from backend.core.common import begin_write, valid_email
 
 FOLDER = config.PROJECT / "institution"
 FILES = {"lecturer": "lecturers.csv", "student": "students.csv"}
@@ -114,7 +114,7 @@ def compare(db: Session, lists: dict) -> dict:
 
 def apply(db: Session, lists: dict, digest: str, allow_many: bool = False) -> dict:
     """Everything or nothing, and only what the preview with this digest showed."""
-    db.connection().exec_driver_sql("BEGIN IMMEDIATE")
+    begin_write(db)
     try:
         changes = compare(db, lists)
         if changes["digest"] != digest:

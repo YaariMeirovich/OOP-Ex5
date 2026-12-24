@@ -363,3 +363,69 @@ def test_escape_closes_the_course_menu(people):
     page.keyboard.press("Escape")
     assert page.locator(".course-menu").first.is_hidden()
     assert page.evaluate("document.activeElement.matches('.course-menu-btn[aria-expanded=false]')")
+
+
+def test_picture_of_the_qr_checks_in(people, api, classroom):
+    """The way for a phone whose camera is blocked: photograph the board and choose the picture."""
+    board = classroom.lecturer
+    open_lecture(board, classroom.id)
+    student = people("student@example.com", phone=True)
+    open_lecture(student, classroom.id)
+    choose = lambda picture: student.locator("input[onchange*=scanQrPicture]").set_input_files(
+        {"name": "board.png", "mimeType": "image/png", "buffer": picture})
+    choose(board.locator("h1:visible").first.screenshot())
+    student.wait_for_selector("#checkin-result .problem >> text=No QR code found")
+    read_qr(board, "#live-qr-img")
+    choose(board.locator("#live-qr-img").screenshot(style="#live-qr-img { outline: 24px solid white; }"))
+    student.wait_for_selector("#checkin-result .problem", state="detached")
+    student.wait_for_selector("#student-active-tools .ok, .checkin-card-msg.ok")
+    assert "student@example.com" in str(api(board, "GET", f"/api/sessions/{classroom.id}/live-state"))
+
+
+def test_scanner_in_the_page_reads_the_board(people, api, classroom):
+    """The scanner and the decoding are real. Only the camera is replaced, by a film of the code on the board."""
+    student = people("student@example.com", phone=True)
+    open_lecture(student, classroom.id)
+    code = api(classroom.lecturer, "GET", f"/api/sessions/{classroom.id}/qr")
+    student.evaluate("""link => {
+        const film = document.createElement('canvas'); film.width = film.height = 640;
+        const picture = new Image(); picture.src = qrImageUrl(link);
+        setInterval(() => { const c = film.getContext('2d'); c.fillStyle = '#fff'; c.fillRect(0, 0, 640, 640);
+                            if (picture.complete) c.drawImage(picture, 120, 120, 400, 400); }, 50);
+        navigator.mediaDevices.getUserMedia = async () => film.captureStream(20);
+    }""", next(value for value in code.values() if "#checkin=" in str(value)))
+    student.click("button[onclick*=startCameraScanner]")
+    student.wait_for_selector("#student-active-tools .ok, .checkin-card-msg.ok")
+    assert student.locator("#camera-container").is_hidden()
+    assert "student@example.com" in str(api(classroom.lecturer, "GET", f"/api/sessions/{classroom.id}/live-state"))
+
+
+@pytest.mark.parametrize("hebrew", [False, True], ids=["en", "he"])
+def test_every_check_in_problem_has_one_next_step(people, classroom, hebrew):
+    student = people("student@example.com", phone=True, hebrew=hebrew)
+    open_lecture(student, classroom.id)
+    for code in ("QR_EXPIRED", "CLOSED", "NOT_ENROLLED", "NOT_STUDENT", "OTHER_LECTURE", "BAD_CODE", "NO_QR", "CAMERA_BLOCKED",
+                 "CAMERA_INSECURE", "CAMERA_MISSING", "no connection"):
+        student.evaluate("code => showCheckinCard(checkinErrorCard({code}, 'camera'))", code)
+        card = student.locator("#checkin-result .problem")
+        assert card.count() == 1 and card.locator("button").count() == 1, code
+        if hebrew:
+            student.wait_for_function("() => /[\u0590-\u05ff]/.test(document.querySelector('#checkin-result .problem strong').textContent)")
+            english = re.sub(r"HTTPS|QR|SmartClass|Course ID", "", card.inner_text())
+            assert not re.search(r"[A-Za-z]{3,}", english), (code, english)
+    assert sideways(student) <= 0
+
+
+def test_lecturer_filters_open_questions(people, api, classroom):
+    student, board = people("student@example.com"), classroom.lecturer
+    asked = [api(student, "POST", f"/api/sessions/{classroom.id}/forum", {"message": text})["id"]
+             for text in ("What is a stack?", "Why is pop fast?")]
+    api(board, "POST", f"/api/forum/{asked[0]}/replies", {"message": "Last in, first out"})
+    open_lecture(board, classroom.id)
+    board.click("#tab-forum")
+    board.click("#forum-filters button:has-text('Open questions (1)')")
+    shown = board.locator("#session-forum-posts")
+    assert "Why is pop fast?" in shown.inner_text() and "What is a stack?" not in shown.inner_text()
+    api(student, "POST", f"/api/forum/{asked[0]}/status", {"status": "unclear"})
+    board.wait_for_selector("#forum-filters button:has-text('Open questions (2)')")
+    board.wait_for_selector("#session-forum-posts >> text=What is a stack?")

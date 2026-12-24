@@ -2,6 +2,8 @@
    live camera, the phone's own camera app (it opens the link in the QR), a saved picture of the QR, or the typed code.
    Every problem is shown as one card with one sentence and one next step. */
 
+let html5QrCode = null;
+
 const QR_PICTURE_SIZES = [1600, 1000, 600];
 let checkinCardKey = '';        // which card is on screen, so a refresh does not redraw it
 let checkinSession = null;      // the lecture that card belongs to

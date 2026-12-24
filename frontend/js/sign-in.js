@@ -1,0 +1,280 @@
+/* Signing in and out: one-time codes, invite codes, the public test accounts, and the return after a reload. */
+
+let otpTimerId = null;
+let otpDeadline = 0;
+let otpEmail = '';       // the address the current code was requested for
+let otpResendAt = 0;     // the server refuses a second code for the same address within a minute
+const OTP_RESEND_MS = 60000;
+let serverFeatures = {}; // GET /api/health: which optional services this server has
+
+function setLoginMessage(message, isError = false) {
+  const node = byId('login-msg');
+  node.textContent = message;
+  node.classList.toggle('error', isError);
+  if (isError) node.scrollIntoView({block: 'nearest'});  // short phone screens
+}
+
+// A demo server returns the code. It stays above the input until a new code or a sign-in, whatever goes wrong meanwhile.
+function showDemoCode(code) {
+  byId('demo-code').textContent = code ? `Demo mode: your verification code is ${code}` : '';
+  byId('demo-code').classList.toggle('hidden', !code);
+}
+
+function loginEmail() { return byId('email-input').value.trim().toLowerCase(); }
+
+async function loadServerFeatures() {
+  try { serverFeatures = await api('/api/health'); } catch (error) { console.warn('Server status unavailable:', error); }
+  byId('demo-note').classList.toggle('hidden', !serverFeatures.demo);
+  // Without a mail service a code never arrives, so this way in is not offered.
+  const noMail = !serverFeatures.demo && serverFeatures.email === false && serverFeatures.invites;
+  ['email-way', 'or-email'].forEach(id => byId(id).classList.toggle('hidden', Boolean(noMail)));
+  if (serverFeatures.invites) loadInviteAccounts();
+  else showTryRoles(serverFeatures.demo, serverFeatures.demo, false);
+  byId('signup-note').classList.toggle('hidden', !serverFeatures.signup);
+  const noAi = serverFeatures.gemini === false;
+  byId('summarize-video-button').disabled = noAi;
+  document.body.classList.toggle('no-ai', noAi);
+  byId('video-summary-off').classList.toggle('hidden', !noAi);
+}
+
+// A public test site opens fictional accounts, some to everybody and some with a private code.
+// Everywhere else both parts stay hidden.
+function fillAccounts(id, names) {
+  byId(id).replaceChildren(...names.map(name => {
+    const number = name.replace(/\D/g, '');
+    return new Option(number ? `Test Learner ${number}` : 'Test Instructor', name);
+  }));
+}
+
+async function loadInviteAccounts() {
+  try {
+    const accounts = await api('/api/auth/invite');
+    fillAccounts('try-account', accounts.open);
+    byId('try-other').classList.toggle('hidden', accounts.open.length < 2);
+    showTryRoles(accounts.open.includes('instructor'), accounts.open.includes('learner1'), true);
+    fillAccounts('invite-account', accounts.code);
+    byId('invite-toggle').classList.toggle('hidden', !accounts.code.length);
+    if (!accounts.open.length && !serverFeatures.email) toggleInvite(true, false);  // the only way in
+  } catch (error) { console.warn('Test accounts unavailable:', error); }
+}
+
+function showTryRoles(lecturer, student, shared) {
+  byId('try-box').classList.toggle('hidden', !lecturer && !student);
+  byId('try-lecturer').classList.toggle('hidden', !lecturer);
+  byId('try-student').classList.toggle('hidden', !student);
+  byId('try-shared').classList.toggle('hidden', !shared);
+}
+
+// A demo asks for a code like everybody else and shows it, so the real way in can be seen.
+async function tryRole(role) {
+  if (!serverFeatures.demo) {
+    byId('try-account').value = role === 'lecturer' ? 'instructor' : 'learner1';
+    return openTestAccount();
+  }
+  byId('email-input').value = `${role}@example.com`;
+  await requestOtp();
+}
+
+async function openTestAccount() {
+  const button = byId('try-enter'), message = byId('try-msg');
+  message.textContent = '';
+  button.disabled = true;
+  try { enterApp(await api('/api/auth/invite', {method: 'POST', json: {account: byId('try-account').value}})); }
+  catch (error) { message.textContent = error.status ? error.message : 'Unable to sign in right now. Please try again.'; }
+  finally { button.disabled = false; }
+}
+
+function toggleInvite(open = byId('invite-box').classList.contains('hidden'), focus = true) {
+  byId('invite-box').classList.toggle('hidden', !open);
+  byId('invite-toggle').setAttribute('aria-expanded', String(open));
+  if (open && focus) byId('invite-account').focus();
+}
+
+async function useInvite() {
+  const code = byId('invite-code').value.trim(), message = byId('invite-msg');
+  message.textContent = '';
+  if (!code) { byId('invite-code').focus(); message.textContent = 'Enter your invite code.'; return; }
+  byId('invite-signin').disabled = true;
+  try {
+    enterApp(await api('/api/auth/invite', {method: 'POST', json: {account: byId('invite-account').value, code}}));
+    byId('invite-code').value = '';
+  } catch (error) {
+    message.textContent = error.status ? error.message : 'Unable to sign in right now. Please try again.';
+    byId('invite-code').select();
+  } finally { byId('invite-signin').disabled = false; }
+}
+
+// The session cookie survives a page reload; the login board stays hidden until the server answers.
+// localStorage only remembers that someone signed in here, so a first visit does not ask (and get a 401) for nothing.
+async function restoreSession() {
+  try { if (!localStorage.getItem('smartclass-signed-in')) return; } catch (e) {}
+  document.body.classList.add('restoring');
+  try { enterApp(await api('/api/auth/me')); }
+  catch (error) {
+    if (error.status === 401) localStorage.removeItem('smartclass-signed-in');
+    else setLoginMessage('Unable to reach SmartClass. Please try again.', true);
+  }
+  finally { document.body.classList.remove('restoring'); }
+}
+
+async function requestOtp() {
+  const email = loginEmail();
+  if (!email) { byId('email-input').focus(); return setLoginMessage('Please enter your institutional email.', true); }
+  const wait = Math.ceil((otpResendAt - Date.now()) / 1000);
+  if (email === otpEmail && wait > 0) return setLoginMessage(`You can request a new code in ${wait} seconds.`, true);
+  const buttons = [byId('otp-request'), byId('otp-resend')];
+  buttons.forEach(b => { b.disabled = true; });
+  setLoginMessage('Requesting your verification code…');
+  try {
+    const data = await api('/api/auth/request-otp', {method: 'POST', json: {email}});
+    otpEmail = email;
+    otpResendAt = Date.now() + OTP_RESEND_MS;
+    showOtpBox();
+    startOtpTimer(data.expires_in_seconds);
+    showDemoCode(data.demo_code);
+    setLoginMessage(data.demo_code ? '' : serverFeatures.signup ? 'Check your inbox and spam folder for an 8-digit code.'
+      : 'Check your inbox. If this email is registered, an 8-digit code is on its way.');
+  } catch (error) {
+    if (error.status === 429) { otpEmail = email; showOtpBox(); }  // a code sent before a page reload still works
+    setLoginMessage(error.status ? error.message : 'Unable to reach SmartClass. Please try again.', true);
+  } finally {
+    byId('otp-request').disabled = false;
+    updateResendButton();
+  }
+}
+
+function showOtpBox() {
+  byId('otp-box').classList.remove('hidden');
+  byId('signup-name-box').classList.toggle('hidden', !serverFeatures.signup);
+  byId('otp-signin').disabled = false;
+  byId('otp-input').value = '';
+  byId('otp-input').focus();
+}
+
+function updateResendButton() {
+  const wait = Math.ceil((otpResendAt - Date.now()) / 1000);
+  byId('otp-resend').disabled = wait > 0;
+  const label = wait > 0 ? `New code available in ${wait}s` : '↻ Request a new code';
+  if (byId('otp-resend').textContent !== label) byId('otp-resend').textContent = label;
+}
+
+async function verifyOtp() {
+  const email = loginEmail();
+  const code = byId('otp-input').value.trim();
+  if (!/^\d{8}$/.test(code)) { byId('otp-input').focus(); return setLoginMessage('Enter the 8-digit code to continue.', true); }
+  if (otpDeadline && Date.now() >= otpDeadline) return setLoginMessage('Code expired. Request a fresh code.', true);
+  byId('otp-signin').disabled = true;
+  try {
+    enterApp(await api('/api/auth/verify-otp', {method: 'POST', json: {email, code, name: byId('signup-name').value.trim()}}));
+  } catch (error) {
+    setLoginMessage(error.status ? error.message : 'Unable to sign in right now. Please try again.', true);
+    byId('otp-input').select();
+  } finally { byId('otp-signin').disabled = false; }
+}
+
+// One browser holds one sign-in. When another tab signs in as somebody else, this tab must not go on in the wrong name.
+window.addEventListener('storage', event => {
+  if (event.key !== 'smartclass-account' || !currentUser || !event.newValue || event.newValue === currentUser.email) return;
+  byId('account-changed').classList.remove('hidden');
+  byId('account-reload').focus();
+});
+
+function enterApp(user) {
+  currentUser = user;
+  try { localStorage.setItem('smartclass-signed-in', '1'); localStorage.setItem('smartclass-account', user.email); } catch (e) {}
+  const isLecturer = user.role === 'lecturer';
+  document.body.classList.toggle('public-account', Boolean(user.public));
+  stopOtpTimer();
+  showDemoCode(null);
+  otpEmail = ''; otpResendAt = 0;
+  byId('signup-name').value = '';
+  ['login-section', 'otp-timer-box', 'otp-box', 'signup-name-box'].forEach(id => byId(id).classList.add('hidden'));
+  ['sync-controls', 'notification-wrap', 'user-badge', 'logout-btn'].forEach(id => byId(id).classList.remove('hidden'));
+  byId('badge-name').textContent = user.name;
+  byId('badge-role').textContent = user.role;
+  byId('badge-avatar').textContent = user.name.split(/\s+/).map(part => part[0]).slice(0, 2).join('').toUpperCase();
+  byId('dashboard-user-name').textContent = user.name;
+  byId('account-type').textContent = isLecturer ? 'Lecturer account' : 'Student account';
+  byId('dashboard-role-copy').textContent = isLecturer
+    ? 'Manage your courses, start classroom sessions, and organize assignments.'
+    : 'Pick up where you left off and keep your learning moving forward.';
+  notificationInitialized = false;
+  loadNotifications();
+  startAutoSync();
+  goHome();
+  openCheckinLink();
+}
+
+function stopOtpTimer() {
+  if (otpTimerId) clearInterval(otpTimerId);
+  otpTimerId = null;
+  otpDeadline = 0;
+}
+
+function startOtpTimer(seconds) {
+  stopOtpTimer();
+  otpDeadline = Date.now() + seconds * 1000;
+  byId('otp-signin').disabled = false;
+  byId('otp-timer-box').classList.remove('hidden');
+  const tick = () => {
+    const remaining = Math.max(0, otpDeadline - Date.now());
+    const secs = Math.ceil(remaining / 1000);
+    updateResendButton();
+    const m = String(Math.floor(secs / 60)).padStart(2, '0');
+    const s = String(secs % 60).padStart(2, '0');
+    byId('otp-timer-text').textContent = `${m}:${s}`;
+    byId('otp-timer-bar').style.width = `${Math.max(0, remaining / (seconds * 1000) * 100)}%`;
+    byId('otp-timer-bar').classList.toggle('expired', remaining === 0);
+    byId('otp-signin').disabled = remaining === 0;
+    if (remaining === 0) {
+      clearInterval(otpTimerId);
+      otpTimerId = null;
+      setLoginMessage('Verification code expired. Request a new one.', true);
+    }
+  };
+  tick();
+  otpTimerId = setInterval(tick, 250);
+}
+
+async function logout() {
+  if (!await SCStudy.readyToSignOut()) return;  // unsaved notes
+  try { await api('/api/auth/logout', {method: 'POST'}); }
+  catch (error) { return showToast('Could not sign out. Check your connection and try again.', true); }
+  showSignIn();
+  SCStudy.forgetDrafts();
+  byId('email-input').value = '';
+}
+
+// The server no longer accepts this session (8 hours passed, or signed out in another tab).
+function sessionExpired() {
+  if (!currentUser) return;
+  const email = currentUser.email;
+  showSignIn();
+  byId('email-input').value = email;
+  setLoginMessage('Your session ended. Sign in again to continue.', true);
+}
+
+function showSignIn() {
+  currentUser = null;
+  try { localStorage.removeItem('smartclass-signed-in'); } catch (e) {}
+  hideAllSections();
+  clearTimeout(summaryPollTimer);
+  if (autoSyncInterval) clearInterval(autoSyncInterval);
+  autoSyncInterval = null;
+  stopOtpTimer();
+  lastDashboardPayload = '';
+  currentCourseId = currentSessionId = currentAssignmentId = null;
+  currentCourseTitle = currentCourseDescription = '';
+  // Nothing of the previous user stays in the page for the next person at this computer.
+  ['courses-list', 'side-course-list', 'course-students-list', 'notification-items'].forEach(id => byId(id).replaceChildren());
+  delete byId('course-students-list').dataset.signature;
+  notificationState = {unread_total: 0, unread_by_course: {}, items: []};
+  notificationInitialized = false;
+  byId('notification-count').classList.add('hidden');
+  ['user-badge', 'logout-btn', 'otp-box', 'signup-name-box', 'otp-timer-box', 'sync-controls', 'notification-wrap', 'notification-panel',
+   'join-course-overlay', 'edit-assignment-overlay', 'submit-assignment-overlay'].forEach(id => byId(id).classList.add('hidden'));
+  byId('login-section').classList.remove('hidden');
+  byId('otp-input').value = '';
+  setLoginMessage('');
+  byId('email-input').focus();
+}

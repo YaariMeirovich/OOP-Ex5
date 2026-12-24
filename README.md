@@ -148,8 +148,8 @@ No activation is needed. On macOS and Linux write `.venv/bin/python` instead.
 
 | Check | Result |
 |---|---|
-| Unit and API tests | 525 passed, 1 skipped (real PPTX conversion, needs LibreOffice) |
-| Browser tests | 57 passed in each look: light, future and classic |
+| Unit and API tests | 526 passed, 1 skipped (real PPTX conversion, needs LibreOffice) |
+| Browser tests | 62 passed in each look: light, future and classic |
 | 100 students, one lecture | Pass: nothing lost. A slide change reached every phone in 117 ms (median) and 119 ms (p95), with everything on one computer |
 | GitHub Actions | Configured, but **no run seen yet** ([Actions](https://github.com/YaariMeirovich/OOP-Ex5/actions)). All results above are from our own computer |
 

@@ -21,7 +21,7 @@ from starlette.requests import HTTPConnection
 
 from backend.accounts import limits, members, roster, sandbox
 from backend.core import config, hub, invites, models
-from backend.core.common import valid_email
+from backend.core.common import begin_write, valid_email
 from backend.core.database import SessionLocal, get_db
 from backend.services import mail
 
@@ -150,7 +150,7 @@ def request_otp(body: Address, request: Request, tasks: BackgroundTasks, db: Ses
     email, now = body.email.strip().lower(), int(time.time())
     answer = {"message": "If this email is registered, a code is on its way", "expires_in_seconds": OTP_SECONDS}
     limit_email(email, address)
-    db.connection().exec_driver_sql("BEGIN IMMEDIATE")  # the daily count is exact, also for parallel requests
+    begin_write(db)  # the daily count is exact, also for parallel requests
     mails = db.get(models.MailCount, now // 86400) or models.MailCount(day=now // 86400, sent=0, to_new=0)
     if not demo() and mails.sent >= mail.daily_limit():  # before the lookup, so it says nothing about this email
         log.warning("The daily limit of sign-in emails is reached")
@@ -198,7 +198,7 @@ def display_name(name: str, email: str) -> str:
 @router.post("/verify-otp")
 def verify_otp(body: Login, response: Response, db: Session = Depends(get_db)):
     email, now = body.email.strip().lower(), int(time.time())
-    db.connection().exec_driver_sql("BEGIN IMMEDIATE")  # two parallel guesses cannot share one attempt
+    begin_write(db)  # two parallel guesses cannot share one attempt
     challenge = db.get(models.LoginChallenge, email)
     user = db.query(models.User).filter_by(email=email).first()
     allowed = not members.blocked(db, email) and (

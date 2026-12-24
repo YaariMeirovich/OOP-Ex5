@@ -1,6 +1,23 @@
 /* Lecturer attendance: the QR on the board, counting the room, and the cross-check.
    The lecturer's own headcount is the reference. Photo estimates only suggest a number. */
 
+/* Attendance runs itself in three stages (decided by the server state, so a page refresh keeps the stage):
+   qr      → check-ins open: the QR fills the screen and only "End check-in" closes it
+   verify  → check-ins locked: classroom photo + cross-check
+   done    → approved: the whole attendance section is replaced by one summary line */
+
+let photoPhoneOrigin = location.origin;
+
+// ---- Classroom photo from the computer's camera --------------------------------------
+// <input capture> opens the camera only on phones; desktop browsers show a file picker instead.
+// On a computer we open the webcam in a dialog, capture a frame and send it like a chosen file.
+let classCameraStream = null, classCameraFacing = 'environment', classCameraBlob = null;
+
+let qrExpiresAt = 0;
+let qrDurationMs = 10000;
+let qrRefreshing = false;
+let lastAttendanceScans=0, lastAttendancePeople=null, lastAttendanceState=null;
+
 let roomPhotos = null;          // the three guided steps (room-photos.js)
 let roomPhotosSession = null;   // the lecture their photos belong to
 let photoStep = 0;              // the step the camera dialog was opened for
@@ -55,8 +72,8 @@ function renderAttendanceCrosscheck(state) {
   box.replaceChildren();
   const title = document.createElement('strong');
   title.textContent = state.attendance_approved ? '✓ Attendance approved'
-    : {no_count: 'Waiting for your headcount', more_checkins: '⚠ More check-ins than people in the room',
-       more_people: 'More people in the room than check-ins', match: '✓ Check-ins match your headcount'}[c.status];
+    : {no_count: 'Waiting for your headcount', more_checkins: '⚠ More check-ins than students counted',
+       more_people: 'More students counted than check-ins', match: '✓ Check-ins match your headcount'}[c.status];
   const text = document.createElement('div'); text.textContent = c.message;
   box.append(title, text);
   if (state.attendance_approved) return;  // the summary strip replaces this card
@@ -245,7 +262,7 @@ function renderAttendanceSummary(state) {
   byId('summary-restart').classList.toggle('hidden', !state.is_active);
 }
 
-const COUNT_NOW = 'Check-ins closed. Now count the people in the room.';
+const COUNT_NOW = 'Check-ins closed. Now count the students, without yourself.';
 function applyAttendanceStage(state) {
   const tools = byId('lecturer-active-tools');
   const stage = state.attendance_approved ? 'done' : (state.qr_enabled ? 'qr' : 'verify');

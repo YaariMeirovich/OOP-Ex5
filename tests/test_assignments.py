@@ -8,7 +8,7 @@ import pytest
 
 from backend.core import models
 from backend.core.database import SessionLocal
-from backend.homework import assignments, uploads
+from backend.homework import assignments, review, uploads
 from backend.services import ai
 from conftest import COURSE, LECTURER, STUDENT
 
@@ -41,7 +41,7 @@ def gemini(monkeypatch):
     monkeypatch.setenv("GEMINI_API_KEY", "test-key")
     monkeypatch.setattr(ai, "background", lambda function, *args: fake.jobs.append((function, args)))
     monkeypatch.setattr(ai, "generate", fake.generate)
-    monkeypatch.setattr(assignments.time, "sleep", lambda seconds: None)
+    monkeypatch.setattr(review.time, "sleep", lambda seconds: None)
     return fake
 
 
@@ -363,7 +363,7 @@ def test_invalid_ai_answers_give_no_grade(lecturer, student, assignment, gemini,
 
 
 def test_odd_fields_are_cleaned():
-    result = assignments.clean_assessment('{"score": 80.4, "review": "ok", "criteria": [1, {"name": 5, "score": NaN}],'
+    result = review.clean_assessment('{"score": 80.4, "review": "ok", "criteria": [1, {"name": 5, "score": NaN}],'
                                           '"strengths": "no", "improvements": [1, "yes"]}')
     assert result == {"score": 80, "review": "ok", "strengths": [], "improvements": ["yes"],
                       "criteria": [{"name": "5", "score": None, "max_score": None, "notes": ""}]}

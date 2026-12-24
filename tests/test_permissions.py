@@ -7,7 +7,7 @@ from fastapi.routing import APIRoute
 from starlette.websockets import WebSocketDisconnect
 
 import main
-from backend.core import config
+from backend.core import config, models
 
 PUBLIC = {"/", "/projector", "/mobile-photo", "/api/health", "/api/auth/request-otp", "/api/auth/verify-otp", "/api/auth/invite",
           "/api/auth/logout", "/api/institution/members", "/api/zoom/webhook"}
@@ -47,17 +47,24 @@ BODIES = {
 
 
 @pytest.fixture
-def world(lecturer, student, lecture):
+def world(lecturer, student, lecture, db):
     """One of everything in the demo course. Returns the values for the path parameters."""
     lecturer.post(f"/api/sessions/{lecture}/slides", files={"file": ("d.pdf", DECK.read_bytes(), "application/pdf")})
     student.post(f"/api/sessions/{lecture}/forum", json={"message": "private question"})
     lecturer.post(f"/api/sessions/{lecture}/polls", json={"question": "Q", "options": ["a", "b"]})
     lecturer.post(f"/api/courses/{COURSE}/assignments",
-                  data={"title": "HW", "description": "Do it", "due_date": "2030-01-01"})
+                  data={"title": "HW", "description": "Do it", "due_date": "2030-01-01"},
+                  files={"file": ("brief.txt", b"brief", "text/plain")})
     assignment = lecturer.get(f"/api/courses/{COURSE}/assignments").json()
     assert assignment, "the assignment must exist or the sweep proves nothing"
     sent = student.post("/api/assignments/1/submissions", files={"files": ("a.txt", b"answer", "text/plain")})
     assert sent.status_code == 200, sent.text
+    # An approved version and a newer one, so the routes for older versions have something to protect.
+    db.query(models.Submission).update({"final_grade_approved": True, "llm_grade": "90"})
+    db.commit()
+    assert student.post("/api/assignments/1/submissions", files={"files": ("b.txt", b"newer", "text/plain")}).status_code == 200
+    for path in ("assignments/1/reference", "submissions/1/previous-file", "submissions/1/compare"):
+        assert lecturer.get(f"/api/{path}").status_code == 200, path
     assert lecturer.put(f"/api/courses/{COURSE}/prep", json={"goal": "Read"}).status_code == 200
     assert lecturer.post(f"/api/courses/{COURSE}/plan", json={"kind": "own", "label": "x"}).status_code == 200
     return {"course_id": COURSE, "email": STUDENT, "slide": 1, "page": 1, "number": 1, "n": 1, "session_id": lecture}
@@ -108,3 +115,14 @@ def test_another_courses_lecturer_gets_nothing(other_lecturer, world):
     reached = {(m, p): r.status_code for p, m in routes() if p not in PUBLIC | OWN_DATA
                for r in [call(other_lecturer, p, m, world)] if r.status_code not in (403, 404)}
     assert reached == {}
+
+
+def test_the_sweep_is_not_fooled_by_missing_objects(outsider, other_lecturer, world):
+    """These routes answer 404 when their object is missing. Here it exists, so only the permission check can refuse."""
+    paths = [("GET", "/api/assignments/{assignment_id}/reference"), ("GET", "/api/submissions/{submission_id}/previous-file"),
+             ("GET", "/api/submissions/{submission_id}/compare")]
+    for person in (outsider, other_lecturer):
+        assert [call(person, path, method, world).status_code for method, path in paths] == [403] * 3
+    assert outsider.post("/api/courses/join", json={"course_id": COURSE}).json()["status"] == "requested"
+    answer = other_lecturer.post(f"/api/courses/{COURSE}/join-requests", json={"email": "outsider@example.com", "approve": True})
+    assert answer.status_code == 403 and outsider.get("/api/courses").json() == []

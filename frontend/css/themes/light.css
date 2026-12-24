@@ -242,8 +242,8 @@ html[dir="rtl"] .pl-totals li { background-image: linear-gradient(270deg, #cbd8f
 .ls-two { grid-template-columns: minmax(0, 1fr) 236px; gap: 28px; }
 /* a student: the slide, and right under it the two things to do with it */
 .ls-two.ls-student { grid-template-columns: minmax(0, 1fr); gap: 16px; }
-.ls-student .ls-two-buttons { display: grid; grid-template-columns: 1fr 1fr; max-width: 560px; }
-.ls-student .ls-two-buttons .btn { min-height: 56px; padding-inline: 10px; font-size: 16.5px; }
+.ls-student .ls-two-buttons { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: 560px; }
+.ls-student .ls-two-buttons .btn { min-height: 56px; padding-inline: 8px; font-size: 16.5px; white-space: normal; }
 .ls-student .ls-two-buttons .btn { height: 100%; margin: 0; }
 .ls-student .ls-pulse.hidden + .ls-ask { grid-column: 1 / -1; }
 .ls-student .ls-main { max-width: 900px; }

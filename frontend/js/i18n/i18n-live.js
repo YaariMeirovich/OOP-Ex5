@@ -25,6 +25,7 @@ Object.assign((window.SC_HE = window.SC_HE || {}), {
   'Showing general questions': 'מוצגות שאלות כלליות', 'Show all questions': 'הצגת כל השאלות',
   'No open questions': 'אין שאלות פתוחות', 'Every question here has an answer, and nobody marked it as still unclear.': 'כל השאלות כאן נענו, ואף אחד לא סימן שעדיין לא ברור.',
   'No questions here': 'אין כאן שאלות', 'Choose another slide or show all questions.': 'בחרו שקופית אחרת או הציגו את כל השאלות.',
+  "Students' questions appear here.": 'שאלות של סטודנטים יופיעו כאן.',
   'No questions yet': 'עדיין אין שאלות', 'Ask the first one above. Everyone in the course can answer.': 'שאלו ראשונים למעלה. כל חברי הקורס יכולים לענות.',
   'Me too': 'גם אני', 'Sort by Me too': 'מיון לפי "גם אני"', 'Only the number is shown, not your name.': 'מוצג רק המספר, לא השם שלכם.',
   'Your name is shown with your question.': 'השם שלכם מוצג ליד השאלה.',

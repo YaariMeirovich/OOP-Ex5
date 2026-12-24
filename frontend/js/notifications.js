@@ -1,0 +1,131 @@
+/* The bell: notifications inside the site and the unread numbers on the course cards. Nothing is sent by email. */
+
+let notificationState = {unread_total:0,unread_by_course:{},items:[]};
+let notificationInitialized = false;
+let notificationMutationVersion = 0;
+let lastNotificationIds = new Set();
+
+/* Persistent in-app notifications: polled with the existing 5s sync. */
+function updateCourseUnreadBadges() {
+  document.querySelectorAll('.course-card[data-course-id]').forEach(card => {
+    const count = Number((notificationState.unread_by_course || {})[card.dataset.courseId] || 0);
+    const badge = card.querySelector('.course-notice-count');
+    if (badge) {badge.classList.toggle('hidden', !count);badge.textContent = count > 99 ? '99+' : String(count);}
+  });
+}
+
+function toggleNotificationPanel(force = null) {
+  const node = byId('notification-panel');
+  const open = force === null ? node.classList.contains('hidden') : Boolean(force);
+  node.classList.toggle('hidden', !open);
+  byId('notification-button').setAttribute('aria-expanded', String(open));
+  if (open) loadNotifications();
+}
+
+function formatNoticeTime(iso) {
+  if (!iso) return '';
+  const value = new Date(iso);
+  return Number.isNaN(value.valueOf()) ? ''
+    : value.toLocaleString(SC_I18N.lang === 'he' ? 'he-IL' : 'en-GB', {dateStyle: 'short', timeStyle: 'short'});
+}
+
+async function loadNotifications() {
+  if (!currentUser) return;
+  const userEmail = currentUser.email;
+  const version = notificationMutationVersion;
+  try {
+    const data = await api('/api/notifications');
+    if (!currentUser || currentUser.email !== userEmail || version !== notificationMutationVersion) return;
+    const ids = new Set((data.items || []).map(n => n.id));
+    if (notificationInitialized) {
+      const latest = (data.items || []).find(n => !n.read && !lastNotificationIds.has(n.id));
+      // In the lecture itself the bar "A poll is open" already says it, at the same place on the screen.
+      const onScreen = latest && latest.kind === 'new_poll' && Number(latest.target_id) === currentSessionId;
+      if (latest && !onScreen) showToast('🔔 ' + latest.title);
+      if ((data.items || []).some(n => n.kind === 'enrolled' && !lastNotificationIds.has(n.id))) loadCourses();
+    }
+    lastNotificationIds = ids;
+    notificationInitialized = true;
+    const signature = JSON.stringify(data);
+    if (signature === JSON.stringify(notificationState)) return;
+    notificationState = data;
+    byId('notification-count').classList.toggle('hidden', !data.unread_total);
+    byId('notification-count').textContent = data.unread_total > 99 ? '99+' : String(data.unread_total);
+    updateCourseUnreadBadges();
+    const list = byId('notification-items');
+    list.replaceChildren();
+    if (!data.items || !data.items.length) {
+      list.innerHTML = '<div class="notice-empty">You are all caught up. New course activity will appear here.</div>';
+      return;
+    }
+    data.items.forEach(note => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'notice-entry' + (!note.read ? ' unread' : '');
+      const title = document.createElement('strong'); title.dir = 'auto'; title.textContent = note.title;
+      const message = document.createElement('span'); message.dir = /[א-ת]/.test(note.message) ? 'rtl' : 'auto'; message.textContent = note.message;
+      const meta = document.createElement('small'); meta.textContent = `${note.course_id} · ${formatNoticeTime(note.created_at)}`;
+      btn.append(title,message,meta);
+      btn.onclick = () => openNotification(note);
+      list.appendChild(btn);
+    });
+  } catch (e) { console.warn('Notification sync unavailable:',e); }
+}
+
+async function markCourseNotificationsRead(courseId) {
+  if (!currentUser || !courseId) return;
+  try {
+    await api('/api/notifications/read-course', {method: 'POST', json: {course_id: courseId}});
+    await loadNotifications();
+  } catch (e) { console.warn('Could not mark course notifications:', e); }
+}
+async function deleteAllNotifications() {
+  if (!currentUser) return;
+  const email = currentUser.email;
+  const button = document.querySelector('.notice-delete');
+  if (button) button.disabled = true;
+  notificationMutationVersion++;
+  try {
+    await api('/api/notifications', {method: 'DELETE'});
+    if (!currentUser || currentUser.email !== email) return;
+    notificationState = {unread_total:0,unread_by_course:{},items:[]};
+    lastNotificationIds.clear();
+    notificationInitialized = false;
+    byId('notification-count').classList.add('hidden');
+    byId('notification-count').textContent = '0';
+    byId('notification-items').innerHTML = '<div class="notice-empty">All messages deleted.</div>';
+    updateCourseUnreadBadges();
+    showToast('All notification messages deleted');
+    await loadNotifications();
+  } catch(e) { showToast(e.message,true); await loadNotifications(); }
+  finally { if (button) button.disabled = false; }
+}
+
+async function markAllNotificationsRead() {
+  if (!currentUser) return;
+  try {
+    await api('/api/notifications/read-all', {method: 'POST'});
+    await loadNotifications();
+  } catch (e) {showToast(e.message,true);}
+}
+
+async function openNotification(note) {
+  toggleNotificationPanel(false);
+  api(`/api/notifications/${note.id}/read`, {method: 'POST'}).then(loadNotifications).catch(e => console.warn(e));
+  if (note.kind === 'join_declined') return showToast(note.message);  // the student has no access to that course
+  try {
+    if (note.kind === 'enrolled') loadCourses();
+    if (note.target_type === 'session' && note.target_id) return await openLecture(note.target_id);
+    const course = await api(`/api/courses/${encodeURIComponent(note.course_id)}`);
+    await openCourseView(course.course_id, course.title, course.description);
+    if (note.kind === 'join_request') byId('course-students-panel').scrollIntoView({behavior: 'smooth', block: 'center'});
+    if (note.target_type === 'assignment' && note.target_id) {
+      const assignment = await api(`/api/assignments/${note.target_id}`);
+      openAssignmentView(assignment.id, assignment.title);
+    }
+  } catch (e) { if (currentUser) { goHome(); showToast(e.message, true); } }
+}
+
+document.addEventListener('click', event => {
+  if (!byId('notification-wrap').contains(event.target)) toggleNotificationPanel(false);
+});

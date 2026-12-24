@@ -4,7 +4,7 @@ import logging
 import time
 import zipfile
 
-from backend.homework import assignments
+from backend.homework import review
 import main
 from backend.app import PrivateLog
 import pytest
@@ -56,7 +56,7 @@ def test_removed_student_gets_no_more_course_content(lecturer, student, lecture)
 
 def test_redaction_is_fast():
     started = time.perf_counter()
-    assert assignments.redact("a" * 45_000 + " dana@example.com", ["Dana Levi"]).endswith("[email]")
+    assert review.redact("a" * 45_000 + " dana@example.com", ["Dana Levi"]).endswith("[email]")
     assert time.perf_counter() - started < 1
 
 

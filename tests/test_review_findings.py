@@ -7,7 +7,7 @@ import sys
 
 from backend.classroom import media
 from backend.core import models
-from backend.homework import assignments
+from backend.homework import review
 from backend.services import ai
 import pytest
 from conftest import COURSE, ROOT, STUDENT
@@ -80,7 +80,7 @@ def test_interrupted_reviews_start_again(lecturer, student, monkeypatch, db):
     started = []
     monkeypatch.setattr(ai, "ready", lambda: True)
     monkeypatch.setattr(ai, "background", lambda function, *args: started.append(args[0]))
-    assignments.requeue_reviews()
+    review.requeue_reviews()
     assert started == [db.query(models.Submission).filter_by(student_email=STUDENT).one().id]
 
 
@@ -160,12 +160,12 @@ def test_late_first_vote_is_not_a_second_vote(lecturer, student, student2, lectu
 def test_review_waiting_for_a_retry_starts_again(lecturer, student, monkeypatch, db):
     made = make_assignment(lecturer)
     student.post(f"/api/assignments/{made}/submissions", files={"files": ("a.py", b"class Stack: pass")})
-    db.query(models.Submission).update({"ai_status": "review_failed", "ai_error": "Busy" + assignments.RETRYING})
+    db.query(models.Submission).update({"ai_status": "review_failed", "ai_error": "Busy" + review.RETRYING})
     db.commit()
     started = []
     monkeypatch.setattr(ai, "ready", lambda: True)
     monkeypatch.setattr(ai, "background", lambda function, *args: started.append(args[0]))
-    assignments.requeue_reviews()
+    review.requeue_reviews()
     assert len(started) == 1
 
 

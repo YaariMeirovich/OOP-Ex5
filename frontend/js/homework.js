@@ -1,3 +1,9 @@
+let currentAssignmentDetails = null;
+/* Submission popup (requirement: clicking an assignment opens a popup with the option to add files) */
+const MAX_SUBMIT_FILES = 10, MAX_SUBMIT_BYTES = 50 * 1024 * 1024;
+let pendingFiles = [];
+let currentAssignmentMeta = null;   // {id, title, due_date, submitted}
+
 async function loadAssignmentsForCourse() {
   const courseId = currentCourseId;
   const container = byId('assignments-list');
@@ -190,6 +196,7 @@ function reviewParts(parsed) {
 
 function gradeCard(value, statusText, fileName) {
   const top = el('div', 'my-result-top final'), grade = el('div', 'my-grade'), meta = el('div', 'my-grade-meta');
+  grade.dir = 'ltr';  // "70/100" also on a Hebrew page
   grade.append(el('strong', '', value ?? '—'), el('span', '', '/100'));
   meta.append(el('span', 'my-status final', statusText), el('small', '', fileName ? `Submitted file: ${fileName}` : ''));
   top.append(grade, meta);
@@ -503,7 +510,8 @@ async function loadAssignmentSubmissions() {
     const approvedCount=submissions.filter(x=>x.final_grade_approved).length;
     const stats=document.createElement('div');stats.className='cmp-stats';
     [[comparison.total_submissions,'Submitted'],[comparison.reviewed,'AI-reviewed'],[approvedCount,'Grades approved'],
-     [comparison.average_recommended_grade??'—','Average AI grade']].forEach(([n,label])=>{
+     [comparison.average_recommended_grade??'—','Average AI grade']]
+     .filter(([,label])=>serverFeatures.gemini||comparison.reviewed||!label.includes('AI')).forEach(([n,label])=>{
       const cell=document.createElement('div');const b=document.createElement('strong');b.textContent=n;
       const l=document.createElement('span');l.textContent=label;cell.append(b,l);stats.appendChild(cell);
     });

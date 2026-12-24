@@ -154,7 +154,7 @@ flowchart LR
 ```mermaid
 flowchart TB
     subgraph Client["Browser: frontend/"]
-        HOME["Course pages: app.js, homework.js, summary.js"]
+        HOME["Course pages: app.js, sign-in.js, notifications.js, homework.js, summary.js"]
         CHECK["Attendance: scanner.js, attendance.js"]
         LIVEJS["Live lecture: live.js, discussion.js"]
         LOOP["Learning loop: planning.js, study.js"]
@@ -173,7 +173,7 @@ flowchart TB
         DISC["discussion.py: questions, polls"]
         PLAN["planning.py: preparation, plan"]
         STUDY["study.py: notes, practice"]
-        HW["assignments.py, uploads.py: homework"]
+        HW["assignments.py, review.py, comparison.py, uploads.py: homework"]
         SUM["summaries.py: recordings"]
         HUB["hub.py: one room per lecture"]
         MEDIA["media.py: slide images, Zoom"]
@@ -215,7 +215,8 @@ flowchart TB
 | **backend/classroom/discussion.py** | Questions, replies, "Me too", heatmap, polls |
 | **backend/courses/planning.py** | Preparation, suggested topics, plan, student's next steps |
 | **backend/learning/study.py** | Private notes, notebook, practice |
-| **backend/homework/assignments.py, backend/homework/uploads.py** | Homework files, AI review, approval, revision, comparison |
+| **backend/homework/assignments.py, backend/homework/uploads.py** | Homework files, submissions, approval, revision |
+| **backend/homework/review.py, backend/homework/comparison.py** | The AI review with its retries, and the comparison for the lecturer |
 | **backend/learning/summaries.py, backend/classroom/media.py** | Recording summaries. Slide images, key sentences, Zoom |
 | **backend/services/ai.py** | All calls to Gemini, with retries and a backup model |
 | **frontend/** | The Ex2 page, now split into files by topic, plus the projector window and the phone photo page |

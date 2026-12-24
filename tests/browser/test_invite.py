@@ -62,8 +62,12 @@ def enter(page, account, code):
 
 def test_invite_codes_open_a_lecture_that_survives_a_restart(visitor, public_site):
     teacher, learner = visitor(), visitor(phone=True)
-    # Without email the panel is open at once, and no code is ever shown.
-    expect(teacher.locator("#invite-box")).to_be_visible()
+    # The role that needs a code says so and opens the code field. No code is ever shown.
+    expect(teacher.locator("#try-lecturer-code")).to_be_visible()
+    teacher.click("#try-lecturer")
+    expect(teacher.locator("#invite-code")).to_be_focused()
+    assert teacher.locator("#invite-account").input_value() == "instructor"
+    learner.click("#try-student")
     expect(teacher.locator("#demo-note")).to_be_hidden()
     enter(teacher, "instructor", LEARNER_CODE)
     expect(teacher.locator("#invite-msg")).to_have_text("This invite code does not open this account")
@@ -149,7 +153,10 @@ def test_another_account_in_a_second_tab_stops_the_first(open_site, visitor):
     expect(first.locator("#badge-name")).to_have_text("Test Learner 1")
 
 
-def test_without_a_mail_service_only_the_working_ways_in_are_shown(visitor):
+def test_without_a_mail_service_the_email_way_says_why(visitor):
     page = visitor()
-    page.wait_for_selector("#invite-box:not(.hidden)")
-    assert page.is_hidden("#email-input")
+    expect(page.locator("#mail-off")).to_be_visible()
+    expect(page.locator("#email-input")).to_be_disabled()
+    expect(page.locator("#otp-request")).to_be_disabled()
+    expect(page.locator("#try-lecturer")).to_be_visible()
+    expect(page.locator("#try-student")).to_be_visible()

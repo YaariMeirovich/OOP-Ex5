@@ -25,11 +25,13 @@ function loginEmail() { return byId('email-input').value.trim().toLowerCase(); }
 async function loadServerFeatures() {
   try { serverFeatures = await api('/api/health'); } catch (error) { console.warn('Server status unavailable:', error); }
   byId('demo-note').classList.toggle('hidden', !serverFeatures.demo);
-  // Without a mail service a code never arrives, so this way in is not offered.
-  const noMail = !serverFeatures.demo && serverFeatures.email === false && serverFeatures.invites;
-  ['email-way', 'or-email'].forEach(id => byId(id).classList.toggle('hidden', Boolean(noMail)));
+  // Without a mail service a code never arrives: the way in stays in its place, switched off and with the reason.
+  const noMail = !serverFeatures.demo && serverFeatures.email === false;
+  byId('mail-on').classList.toggle('hidden', noMail);
+  byId('mail-off').classList.toggle('hidden', !noMail);
+  ['email-input', 'otp-request'].forEach(id => { byId(id).disabled = noMail; });
   if (serverFeatures.invites) loadInviteAccounts();
-  else showTryRoles(serverFeatures.demo, serverFeatures.demo, false);
+  else if (serverFeatures.demo) showTryRoles(['instructor', 'learner1'], []);
   byId('signup-note').classList.toggle('hidden', !serverFeatures.signup);
   const noAi = serverFeatures.gemini === false;
   byId('summarize-video-button').disabled = noAi;
@@ -51,24 +53,34 @@ async function loadInviteAccounts() {
     const accounts = await api('/api/auth/invite');
     fillAccounts('try-account', accounts.open);
     byId('try-other').classList.toggle('hidden', accounts.open.length < 2);
-    showTryRoles(accounts.open.includes('instructor'), accounts.open.includes('learner1'), true);
+    showTryRoles(accounts.open, accounts.code);
     fillAccounts('invite-account', accounts.code);
     byId('invite-toggle').classList.toggle('hidden', !accounts.code.length);
-    if (!accounts.open.length && !serverFeatures.email) toggleInvite(true, false);  // the only way in
   } catch (error) { console.warn('Test accounts unavailable:', error); }
 }
 
-function showTryRoles(lecturer, student, shared) {
-  byId('try-box').classList.toggle('hidden', !lecturer && !student);
-  byId('try-lecturer').classList.toggle('hidden', !lecturer);
-  byId('try-student').classList.toggle('hidden', !student);
-  byId('try-shared').classList.toggle('hidden', !shared);
+// Both roles are always in the same place. A role that needs a code says so and opens the code field.
+const TRY_ROLES = {lecturer: 'instructor', student: 'learner1'};
+let codeAccounts = [];
+function showTryRoles(open, code) {
+  codeAccounts = code;
+  for (const [role, account] of Object.entries(TRY_ROLES)) {
+    byId(`try-${role}`).classList.toggle('hidden', !open.includes(account) && !code.includes(account));
+    byId(`try-${role}-code`).classList.toggle('hidden', !code.includes(account));
+  }
+  byId('try-box').classList.toggle('hidden', !open.length && !code.length);
+  byId('try-shared').classList.toggle('hidden', Boolean(serverFeatures.demo));
 }
 
 // A demo asks for a code like everybody else and shows it, so the real way in can be seen.
 async function tryRole(role) {
+  if (codeAccounts.includes(TRY_ROLES[role])) {
+    toggleInvite(true);
+    byId('invite-account').value = TRY_ROLES[role];
+    return byId('invite-code').focus();
+  }
   if (!serverFeatures.demo) {
-    byId('try-account').value = role === 'lecturer' ? 'instructor' : 'learner1';
+    byId('try-account').value = TRY_ROLES[role];
     return openTestAccount();
   }
   byId('email-input').value = `${role}@example.com`;

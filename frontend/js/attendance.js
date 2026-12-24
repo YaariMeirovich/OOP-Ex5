@@ -64,7 +64,7 @@ async function endLecture() {
     if (waiting) lines.push(waiting === 1 ? REQUEST_WAITS : `${waiting} ${REQUESTS_WAIT}`);
     const left = SCRun.notReached(), promised = SCPlan.promisedToday();
     if (left) lines.push(left === 1 ? '1 part was not reached. It moves to the next class.' : `${left} parts were not reached. They move to the next class.`);
-    if (promised) lines.push(promised === 1 ? 'You promised 1 answer today. It opens your next class plan.' : `You promised ${promised} answers today. They open your next class plan.`);
+    if (promised) lines.push(promised === 1 ? 'You promised 1 answer today. It waits first under "Next class".' : `You promised ${promised} answers today. They wait first under "Next class".`);
     if (id !== currentSessionId || !confirm(lines.map(line => SC_I18N.t(line)).join('\n\n'))) return;
     const result = await api(`/api/sessions/${id}/close`, {method: 'POST', json: {approve_mismatch: missing !== null}});
     if (id !== currentSessionId) return;
@@ -93,6 +93,7 @@ function renderAttendanceCrosscheck(state) {
   box.append(title, text);
   if (c.without_phone) box.append(makeNode('div', 'sc-hint', c.without_phone === 1 ? 'This includes 1 student without a phone.' : `This includes ${c.without_phone} students without a phone.`));
   if (c.status === 'match' && !state.attendance_approved && c.scanned) box.append(makeNode('div', 'sc-hint', 'This compares numbers, not names. To be sure, call a few names from the list.'));
+  if (c.late && !state.attendance_approved && c.scanned === c.people) box.append(makeNode('div', 'sc-hint', 'The students you added as late are not part of this number. If they were already in the room when you counted, one check-in too many is possible.'));
   if (state.attendance_approved) return;  // the summary strip replaces this card
   const actions = document.createElement('div'); actions.className = 'att-actions';
   const btn = (label, cls, fn) => { const b = document.createElement('button'); b.type = 'button'; b.className = cls; b.textContent = label; b.onclick = fn; actions.appendChild(b); };
@@ -109,7 +110,7 @@ function renderAttendanceCrosscheck(state) {
 }
 
 function confirmRestartAttendance(round) {
-  if (confirm('Discard all check-ins of this round and open a new attendance QR?')) resetAttendanceFlow(round);
+  if (confirm('Discard all check-ins, the requests from home and the students you added, and open a new attendance QR? Students at home get a new number.')) resetAttendanceFlow(round);
 }
 
 function recountRoom() {
@@ -307,6 +308,9 @@ function applyAttendanceStage(state) {
   tools.dataset.stage = stage;
   tools.classList.toggle('hidden', stage === 'done');
   if (stage !== previous) showCheckinNames(false);
+  if (stage === 'qr' && previous === 'verify') byId('manual-people-count').value = '';  // the room is counted again
+  // Once attendance is done, teaching comes first: the slide stands right under the class plan.
+  if (stage === 'done') byId('class-run-said').after(byId('live-stage')); else byId('lecture-plan').after(byId('live-stage'));
   byId('session-attendance-summary').classList.toggle('hidden', stage !== 'done');
   if (stage === 'done') renderAttendanceSummary(state);
   if (previous === 'qr' && stage === 'verify') {

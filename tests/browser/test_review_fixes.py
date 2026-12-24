@@ -65,3 +65,98 @@ def test_a_long_course_name_fits_a_phone(people, api, classroom):
     open_lecture(phone, classroom.id)
     phone.wait_for_timeout(400)
     assert sideways(phone) == 0
+
+
+def test_back_closes_an_open_window_and_a_newer_page_wins(people, classroom):
+    phone = people("student@example.com", phone=True)
+    phone.evaluate("id => openCourseView(id)", COURSE)
+    phone.wait_for_selector("#course-view-section:not(.hidden)")
+    phone.evaluate("promptEnrollCourse()")
+    phone.go_back()
+    phone.wait_for_selector("#join-course-overlay", state="hidden")
+    assert phone.is_visible("#course-view-section")
+    # A lecture that answers late does not replace the page that was opened after it.
+    phone.route("**/status", lambda route: (phone.wait_for_timeout(700), route.continue_()))
+    phone.evaluate("id => { openLecture(id); goHome(); }", classroom.id)
+    phone.wait_for_timeout(1500)
+    assert phone.is_visible("#dashboard-section") and not phone.is_visible("#session-view-section")
+
+
+def test_a_reload_returns_to_the_slide_and_the_question(people, api, classroom):
+    classroom.slides()
+    phone = people("student@example.com", phone=True)
+    api(classroom.lecturer, "POST", f"/api/sessions/{classroom.id}/slide", {"slide": 4})
+    question = api(phone, "POST", f"/api/sessions/{classroom.id}/forum", {"message": "Why is it empty?", "slide": 4})["id"]
+    for number in range(8):
+        api(phone, "POST", f"/api/sessions/{classroom.id}/forum", {"message": f"Another question {number}", "slide": 1})
+    api(classroom.lecturer, "POST", f"/api/sessions/{classroom.id}/close", {"approve_mismatch": True})
+    open_lecture(phone, classroom.id)
+    phone.evaluate("id => { setSessionTab('forum'); SCLive.show(4); showQuestion(id); }", question)
+    for _ in range(2):
+        phone.wait_for_function("SCLive.view().slide === 4 && document.activeElement.innerText.includes('Why is it empty?')")
+        phone.wait_for_function("(({top, bottom}) => top >= 0 && bottom <= innerHeight)(document.activeElement.getBoundingClientRect())")
+        phone.reload()
+    phone.wait_for_selector("#tab-forum[aria-selected=true]")
+
+
+def test_a_task_is_seen_and_said_correctly_further_down_the_page(people, api, classroom):
+    lecturer, phone = classroom.lecturer, people("student@example.com", phone=True)
+    classroom.slides()
+    open_lecture(phone, classroom.id)
+    phone.fill("#session-forum-input", "Is it on?")
+    phone.click(".forum-composer button[type=submit]")
+    phone.wait_for_selector("#session-forum-posts :text('Is it on?')")
+    phone.wait_for_function("document.activeElement !== document.body")  # the keyboard keeps its place
+    phone.evaluate("scrollTo({top: document.body.scrollHeight, behavior: 'instant'})")
+    open_lecture(lecturer, classroom.id)
+    lecturer.click("[data-key=now]")  # with the mouse: the first letter already goes into the field
+    lecturer.wait_for_function("document.activeElement.id === 'part-title'")
+    lecturer.keyboard.type("Draw a queue")
+    lecturer.fill("#part-minutes", "1")
+    lecturer.click(".rn-form [type=submit]")
+    phone.wait_for_selector("#task-bar:not(.hidden)")
+    phone.wait_for_function("document.querySelector('#task-bar .rn-clock').textContent.startsWith('0:')")
+    assert phone.inner_text("#class-run-said") == "A new task has started" and sideways(phone) == 0
+    phone.click("#task-bar button")
+    phone.wait_for_selector("#task-bar.hidden", state="attached")
+    phone.wait_for_timeout(9000)
+    phone.reload()
+    phone.wait_for_function("document.querySelector('#class-run-said').textContent === 'Less than a minute left'")
+    lecturer.click("[data-key=more]")
+    phone.wait_for_function("document.querySelector('#class-run-said').textContent === 'More time was added'")
+
+
+def test_a_vote_during_a_task_gives_the_projector_back(api, classroom):
+    lecturer = classroom.lecturer
+    classroom.slides()
+    open_lecture(lecturer, classroom.id)
+    with lecturer.context.expect_page() as popup:
+        lecturer.click("#btn-project")
+    projector = popup.value
+    api(lecturer, "POST", f"/api/courses/{COURSE}/parts", {"kind": "task", "title": "Draw", "minutes": 5, "session_id": classroom.id, "start": True})
+    projector.wait_for_selector("#pj-stage[data-main=task]")
+    api(lecturer, "POST", f"/api/sessions/{classroom.id}/polls", {"question": "Ready?", "options": ["Yes", "No"]})
+    projector.wait_for_selector("#pj-stage[data-main=poll]")
+    poll = api(lecturer, "GET", f"/api/sessions/{classroom.id}/polls")[0]["poll_id"]
+    api(lecturer, "POST", f"/api/polls/{poll}/close")
+    projector.wait_for_function("document.querySelector('#pj-switch').textContent === 'Show task'")
+    projector.click("#pj-switch")
+    projector.wait_for_selector("#pj-stage[data-main=task]")
+
+
+def test_the_slide_comes_first_once_attendance_is_done_and_a_promise_waits_after_class(people, api, classroom):
+    lecturer = classroom.lecturer
+    classroom.slides()
+    question = api(people("student@example.com"), "POST", f"/api/sessions/{classroom.id}/forum", {"message": "Is there a proof?"})["id"]
+    api(lecturer, "POST", f"/api/forum/{question}/promise", {"on": True})
+    api(lecturer, "POST", f"/api/sessions/{classroom.id}/headcount", {"people": 0})
+    api(lecturer, "POST", f"/api/sessions/{classroom.id}/approve", {"approve_mismatch": False})
+    lecturer.set_viewport_size({"width": 1366, "height": 768})
+    open_lecture(lecturer, classroom.id)
+    lecturer.wait_for_function("document.querySelector('#live-stage').getBoundingClientRect().top < 520")
+    api(lecturer, "POST", f"/api/sessions/{classroom.id}/close", {})
+    lecturer.wait_for_selector("#lecture-plan [data-key=next-class]")
+    assert "Is there a proof?" in lecturer.inner_text("#lecture-plan")
+    lecturer.click("#lecture-plan [data-key=next-class]")
+    lecturer.wait_for_selector("#course-next .po-list")
+    assert lecturer.evaluate("document.querySelector('#course-next .po-owed').nextElementSibling.classList.contains('rn-plan')")

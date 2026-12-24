@@ -63,6 +63,13 @@ function syncChildren(parent, nodes) {
   nodes.forEach((node, i) => { if (parent.childNodes[i] !== node) parent.insertBefore(node, parent.childNodes[i] || null); });
 }
 
+/* A button that is switched off while it works, or that goes away, drops the keyboard focus to the page. This puts it back. */
+function focusIfLost(node) {
+  if (!node || (document.activeElement && document.activeElement !== document.body)) return;
+  if (!node.matches('button, input, textarea, select, summary, a[href]')) node.tabIndex = -1;
+  node.focus({preventScroll: true});
+}
+
 // Redraws the buttons in a box and puts the keyboard focus back on the same one.
 function keepFocus(box, redraw) {
   const index = [...box.querySelectorAll('button')].indexOf(document.activeElement);

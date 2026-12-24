@@ -115,7 +115,14 @@ async function openNotification(note) {
   if (note.kind === 'join_declined') return showToast(note.message);  // the student has no access to that course
   try {
     if (note.kind === 'enrolled') loadCourses();
-    if (note.target_type === 'session' && note.target_id) return await openLecture(note.target_id);
+    if (note.target_type === 'session' && note.target_id) {
+      await openLecture(note.target_id);
+      // The text of the question is in the notification, so the page goes to the question itself.
+      if (note.kind === 'promise') { setSessionTab('forum'); showQuestionLike(note.message); }
+      else if (/^forum_/.test(note.kind)) setSessionTab('forum');
+      else if (/poll/.test(note.kind)) setSessionTab('polls');
+      return;
+    }
     const course = await api(`/api/courses/${encodeURIComponent(note.course_id)}`);
     await openCourseView(course.course_id, course.title, course.description);
     if (note.kind === 'join_request') byId('course-students-panel').scrollIntoView({behavior: 'smooth', block: 'center'});

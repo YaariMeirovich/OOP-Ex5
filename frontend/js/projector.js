@@ -88,9 +88,10 @@ function drawProjector() {
   byId('pj-count').textContent = state.checked_in_count === 1 ? '1 student checked in' : `${state.checked_in_count} students checked in`;
   const switcher = byId('pj-switch');
   const running = !poll?.is_active && hasClock(state.part);  // the task comes before a poll that already closed
-  switcher.classList.toggle('hidden', !(state.is_active && (poll || running) && state.slide_count));
+  switcher.classList.toggle('hidden', !(state.is_active && (((poll || running) && state.slide_count) || (pollShown && running))));
   switcher.dataset.turns = running ? 'task' : 'poll';
-  switcher.textContent = pollShown || taskShown ? 'Show slide' : running ? 'Show task' : 'Show poll';
+  // Behind the results of a vote that is over, a task may still be running.
+  switcher.textContent = running && !taskShown ? 'Show task' : pollShown || taskShown ? 'Show slide' : 'Show poll';
 }
 
 function drawTask(part) {
@@ -162,8 +163,8 @@ document.addEventListener('fullscreenchange', () => {
 byId('pj-switch').addEventListener('click', () => {
   const main = byId('pj-stage').dataset.main;
   // One press always does what the button says: from a vote or a task to the slide, and back.
-  if (main !== 'slide') projector.showPoll = projector.showTask = false;
-  else if (byId('pj-switch').dataset.turns === 'task') projector.showTask = true;
+  if (byId('pj-switch').dataset.turns === 'task' && main !== 'task') { projector.showTask = true; projector.showPoll = false; }
+  else if (main !== 'slide') projector.showPoll = projector.showTask = false;
   else projector.showPoll = true;
   drawProjector();
 });

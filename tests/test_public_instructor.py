@@ -197,3 +197,14 @@ def test_private_code_still_opens_the_full_test_lecturer(site):  # noqa: F811
     client = site()
     assert "public" not in enter(client, "instructor", TEACHER_CODE).json()
     assert client.post("/api/courses", json={"title": "Second test course"}).status_code == 200
+
+
+def test_wrong_codes_of_one_visitor_do_not_lock_the_next_one_out(stage):
+    teacher, students = stage
+    lecture = begin(teacher)
+    scan = {"session_id": lecture, "qr_code": "QR-00000000"}
+    for _ in range(20):
+        students[0].post("/api/attendance/scan", json=scan)
+    assert students[0].post("/api/attendance/scan", json=scan).status_code == 429
+    scan["qr_code"] = teacher.get(f"/api/sessions/{lecture}/qr").json()["qr_code"]
+    assert students[0].post("/api/attendance/scan", json=scan, headers={"X-Real-IP": "203.0.113.9"}).status_code == 200

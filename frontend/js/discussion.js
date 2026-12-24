@@ -31,7 +31,9 @@ function savedDraft(key) {
 function keepDraft(text) {
   try { if (text.trim()) sessionStorage.setItem(DRAFT, JSON.stringify({key: forum.key, text, slide: byId('forum-slide').value})); else sessionStorage.removeItem(DRAFT); } catch { /* private mode */ }
 }
-document.addEventListener('input', event => { if (event.target.id === 'session-forum-input') keepDraft(event.target.value); });
+document.addEventListener('input', event => {
+  if (event.target.id === 'session-forum-input' || event.target.id === 'forum-slide') keepDraft(byId('session-forum-input').value);
+});
 
 function openForumOf(key) {
   if (forum.key === key) return;
@@ -96,11 +98,19 @@ function renderForum() {
 // A link from another page leads to the question itself. It waits here until the questions have arrived.
 let wantedQuestion = null;
 function showQuestion(postId) {
+  rememberPlace({question: postId});
   wantedQuestion = postId;
   Object.assign(forum, {slide: null, onlyOpen: false});
   if (forum.loaded && forum.key === lectureKey()) renderForum();
 }
+let wantedText = '';  // from a notification, which knows the first 150 letters and not the number
+function showQuestionLike(text) {
+  wantedText = text;
+  if (forum.loaded && forum.key === lectureKey()) renderForum();
+}
 function goToWantedQuestion() {
+  const like = wantedText && forum.posts.find(post => post.message.startsWith(wantedText));
+  if (like) { wantedText = ''; if (!wantedQuestion) rememberPlace({question: wantedQuestion = like.post_id ?? like.id}); }
   const entry = wantedQuestion && forum.nodes.get(wantedQuestion);
   if (!entry) return;
   wantedQuestion = null;
@@ -297,15 +307,17 @@ async function confirmAnswer(postId, status) {
 // while somebody is writing, although the class moves on.
 function refreshSlideChoice() {
   const select = byId('forum-slide');
+  let general = false;
   if (draftSlide) {  // the half-written question keeps its slide after a reload
     const wanted = draftSlide;
     draftSlide = null;
-    if (wanted !== String(GENERAL)) SCLive.show(Number(wanted));
+    if (wanted !== String(GENERAL)) SCLive.show(Number(wanted)); else general = true;
   }
   const {slide, slideCount} = SCLive.view();
   byId('forum-about').classList.toggle('hidden', !slideCount);
   if (!slideCount) return;
-  const chosen = forum.slidePicked && select.value === String(GENERAL) ? GENERAL : slide;
+  if (general) forum.slidePicked = true;
+  const chosen = general || (forum.slidePicked && select.value === String(GENERAL)) ? GENERAL : slide;
   const choices = [slide, GENERAL];
   if (select.dataset.choices !== choices.join()) {
     select.dataset.choices = choices.join();
@@ -336,7 +348,7 @@ async function postSessionForumMessage() {
     if (forum.slide !== null && forum.slide !== (body.slide || GENERAL)) filterForumBySlide(null);
     await loadSessionForum();
   } catch (error) { showToast(error.message || 'Unable to post question.', true); }
-  finally { send.disabled = false; }
+  finally { send.disabled = false; focusIfLost(send); }
 }
 
 async function replyToSessionForum(postId, message) {
@@ -361,6 +373,7 @@ function openPollsOf(key) {
 let wantedPoll = null;
 function showPoll(pollId) {
   setSessionTab('polls');
+  rememberPlace({poll: pollId});
   wantedPoll = pollId;
   goToWantedPoll();
 }
@@ -440,6 +453,7 @@ function goToOpenPoll() {
   card.scrollIntoView({block: 'start'});
   card.querySelector('button.sc-poll-option')?.focus({preventScroll: true});
 }
+document.addEventListener('sc:leave', () => { wantedText = ''; });
 document.addEventListener('sc:leave', () => byId('vote-bar').classList.add('hidden'));
 
 // Tells the lecture plan card that a poll opened, moved to its second vote or closed.

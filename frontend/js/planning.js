@@ -120,7 +120,9 @@
   // After a change nothing is being written any more, so the page is always drawn.
   const reloadCourse = async onlyDraw => { if (onlyDraw !== true) await load(); draw(); };
   function promisedList() {
-    const open = data.promises.filter(item => item.status === 'open'), closed = data.promises.filter(item => item.status !== 'open');
+    // An answer that is already shown above, as a next step or under "Where to continue", is not said twice.
+    const shown = new Set([...data.steps.map(step => step.post_id), ...data.resume.flatMap(item => item.answers.map(row => row.post_id))].filter(Boolean));
+    const open = data.promises.filter(item => item.status === 'open'), closed = data.promises.filter(item => item.status !== 'open' && !shown.has(item.post_id));
     const part = (text, items) => items.length ? [el('h3', '', text), SCPromises.list(items, false, reloadCourse)] : [];
     return [...part('Still to come from your lecturer', open), ...part('Answers that arrived', closed)];
   }
@@ -230,7 +232,8 @@
     owed.append(el('h3', '', 'Answers you promised'), data.promises.length ? SCPromises.list(data.promises, true, reloadCourse)
       : el('p', 'pl-empty', 'Nothing is open. In class, press "I\'ll get back to you" on a question, or write here what you promised aloud.'),
       SCPromises.aloudForm(course.courseId, load));
-    return [head, SCRun.courseSection(data.parts, course.courseId, reloadCourse), ...line, columns, owed];
+    const parts = SCRun.courseSection(data.parts, course.courseId, reloadCourse);
+    return data.promises.length ? [head, owed, parts, ...line, columns] : [head, parts, ...line, columns, owed];  // somebody waits for these
   }
   // The topics of the plan along the semester. A topic the lecturer only wrote down has no lecture to start from yet.
   function planLine() {
@@ -515,7 +518,15 @@
     box.append(SCPromises.aloudForm(lecture.courseId, reloadLecture));
     return box;
   }
+  // After class: what is left to do from this lecture, and the way to the next one.
+  function afterClassCard() {
+    const mine = lecture.promises.filter(item => item.session_id === lecture.sessionId), card = el('section', 'pl-after');
+    if (mine.length) card.append(el('h2', '', 'Answers you promised'), SCPromises.list(mine, true, reloadLecture));
+    card.append(button('btn btn-quiet', 'Plan the next class', 'next-class', goBackToCourse));
+    return [card];
+  }
   function lecturePlanCard() {
+    if (lecture.ended) return afterClassCard();
     const {plan, prep, promises} = lecture;
     const card = el('details', 'pl-live'), summary = el('summary');
     card.open = Boolean(lecture.open); summary.dataset.key = 'plan';
@@ -584,8 +595,8 @@
     if (course?.role === 'lecturer' && !typing()) draw();
   });
   document.addEventListener('sc:lecture', ({detail}) => {
-    if (detail.role !== 'lecturer' || !detail.isActive) return;
-    lecture = {sessionId: detail.sessionId, courseId: detail.courseId, promises: null};
+    if (detail.role !== 'lecturer') return;
+    lecture = {sessionId: detail.sessionId, courseId: detail.courseId, promises: null, ended: !detail.isActive};
     loadLecturePlan();
   });
   document.addEventListener('sc:polls-changed', () => { if (lecture) loadLecturePlan(); });  // a closed vote is a new result

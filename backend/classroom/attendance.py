@@ -200,10 +200,12 @@ def control_qr(session_id: int, body: QrControl, request: Request, user: auth.Cu
 
 
 @router.post("/api/attendance/scan")
-def scan(body: Scan, user: auth.CurrentUser, db: auth.Db):
+def scan(body: Scan, request: Request, user: auth.CurrentUser, db: auth.Db):
     if user.role != "student":
         refuse(403, "NOT_STUDENT", "Only students check in. You are signed in as a lecturer")
-    if limits.is_over("wrong QR code", user.email, WRONG_CODES, WRONG_SECONDS):
+    # A public test account belongs to every visitor, so one visitor must not lock the others out.
+    who = f"{user.email} {limits.client_address(request)}" if invites.is_open(user.email) else user.email
+    if limits.is_over("wrong QR code", who, WRONG_CODES, WRONG_SECONDS):
         refuse(429, "TOO_MANY_TRIES", "Too many wrong codes. Wait a few minutes or ask your lecturer")
     # The lock makes parallel scans of one student, and a scan during approval, run one after the other.
     # The unique constraint on (lecture, student) is the final guard.
@@ -219,7 +221,7 @@ def scan(body: Scan, user: auth.CurrentUser, db: auth.Db):
         if not attendance_open(lecture):
             refuse(409, "CLOSED", "Check-in is closed. Ask your lecturer")
         if not qr_is_valid(lecture.id, body.qr_code.strip()):
-            limits.count_and_check("wrong QR code", user.email, WRONG_CODES, WRONG_SECONDS)
+            limits.count_and_check("wrong QR code", who, WRONG_CODES, WRONG_SECONDS)
             refuse(400, "QR_EXPIRED", "This code has expired. Scan the code on the screen now")
         now = models.utcnow()
         exceptions.forget_scanned(db, lecture, user.email)
@@ -251,7 +253,7 @@ def crosscheck(scanned: int, people: int | None, no_phone: int = 0, late: int = 
                    f"{missing} {'student' if missing == 1 else 'students'} did not check in.")
     else:
         status, message = "match", f"{scanned} {'check-in matches' if scanned == 1 else 'check-ins match'} the headcount."
-    return {"status": status, "scanned": scanned, "people": people, "without_phone": no_phone,
+    return {"status": status, "scanned": scanned, "people": people, "without_phone": no_phone, "late": late,
             "difference": None if people is None else abs(scanned - people), "message": message}
 
 
@@ -429,6 +431,9 @@ def report_rows(db, lecture, offset: int) -> list[list[str]]:
         if row.student_email in came:  # only a request from home stays beside a check-in
             name, time, status, _, _ = people[row.student_email]
             people[row.student_email] = (name, time, status, "Room", f"Asked from home at {local_time(row.created_at, offset)}, then checked in")
+        elif row.status == "declined" and row.kind != "home":
+            name, *rest = people.get(row.student_email, (row.student_name, "", missing, "", ""))
+            people[row.student_email] = (name, *rest[:3], f"{ADDED[row.kind]}, removed after approval")
         elif row.status != "declined":  # a declined request leaves the student as they were
             home = row.kind == "home"
             people[row.student_email] = (row.student_name, local_time(row.created_at, offset) if home else "",

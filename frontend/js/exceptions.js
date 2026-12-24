@@ -10,9 +10,9 @@
     const kind = exception?.kind, home = kind === 'home';
     if (said === 'waiting') return ['Your request from home was sent', approved ? 'Your lecturer has not decided yet. Until then the report says "Not decided".'
       : 'Your lecturer decides. You can keep following the lecture.'];
-    if (exception?.status === 'declined') return ['Your lecturer did not accept attendance from home', approved ? 'The report says you were absent. If this is a mistake, talk to your lecturer.'
+    if (home && exception.status === 'declined') return ['Your lecturer did not accept attendance from home', approved ? 'The report says you were absent. If this is a mistake, talk to your lecturer.'
       : 'If you are in the room, scan the code. If this is a mistake, talk to your lecturer.'];
-    if (said === 'present' && exception) return ['✓ You are on the attendance list', home ? 'From home. The report says that you declared it and your lecturer accepted.'
+    if (said === 'present' && exception?.status === 'accepted') return ['✓ You are on the attendance list', home ? 'From home. The report says that you declared it and your lecturer accepted.'
       : kind === 'late' ? 'Your lecturer added you as arrived late.' : 'Your lecturer added you, because your phone did not work.'];
     if (!approved) return null;
     if (said === 'present') return ['✓ You are on the attendance list', `Checked in at ${clock(time)}`];
@@ -29,6 +29,7 @@
     if (box.dataset.signature === signature) return;
     box.dataset.signature = signature;
     box.setAttribute('aria-live', asking ? 'off' : 'polite');  // a form is not news
+    const focused = box.contains(document.activeElement);
     box.replaceChildren();
     if (text) {
       const said = makeNode('div', 'ax-receipt');
@@ -36,6 +37,7 @@
       box.append(said);
     }
     if (canAsk) box.append(asking ? askForm(status) : makeButton('link-btn ax-open', "I'm not in the room", () => { asking = true; drawStudent(status); byId('call-number').focus(); }));
+    if (focused && !asking) focusIfLost(box.querySelector('.ax-receipt') || box.querySelector('button'));
   }
   function askForm(status) {
     const form = makeNode('form', 'ax-ask');
@@ -60,7 +62,7 @@
         await refreshSessionStatus();
         const said = byId('my-attendance').querySelector('.ax-receipt');
         if (said) { said.tabIndex = -1; said.focus({preventScroll: true}); }
-      } catch (error) { problem.textContent = error.message; send.disabled = false; }
+      } catch (error) { problem.textContent = error.message; send.disabled = false; focusIfLost(input); }
     });
     return form;
   }
@@ -126,7 +128,8 @@
     text.append(userText('strong', '', row.name), about);
     const decide = (label, accept, look) => keyed(makeButton(look, label, () =>
       send('/decide', {method: 'POST', json: {ids: [row.id], accept}})), `${accept}${row.id}`);
-    if (row.scanned) { /* the check-in counts; the lecturer only sees both */ }
+    if (row.kind !== 'home' && row.status === 'declined') about.append(' · ', makeNode('span', '', 'removed after approval'));
+    if (row.scanned || (row.kind !== 'home' && row.status === 'declined')) { /* the check-in counts; the lecturer only sees both */ }
     else if (row.status === 'waiting') actions.append(decide('Accept', true, 'btn btn-ink btn-sm'), decide('Not accepted', false, 'btn btn-quiet btn-sm'));
     else if (row.kind === 'home') actions.append(decide(row.status === 'accepted' ? 'Change to not accepted' : 'Change to accepted', row.status !== 'accepted', 'link-btn'));
     else actions.append(keyed(makeButton('link-btn', 'Remove', () => send(`/${row.id}`, {method: 'DELETE'})), `remove${row.id}`));

@@ -133,3 +133,9 @@ details.pl-live[open] { padding-bottom: 16px; }
 /* An English slide title inside a Hebrew line stays in one piece: it moves to its own line instead of breaking in two directions. */
 html[dir="rtl"] :is(#course-next, #lecture-plan) bdi[dir="auto"] { display: inline-block; max-width: 100%; }
 @media (max-width: 700px) { .po-owed, .pl-steps > h3 { margin-top: 20px; } }
+
+/* After the lecture: what is still owed, and the way to the next class. */
+.pl-after { display: grid; justify-items: start; gap: 12px; margin-top: 22px; }
+.pl-after h2 { margin: 0; font-size: 17px; }
+.pl-after .po-list { width: 100%; }
+#notification-items { overflow-wrap: anywhere; }

@@ -96,3 +96,8 @@ html[dir="rtl"] .rn [dir="auto"], html[dir="rtl"] .rn-plan :not(input, textarea)
 .ls-nav:has(+ .ls-board) { margin: 0 0 12px; }
 #live-stage:focus, .rn-what strong:focus, #lecture-title:focus { outline: 0; }
 .pl-steps > h3 { margin-top: 26px; padding-bottom: 8px; }
+
+/* One bar at the bottom at a time: a vote is more urgent than a task. */
+#vote-bar:not(.hidden) ~ #task-bar { display: none; }
+#task-bar .rn-clock { margin-inline-start: auto; color: inherit; font-size: 18px; }
+html:has(.ls-vote-bar:not(.hidden)) #app-toast { bottom: 92px; }

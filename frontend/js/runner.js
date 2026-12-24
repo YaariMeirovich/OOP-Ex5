@@ -4,7 +4,7 @@
 window.SCRun = (() => {
   let lecture = null;  // {id, courseId, staff, active, parts, part, signals, mine, rev}
   let form = null;     // what the lecturer is typing: {id, target, kind, title, minutes, options, correct}
-  let listOpen = false, outlineOpen = null, outlineOf = null, said = '', saidFor = null;
+  let listOpen = false, outlineOpen = null, outlineOf = null, saidFor = null, stage = null, moreTime = false, wanted = null;
   let changedAt = -1e4, pressed = false, late = false, drawn = '';
   const clock = partClock();
   const box = () => byId('class-run');
@@ -37,37 +37,48 @@ window.SCRun = (() => {
   }
   document.addEventListener('sc:lecture', ({detail}) => {
     lecture = {id: detail.sessionId, courseId: detail.courseId, staff: detail.role === 'lecturer', active: detail.isActive, parts: [], part: null};
-    form = null; listOpen = false; said = drawn = '';
+    form = null; listOpen = false; drawn = ''; saidFor = wanted = null;
     if (outlineOf !== detail.sessionId) { outlineOf = detail.sessionId; outlineOpen = null; }  // the page opens again when the lecture ends
     draw();
     loadParts();
   });
   document.addEventListener('sc:state', ({detail: {state, prev}}) => {
     if (!lecture || state.session_id !== lecture.id) return;
-    const changed = lecture.part?.id !== state.part?.id || lecture.rev !== state.parts_rev || lecture.active !== state.is_active
-      || (hasClock(lecture.part) && lecture.part.id === state.part?.id && state.part.seconds_left > clock.left() + 5);  // more time: a student may ask again
+    moreTime = hasClock(lecture.part) && lecture.part.id === state.part?.id && state.part.seconds_left > clock.left() + 5;
+    const changed = lecture.part?.id !== state.part?.id || lecture.rev !== state.parts_rev || lecture.active !== state.is_active || moreTime;  // more time: a student may ask again
     if (lecture.part?.id !== state.part?.id) changedAt = performance.now();
     Object.assign(lecture, {part: state.part, signals: state.signals, rev: state.parts_rev, active: state.is_active});
     clock.set(state.part);
+    byId('task-bar').querySelector('span').textContent = state.part?.kind === 'break' ? 'Break' : 'A task is running';
     draw();
     if (prev && changed) loadParts();
   });
-  document.addEventListener('sc:leave', () => { lecture = form = null; box().className = 'hidden'; });
+  document.addEventListener('sc:leave', () => { lecture = form = null; box().className = 'hidden'; byId('task-bar').classList.add('hidden'); });
   setInterval(tick, 500);
   box().addEventListener('pointerdown', () => { pressed = true; });
   ['pointerup', 'pointercancel'].forEach(name => document.addEventListener(name, () => {
     if (pressed) setTimeout(() => { pressed = false; if (late) { late = false; draw(); } }, 0);
   }));
   function tick() {
-    if (!lecture?.part) { if (said) { said = ''; byId('class-run-said').textContent = ''; } return; }
+    byId('task-bar').classList.toggle('hidden', !(lecture?.part && !lecture.staff && lecture.active && hasClock(lecture.part)) || inSight);
+    if (!lecture?.part) { if (saidFor) { saidFor = null; byId('class-run-said').textContent = ''; } return; }
     const {part} = lecture, left = clock.left();
-    box().querySelectorAll('.rn-clock').forEach(node => { const text = clock.text(); if (node.textContent !== text) node.textContent = text; node.classList.toggle('rn-over', left <= 0); });
+    document.querySelectorAll('#class-run .rn-clock, #task-bar .rn-clock').forEach(node => { const text = clock.text(); if (node.textContent !== text) node.textContent = text; node.classList.toggle('rn-over', left <= 0); });
     box().querySelectorAll('.rn-up').forEach(node => node.classList.toggle('hidden', left > 0));
     box().querySelectorAll('.rn-in').forEach(node => { const text = `${clock.minutesIn()} of ${minutesText(Number(node.dataset.minutes))}`; if (node.dataset.text !== text) { node.dataset.text = text; node.textContent = text; } });
-    let words = clockWords(part, left);
-    if (saidFor === part.id && /started$/.test(words) && said !== words) words = 'More time was added';
-    if (words !== said || saidFor !== part.id) { said = words; saidFor = part.id; byId('class-run-said').textContent = words; }
+    const before = saidFor === part.id ? stage : null, now = clockStage(part, left);
+    if (before !== now || moreTime) byId('class-run-said').textContent = clockWords(part, left, before, moreTime && before);
+    [stage, saidFor, moreTime] = [now, part.id, false];
   }
+
+  /* A student who scrolled down to the slide still sees that a task runs, and how long. */
+  let inSight = true;
+  new IntersectionObserver(entries => { inSight = entries.at(-1).isIntersecting; tick(); }, {rootMargin: '-60px 0px -60px'}).observe(box());
+  byId('task-bar').querySelector('button').addEventListener('click', () => {
+    bringIntoView(box);
+    const title = box().querySelector('.rn-what strong');
+    if (title) { title.tabIndex = -1; title.focus({preventScroll: true}); }
+  });
 
   /* ---- Drawing ---- */
   function draw() {
@@ -94,6 +105,7 @@ window.SCRun = (() => {
       place.focus({preventScroll: true});
     }
     tick();
+    if (wanted) { root.querySelector(`[data-key="${wanted}"]`)?.focus(); wanted = null; }
   }
   function clockNode(part) {
     const node = el('div', 'rn-time');
@@ -174,7 +186,7 @@ window.SCRun = (() => {
       all.setAttribute('aria-expanded', String(listOpen));
       foot.append(all);
     }
-    if (!form) foot.append(button('link-btn', 'Give a task now', 'now', () => { form = {target: 'now', kind: 'task', title: '', minutes: 5, options: ['', ''], correct: ''}; draw(); byId('part-title')?.focus(); }));
+    if (!form) foot.append(button('link-btn', 'Give a task now', 'now', () => { form = {target: 'now', kind: 'task', title: '', minutes: 5, options: ['', ''], correct: ''}; wanted = 'part-title'; draw(); }));
     nodes.push(foot);
     if (form) nodes.push(editor(lecture.courseId, () => { form = null; loadParts(); draw(); }));
     if (listOpen) nodes.push(liveList(parts));
@@ -182,7 +194,7 @@ window.SCRun = (() => {
   }
   function totals(signals) {
     if (!signals || (signals.few && !signals.any)) return 'Nobody has answered yet';
-    if (signals.few) return 'Fewer than 3 students answered, so the totals are hidden';
+    if (signals.few) return 'Fewer than 3 answers now, so the totals are hidden';
     return `Done: ${signals.done} · Need more time: ${signals.more} · Stuck: ${signals.stuck}`;
   }
   const LEFT_OUT = {moved: 'Not reached. Moved to the next class', dropped: 'Left out'};

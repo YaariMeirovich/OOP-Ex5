@@ -94,12 +94,21 @@ def test_additions_after_the_approval_change_nothing_that_was_approved(lecturer,
     assert rows(lecturer, lecture)[STUDENT2][3] == "Absent"
 
 
-def test_an_entry_inside_the_approved_count_stays(lecturer, lecture):
+def test_a_mistake_is_corrected_after_the_approval_and_the_approved_numbers_stay(lecturer, student, lecture):
     add(lecturer, lecture, STUDENT, "no_phone")
-    post(lecturer, lecture, "headcount", people=1)
-    post(lecturer, lecture, "approve", approve_mismatch=False)
-    [entry] = entries(lecturer, lecture)
-    assert error_code(lecturer.delete(f"/api/sessions/{lecture}/exceptions/{entry['id']}")) == (409, "APPROVED")
+    add(lecturer, lecture, STUDENT2, "late")
+    post(lecturer, lecture, "headcount", people=2)
+    assert post(lecturer, lecture, "close", approve_mismatch=False).status_code == 200
+    for entry in entries(lecturer, lecture):
+        assert lecturer.delete(f"/api/sessions/{lecture}/exceptions/{entry['id']}").status_code == 200
+    people = rows(lecturer, lecture)
+    assert [people[email][3] for email in (STUDENT, STUDENT2)] == ["Absent", "Absent"]
+    assert people[STUDENT][5] == "No working phone, removed after approval"
+    assert details(lecturer, lecture)["Approved with a difference"] == "No"  # as it was at the approval
+    assert mine(student, lecture)["said"] == "absent"
+    assert add(lecturer, lecture, STUDENT, "late").status_code == 200  # it was right after all
+    assert rows(lecturer, lecture)[STUDENT][3] == "Present"
+    assert error_code(add(lecturer, lecture, STUDENT, "late")) == (409, "ADDED")
 
 
 def test_the_reports_say_where_and_why(lecturer, student, student2, lecture, db):

@@ -127,10 +127,10 @@ async function restoreSession() {
   try { if (!localStorage.getItem('smartclass-signed-in')) return; } catch (e) {}
   document.body.classList.add('restoring');
   try {
-    const page = history.state?.page, lecture = sessionStorage.getItem('smartclass-lecture'), fromLink = location.hash.startsWith('#checkin=');
+    const {page, place, who} = history.state || {}, lecture = sessionStorage.getItem('smartclass-lecture'), fromLink = location.hash.startsWith('#checkin=');
     enterApp(await api('/api/auth/me'), true);
-    if ((page?.course || page?.assignment) && !fromLink) await openPage(page);
-    else if (lecture && !fromLink) await openLecture(Number(lecture)).catch(() => {});  // deleted meanwhile: the course list stays
+    if (who === currentUser.email && (page?.course || page?.assignment) && !fromLink) await openPage({page});
+    else if (lecture && !fromLink) await openLecture(Number(lecture)).then(() => { if (page?.lecture === Number(lecture)) returnToPlace(place); }, () => {});  // deleted meanwhile: the course list stays
   }
   catch (error) {
     if (error.status === 401) localStorage.removeItem('smartclass-signed-in');

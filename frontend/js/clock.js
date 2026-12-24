@@ -18,10 +18,16 @@ function partClock() {
     text() { const left = this.left(); return `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`; }
   };
 }
-/* For screen readers: the start, the last minute and the end. Not every second. */
-function clockWords(part, left) {
-  if (!part) return '';
-  if (!hasClock(part)) return part.kind === 'question' ? 'A question is open' : 'The next part has started';
-  if (left <= 0) return 'Time is up';
-  return left <= 60 ? 'One minute left' : part.kind === 'break' ? 'The break has started' : 'A new task has started';
+/* For screen readers: the start, the last minute, more time and the end. Not every second.
+   before = the stage that was said last for this part, or null on a page that just met it (perhaps in the middle). */
+const clockStage = (part, left) => (!hasClock(part) ? 'open' : left <= 0 ? 'up' : left <= 60 ? 'last' : 'running');
+function clockWords(part, left, before, moreTime) {
+  const stage = clockStage(part, left), rest = part.kind === 'break';
+  if (stage === 'open') return part.kind === 'question' ? 'A question is open' : 'The next part has started';
+  if (moreTime) return 'More time was added';
+  if (stage === 'up') return 'Time is up';
+  if (before) return stage === 'last' ? 'One minute left' : 'More time was added';
+  if (part.seconds_in < 10) return rest ? 'The break has started' : 'A new task has started';
+  if (stage === 'last') return 'Less than a minute left';
+  return rest ? 'It is a break now' : 'A task is running';
 }

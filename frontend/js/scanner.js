@@ -135,6 +135,7 @@ async function submitCheckin({sessionId, code, method}) {
   } finally {
     checkinBusy = false;
     byId('checkin-submit').disabled = false;
+    focusIfLost(byId('student-checkin-controls').classList.contains('hidden') ? byId('checkin-result') : byId('checkin-submit'));
   }
 }
 
@@ -157,11 +158,12 @@ const CHECKIN_SHOWN_MS = 5000;
 let doneTimer = null;
 function showCheckinDone() {
   clearTimeout(doneTimer);
+  const line = byId('student-attendance-closed'), focused = byId('checkin-result').contains(document.activeElement);
   clearCheckinCard();
-  const line = byId('student-attendance-closed');
   line.textContent = '✓ You are checked in';
   line.classList.remove('hidden', 'missed');
   byId('student-active-tools').classList.add('is-done');
+  if (focused) { line.tabIndex = -1; line.focus({preventScroll: true}); }
 }
 
 /* ---- live camera ---- */

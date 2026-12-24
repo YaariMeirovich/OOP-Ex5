@@ -157,30 +157,53 @@ function rememberLecture(sessionId) {
 
 /* Back and Forward move between the pages of the app, and a reload opens the same page again. The address stays the
    same: history.state holds the page, and the server still decides what this person may open. */
-let movingInHistory = false;
+let turns = 0;  // counts the pages that were opened, so a slow answer never replaces a newer page
 function rememberPage(page) {
   const before = history.state?.page;
-  if (movingInHistory || JSON.stringify(before) === JSON.stringify(page)) return;
-  history[before ? 'pushState' : 'replaceState']({page}, '');
+  if (JSON.stringify(before) === JSON.stringify(page)) return;  // also after Back: the browser is already there
+  history[before ? 'pushState' : 'replaceState']({page, who: currentUser.email}, '');
 }
-async function openPage(page) {
-  movingInHistory = true;
+async function openPage({page, place} = {}) {
   try {
-    if (page?.lecture) await openLecture(page.lecture);
+    if (page?.lecture) { await openLecture(page.lecture); returnToPlace(place); }
     else if (page?.course) openCourseView(page.course, page.title, page.about);
     else if (page?.assignment) {
       currentCourseId = page.of; currentCourseTitle = page.title; currentCourseDescription = page.about;
       openAssignmentView(page.assignment, page.name);
     } else goHome();
-  } catch (error) { goHome(); showToast(error.message, true); }
-  finally { movingInHistory = false; }
+  } catch (error) { history.replaceState(null, ''); goHome(); showToast(error.message, true); }
 }
+let lastState = null;  // the history entry of the page on the screen
 window.addEventListener('popstate', event => {
-  if (!currentUser || document.querySelector('dialog[open]')) return;
-  if (event.state?.page) openPage(event.state.page);
+  if (!currentUser) return;
+  if (document.querySelector('.join-overlay:not(.hidden)') && lastState) {  // Back closes an open window, and the page under it stays
+    history.pushState(lastState, '');
+    return closeWindows();
+  }
+  if (event.state?.page && event.state.who === currentUser.email) openPage(event.state);
+  else if (event.state?.page) { history.replaceState(null, ''); goHome(); }  // a page of somebody else who used this tab
 });
 
+/* A reload or Back in a lecture that ended also returns to its slide, tab and question. */
+function rememberPlace(change) {
+  const state = history.state;
+  if (!state?.page?.lecture || state.page.lecture !== currentSessionId || currentSessionIsActive) return;
+  const place = {...state.place, ...change};
+  if (JSON.stringify(place) !== JSON.stringify(state.place)) history.replaceState(lastState = {...state, place}, '');
+}
+function returnToPlace(place) {
+  if (!place || currentSessionIsActive) return;
+  if (place.tab) setSessionTab(place.tab);
+  if (place.slide > 1) SCLive.show(place.slide);
+  if (place.question) showQuestion(place.question);
+  else if (place.poll) showPoll(place.poll);
+  else if (place.slide > 1) document.addEventListener('sc:view', () => bringIntoView(() => byId('live-stage')), {once: true});
+}
+document.addEventListener('sc:view', ({detail}) => { if (detail.slide) rememberPlace({slide: detail.slide}); });
+
 function hideAllSections() {
+  turns += 1;
+  queueMicrotask(() => { lastState = history.state; });  // once the caller has remembered its page
   rememberLecture(null);
   announcePage('sc:leave');
   if (!byId('camera-overlay').classList.contains('hidden')) closeClassCamera();
@@ -587,7 +610,9 @@ async function submitJoinCourse(event) {
   finally {button.disabled = false;}
 }
 document.addEventListener('keydown', event => {
-  if (event.key !== 'Escape') return;
+  if (event.key === 'Escape') closeWindows();
+});
+function closeWindows() {
   closeCourseMenu();
   closeJoinCourseDialog();
   closeEditAssignment();
@@ -595,7 +620,7 @@ document.addEventListener('keydown', event => {
   toggleNotificationPanel(false);
   hidePhoneQrLarge();
   if (!byId('camera-overlay').classList.contains('hidden')) closeClassCamera();
-});
+}
 
 async function loadRealSessionsForCourse() {
   const live = byId('live-sessions-list');
@@ -694,7 +719,10 @@ async function startSession() {
 
 // Opens a lecture when only its number is known (notification or attendance link).
 async function openLecture(sessionId) {
+  const turn = ++turns;
   const status = await api(`/api/sessions/${sessionId}/status`);
+  // Another page was opened while this one was loading: whoever waits for this lecture has nothing left to do.
+  if (turn !== turns) return new Promise(() => {});
   currentCourseId = status.course_id;
   currentCourseTitle = status.course_title;
   currentCourseDescription = '';
@@ -703,6 +731,7 @@ async function openLecture(sessionId) {
 }
 
 function openSessionView(sessionId, isActive) {
+  const again = currentSessionId === Number(sessionId) && document.activeElement !== document.body;
   hideAllSections();
   rememberLecture(sessionId);
   rememberPage({lecture: Number(sessionId)});
@@ -710,6 +739,7 @@ function openSessionView(sessionId, isActive) {
   currentSessionIsActive = Boolean(isActive);
   tabUnread.forum = []; tabUnread.polls = [];
   byId('session-view-section').classList.remove('hidden');
+  byId('lecture-plan').after(byId('live-stage'));
   byId('view-session-id').textContent = currentSessionId;
   setLectureTitle(null);
   byId('btn-rename-lecture').classList.toggle('hidden', currentUser.role !== 'lecturer');
@@ -755,6 +785,8 @@ function openSessionView(sessionId, isActive) {
   refreshSessionStatus();  // title, attendance state, and whether the lecture is really still live
   window.SCLive?.open(currentSessionId);
   announcePage('sc:lecture', {sessionId: currentSessionId, courseId: currentCourseId, role: currentUser.role, isActive: currentSessionIsActive});
+  byId('btn-end-lecture').disabled = false;
+  if (again) setTimeout(() => focusIfLost(byId('lecture-title')), 0);  // the lecture ended, and its live tools are gone
 }
 
 /* Live updates over the lecture's WebSocket (live.js). Asking the server every few seconds stays as a slower safety net. */
@@ -1112,6 +1144,7 @@ function updateSideNav() {
 
 function setSessionTab(name) {
   tabToChoose = false;
+  rememberPlace({tab: name, question: null, poll: null});
   document.querySelectorAll('.session-tabs [role="tab"]').forEach(tab => {
     const selected = tab.dataset.tab === name;
     tab.setAttribute('aria-selected', String(selected));

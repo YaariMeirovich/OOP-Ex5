@@ -22,8 +22,8 @@ window.SCResume = (() => {
       stage.focus({preventScroll: true});
     };
     if (currentSessionId !== sessionId) {
-      document.addEventListener('sc:view', bring, {once: true});
       await openLecture(sessionId);
+      document.addEventListener('sc:view', bring, {once: true});
       SCLive.show(slide);
     } else { SCLive.show(slide); bring(); }
   }
@@ -70,6 +70,7 @@ window.SCResume = (() => {
         done.disabled = true;
         await api(`/api/sessions/${item.session_id}/visit`, {method: 'PUT', json: {slides: [], finished: true}});
         await reload();
+        focusIfLost(document.querySelector('#course-next h2'));
       }));
       actions.append(done);
       row.append(text, actions, ...news(item.session_id, item));

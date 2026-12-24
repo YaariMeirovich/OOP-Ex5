@@ -148,13 +148,16 @@ def add_exception(session_id: int, body: Addition, user: auth.CurrentUser, db: a
             refuse(409, "CHECKED_IN", "This student already checked in")
         row = find(db, lecture, email)
         if row and row.kind != "home":
-            refuse(409, "ADDED", "This student is already on the list")
-        if row:  # asked from home, but the lecturer saw them in the room
+            if row.status != "declined":
+                refuse(409, "ADDED", "This student is already on the list")
+            row.status, row.decided_at = "accepted", models.utcnow()  # removed after the approval, and now back as it was
+        elif row:  # asked from home, but the lecturer saw them in the room
             db.delete(row)
             db.flush()
-        now = models.utcnow()
-        db.add(models.AttendanceException(session_id=session_id, student_email=email, student_name=name[:100],
-                                          kind=body.kind, status="accepted", created_at=now, decided_at=now))
+        if not row or row.kind == "home":
+            now = models.utcnow()
+            db.add(models.AttendanceException(session_id=session_id, student_email=email, student_name=name[:100],
+                                              kind=body.kind, status="accepted", created_at=now, decided_at=now))
     hub.publish(session_id)
     return {"message": "Added"}
 
@@ -182,13 +185,17 @@ def decide(session_id: int, body: Decision, user: auth.CurrentUser, db: auth.Db)
 
 @router.delete("/api/sessions/{session_id}/exceptions/{exception_id}")
 def remove_exception(session_id: int, exception_id: int, user: auth.CurrentUser, db: auth.Db):
-    """Only what the lecturer added. A request of a student is declined, so the student sees an answer."""
+    """Only what the lecturer added. A request of a student is declined, so the student sees an answer.
+
+    An entry that was there at the approval stays, marked as removed: the student is absent again, and the numbers that
+    were compared with the headcount do not change."""
     with write_lock(db):
         lecture = lecture_for_lecturer(db, session_id, user)
         row = db.get(models.AttendanceException, exception_id)
         require(row and row.session_id == session_id and row.kind != "home", 404, "This entry no longer exists")
-        if row.kind == "no_phone" and lecture.approved_at and not is_later(lecture, row):
-            refuse(409, "APPROVED", "This student was part of the approved count. Restart attendance to change it")
-        db.delete(row)
+        if lecture.approved_at and not is_later(lecture, row):
+            row.status, row.decided_at = "declined", models.utcnow()
+        else:
+            db.delete(row)
     hub.publish(session_id)
     return {"message": "Removed"}

@@ -317,6 +317,8 @@ def plan_view(db, items, found: dict) -> list[dict]:
               .options(selectinload(models.Poll.votes))
               .filter(models.Poll.plan_item_id.in_(ids), closed_concept()).order_by(models.Poll.id)}
     lecture_ids = {item.session_id for item in items}
+    started = (db.query(models.Session.id, models.Session.started_at).filter_by(course_id=items[0].course_id)
+               .order_by(models.Session.started_at.desc()).all() if any(item.done for item in items) else [])
     titles = {s.id: lecture_title(s) for s in db.query(models.Session).filter(models.Session.id.in_(lecture_ids))}
     view = []
     for item in items:
@@ -327,8 +329,18 @@ def plan_view(db, items, found: dict) -> list[dict]:
         view.append({"id": item.id, "kind": item.kind, "label": item.label, "session_id": item.session_id,
                      "lecture_title": titles.get(item.session_id), "slide": item.slide, "done": item.done,
                      "evidence": evidence, "before": before or None,
-                     "now": check_result(checks[item.id]) if item.id in checks else None})
+                     "now": check_result(checks[item.id]) if item.id in checks else None,
+                     "returned_in": returned_in(item, checks.get(item.id), started)})
     return view
+
+
+def returned_in(item, check, started) -> int | None:
+    """The lecture where the topic came back: where it was asked, or the last one before it was ticked."""
+    if check:
+        return check.session_id
+    if not item.done or not item.covered_at:
+        return None
+    return next((session_id for session_id, start in started if start <= item.covered_at), None)
 
 
 # ---- The lecturer's plan ----

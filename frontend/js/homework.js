@@ -127,7 +127,7 @@ function showDueDates() {
   if (!original) return;
   const mine = mySubmission && mySubmission.assignmentId === currentAssignmentId ? mySubmission : null;
   const revision = (askedRevision(mine) || {}).due_date;
-  byId('assignment-due').textContent = revision ? `Revision due · ${revision}` : `DUE · ${original}`;
+  byId('assignment-due').textContent = revision ? `Revision due · ${revision}` : `Due · ${original}`;
   byId('assignment-original-due').textContent = revision ? `Original due date · ${original}` : '';
   byId('assignment-original-due').classList.toggle('hidden', !revision);
 }

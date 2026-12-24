@@ -1,0 +1,52 @@
+/* The line of the semester (js/semester.js and the opening page). Tokens come from the look; only logical sides, so Hebrew mirrors. */
+.sm { --column: calc(100% / var(--n)); position: relative; min-width: calc(var(--n) * 92px); }
+.sm-scroll { overflow-x: auto; margin-top: 18px; padding-inline-end: 1px; container-type: inline-size; }
+.sm-stops, .sm-lane { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); }
+.sm-stops, .sm-lanes { margin: 0; padding: 0; list-style: none; }
+.sm-stop { position: relative; min-width: 0; padding-block: 0 14px; border-inline-start: 1px solid var(--rule); }
+.sm-stop > button { display: block; width: 100%; padding: 0; border: 0; background: none; color: inherit; text-align: start; }
+.sm-stop > button, .sm-stop.next, .sm-stop > div { padding-inline: 10px 8px; }
+.sm-stop b { display: block; color: var(--ink-2); font-family: var(--mono, var(--sans)); font-size: 14px; font-weight: 500; line-height: 1.4; }
+.sm-stop span { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; color: var(--ink); font-size: 14px; font-weight: 500; line-height: 1.35; text-align: start; }
+.sm-stop span { overflow-wrap: anywhere; hyphens: auto; }
+.sm.many .sm-stop span { -webkit-line-clamp: 3; }
+.sm-stop small { color: var(--live); font-size: 14px; font-weight: 500; }
+.sm-stop > button:hover span { text-decoration: underline; text-underline-offset: 3px; }
+.sm-stop.next { border-inline-start: 1px solid var(--ink); }
+.sm-stop:is(.next, .earlier) span { padding-top: 20px; padding-inline-start: 0; }
+.sm-stop.earlier { padding-inline: 10px 8px; }
+.sm-stop.earlier span { color: var(--ink-2); font-weight: 400; }
+.sm-stop.next span { font-weight: 600; }
+.sm-lanes { position: relative; padding-bottom: 12px; border-top: 1px solid var(--ink); }
+/* the ticks of the lectures run down through the lanes */
+.sm-lanes { background: repeating-linear-gradient(to right, var(--rule) 0 1px, transparent 1px var(--column)); }
+html[dir="rtl"] .sm-lanes { background: repeating-linear-gradient(to left, var(--rule) 0 1px, transparent 1px var(--column)); }
+.sm-lane { padding-top: 14px; }
+/* the words stay in view while the line scrolls under them */
+.sm-name { position: sticky; inset-inline-start: 0; z-index: 1; max-width: 100cqi; grid-row: 1; justify-self: start; min-width: 0; margin: 0; margin-inline-start: 2px; padding-inline: 8px; background: var(--sm-ground, var(--sheet)); line-height: 1.4; }
+.sm-name > :first-child { unicode-bidi: isolate; font-size: 15px; font-weight: 500; overflow-wrap: anywhere; }
+.sm-name { display: flex; flex-wrap: wrap; gap: 0 10px; align-items: baseline; }
+.sm-name small { color: var(--ink-2); font-size: 14px; }
+.sm-lane.done .sm-name small { color: var(--live-text, var(--live)); }
+.sm-bar { position: relative; grid-row: 2; height: 14px; margin-top: 4px; }
+.sm-bar::before { content: ""; position: absolute; inset-inline: 0; top: 6px; border-top: 2px solid var(--live); }
+.sm-bar::after { content: ""; position: absolute; top: 2px; inset-inline-end: -5px; box-sizing: border-box; width: 10px; height: 10px; border: 2px solid var(--live); border-radius: 50%; background: var(--live); }
+.sm-bar.waits::before { border-top-style: dashed; border-top-color: var(--ink-3); }
+.sm-bar.waits::after { top: 1px; inset-inline-end: -6px; width: 12px; height: 12px; border-color: var(--ink); background: var(--sm-ground, var(--sheet)); }
+/* covered is a tick on a full line, open is a ring on a dashed one: they differ without the colour too */
+.sm-bar.end::after { content: "\2713"; display: grid; place-items: center; top: -2px; inset-inline-end: -9px; width: 18px; height: 18px; color: var(--live-ink); font: 700 12px/1 system-ui, sans-serif; }
+.sm-bar.point::before { display: none; }
+.sm-bar.point::after { inset-inline: -7px auto; }
+/* where the topic was marked */
+.sm-name + .sm-bar::before { inset-inline-start: 0; }
+.sm-name + .sm-bar { border-inline-start: 2px solid var(--live); }
+.sm-name + .sm-bar.waits { border-inline-start-color: var(--ink); }
+.sm-name + .sm-bar.point { border-inline-start: 0; }
+@media (max-width: 640px) {
+  .sm { min-width: calc(var(--n) * 70px); }
+  .sm-stop span { font-size: 14px; }
+  .sm.many { min-width: calc(var(--n) * 96px); }
+  .sm-stop > button, .sm-stop:is(.next, .earlier), .sm-stop > div { padding-inline: 6px 2px; }
+  .sm-stop span { -webkit-line-clamp: 3; }
+  .sm-name { grid-column: 1 / -1 !important; margin: 0; padding-inline: 0 8px; }
+}

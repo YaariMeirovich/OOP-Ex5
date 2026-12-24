@@ -320,7 +320,8 @@ def test_plan_item_lifecycle(lecturer, db):
     assert data["plan"][0] == {
         "id": item["id"], "kind": "question", "label": "Explain recursion", "session_id": lecture,
         "lecture_title": f"Lecture #{lecture}", "slide": 3, "done": False,
-        "evidence": {"type": "question", "me_too": 1, "status": "unanswered"}, "before": None, "now": None}
+        "evidence": {"type": "question", "me_too": 1, "status": "unanswered"}, "before": None, "now": None,
+        "returned_in": None}
     own = lecturer.post(PLAN, json={"kind": "own", "label": " Exam tips "}).json()["id"]
     assert lecturer.patch(f"/api/plan/{own}", json={"done": True, "label": "Exam"}).json() == {
         "id": own, "label": "Exam", "done": True}
@@ -371,6 +372,22 @@ def test_before_and_now_come_from_the_question_asked_from_the_plan(lecturer, db)
     assert progress()[1] == {"correct": 1, "voters": 3}  # an open vote is not a result
     concept(db, lecture, [[0, 0]], plan_item_id=item)
     assert progress()[1] == {"correct": None, "voters": None, "few": True}
+
+
+def test_plan_says_in_which_lecture_a_topic_came_back(lecturer, db):
+    marked = ended(db)
+    item, asked = (lecturer.post(PLAN, json={"kind": "own", "label": label}).json()["id"] for label in ("Loops", "Trees"))
+
+    def returned():
+        return {topic["label"]: topic["returned_in"] for topic in lecturer.get(NEXT).json()["plan"]}
+    assert returned() == {"Loops": None, "Trees": None}
+    later = ended(db)
+    lecturer.patch(f"/api/plan/{item}", json={"done": True})
+    concept(db, marked, [[0, 0, 1]], plan_item_id=asked)
+    ended(db)  # a lecture after the tick does not change where it was covered
+    assert returned() == {"Loops": later, "Trees": marked}
+    lecturer.patch(f"/api/plan/{item}", json={"done": False})
+    assert returned()["Loops"] is None
 
 
 def test_deleting_the_lecture_keeps_the_plan_label(lecturer, db):

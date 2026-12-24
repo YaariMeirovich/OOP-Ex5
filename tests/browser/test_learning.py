@@ -251,3 +251,64 @@ def test_lost_slide_from_class_to_covered_and_never_back(people, api, server, he
     lecturer.wait_for_selector(".pl-plan li.done")
     assert re.findall(r"\d", lecturer.locator(".pl-class .pl-trend").inner_text()) == ["3", "3", "3"]
     assert lecturer.locator(".pl-suggestions").count() == 0
+
+
+@pytest.mark.parametrize("hebrew", [False, True], ids=["en", "he"])
+def test_the_line_shows_what_came_back_and_what_waits(people, api, hebrew):
+    """Two topics of one lecture: the covered bar ends at a lecture, the open one runs on to the next class."""
+    lecturer = people("lecturer@example.com", hebrew=hebrew)
+    students = [people(email) for email in STUDENTS]
+
+    def lecture(topics=()):
+        number = api(lecturer, "POST", "/api/sessions/start", {"course_id": COURSE})["session_id"]
+        for topic in topics:
+            poll = api(lecturer, "POST", f"/api/sessions/{number}/polls", {
+                "question": topic, "options": ["No", "Yes"], "is_concept": True, "correct_option": 1})["poll_id"]
+            for student in students:
+                api(student, "POST", f"/api/polls/{poll}/vote", {"option": 0})
+            api(lecturer, "POST", f"/api/polls/{poll}/close")
+            items.append(api(lecturer, "POST", f"/api/courses/{COURSE}/plan",
+                             {"kind": "poll", "source_id": str(poll), "label": topic})["id"])
+        api(lecturer, "POST", f"/api/sessions/{number}/close", {})
+    items = []
+    long_name = "Why does a balanced tree need a rotation after almost every insertion, and what does it cost? " * 2
+    lecture(("Pop", long_name[:115]))
+    lecture()
+    api(lecturer, "PATCH", f"/api/plan/{items[0]}", {"done": True})
+    open_course(lecturer)
+    lanes = {done: lecturer.locator(f"#course-next .sm-lane{'.done' if done else ':not(.done)'}") for done in (True, False)}
+    for lane in lanes.values():
+        lane.wait_for()
+    covered, waiting = (lanes[done].locator(".sm-bar").bounding_box() for done in (True, False))
+    begins = (lambda box: box["x"] + box["width"]) if hebrew else (lambda box: box["x"])
+    assert abs(begins(covered) - begins(waiting)) < 3  # both were marked in the first lecture
+    assert waiting["width"] > covered["width"] * 1.8
+    # A long semester on a phone: the line scrolls inside its box, and the names stay in view.
+    for _ in range(11):
+        lecture()
+    phone = people("lecturer@example.com", phone=True, hebrew=hebrew)
+    open_course(phone)
+    phone.wait_for_selector("#course-next .sm-stop.earlier", state="attached")
+    assert phone.locator("#course-next .sm-stop").count() == 13  # earlier ones, eleven lectures and the next class
+    assert sideways(phone) <= 0
+    name = phone.locator("#course-next .sm-lane:not(.done) .sm-name").bounding_box()
+    assert name["x"] >= 0 and name["x"] + name["width"] <= 375
+    # The lectures and the homework are one press away from the top.
+    phone.locator(".stat-strip button").nth(1).click()
+    phone.wait_for_function("document.activeElement.id === 'course-assignments-heading'")
+    phone.locator("#course-next .sm-stop button").last.click()
+    phone.wait_for_selector("#session-view-section:not(.hidden)")
+
+
+def test_course_menu_opens_and_closes_from_the_keyboard(people):
+    page = people("lecturer@example.com")
+    page.click("#nav-home")
+    page.wait_for_selector("#side-course-list:not(.hidden) .side-course >> text=Introduction")
+    page.locator("#side-course-list .side-course", has_text="Introduction").click()
+    page.wait_for_selector("#course-view-section:not(.hidden)")
+    if page.evaluate("coursesAreMenu()"):  # over the page, so it must not stay open
+        page.wait_for_selector("#side-course-list", state="hidden")
+        page.click("#nav-home")
+        page.keyboard.press("Escape")
+        page.wait_for_selector("#side-course-list", state="hidden")
+        assert page.evaluate("document.activeElement.id") == "nav-home"

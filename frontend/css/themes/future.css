@@ -137,7 +137,7 @@ html[dir="rtl"] .login-board h1 { letter-spacing: -.02em; line-height: 1.02; }
 .login-features li { display: block; padding-top: 14px; border-top: 1px solid var(--rule-2); }
 .login-features svg { display: none; }
 .login-features strong { margin-bottom: 4px; font-weight: 500; }
-figure.ld-plan { display: none; }  /* the first screen of this look stays as it was */
+.landing { --sm-ground: var(--paper); }  /* the words on the line of the semester cover its ticks */
 .login-panel { background: var(--paper); }
 .login-panel::before { content: ""; position: absolute; inset-block: 0; inset-inline-start: -1px; width: 3px; background: var(--light); box-shadow: 0 0 26px rgba(109,242,207,.6); animation: light-on .7s cubic-bezier(.2,.8,.2,1) both; }
 @keyframes light-on { from { transform: scaleY(0); opacity: .2; } }
@@ -187,8 +187,8 @@ html[dir="rtl"] .course-title { letter-spacing: 0; }
 
 /* ---------- 9. Course page ---------- */
 .stat-strip { margin-bottom: 36px; border: 0; background: none; grid-template-columns: repeat(3, auto); justify-content: start; gap: 48px; }
-.stat-strip > div { padding: 0; }
-.stat-strip > div + div { border: 0; }
+.stat-strip > button { padding: 0; }
+.stat-strip > button + button { border: 0; }
 .stat-strip strong { font-size: 46px; font-weight: 600; }
 .dot-live { width: 8px; height: 8px; background: var(--ink-3); box-shadow: none; }
 .panel:has(.lecture-tile.live) .dot-live { background: var(--light); box-shadow: var(--halo); }

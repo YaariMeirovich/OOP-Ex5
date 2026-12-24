@@ -120,7 +120,7 @@ function drawCode() {
   const valid = projector.code && Date.now() < projector.codeUntil;
   byId('pj-qr').classList.toggle('hidden', !valid);
   byId('pj-qr-wait').classList.toggle('hidden', Boolean(valid));
-  byId('pj-code').textContent = valid ? projector.code.qr_code : '';
+  byId('pj-code').textContent = valid ? codeDigits(projector.code.qr_code) : '';
   if (valid && byId('pj-qr').dataset.text !== projector.code.qr_text) {
     byId('pj-qr').dataset.text = projector.code.qr_text;
     byId('pj-qr').src = qrImageUrl(projector.code.qr_text, '#000000');

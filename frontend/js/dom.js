@@ -46,7 +46,10 @@ function keepFocus(box, redraw) {
 }
 
 // Draw QR codes in the browser (no server image library needed, nothing sent to third parties).
-function qrImageUrl(text, dark = '#1c2b4a', level = 'M') {
+// Eight digits are read aloud and typed more easily in two halves. The server's name for the code starts with "QR-".
+const codeDigits = code => code.replace(/^QR-(\d{4})(\d{4})$/, '$1 $2');
+const qrColor = () => getComputedStyle(document.documentElement).getPropertyValue('--qr').trim() || '#1c2b4a';
+function qrImageUrl(text, dark = qrColor(), level = 'M') {
   const qr = new SmartQR.QRCode(-1, SmartQR.ECL[level] || SmartQR.ECL.M);
   qr.addData(String(text)); qr.make();
   const count = qr.getModuleCount(), quiet = 4, scale = 10, size = (count + quiet * 2) * scale;

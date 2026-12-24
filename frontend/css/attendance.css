@@ -37,7 +37,7 @@
 .photo-step-number { display: grid; place-items: center; flex-basis: 36px; width: 36px; height: 36px; border-radius: 50%; border: 1.5px solid var(--rule-2); font-weight: 700; }
 .photo-step-text { display: grid; flex: 1 1 150px; min-width: 0; }
 .photo-step-text strong { font-size: 15.5px; }
-.photo-step-text span { color: var(--ink-3); font-size: 13.5px; }
+.photo-step-text span { color: var(--ink-3); font-size: 14px; }
 .photo-step-text b { color: var(--live-dark); font-size: 14px; }
 .photo-step-actions { display: flex; gap: 8px; }
 .photo-step-actions .btn { min-height: 44px; }
@@ -50,7 +50,7 @@
 .photo-result p { font-size: 14px; color: var(--ink-2); }
 .photo-result dl { display: flex; gap: 32px; margin: 10px 0; }
 .photo-result dl.hidden { display: none; }
-.photo-result dt { color: var(--ink-3); font-size: 13px; }
+.photo-result dt { color: var(--ink-3); font-size: 14px; }
 .photo-result dd { margin: 0; font-family: var(--serif); font-size: 28px; font-weight: 700; }
 #phone-local-note { color: var(--amber-ink); }
 @media (max-width: 520px) {

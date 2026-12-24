@@ -19,7 +19,7 @@ html[dir="rtl"] .ls-nav .btn svg { transform: scaleX(-1); }
 .ls-readouts { overflow: hidden; margin-bottom: 10px; border-radius: var(--r); background: var(--board); }
 .ls-readout { display: flex; align-items: baseline; flex-wrap: wrap; column-gap: 8px; padding: 14px 18px; }
 .ls-readout + .ls-readout { border-top: 1px dashed rgba(238,242,246,.28); }
-.ls-readout > span { flex-basis: 100%; color: var(--chalk-dim); font-size: 13.5px; font-weight: 600; }
+.ls-readout > span { flex-basis: 100%; color: var(--chalk-dim); font-size: 14px; font-weight: 600; }
 .ls-readout strong { font-family: var(--serif); font-size: 44px; font-weight: 700; line-height: 1.1; font-variant-numeric: tabular-nums; }
 .ls-readout small { color: var(--chalk-dim); font-size: 14px; }
 .ls-readout + .ls-readout strong { color: var(--marker); }
@@ -44,8 +44,7 @@ html[dir="rtl"] .ls-nav .btn svg { transform: scaleX(-1); }
 @media (max-width: 1023px) { .ls-return { top: 62px; } .live-stage .ls-offline { top: 70px; } .ls-return ~ .live-stage .ls-offline { top: 142px; } }
 
 /* A poll waits for this student's vote. Kept at the bottom of the screen; "Return to live" is at the top. */
-.ls-vote-bar { position: sticky; bottom: max(12px, env(safe-area-inset-bottom)); z-index: 30; display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 18px; padding: 10px 10px 10px 18px; border: 1px solid var(--marker); border-radius: var(--r); background: var(--board-2); box-shadow: var(--shadow); font-weight: 600; }
-html[dir="rtl"] .ls-vote-bar { padding: 10px 18px 10px 10px; }
+.ls-vote-bar { position: sticky; bottom: max(12px, env(safe-area-inset-bottom)); z-index: 30; display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 18px; padding-block: 10px; padding-inline: 18px 10px; border: 1px solid var(--marker); border-radius: var(--r); background: var(--board-2); box-shadow: var(--shadow); font-weight: 600; }
 .poll-card { scroll-margin-top: 84px; }
 @media (max-width: 1023px) { .ls-return ~ .session-extras-grid .poll-card { scroll-margin-top: 200px; } }  /* below "Return to live", which takes up to four lines */
 /* Out of the way while somebody writes: the keyboard leaves little room. The space of the bar stays, so nothing jumps. */
@@ -62,15 +61,15 @@ html:has(.ls-vote-bar:not(.hidden)) { scroll-padding-bottom: 96px; }
 .ls-heat-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 8px; margin-top: 12px; }
 .ls-heat-grid.ls-with-lost { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
 .ls-heat-cell { display: grid; align-content: start; justify-items: start; gap: 1px; min-height: 78px; padding: 9px 12px; border: 1px solid var(--rule-2); border-radius: 10px; background: color-mix(in srgb, var(--marker) var(--heat), var(--paper)); color: var(--ink); text-align: start; }
-.ls-heat-cell span { font-size: 13px; font-weight: 600; }
+.ls-heat-cell span { font-size: 14px; font-weight: 600; }
 .ls-heat-cell strong { font-family: var(--serif); font-size: 24px; line-height: 1.15; }
-.ls-heat-cell small { font-size: 12.5px; }
+.ls-heat-cell small { font-size: 13.5px; }
 .ls-heat-cell:hover { border-color: var(--ink); }
 .ls-heat-cell[aria-current="true"] { box-shadow: 0 0 0 2px var(--ink-3); }
 .ls-heat-cell[aria-pressed="true"] { box-shadow: 0 0 0 3px var(--ink); }
 
 /* ---------- Questions ---------- */
-.fq-about { grid-column: 2 / -1; grid-row: 2; display: flex; align-items: center; gap: 10px; color: var(--ink-3); font-size: 13.5px; font-weight: 600; }
+.fq-about { grid-column: 2 / -1; grid-row: 2; display: flex; align-items: center; gap: 10px; color: var(--ink-3); font-size: 14px; font-weight: 600; }
 select.field-control { width: auto; max-width: 100%; min-height: 40px; padding-block: 6px; font-size: 14px; }
 .fq-about select.field-control { padding-inline: 10px; }
 #poll-correct { width: 100%; }
@@ -87,12 +86,12 @@ html[dir="rtl"] :is(.forum-post, .poll-card, .pj-poll) > [dir="auto"], html[dir=
 .fq-slide-filter { display: inline-flex; align-items: center; gap: 10px; color: var(--ink-2); font-size: 14px; }
 .fq-group { margin-top: 14px; padding-bottom: 6px; border-bottom: 2px solid var(--rule-2); font-size: 17px; }
 .fq-meta { display: flex; flex-wrap: wrap; gap: 6px; margin: 2px 0 4px; }
-.fq-chip { display: inline-block; padding: 2px 10px; border-radius: 999px; background: var(--tint); color: var(--ink-2); font-size: 12.5px; font-weight: 600; }
+.fq-chip { display: inline-block; padding: 2px 10px; border-radius: 999px; background: var(--tint); color: var(--ink-2); font-size: 13.5px; font-weight: 600; }
 .fq-unanswered { background: var(--amber-tint); color: var(--amber-ink); }
 .fq-unclear { background: var(--red-tint); color: var(--red); }
 .fq-got_it { background: var(--live-tint); color: var(--live-dark); }
 .fq-who { display: flex; align-items: center; gap: 8px; }
-.fq-role { padding: 0 8px; border-radius: 999px; background: var(--ink); color: var(--on-ink); font-size: 12px; font-weight: 600; }
+.fq-role { padding: 0 8px; border-radius: 999px; background: var(--ink); color: var(--on-ink); font-size: 13.5px; font-weight: 600; }
 .fq-metoo { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 4px 0; }
 .fq-confirm { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 10px; color: var(--ink-2); font-size: 14px; }
 
@@ -108,7 +107,7 @@ html[dir="rtl"] :is(.forum-post, .poll-card, .pj-poll) > [dir="auto"], html[dir=
 .pv-mark { flex: 0 0 18px; height: 18px; border: 2px solid var(--ink-3); border-radius: 50%; }
 .pv-mark.pv-many { border-radius: 5px; }
 .pv-mark.on { border-color: var(--ink); background: var(--ink); box-shadow: inset 0 0 0 3px var(--sheet); }
-.pv-tag { padding: 1px 9px; border-radius: 999px; background: var(--live); color: var(--live-ink); font-size: 12.5px; font-weight: 700; }
+.pv-tag { padding: 1px 9px; border-radius: 999px; background: var(--live); color: var(--live-ink); font-size: 13.5px; font-weight: 700; }
 .pv-tag-mine { background: var(--tint); color: var(--ink); }
 .sc-poll-option.pv-is-correct { border-color: var(--live); }
 .pv-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
@@ -116,7 +115,7 @@ html[dir="rtl"] :is(.forum-post, .poll-card, .pj-poll) > [dir="auto"], html[dir=
 .pv-compare-head strong { flex-basis: 100%; font-size: 16px; }
 .pv-key::before { content: ""; display: inline-block; width: 12px; height: 12px; margin-inline-end: 6px; border-radius: 3px; background: var(--ink-3); vertical-align: -1px; }
 .pv-key-second::before { background: var(--marker); }
-.pv-round { display: grid; grid-template-columns: 52px minmax(0, 1fr) 76px; align-items: center; gap: 10px; padding-inline: 13px; font-size: 13px; color: var(--ink-2); }
+.pv-round { display: grid; grid-template-columns: 52px minmax(0, 1fr) 76px; align-items: center; gap: 10px; padding-inline: 13px; font-size: 14px; color: var(--ink-2); }
 .pv-round .sc-poll-votes { text-align: end; color: var(--ink-2); }
 .sc-poll-results.pv-first div { background: var(--ink-3); }
 .sc-poll-results.pv-second div { background: var(--marker); }
@@ -180,6 +179,6 @@ body.projector .pj-poll .pv-options:has(.pv-round) div.sc-poll-option { margin-t
   .live-stage { padding: 16px; }
   .ls-nav { gap: 6px; }
   .ls-nav .btn { min-width: 0; padding: 0 12px; }
-  .ls-position { min-width: 0; flex: 1; }
+  .ls-position { min-width: 0; flex: 1; white-space: nowrap; }
   .pv-round { padding-inline: 2px; }
 }

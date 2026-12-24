@@ -12,7 +12,7 @@ html[dir="rtl"] :is(#course-next, #lecture-plan) :not(input)[dir="auto"] { text-
 .pl-list > li + li { border-top: 1px dashed rgba(238,242,246,.24); }
 .pl-step { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 60px; padding: 11px 4px; border: 0; background: none; text-align: start; }
 .pl-step:hover strong { text-decoration: underline; text-decoration-color: var(--marker); text-underline-offset: 4px; }
-.pl-kind { flex: 0 0 82px; color: var(--marker); font-size: 13.5px; font-weight: 700; }
+.pl-kind { flex: 0 0 82px; color: var(--marker); font-size: 14px; font-weight: 700; }
 .pl-live .pl-kind, .pl-step.pl-live .pl-kind { color: var(--live); }
 .pl-overdue .pl-kind { color: var(--red); }
 .pl-missed .pl-kind { color: var(--amber-ink); }
@@ -22,7 +22,7 @@ html[dir="rtl"] :is(#course-next, #lecture-plan) :not(input)[dir="auto"] { text-
 .pl-step-text small { color: var(--ink-3); font-size: 14px; }
 html[dir="rtl"] .pl-step .lecture-chevron { transform: scaleX(-1); }
 .pl-empty { margin-top: 8px; color: var(--ink-3); }
-.pl-note { color: var(--ink-3); font-size: 13.5px; }
+.pl-note { color: var(--ink-3); font-size: 14px; }
 .pl-steps > .sc-text-btn, .pl-prep .sc-text-btn { min-height: 44px; }
 .pl-steps .sc-text-btn, .pl-class .sc-text-btn { color: var(--marker); }
 
@@ -65,10 +65,10 @@ html[dir="rtl"] .pl-totals li { background: linear-gradient(270deg, rgba(111,220
 .pl-plan li + li, .pl-suggestions li + li { border-top: 1px solid var(--rule); }
 .pl-topic-text { flex: 1; display: grid; gap: 2px; min-width: 0; }
 .pl-topic-text > strong { font-size: 15.5px; font-weight: 600; line-height: 1.4; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
-.pl-topic-text small { color: var(--ink-3); font-size: 13.5px; }
+.pl-topic-text small { color: var(--ink-3); font-size: 14px; }
 .pl-topic-text small.pl-evidence { color: var(--ink-2); font-variant-numeric: tabular-nums; }
 .pl-plan li.done .pl-topic-text > strong { color: var(--ink-3); text-decoration: line-through; }
-.pl-trend { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 3px; font-size: 13.5px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.pl-trend { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 3px; font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; }
 .pl-trend span { padding: 3px 10px; border-radius: 999px; background: var(--paper); }
 .pl-trend span:last-child { color: var(--marker); }
 .pl-own { display: flex; gap: 8px; margin-top: 10px; }

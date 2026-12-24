@@ -41,7 +41,7 @@ async function loadNotifications() {
       const latest = (data.items || []).find(n => !n.read && !lastNotificationIds.has(n.id));
       // In the lecture itself the bar "A poll is open" already says it, at the same place on the screen.
       const onScreen = latest && latest.kind === 'new_poll' && Number(latest.target_id) === currentSessionId;
-      if (latest && !onScreen) showToast('🔔 ' + latest.title);
+      if (latest && !onScreen) showToast(latest.title);
       if ((data.items || []).some(n => n.kind === 'enrolled' && !lastNotificationIds.has(n.id))) loadCourses();
     }
     lastNotificationIds = ids;

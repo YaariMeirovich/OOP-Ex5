@@ -31,6 +31,8 @@ Object.assign((window.SC_HE = window.SC_HE || {}), {
   'Add what the class should come back to. Suggestions from class appear once 3 students take part.': 'הוסיפו נושאים שכדאי לחזור אליהם בכיתה. הצעות מהשיעור מופיעות אחרי ש-3 סטודנטים משתתפים.', 'Add your own topic': 'הוספת נושא משלכם',
   'Ask students about these topics before class': 'לשאול את הסטודנטים על הנושאים האלה לפני השיעור',
   'From your last lectures': 'מההרצאות האחרונות שלכם', 'More evidence': 'עוד ממצאים', 'Show less': 'הצגת פחות',
+  'Earlier lectures': 'הרצאות קודמות', 'On this page': 'בעמוד הזה',   'Hard topics along the semester': 'נושאים קשים לאורך הסמסטר', 'Waits for the next class': 'מחכה לשיעור הבא', 'Came back, not covered yet': 'חזר לשיעור, עוד לא נלמד',
+  'Only the latest topics are drawn here. The whole plan is below.': 'כאן מצוירים רק הנושאים האחרונים. התוכנית המלאה מופיעה למטה.',
   'Remove from plan': 'הסרה מהתוכנית', 'Covered': 'נלמד', 'Class plan': 'תוכנית השיעור', 'What students prepared': 'מה הסטודנטים הכינו',
   'Ask a concept question': 'לשאול שאלת הבנה', 'Back to the topic': 'חזרה לנושא', 'This topic is already covered': 'הנושא הזה כבר נלמד',
   'Question': 'שאלה', 'Lost students': 'סטודנטים שלא הבינו', 'Preparation': 'הכנה', 'Practice': 'תרגול', 'My topic': 'נושא שלי',

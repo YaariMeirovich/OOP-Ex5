@@ -229,6 +229,7 @@ async function openCourseView(courseId, title, description = '') {
   byId('btn-create-assignment').classList.toggle('hidden', !isLecturer);
   byId('btn-add-student').classList.toggle('hidden', !isLecturer);
   byId('course-students-panel').classList.toggle('hidden', !isLecturer);
+  byId('go-students').disabled = !isLecturer;  // a student sees how many, not who
   ['course-total-lectures','course-total-students','course-total-assignments'].forEach(id => byId(id).textContent = '—');
   announceCourse();
   await Promise.all([loadRealSessionsForCourse(), loadAssignmentsForCourse(), loadCourseStudents(), loadJoinRequests(), loadCourseOverview(), verifyCurrentCourseAccess()]);
@@ -582,6 +583,7 @@ async function loadRealSessionsForCourse() {
     if (signature === lastCoursePayload) return;
     lastCoursePayload = signature;
     courseHasLectures = sessions.length > 0;
+    announcePage('sc:lectures', {lectures: sessions});
     showCourseGuide();
     const active = sessions.filter(s => s.is_active);
     const finished = sessions.filter(s => !s.is_active);
@@ -1000,9 +1002,22 @@ async function refreshSessionStatus() {
 // Side navigation mirrors where the user is: My courses > course > lecture / assignment.
 /* Sidebar: "My courses" opens the list of courses under it */
 let sideCourses = [];
-function sideCoursesOpen() { try { return localStorage.getItem('smartclass-side-courses') === 'open'; } catch (e) { return false; } }
+// In the light look the list is a menu under the top bar. A menu closes by itself, so it is not remembered.
+// The buttons under the course name: to the lectures, the homework or the students.
+function goToPart(id) {
+  const heading = byId(id), calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  heading.tabIndex = -1;
+  heading.focus({preventScroll: true});
+  heading.scrollIntoView({behavior: calm ? 'auto' : 'smooth', block: 'start'});
+}
+let courseMenuOpen = false;
+const coursesAreMenu = () => getComputedStyle(byId('side-course-list')).position === 'absolute';
+document.addEventListener('click', event => { if (courseMenuOpen && !event.target.closest('#nav-home')) toggleSideCourses(false); });
+document.addEventListener('keydown', event => { if (courseMenuOpen && event.key === 'Escape') { toggleSideCourses(false); byId('nav-home').focus(); } });
+function sideCoursesOpen() { if (coursesAreMenu()) return courseMenuOpen; try { return localStorage.getItem('smartclass-side-courses') === 'open'; } catch (e) { return false; } }
 function toggleSideCourses(force = null) {
   const open = force === null ? !sideCoursesOpen() : force;
+  if (coursesAreMenu()) { courseMenuOpen = open; return updateSideNav(); }
   try { localStorage.setItem('smartclass-side-courses', open ? 'open' : 'closed'); } catch (e) {}
   updateSideNav();
 }
@@ -1048,7 +1063,7 @@ function updateSideNav() {
   byId('nav-home').setAttribute('aria-expanded', String(open));
   byId('nav-home').classList.toggle('expanded', open);
   // When the list is open, the current course is highlighted inside it instead of a separate item
-  if (open && inCourse && sideCourses.some(c => c.course_id === currentCourseId)) byId('nav-course').classList.add('hidden');
+  if (open && !coursesAreMenu() && inCourse && sideCourses.some(c => c.course_id === currentCourseId)) byId('nav-course').classList.add('hidden');
   byId('side-course-list').querySelectorAll('.side-course').forEach(b => {
     const isCurrent = inCourse && b.dataset.courseId === currentCourseId;
     b.classList.toggle('current', isCurrent && !inLecture && !inAssignment);

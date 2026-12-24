@@ -2,11 +2,19 @@
 Object.assign((window.SC_HE = window.SC_HE || {}), {
   // ---- first screen
   'What was hard today opens the next class.': 'מה שהיה קשה היום פותח את השיעור הבא.',
-  'Students mark the topic they did not follow. The lecturer brings it back, and the class checks it again.':
-    'הסטודנטים מסמנים נושא שלא הבינו. המרצה מחזיר אותו לשיעור הבא, והכיתה בודקת שוב.',
+  'One lecture, on the projector and on every phone.': 'הרצאה אחת, על המקרן ובכל טלפון.',
+  'Students mark what they did not follow, the lecturer brings it back, and the class checks it again.':
+    'הסטודנטים מסמנים מה לא הבינו, המרצה מחזיר את זה לשיעור הבא, והכיתה בודקת שוב.',
+  // ---- the line of the semester
+  'An example course': 'קורס לדוגמה', 'Stacks': 'מחסניות', 'Queues': 'תורים', 'Recursion': 'רקורסיה', 'Trees': 'עצים',
+  'Why is pop so fast?': 'למה pop כל כך מהיר?', 'When do I use a queue?': 'מתי משתמשים בתור?',
+  'When does recursion stop?': 'מתי רקורסיה נעצרת?', 'How deep is a tree?': 'מה העומק של עץ?',
+  'Came back twice, then covered': 'חזר פעמיים, ואז נלמד', 'Still open': 'עוד פתוח',
+  'Changes every 10 seconds': 'מתחלף כל 10 שניות', 'Please fix': 'מה לתקן',
+  'Handle an empty stack': 'לטפל במחסנית ריקה', 'Add a test for it': 'להוסיף לזה בדיקה', 'Suggested by Gemini, approved by the lecturer': 'הצעה של Gemini, באישור המרצה',
   'Example from the demo course': 'דוגמה מקורס ההדגמה',
   'What if I go offline?': 'מה קורה כשאין אינטרנט?', 'Does the phone get every missed slide?': 'האם הטלפון מקבל כל שקופית שפספסתי?',
-  'Not covered yet': 'עוד לא נלמד', 'How it works': 'איך זה עובד',
+  'Not covered yet': 'עוד לא נלמד',
   // ---- a topic that comes back
   'A topic that comes back': 'נושא שחוזר',
   'One hard slide, followed from the moment a student gets lost until the class has it.': 'שקופית קשה אחת, מהרגע שסטודנט לא מבין ועד שהכיתה מבינה.',
@@ -16,11 +24,10 @@ Object.assign((window.SC_HE = window.SC_HE || {}), {
   'It returns in the next class': 'הנושא חוזר בשיעור הבא', 'Students say if they still need help. Then they vote, discuss and vote again.':
     'הסטודנטים אומרים אם הם עדיין צריכים עזרה. אחר כך מצביעים, דנים ומצביעים שוב.',
   'First vote': 'הצבעה ראשונה', 'Second vote': 'הצבעה שנייה',
-  'It is marked as covered': 'הנושא מסומן כנלמד', 'The result stays beside the topic, so the lecturer sees what helped.': 'התוצאה נשארת ליד הנושא, והמרצה רואה מה עזר.',
+  'It is marked as covered': 'הנושא מסומן כנלמד', 'The result stays beside the topic, and the students see that it was taught.': 'התוצאה נשארת ליד הנושא, והסטודנטים רואים שהוא נלמד.',
   'Not covered yet? It stays in the plan for another class.': 'עוד לא נלמד? הנושא נשאר בתוכנית לשיעור נוסף.',
   // ---- the stages
   'The whole life of a lecture': 'כל מה שקורה סביב הרצאה', 'What each side does, before, during and after class.': 'מה עושה כל צד לפני השיעור, במהלכו ואחריו.',
-  'Before class': 'לפני השיעור', 'In class': 'בשיעור', 'After class': 'אחרי השיעור',
   'Shares a goal, a link and up to 4 topics. Sees totals, not names.': 'משתף מטרה, קישור ועד 4 נושאים. רואה סיכום, בלי שמות.',
   'Tick the topics where they need help.': 'מסמנים באילו נושאים הם צריכים עזרה.',
   'Attend': 'להירשם', 'Shows a QR that changes every 10 seconds, counts the room, compares, approves, and downloads Excel or CSV.':

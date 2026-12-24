@@ -24,8 +24,8 @@ let photoStep = 0;              // the step the camera dialog was opened for
 let estimateRunning = false;
 
 function updateQrDisplay(codeText, qrText = codeText) {
-  if (!codeText || byId('live-qr-text').textContent === codeText) return;
-  byId('live-qr-text').textContent = codeText;
+  if (!codeText || byId('live-qr-text').textContent === codeDigits(codeText)) return;
+  byId('live-qr-text').textContent = codeDigits(codeText);
   byId('live-qr-img').src = qrImageUrl(qrText);
   byId('live-qr-img').classList.remove('hidden');
 }
@@ -309,7 +309,7 @@ function setMobilePhotoUrl() {
     byId('mobile-photo-link').href = url;
     byId('mobile-photo-link').textContent = 'Open upload page ↗';
     // Low error correction = fewer, bigger squares: much easier for a phone to read off a laptop screen.
-    byId('mobile-photo-qr').src = qrImageUrl(url, '#1c2b4a', 'L');
+    byId('mobile-photo-qr').src = qrImageUrl(url, undefined, 'L');
     byId('phone-qr-large').src = byId('mobile-photo-qr').src;
     const local = ['localhost', '127.0.0.1', '[::1]'].includes(new URL(url).hostname);
     byId('phone-local-note').classList.toggle('hidden', !local);

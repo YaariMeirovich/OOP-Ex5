@@ -15,6 +15,7 @@
   let editing = null;    // id of the plan topic being renamed
   let answer = null;     // {prepId, needs:Set, open} the student's choice before sending
   let lecture = null;    // {sessionId, plan, prep} in the live lecture
+  let held = [];         // the lectures of the course, oldest first
 
   /* ---- Small DOM helpers ---- */
   const el = makeNode;
@@ -208,11 +209,29 @@
   function lecturerCard() {
     const head = el('div', 'pl-head');
     head.append(heading('Next class'));
+    const line = planLine();
     const columns = el('div', 'pl-columns'), prep = el('section'), plan = el('section');
     prep.append(el('h3', '', 'Students prepare'), ...(prepForm ? [prepEditor()] : prepSummary(data.prep)));
     plan.append(el('h3', '', 'My plan'), ...planList());
     columns.append(prep, plan);
-    return [head, columns];
+    return [head, ...line, columns];
+  }
+  // The topics of the plan along the semester. A topic the lecturer only wrote down has no lecture to start from yet.
+  function planLine() {
+    const known = data.plan.filter(item => item.session_id || item.returned_in), waiting = known.filter(item => !item.done);
+    // At most 6 lanes: the newest open topics, then the ones covered last. The list below has them all.
+    const drawn = [...waiting.slice(-6), ...known.filter(item => item.done)].slice(0, 6);
+    const topics = drawn.map(item => ({
+      label: title('strong', '', item.label), from: item.session_id || item.returned_in, back: item.returned_in, done: item.done}));
+    if (!topics.length || !held.length) return [];
+    const box = el('div', 'sm-scroll');
+    box.tabIndex = 0;
+    box.setAttribute('role', 'region');
+    box.setAttribute('aria-label', 'Hard topics along the semester');
+    box.append(semesterLine({lectures: held, topics, open: session => openSessionView(session.id, session.is_active)}));
+    requestAnimationFrame(() => { box.scrollLeft = (document.documentElement.dir === 'rtl' ? -1 : 1) * box.scrollWidth; });  // the next class is the end that matters
+    if (drawn.length === known.length) return [box];
+    return [box, el('p', 'pl-note', 'Only the latest topics are drawn here. The whole plan is below.')];
   }
   const planTopics = () => data.plan.filter(item => !item.done).slice(0, 4).map(item => item.label);
   function openPrepForm(topics) {
@@ -515,6 +534,7 @@
   /* ---- Page events (sent by app.js) ---- */
   function clear() {
     course = data = prepForm = editing = answer = lecture = null;
+    held = [];
     showAll = moreEvidence = false;
     byId('course-next').replaceChildren();
     byId('course-next').className = 'hidden';
@@ -525,6 +545,10 @@
     load();
   });
   document.addEventListener('sc:leave', clear);
+  document.addEventListener('sc:lectures', ({detail}) => {
+    held = [...detail.lectures].sort((a, b) => a.id - b.id);
+    if (course?.role === 'lecturer' && !typing()) draw();
+  });
   document.addEventListener('sc:lecture', ({detail}) => {
     if (detail.role !== 'lecturer' || !detail.isActive) return;
     lecture = {sessionId: detail.sessionId};

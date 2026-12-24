@@ -14,6 +14,7 @@
   <link rel="stylesheet" href="/static/css/planning.css?v=13" />
   <link rel="stylesheet" href="/static/css/study.css?v=13" />
   <link rel="stylesheet" href="/static/css/homework.css?v=13" />
+  <link rel="stylesheet" href="/static/css/semester.css?v=13" />
   <link rel="stylesheet" href="/static/css/landing.css?v=13" />
   <link rel="stylesheet" href="/theme.css?v=13" />
   </head>
@@ -64,20 +65,7 @@
       <div class="login-brand"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 9 9-5 9 5-9 5-9-5Z"/><path d="M7 11.3v5.1c2.9 2.2 7.1 2.2 10 0v-5.1M21 9v6"/></svg></span><span class="brand-name" data-no-translate>SmartClass<b class="future-only"> Live</b></span></div>
       <div class="login-board-copy">
         <h1>What was hard today opens the next class.</h1>
-        <p>Students mark the topic they did not follow. The lecturer brings it back, and the class checks it again.</p>
-        <!-- The same rows as the real "Next class" card (js/planning.js), with the example of the demo course -->
-        <figure class="ld-plan future-only">
-          <figcaption><strong>Next class</strong><span>Example from the demo course</span></figcaption>
-          <div class="ld-row">
-            <div><strong class="ld-done">What if I go offline?</strong><small>Slide 3</small><small>Earlier: up to 3 students lost at once</small><small class="ld-good">Concept question: 1 of 3 correct, then 3 of 3 after the discussion</small></div>
-            <span class="ld-check"><span class="ld-box on" aria-hidden="true"></span>Covered</span>
-          </div>
-          <div class="ld-row">
-            <div><strong>Does the phone get every missed slide?</strong><small>Slide 3</small><small>Unanswered</small></div>
-            <span class="ld-check"><span class="ld-box" aria-hidden="true"></span>Not covered yet</span>
-          </div>
-        </figure>
-        <div class="future-only"><a class="ld-more" href="#about">How it works</a></div>
+        <p class="ld-lead"><span>One lecture, on the projector and on every phone.</span> <span>Students mark what they did not follow, the lecturer brings it back, and the class checks it again.</span></p>
         <ul class="login-features">
           <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 5h14v10H9l-4 4z"/></svg><span><strong>Students show what is hard</strong>One press on "I'm lost", a question on the slide, or a vote.</span></li>
           <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11a8 8 0 0 1 14-4l2 2M20 4v5h-5M20 13a8 8 0 0 1-14 4l-2-2M4 20v-5h5"/></svg><span><strong>The topic comes back</strong>The lecturer picks it for the next class, and students say who needs help.</span></li>
@@ -166,34 +154,54 @@
 
   <!-- The rest of the opening page. Only before signing in; the classic look stays without it -->
   <div id="about" class="landing future-only">
-    <section class="ld-section" aria-labelledby="ld-story">
+    <!-- The first thing under the way in: the same line that js/semester.js draws on the course page, with an example -->
+    <figure class="ld-semester">
+      <figcaption><strong>Hard topics along the semester</strong><span>An example course</span></figcaption>
+      <div class="sm-scroll" tabindex="0" role="region" aria-label="Hard topics along the semester">
+      <div class="sm" style="--n: 5">
+        <ol class="sm-stops">
+          <li class="sm-stop"><div><b data-no-translate>1</b><span>Stacks</span></div></li>
+          <li class="sm-stop"><div><b data-no-translate>2</b><span>Queues</span></div></li>
+          <li class="sm-stop"><div><b data-no-translate>3</b><span>Recursion</span></div></li>
+          <li class="sm-stop"><div><b data-no-translate>4</b><span>Trees</span></div></li>
+          <li class="sm-stop next"><span>Next class</span></li>
+        </ol>
+        <ul class="sm-lanes">
+          <li class="sm-lane done"><p class="sm-name" style="grid-column: 1 / -1"><strong>Why is pop so fast?</strong><small>Covered</small></p><i class="sm-bar end" style="grid-column: 1 / 2"></i></li>
+          <li class="sm-lane done"><p class="sm-name" style="grid-column: 2 / -1"><strong>When do I use a queue?</strong><small>Came back twice, then covered</small></p><i class="sm-bar " style="grid-column: 2 / 3"></i><i class="sm-bar end" style="grid-column: 3 / 4"></i></li>
+          <li class="sm-lane"><p class="sm-name" style="grid-column: 3 / -1"><strong>When does recursion stop?</strong><small>Came back, not covered yet</small></p><i class="sm-bar " style="grid-column: 3 / 4"></i><i class="sm-bar waits" style="grid-column: 4 / 5"></i></li>
+          <li class="sm-lane"><p class="sm-name" style="grid-column: 4 / -1"><strong>How deep is a tree?</strong><small>Waits for the next class</small></p><i class="sm-bar waits" style="grid-column: 4 / 5"></i></li>
+        </ul>
+      </div>
+      </div>
+      <ul class="ld-key"><li><i class="sm-bar end"></i>Covered</li><li><i class="sm-bar waits"></i>Still open</li></ul>
+    </figure>
+
+    <section class="ld-section ld-story" aria-labelledby="ld-story">
       <header class="ld-head">
         <h2 id="ld-story">A topic that comes back</h2>
         <p>One hard slide, followed from the moment a student gets lost until the class has it.</p>
       </header>
-      <ol class="ld-loop">
-        <li>
-          <div class="ld-shot" aria-hidden="true"><small>Slide 3 of 6</small><strong>What if I go offline?</strong><span class="ld-btn on">I'm lost</span></div>
-          <h3><span class="ld-num">1</span><span>A student marks it</span></h3>
-          <p>One press on "I'm lost", a question on the slide, or a wrong vote.</p>
-        </li>
-        <li>
-          <div class="ld-shot" aria-hidden="true"><small>From your last lectures</small><strong>What if I go offline?</strong><small>Up to 3 students were lost at the same time</small><span class="ld-btn">Add</span></div>
-          <h3><span class="ld-num">2</span><span>The lecturer picks it</span></h3>
-          <p>After the lecture the hard moments are offered as topics, with the numbers behind them.</p>
-        </li>
-        <li>
-          <div class="ld-shot" aria-hidden="true"><small>Concept question</small><span class="ld-bar"><small>First vote</small><i style="--part:33%"></i><b data-no-translate>1/3</b></span><span class="ld-bar second"><small>Second vote</small><i style="--part:100%"></i><b data-no-translate>3/3</b></span></div>
-          <h3><span class="ld-num">3</span><span>It returns in the next class</span></h3>
-          <p>Students say if they still need help. Then they vote, discuss and vote again.</p>
-        </li>
-        <li>
-          <div class="ld-shot" aria-hidden="true"><small>My plan</small><strong class="ld-done">What if I go offline?</strong><span class="ld-check"><span class="ld-box on"></span>Covered</span></div>
-          <h3><span class="ld-num">4</span><span>It is marked as covered</span></h3>
-          <p>The result stays beside the topic, so the lecturer sees what helped.</p>
-        </li>
+      <ol class="ld-steps">
+        <li><h3>A student marks it</h3><p>One press on "I'm lost", a question on the slide, or a wrong vote.</p></li>
+        <li><h3>The lecturer picks it</h3><p>After the lecture the hard moments are offered as topics, with the numbers behind them.</p></li>
+        <li><h3>It returns in the next class</h3><p>Students say if they still need help. Then they vote, discuss and vote again.</p></li>
+        <li><h3>It is marked as covered</h3><p>The result stays beside the topic, and the students see that it was taught.</p></li>
       </ol>
-      <p class="ld-return"><span>Not covered yet? It stays in the plan for another class.</span></p>
+      <div class="ld-result">
+        <figure class="ld-plan">
+          <figcaption><strong>Next class</strong><span>Example from the demo course</span></figcaption>
+          <div class="ld-row">
+            <div><strong class="ld-done">What if I go offline?</strong><small>Slide 3</small><small>Earlier: up to 3 students lost at once</small><small class="ld-good">Concept question: 1 of 3 correct, then 3 of 3 after the discussion</small></div>
+            <span class="ld-check"><span class="ld-box on" aria-hidden="true"></span>Covered</span>
+          </div>
+          <div class="ld-row">
+            <div><strong>Does the phone get every missed slide?</strong><small>Slide 3</small><small>Unanswered</small></div>
+            <span class="ld-check"><span class="ld-box" aria-hidden="true"></span>Not covered yet</span>
+          </div>
+        </figure>
+        <p>Not covered yet? It stays in the plan for another class.</p>
+      </div>
     </section>
 
     <section class="ld-section" aria-labelledby="ld-lecture">
@@ -201,51 +209,36 @@
         <h2 id="ld-lecture">The whole life of a lecture</h2>
         <p>What each side does, before, during and after class.</p>
       </header>
-      <div class="ld-phases">
-        <div class="ld-phase">
-          <h3>Before class</h3>
-          <div role="list">
-          <div class="ld-stage" role="listitem">
-            <h4>Prepare</h4>
-            <p><strong>Lecturer</strong><span>Shares a goal, a link and up to 4 topics. Sees totals, not names.</span></p>
-            <p><strong>Students</strong><span>Tick the topics where they need help.</span></p>
-          </div>
-          </div>
+      <div class="ld-stages" role="list">
+        <div class="ld-stage " role="listitem">
+          <div class="ld-shot" aria-hidden="true"><small>Do you need help with any of these?</small><span class="ld-line"><span class="ld-box on"></span>Why is pop so fast?</span><span class="ld-line"><span class="ld-box"></span>When do I use a queue?</span><span class="ld-line"><span class="ld-box on"></span>When does recursion stop?</span></div>
+          <h3>Prepare</h3>
+          <dl><div><dt>Lecturer</dt><dd>Shares a goal, a link and up to 4 topics. Sees totals, not names.</dd></div><div><dt>Students</dt><dd>Tick the topics where they need help.</dd></div></dl>
         </div>
-        <div class="ld-phase">
-          <h3>In class</h3>
-          <div role="list">
-          <div class="ld-stage" role="listitem">
-            <h4>Attend</h4>
-            <p><strong>Lecturer</strong><span>Shows a QR that changes every 10 seconds, counts the room, compares, approves, and downloads Excel or CSV.</span></p>
-            <p><strong>Students</strong><span>Scan the QR or type its 8 digits.</span></p>
-          </div>
-          <div class="ld-stage" role="listitem">
-            <h4>Follow</h4>
-            <p><strong>Lecturer</strong><span>Moves the slides, and sees how many are lost and what they ask.</span></p>
-            <p><strong>Students</strong><span>Get every slide on the phone. Look back and return to live, write a private note, ask, add "Me too", or press "I'm lost".</span></p>
-          </div>
-          <div class="ld-stage" role="listitem">
-            <h4>Practise</h4>
-            <p><strong>Lecturer</strong><span>Asks a question, lets the class discuss, and asks again. Chooses what stays for practice.</span></p>
-            <p><strong>Students</strong><span>Vote twice in class, and practise after it. A missed question becomes a private next step.</span></p>
-          </div>
-          </div>
+        <div class="ld-stage " role="listitem">
+          <div class="ld-shot" aria-hidden="true"><b class="ld-code8" data-no-translate dir="ltr">4925 7315</b><span class="ld-track"><i style="--part: 70%"></i></span><small>Changes every 10 seconds</small><span class="ld-files" data-no-translate><span>Excel</span><span>CSV</span></span></div>
+          <h3>Attend</h3>
+          <dl><div><dt>Lecturer</dt><dd>Shows a QR that changes every 10 seconds, counts the room, compares, approves, and downloads Excel or CSV.</dd></div><div><dt>Students</dt><dd>Scan the QR or type its 8 digits.</dd></div></dl>
         </div>
-        <div class="ld-phase">
-          <h3>After class</h3>
-          <div role="list">
-          <div class="ld-stage" role="listitem">
-            <h4>Improve</h4>
-            <p><strong>Lecturer</strong><span>Reads the feedback that Gemini suggests and decides. Can ask for a revision with a short checklist, and compare versions.</span></p>
-            <p><strong>Students</strong><span>See what to fix, and submit a better version.</span></p>
-          </div>
-          <div class="ld-stage" role="listitem">
-            <h4>Plan the next class</h4>
-            <p><strong>Lecturer</strong><span>Chooses from open questions, hard polls and slides where students got lost.</span></p>
-            <p><strong>Students</strong><span>Meet the topic again before and during the next class.</span></p>
-          </div>
-          </div>
+        <div class="ld-stage " role="listitem">
+          <div class="ld-shot" aria-hidden="true"><span class="ld-slide"><strong>Why is pop so fast?</strong><small>Slide 3 of 6</small></span><span class="ld-buttons"><span class="ld-btn on">I'm lost</span><span class="ld-btn">Me too (4)</span></span></div>
+          <h3>Follow</h3>
+          <dl><div><dt>Lecturer</dt><dd>Moves the slides, and sees how many are lost and what they ask.</dd></div><div><dt>Students</dt><dd>Get every slide on the phone. Look back and return to live, write a private note, ask, add "Me too", or press "I'm lost".</dd></div></dl>
+        </div>
+        <div class="ld-stage " role="listitem">
+          <div class="ld-shot" aria-hidden="true"><span class="ld-vote"><small>First vote</small><b data-no-translate>9/24</b><span class="ld-track"><i style="--part: 38%"></i></span></span><span class="ld-vote second"><small>Second vote</small><b data-no-translate>21/24</b><span class="ld-track"><i style="--part: 88%"></i></span></span></div>
+          <h3>Practise</h3>
+          <dl><div><dt>Lecturer</dt><dd>Asks a question, lets the class discuss, and asks again. Chooses what stays for practice.</dd></div><div><dt>Students</dt><dd>Vote twice in class, and practise after it. A missed question becomes a private next step.</dd></div></dl>
+        </div>
+        <div class="ld-stage " role="listitem">
+          <div class="ld-shot" aria-hidden="true"><small>Please fix</small><span class="ld-line"><span class="ld-box on"></span>Handle an empty stack</span><span class="ld-line"><span class="ld-box"></span>Add a test for it</span><small>Suggested by Gemini, approved by the lecturer</small></div>
+          <h3>Improve</h3>
+          <dl><div><dt>Lecturer</dt><dd>Reads the feedback that Gemini suggests and decides. Can ask for a revision with a short checklist, and compare versions.</dd></div><div><dt>Students</dt><dd>See what to fix, and submit a better version.</dd></div></dl>
+        </div>
+        <div class="ld-stage " role="listitem">
+          <div class="ld-shot" aria-hidden="true"><small>From your last lectures</small><span class="ld-pick"><strong>How deep is a tree?</strong><span class="ld-btn">Add</span></span><span class="ld-pick"><strong>When does recursion stop?</strong><span class="ld-btn">Add</span></span></div>
+          <h3>Plan the next class</h3>
+          <dl><div><dt>Lecturer</dt><dd>Chooses from open questions, hard polls and slides where students got lost.</dd></div><div><dt>Students</dt><dd>Meet the topic again before and during the next class.</dd></div></dl>
         </div>
       </div>
     </section>
@@ -352,6 +345,13 @@ python manage.py demo</pre>
       </div>
     </header>
 
+    <!-- The way to every part of the page, also when the plan above them is long -->
+    <nav class="stat-strip" aria-label="On this page">
+      <button type="button" onclick="goToPart('past-lectures-heading')"><strong id="course-total-lectures">0</strong><span>Lectures</span></button>
+      <button type="button" onclick="goToPart('course-assignments-heading')"><strong id="course-total-assignments">0</strong><span>Assignments</span></button>
+      <button type="button" id="go-students" onclick="goToPart('course-students-heading')"><strong id="course-total-students">0</strong><span>Students</span></button>
+    </nav>
+
     <section id="live-now" class="panel live-now hidden" aria-labelledby="live-lectures-heading">
       <div class="panel-top"><h2 id="live-lectures-heading"><span class="dot-live" aria-hidden="true"></span>Live now</h2><span class="count-chip" id="live-sessions-count">0 live</span></div>
       <div id="live-sessions-list" class="course-lecture-stack"><div class="course-empty">Loading lectures…</div></div>
@@ -368,12 +368,6 @@ python manage.py demo</pre>
     </section>
 
     <section id="course-next" class="hidden"></section>
-
-    <section class="stat-strip" aria-label="Course activity">
-      <div><strong id="course-total-lectures">0</strong><span>Lectures</span></div>
-      <div><strong id="course-total-students">0</strong><span>Students</span></div>
-      <div><strong id="course-total-assignments">0</strong><span>Assignments</span></div>
-    </section>
 
     <!-- Practice and my notes (js/study.js) -->
     <div id="course-study"></div>
@@ -708,7 +702,7 @@ Documentation — 15%"></textarea><span class="hint"><span class="needs-ai">The 
       <div class="join-buttons"><button type="button" class="join-cancel" onclick="closeSubmitPopup()">Cancel</button><button id="submit-assignment-button" type="button" class="join-submit" onclick="submitAssignment()">Submit</button></div>
     </section>
   </div>
-  <div id="join-course-overlay" class="join-overlay hidden" role="presentation" onclick="if(event.target===this)closeJoinCourseDialog()"><section class="join-dialog" role="dialog" aria-modal="true" aria-labelledby="join-dialog-title"><button class="join-x" type="button" aria-label="Close" onclick="closeJoinCourseDialog()">×</button><span class="join-icon">🎓</span><h2 id="join-dialog-title">Join a course</h2><p>Enter the course ID from your lecturer. The course opens after your lecturer approves the request.</p><form id="join-course-form" onsubmit="submitJoinCourse(event)"><label for="join-course-id">COURSE CODE</label><input id="join-course-id" placeholder="e.g. CRS-729" autocomplete="off" required maxlength="40"><div id="join-course-error" class="join-error" role="alert"></div><div class="join-buttons"><button type="button" class="join-cancel" onclick="closeJoinCourseDialog()">Cancel</button><button id="join-course-submit" type="submit" class="join-submit">Send request</button></div></form></section></div>
+  <div id="join-course-overlay" class="join-overlay hidden" role="presentation" onclick="if(event.target===this)closeJoinCourseDialog()"><section class="join-dialog" role="dialog" aria-modal="true" aria-labelledby="join-dialog-title"><button class="join-x" type="button" aria-label="Close" onclick="closeJoinCourseDialog()">×</button><span class="join-icon">🎓</span><h2 id="join-dialog-title">Join a course</h2><p>Enter the course ID from your lecturer. The course opens after your lecturer approves the request.</p><form id="join-course-form" onsubmit="submitJoinCourse(event)"><label for="join-course-id">Course code</label><input id="join-course-id" placeholder="e.g. CRS-729" autocomplete="off" required maxlength="40"><div id="join-course-error" class="join-error" role="alert"></div><div class="join-buttons"><button type="button" class="join-cancel" onclick="closeJoinCourseDialog()">Cancel</button><button id="join-course-submit" type="submit" class="join-submit">Send request</button></div></form></section></div>
 
 <script src="/static/js/i18n/i18n.js?v=13"></script>
 <script src="/static/js/dom.js?v=13"></script>
@@ -730,7 +724,8 @@ Documentation — 15%"></textarea><span class="hint"><span class="needs-ai">The 
 <script src="/static/js/summary.js?v=13"></script>
 <script src="/static/js/homework.js?v=13"></script>
 <script src="/static/js/live.js?v=13"></script>
-<script src="/static/js/planning.js?v=13"></script>
+<script src="/static/js/semester.js?v=13"></script>
+  <script src="/static/js/planning.js?v=13"></script>
 <script src="/static/js/study.js?v=13"></script>
 </body>
 </html>

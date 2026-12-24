@@ -192,9 +192,9 @@ python evaluate_counts.py           # arithmetic example for photo counts, no AI
 
 | Check | Result |
 |---|---|
-| Unit and API tests | RESULT_PENDING(unit and API tests: passed / total) |
-| Browser tests | RESULT_PENDING(browser tests: passed / total) |
-| 100 students, one lecture | RESULT_PENDING(load test: PASS or FAIL and median / p95 of the slide change) |
+| Unit and API tests | 455 passed, 1 skipped (real PPTX conversion, needs LibreOffice) |
+| Browser tests | 47 passed in the futuristic look and 47 in the classic look |
+| 100 students, one lecture | Pass: nothing lost. A slide change reached every phone in 107 ms (median) and 108 ms (p95), with everything on one computer |
 | GitHub Actions | Runs on every push: [Actions](https://github.com/YaariMeirovich/OOP-Ex5/actions) |
 
 Details, bugs we found and the demo script are in the [Testing Strategy](Documents/Testing%20Strategy.md).

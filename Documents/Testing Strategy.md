@@ -61,25 +61,29 @@ python load_test.py
 | A second lecturer tab replaced an approved grade without a warning | Review | `test_second_tab_cannot_replace_an_approved_grade` |
 | An old "restart attendance" question deleted the new round | Review | `test_old_restart_question_keeps_the_new_round` |
 | A slow vote of the first round counted in the second | Review | `test_late_first_vote_is_not_a_second_vote` |
+| A covered topic came back as a new suggestion, so the circle never closed | Demo review | `test_topic_from_plan_to_practice` |
+| Poll results on the projector were too small for the back row | Design review | `test_results_can_be_read_from_the_back_row` |
+| "Refresh" reported success without a connection | Design review | `test_refresh_tells_the_truth` |
 
 ## Results
 | Check | Result |
 |---|---|
-| Unit and API tests | RESULT_PENDING(unit and API tests: passed / total) |
-| Browser tests | RESULT_PENDING(browser tests: passed / total) |
+| Unit and API tests | 455 passed, 1 skipped (real PPTX conversion, needs LibreOffice) |
+| Browser tests | 47 passed in the futuristic look and 47 in the classic look |
 | Private routes checked for permissions | 90, found automatically. The rest are public on purpose, such as sign-in and the health check |
 | GitHub Actions | Runs on every push: [Actions](https://github.com/YaariMeirovich/OOP-Ex5/actions). Also the only place that converts a real PPTX and builds the Docker image |
 | Real phones on the class network | **Not done yet.** Only a phone-size window and a simulated camera |
 
-**Load test**, 100 students, one worker, server and clients on the same computer: RESULT_PENDING(computer and PASS or FAIL)
+**Load test**, 100 students, one worker, server and clients on the same computer: **pass**, nothing lost (Windows, Python 3.14, 16 logical processors). All times are in milliseconds.
 
 | Event | Median | p95 | Maximum |
 |---|---:|---:|---:|
-| Slide change on every phone | RESULT_PENDING(slide median) | RESULT_PENDING(slide p95) | RESULT_PENDING(slide max) |
-| Poll appears | RESULT_PENDING(poll median) | RESULT_PENDING(poll p95) | RESULT_PENDING(poll max) |
-| All votes of round 1 on every phone | RESULT_PENDING(vote 1 median) | RESULT_PENDING(vote 1 p95) | RESULT_PENDING(vote 1 max) |
-| All votes of round 2 on every phone | RESULT_PENDING(vote 2 median) | RESULT_PENDING(vote 2 p95) | RESULT_PENDING(vote 2 max) |
-| QR check-in request | RESULT_PENDING(check-in median) | RESULT_PENDING(check-in p95) | RESULT_PENDING(check-in max) |
+| Slide change on every phone | 107 | 108 | 108 |
+| Poll appears | 110 | 111 | 111 |
+| All votes of round 1 on every phone | 758 | 759 | 759 |
+| All votes of round 2 on every phone | 651 | 652 | 652 |
+| QR check-in request | 237 | 411 | 466 |
+| Reconnected with the current state | 190 | 192 | 192 |
 
 The test fails if one message, vote or check-in is missing, or if a result reaches a student before the voting closes. It does not measure Wi-Fi, slide download time or real phones.
 
@@ -89,18 +93,29 @@ The test fails if one message, vote or check-in is missing, or if a result reach
 2. ☐ Sign in: lecturer on the laptop, three students on two phones and a second browser. The same email can ask for a code only once a minute.
 3. ☐ Prepare **lecture 1**: upload [demo.pdf](../demo.pdf), let three students press "I'm lost" on slide 3 and one ask about it, then end the lecture. Now there is something to plan.
 4. ☐ Create an empty second course for the join request.
-5. ☐ Keep the screenshots open in a tab.
+5. ☐ On the course page add the lost slide and the question to the plan.
+6. ☐ Open in tabs: these [screenshots](screenshots), the Ex2 website if you want to compare, and this page to copy the poll text.
+7. ☐ Start lecture 2 only during the demo. Upload demo.pdf to it when you reach minute 6.
 
 | Min | Show | Say | If it fails |
 |---|---|---|---|
 | 0–1 | Ex2 next to this version | One topic, six steps | Screenshots |
-| 1–2 | Lecturer: suggestions from lecture 1, add one topic, use it in a preparation | Numbers with their base, no names | Type the topic by hand |
+| 1–2 | Lecturer: the topics from lecture 1. Press "Prepare the class": they are already filled in. Share | Numbers with their base, no names | Type the topic by hand |
 | 2–3 | Students answer the preparation. The lecturer sees totals | Totals appear from 3 answers | Use the second browser instead of a phone |
 | 3–5 | Start lecture 2, projector, scan the QR. Scan an old code | An old code gives one clear next step | Type the 8 digits. No network: student in a second browser on the laptop |
-| 5–6 | Type a wrong headcount, see the warning, correct it, approve, open the Excel | The person decides, not the AI | CSV instead of Excel |
-| 6–7 | Upload slides, move, look back, return to live. Turn Wi-Fi off and on for one phone | The phone returns to the current slide | Reload the page. Deck does not load: use the slides of lecture 1 |
+| 5–6 | Type a number **lower** than the check-ins, see the warning, correct it, approve, open the Excel | The person decides, not the AI | CSV instead of Excel |
+| 6–7 | Upload slides, move, look back, return to live. Turn Wi-Fi off and on for one phone | The phone returns to the current slide, sometimes only after several seconds | Reload the page. Deck does not load: use the slides of lecture 1 |
 | 7–9 | On the plan card of the lecture press "Ask a concept question", so the result returns to the topic: "A phone misses two updates and reconnects. Which slide should appear?" Vote, discuss, vote again, close | Students see no results until the end | Vote from the second browser |
 | 9–10 | Back to the topic: result next to it, tick "covered". Switch to Hebrew | The circle is closed. Limits: QR is not proof, AI not tested here | Screenshots |
+
+**Text for the concept question** (copy it, minute 7–9). Correct answer: the third.
+```text
+A phone misses two updates and reconnects. Which slide should appear?
+The slide where it stopped
+The first slide it missed
+The slide the class is on now
+```
+This is the tightest part. If time is short, give the discussion only 20 seconds, or skip the second vote and close.
 
 **If there is time or a question:** join request, homework revision, notes, practice.
 **Do not show live:** Gemini, Zoom, PPTX. Say that they are optional. Gemini and Zoom were not tested with the real services in this project.

@@ -50,6 +50,7 @@ classDiagram
         +datetime started_at
         +datetime ended_at
         +bool attendance_open
+        +int attendance_round
         +str photo_token
         +json photo_counts
         +datetime photo_counted_at
@@ -176,6 +177,7 @@ classDiagram
         +int slide
         +str label
         +bool done
+        +datetime covered_at
         +datetime created_at
     }
     class Assignment {
@@ -205,6 +207,7 @@ classDiagram
         +str ai_error
         +str llm_review
         +str llm_grade
+        +str feedback
         +bool final_grade_approved
         +json revision
         +json history

@@ -86,7 +86,7 @@ Test names are in the `tests` folder. "Browser" means the browser tests in `test
 |---|---|---|---|---|
 | FR-43 | The lecturer creates, edits and deletes assignments with an optional file and rubric. | M | | `test_brief_file_rubric_edit_and_download`, `test_delete_removes_rows_files_and_old_notifications` |
 | FR-44 | A student submits up to 10 files (50 MB). | M | | `test_upload_limits`, `test_several_files_are_zipped` |
-| FR-45 | Gemini suggests a review and a grade. The student sees neither before the lecturer approves, in any route. | M | ◐ | `test_student_sees_nothing_before_approval_in_any_route` |
+| FR-45 | Gemini suggests a review and a grade. The lecturer can also write feedback, with or without AI. The student sees none of it before the lecturer approves, in any route. | M | ◐ | `test_student_sees_nothing_before_approval_in_any_route`, `test_lecturer_feedback_reaches_only_its_student_after_approval` |
 | FR-46 | The lecturer cannot approve a version that changed after they opened it. | S | ● | `test_approval_of_something_the_lecturer_did_not_see_is_refused` |
 | FR-47 | With the approval the lecturer can ask for a revision: 1–5 checklist items and an optional date. The student ticks items, writes what changed and submits again. The earlier approved grade stays until the new one is approved. | S | ● | `test_revision_from_request_to_approval_without_ai`, `test_bad_revision_requests`, `test_grade_needs_the_version_and_a_newer_upload_wins` |
 | FR-48 | The lecturer sees the old and new version, with a text comparison when both have text. | S | ● | `test_compare_needs_two_versions_and_text` |

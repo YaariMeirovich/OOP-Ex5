@@ -9,7 +9,7 @@ We wrote these stories ourselves. They are not interviews with real lecturers or
 | 2 | lecturer | know which topics students need help with before class | I plan the time |
 | 3 | student | check in with my phone camera | it takes a few seconds |
 | 4 | student | understand what went wrong when check-in fails | I know the next step |
-| 5 | lecturer | compare check-ins with my own count | students can't check in for friends |
+| 5 | lecturer | compare check-ins with my own count | a shared code is noticed more easily |
 | 6 | lecturer | download attendance with absent students too | I have a full record |
 | 7 | student | see the slide on my phone and look back | I don't lose the lecture because of one slide |
 | 8 | student | write a note that only I can see | I can study from it later |
@@ -22,6 +22,11 @@ We wrote these stories ourselves. They are not interviews with real lecturers or
 | 15 | lecturer | approve or change every AI suggestion | the decision is mine |
 | 16 | lecturer | bring hard topics back in the next class | a problem does not disappear after the lecture |
 | 17 | lecturer | show the projector without names | private information stays private |
+| 18 | lecturer | write the parts of the class the evening before and start them with one button | I teach and don't search for windows |
+| 19 | student | see the task and the time left on my phone | I know what to do in a noisy room |
+| 20 | student | be told that my question is not forgotten | I don't have to ask it again |
+| 21 | student | ask for attendance from home, or be added when my phone is dead | the report is fair |
+| 22 | student | know where to continue after I missed a part or a whole lecture | I don't search through everything |
 
 ## 2. Use case diagram
 
@@ -50,10 +55,14 @@ flowchart LR
         UC12[Zoom link]
         UC13[Try a test account]
         UC14[Update the people]
+        UC15[Run the class plan]
+        UC16[Promise an answer]
+        UC17[Attendance without a scan]
+        UC18[Continue where I stopped]
     end
 
-    L --- UC1 & UC2 & UC3 & UC5 & UC6 & UC7 & UC8 & UC9 & UC10 & UC11 & UC12
-    S --- UC1 & UC2 & UC3 & UC4 & UC6 & UC7 & UC8 & UC9 & UC11
+    L --- UC1 & UC2 & UC3 & UC5 & UC6 & UC7 & UC8 & UC9 & UC10 & UC11 & UC12 & UC15 & UC16 & UC17
+    S --- UC1 & UC2 & UC3 & UC4 & UC6 & UC7 & UC8 & UC9 & UC11 & UC15 & UC17 & UC18
     V --- UC13
     A --- UC14
     UC1 --- M
@@ -87,7 +96,8 @@ flowchart LR
 **Other cases:**
 - More check-ins than people → restart, count again, or approve with the difference recorded.
 - Optional photos → an estimate per photo. The lecturer still types the number.
-- A student came late → "Reopen check-ins" before the approval.
+- A student came late or has no working phone → the lecturer adds the student with that reason (UC-12).
+- "Reopen check-ins" → the old count is removed, and the lecturer counts again.
 
 ### UC-3: Check in
 **Actor:** student
@@ -149,16 +159,56 @@ flowchart LR
 
 **Other cases:** a bad row, or a list that changed since the preview → nothing is changed. More than half of a list would disappear → an extra confirmation.
 
+### UC-10: Run a class from the plan
+**Actors:** lecturer, students
+
+1. The evening before, the lecturer writes the parts: a talk, a task, a question, a break.
+2. In class the lecturer presses **Start the task**. The instruction and one clock appear on every phone and on the projector.
+3. Students press "I'm done", "Need more time" or "I'm stuck". The lecturer sees totals and adds 2 minutes.
+4. The lecturer presses **Open the question**. The task ends and the vote opens.
+5. The lecture ends before the last part. It moves to the next class.
+6. After class students see what the class did, and open the slide or the question of each part.
+
+**Other cases:** no plan → "Give a task now". Fewer than 3 students pressed → totals stay hidden. A second window or a double click → never starts or ends another part by mistake. The server restarts → the clock continues.
+
+### UC-11: Promise an answer
+**Actors:** lecturer, students
+
+1. A student asks a question, and the lecturer does not know the answer yet.
+2. The lecturer presses **I'll get back to you**. The question shows that an answer is still coming.
+3. When the lecture ends, the app reminds the lecturer how many answers were promised. The promise is on the course page.
+4. The lecturer writes the answer. The student who asked, and everybody who waited, get a notification with a link to the question.
+
+**Other cases:** promised aloud, without a question → the lecturer writes it on the course page. No answer exists → "I can't answer this", with a reason.
+
+### UC-12: Attendance without a scan
+**Actors:** student, lecturer
+
+1. The lecturer says a 4-digit number only in the video call.
+2. The student at home presses **I'm not in the room** and types it.
+3. The lecturer accepts or declines. The student sees the decision, and the report says "Home, declared".
+4. In the room, the lecturer adds a student without a phone, or one who came late.
+
+**Other cases:** five wrong numbers → wait ten minutes. The student scans the QR after asking from home → the check-in counts, and the lecturer sees both. **Limit:** the number can be forwarded, so it proves nothing by itself.
+
+### UC-13: Continue where I stopped
+**Actor:** student
+
+1. The student opens the course and sees "You opened 6 of 12 slides" and what was answered since the last visit.
+2. **Continue from slide 7** opens this slide. A new answer opens the question itself, and practice opens the question that is left.
+3. A student who missed the lecture starts from slide 1 and sees the parts of the class.
+4. During class, a phone that lost the connection shows which slides were missed.
+
 ## 4. Main software components
 
 ```mermaid
 flowchart TB
     subgraph Client["Browser: frontend/"]
         HOME["Course pages: app.js, sign-in.js, notifications.js, homework.js, summary.js"]
-        CHECK["Attendance: scanner.js, attendance.js"]
-        LIVEJS["Live lecture: live.js, discussion.js"]
-        LOOP["Learning loop: planning.js, study.js"]
-        PROJ["Projector: projector.js"]
+        CHECK["Attendance: scanner.js, attendance.js, exceptions.js"]
+        LIVEJS["Live lecture: live.js, runner.js, clock.js, discussion.js"]
+        LOOP["Learning loop: planning.js, promises.js, resume.js, study.js"]
+        PROJ["Projector: projector.js, clock.js"]
     end
 
     subgraph Server["FastAPI: backend/app.py"]
@@ -168,11 +218,12 @@ flowchart TB
         SAND["invites.py, sandbox.py: test accounts"]
         COMMON["common.py: permissions, transactions"]
         COURSE["courses.py: courses, joining, notifications"]
-        ATT["attendance.py, count.py: QR, headcount, photos, report"]
+        ATT["attendance.py, exceptions.py, count.py: QR, headcount, home and late, photos, report"]
+        RUN["runner.py: parts, clock, signals"]
         LIVE["live.py: WebSocket, slides, lost signal"]
-        DISC["discussion.py: questions, polls"]
+        DISC["discussion.py, promises.py: questions, promised answers, polls"]
         PLAN["planning.py: preparation, plan"]
-        STUDY["study.py: notes, practice"]
+        STUDY["study.py, resume.py: notes, practice, where to continue"]
         HW["assignments.py, review.py, comparison.py, uploads.py: homework"]
         SUM["summaries.py: recordings"]
         HUB["hub.py: one room per lecture"]
@@ -189,7 +240,7 @@ flowchart TB
     Client -->|HTTPS| Server
     HUB <-->|WebSocket| LIVEJS
     HUB <-->|WebSocket| PROJ
-    ATT & DISC & LIVE & SUM --> HUB
+    ATT & DISC & LIVE & RUN & SUM --> HUB
     LIVE --> MEDIA
     ATT & HW & SUM --> AI
     Server --> DB
@@ -210,6 +261,10 @@ flowchart TB
 | **backend/core/common.py** | Permission checks and the write transaction that all modules share |
 | **backend/courses/courses.py** | Courses, join requests, students, notifications |
 | **backend/classroom/attendance.py, backend/classroom/count.py** | Rotating QR, check-in, headcount, approval, report. Photo estimate |
+| **backend/classroom/exceptions.py** | Students at home, late or without a phone. Every one is a decision of the lecturer |
+| **backend/classroom/runner.py** | The parts of a class: order, start, one clock, totals, and what moves to the next class |
+| **backend/classroom/promises.py** | Answers that the lecturer promised, and who waits for them |
+| **backend/learning/resume.py** | Slides that a student did not open yet, and what is new since the last visit |
 | **backend/core/hub.py** | Sends one fresh state to all open screens of a lecture. Joins many quick changes into one update |
 | **backend/classroom/live.py** | WebSocket, slide position, "I'm lost", Zoom link |
 | **backend/classroom/discussion.py** | Questions, replies, "Me too", heatmap, polls |

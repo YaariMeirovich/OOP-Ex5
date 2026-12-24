@@ -1,7 +1,7 @@
 # Class & Sequence Diagrams
 
 ## 1. Class diagram
-All tables are in `backend/core/models.py`. Children are deleted with their parent.
+All tables are in `backend/core/models.py`. Children are deleted with their parent. One student has at most one `AttendanceRecord`, one `AttendanceException` and one `LectureVisit` in a lecture, and one `PartSignal` in a part. The seven newest tables were added without changing an old one, so a database of an earlier version still opens.
 
 ```mermaid
 classDiagram
@@ -235,6 +235,71 @@ classDiagram
         +datetime created_at
         +datetime read_at
     }
+    class ClassList {
+        +int session_id
+        +json people
+        +datetime saved_at
+    }
+    class AttendanceException {
+        +int id
+        +int session_id
+        +str student_email
+        +str student_name
+        +str kind
+        +str status
+        +datetime created_at
+        +datetime decided_at
+    }
+    class Promise {
+        +int id
+        +str course_id
+        +int session_id
+        +int post_id
+        +str text
+        +str status
+        +str answer
+        +datetime created_at
+        +datetime closed_at
+    }
+    class PromiseWait {
+        +int id
+        +int promise_id
+        +str student_email
+    }
+    class ClassPart {
+        +int id
+        +str course_id
+        +int session_id
+        +int position
+        +str kind
+        +str title
+        +int minutes
+        +json options
+        +int correct_option
+        +str status
+        +datetime started_at
+        +datetime ended_at
+        +datetime clock_ends
+        +int slide
+        +int poll_id
+        +int moved_from
+    }
+    class PartSignal {
+        +int id
+        +int part_id
+        +str student_email
+        +str state
+    }
+    class LectureVisit {
+        +int id
+        +int session_id
+        +str student_email
+        +json slides
+        +datetime seen_at
+        +datetime since
+        +bool summary_seen
+        +bool finished
+    }
     Course "1" *-- "*" Session : sessions
     Course "1" *-- "*" Assignment : assignments
     Course "1" *-- "*" StudentCourse : students
@@ -247,6 +312,16 @@ classDiagram
     Session "1" *-- "*" ForumPost : forum_posts
     Session "1" *-- "*" SlidePulse : slide_pulses
     Session "1" *-- "*" Note : notes
+    Session "1" *-- "0..1" ClassList : class_list
+    Session "1" *-- "*" AttendanceException : exceptions
+    Session "1" *-- "*" LectureVisit : visits
+    Session "0..1" *-- "*" ClassPart : parts
+    ClassPart "1" *-- "*" PartSignal : signals
+    ClassPart "*" --> "0..1" Poll : poll_id
+    Course "1" *-- "*" ClassPart : parts
+    Course "1" *-- "*" Promise : promises
+    ForumPost "1" *-- "0..1" Promise : promise
+    Promise "1" *-- "*" PromiseWait : waits
     ForumPost "1" *-- "*" ForumReply : replies
     ForumPost "1" *-- "*" QuestionSupport : supports
     Poll "1" *-- "*" PracticeAttempt : practice_attempts
@@ -428,6 +503,49 @@ sequenceDiagram
     A->>DB: Save approval, end the photo link
     L->>A: Download Excel or CSV
     A-->>L: All course students, Present or Absent
+```
+
+### Attendance from home
+```mermaid
+sequenceDiagram
+    actor S as Student at home
+    actor L as Lecturer
+    participant A as exceptions.py
+    participant DB as SQLite
+
+    L->>S: Says 4 digits in the video call
+    S->>A: POST /sessions/{id}/from-home {number}
+    alt wrong number
+        A-->>S: 400, and 429 after five tries
+    else right number
+        A->>DB: AttendanceException (home, waiting)
+        A-->>S: "Your request from home was sent"
+        A-->>L: Live update: 1 waits for you
+        L->>A: POST /exceptions/decide {ids, accept}
+        A->>DB: accepted or declined, and a notification
+        A-->>S: The decision
+    end
+    Note over L,DB: Never part of the comparison with the headcount.<br/>The report says "Home, declared"
+```
+
+### Run a part of the class plan
+```mermaid
+sequenceDiagram
+    actor L as Lecturer
+    participant R as runner.py
+    participant DB as SQLite
+    participant H as hub.py
+    actor S as Phones and projector
+
+    L->>R: POST /parts/{id}/start
+    R->>DB: Lock. End the part before, start this one, save when the clock ends
+    R->>H: The lecture changed
+    H-->>S: State with the task and the seconds left
+    Note over S: Each screen counts down by itself,<br/>so a wrong clock on a phone does not matter
+    S->>R: POST /parts/{id}/signal {state: "stuck"}
+    H-->>L: Totals, only from 3 students
+    L->>R: POST /sessions/{id}/close
+    R->>DB: Parts that were not reached become drafts of the next class
 ```
 
 ### Live update and reconnect

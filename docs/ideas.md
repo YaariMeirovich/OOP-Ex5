@@ -194,20 +194,38 @@ A professor, a lecturer and a student (played by an AI reviewer) judged the fini
 
 **Then calmer.** Blue for actions and yellow for live things still competed, and every card had a shadow. The light look now follows four rules:
 
-- One accent. Green means live, checked in or covered. The next step is a black button.
+- One accent, a steel blue (`#1f5280`). It means live, checked in or covered. The next step is a black button. (An earlier version used green.)
 - Lines of 1px instead of shadows. Only menus and dialogs float.
 - Inter for English, Heebo for Hebrew, and JetBrains Mono for codes, slide numbers and counts, so a number never looks like a sentence.
 - No illustration where a piece of the product can explain itself.
 
 Attendance and homework are useful parts of the course, but they do not feed the plan. QR attendance, polls, questions with votes and slides on phones exist in other tools too. What we built is the way they lead to one topic and back.
 
-## 8. What we do not claim
+## 8. Round 6: a new design and three connected features
+The light look was designed again as a quiet working tool: neutral greys, lines of 1px, one steel blue, and one clear next step on every page. No feature was removed.
+
+Then eight agents looked for problems and proposed 24 ideas, and ten other agents scored them. The full table, with the rejected ideas and the strongest argument against each winner, is in [How the features were chosen](selection.md).
+
+| Built | Why it connects to the rest | Limit |
+|---|---|---|
+| **A class plan that runs the lecture** | The topics that come back get a place and a time. A question of the plan becomes a vote, and what was not reached opens the next plan | The lecturer has to write it. A lecture without a plan works as before |
+| **Answers still coming** | A question that nobody could answer in class does not disappear | It helps only if the lecturer writes the answer |
+| **Attendance at home, late or without a phone** | The report was wrong for people who could not scan | "Home" is what the student says. The number can be forwarded |
+| **Where to continue** | It joins slides, answers and practice for a student who stopped, lost the connection or was absent | It knows which slides were opened, not what was understood |
+
+**What this changed in earlier decisions**
+- *Request to correct attendance (L5)* was rejected as a second approval list. Now the lecturer had no way to correct one student except to delete all check-ins, so a short list was added, inside the attendance card.
+- *Catch-up page (L4)* was rejected as the same content on another page. "Where to continue" is not a page. It is one line with a link to the exact slide, question or practice.
+
+**Test by simulated users.** Six new agents used the finished pages as two students, two lecturers, a QA engineer and a strict grader. They found real defects, for example a break that never reached the projector after a vote, and an old headcount that still approved later check-ins. The defects and their tests are in the [Testing Strategy](testing-strategy.md#review-by-simulated-users).
+
+## 9. What we do not claim
 - No proof that students learn more. "Before" and "after" are answers, sometimes to different questions and from different students.
 - No accuracy for Gemini. It was not measured in this project.
 - No proof that three photos are better than one. `tools/evaluate_counts.py` can compare them on real paired counts later.
 - No proof of presence. The QR limits sharing to about 20 seconds, and the lecturer's count is the check.
 
-## 9. Possible future work
+## 10. Possible future work
 | Idea | What must be solved first |
 |---|---|
 | Try it with a real class and ask students and lecturers | Permission, real accounts, HTTPS |
@@ -215,6 +233,5 @@ Attendance and homework are useful parts of the course, but they do not feed the
 | Question on the board (D4) | A quick and safe way to check the text |
 | Ask without a name (R3) | One place in the code that decides about names |
 | Slide as text (R6) | Correct reading order in Hebrew |
-| Catch-up page (L4) | Mostly covered by slides, notes and practice. Ask students if something is missing |
 | Phone remote (D2), offline actions (D1) | Clear rules for two controls and for late votes |
 | Several workers | A shared message service instead of memory |

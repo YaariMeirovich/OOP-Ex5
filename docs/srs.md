@@ -47,6 +47,7 @@ Test names are in the `tests` folder. "Browser" means the browser tests in `test
 | FR-19 | A student ticks the topics where they need help and can change the answer until the lecture starts. The lecturer sees totals from 3 answers up, without names. | S | ● | `test_totals_hide_small_groups_and_a_removal_reveals_nothing`, `test_parallel_answers_of_one_student_count_once` |
 | FR-20 | Starting a lecture closes the open preparation and links it to that lecture. | S | ● | `test_a_lecture_takes_the_open_prep` |
 | FR-21 | The student's course page starts with "next steps": live lecture, preparation, homework, revision, answers to confirm, practice. Only own data, no percentage, rank or class average. | S | ● | `test_steps_in_order_with_only_my_own_data` |
+| FR-69 | The lecturer writes the parts of the next class in order: talk, task, question or break, each with minutes. Up to 8, and only the lecturer sees them before they start. | S | ● | `test_editing_ordering_and_the_limit`, `test_students_and_the_projector_never_see_what_comes_next` |
 
 ### Attend
 | ID | Requirement | P | New | Verified by |
@@ -63,6 +64,10 @@ Test names are in the `tests` folder. "Browser" means the browser tests in `test
 | FR-31 | Optional: 1–3 photos of the **same whole** room (front, left side, right side). One estimate per photo, with median and range. They are never added together and never become the headcount. | C | ◐ | `test_counts_are_never_added_and_never_become_the_headcount`, `test_estimate_does_not_replace_a_headcount` |
 | FR-32 | When the photos differ a lot, the app asks to count by hand. A typed number outside the photo range asks "save anyway?" and never blocks. | C | ● | `test_photos_that_disagree` (warning). "Save anyway?": `test_number_outside_the_photo_range_asks_first` |
 | FR-33 | Photos need confirmed consent. They can be sent from the lecturer's phone with a link that works only for this lecture and stops at approval. | C | ◐ | `test_consent_is_required`, `test_phone_link_belongs_to_one_lecture`, `test_phone_link_dies_with_the_round` |
+| FR-70 | A student at home types the 4-digit number that the lecturer says in the call. The lecturer accepts or declines each request. The report says "Home, declared", and people at home are never compared with the headcount. | S | ● | `test_a_student_at_home_asks_and_the_lecturer_decides`, `test_home_is_never_compared_with_the_headcount` |
+| FR-71 | The lecturer adds a student who has no working phone or came late, also after the approval. No phone counts as a person in the room. A late student can only explain a higher headcount. | S | ● | `test_no_phone_counts_in_the_room_and_late_does_not`, `test_a_late_student_explains_a_higher_count_and_nothing_else` |
+| FR-72 | The approval saves who was in the course. The report says where each student was and what the lecturer added, and one Excel file covers all approved lectures. | S | ● | `test_course_file_has_every_approved_lecture`, `test_the_reports_say_where_and_why` |
+| FR-73 | Opening check-in again needs a new headcount. A student who asked from home and then scanned stays visible to the lecturer. | S | ● | `test_opening_check_in_again_needs_a_new_count`, `test_the_report_says_that_a_student_asked_from_home_and_then_scanned` |
 
 ### Follow
 | ID | Requirement | P | New | Verified by |
@@ -74,6 +79,10 @@ Test names are in the `tests` folder. "Browser" means the browser tests in `test
 | FR-38 | A student can press "I'm lost". The lecturer sees only a number, and it clears when the slide changes. | S | ● | `test_lost_is_an_anonymous_count`, `test_late_tap_is_not_credited_to_the_next_slide` |
 | FR-39 | For a lecture with slides, the highest "I'm lost" number of a slide is kept for the lecturer, only from 3 students up. The student is told before pressing. | S | ● | `test_lost_peak_is_remembered_for_the_lecturer`, `test_lost_without_slides_stores_nothing` |
 | FR-40 | A student writes private notes and bookmarks per slide, searches them in the course and exports them. No lecturer route returns them. Two open tabs cannot silently overwrite each other. | S | ● | `test_study.py`, browser: `test_two_tabs_keep_both_texts`, `test_draft_stays_with_its_slide_during_class_and_a_restart` |
+| FR-74 | During the lecture one button starts the next part. A task or a break shows one instruction and one clock on the lecturer's page, phones and projector, and a question opens its vote. A reload or a lost connection returns to the same state. | S | ● | `test_one_clock_for_every_screen`, `test_starting_the_next_part_ends_the_one_before`, browser: `test_the_plan_runs_the_lecture_on_every_screen` |
+| FR-75 | During a task students press "I'm done", "Need more time" or "I'm stuck". The lecturer sees totals, only from 3 students. | S | ● | `test_signals_are_totals_from_three_students` |
+| FR-76 | Parts that were not reached move to the next class or are left out. After class both roles see what the class did, with links to the slide and the question. | S | ● | `test_what_was_not_reached_moves_or_is_dropped` |
+| FR-77 | A student sees where to continue: slides that were not opened, new answers since the last visit, and practice, each with a link to the exact place. This also works after a missed lecture, and during class after a lost connection. | S | ● | `tests/test_resume.py`, browser: `test_continue_from_the_first_slide_that_was_not_opened` |
 
 ### Questions
 | ID | Requirement | P | New | Verified by |
@@ -83,6 +92,7 @@ Test names are in the `tests` folder. "Browser" means the browser tests in `test
 | FR-43 | The lecturer can filter open questions (unanswered or still unclear), grouped by slide. | S | ● | `test_lecturer_filters_open_questions` |
 | FR-44 | A student can press "Me too" on a classmate's question. Everyone sees the number and nobody sees who. | S | ● | `test_me_too_counts_each_student_once`, `test_me_too_never_names_the_supporter`, `test_me_too_is_for_other_enrolled_students` |
 | FR-45 | After class a heatmap shows how many questions each slide got and how many are open. | S | ● | `test_heatmap` |
+| FR-78 | "I'll get back to you" keeps a question open until everybody can read an answer. The promise comes back when the lecture ends and on the course page. It has no score and no "late" label. | S | ● | `test_promises.py`, browser: `test_a_promised_answer_comes_back_until_it_is_written` |
 
 ### Polls and practice
 | ID | Requirement | P | New | Verified by |
@@ -92,6 +102,7 @@ Test names are in the `tests` folder. "Browser" means the browser tests in `test
 | FR-48 | Concept question: vote, discuss, vote again. One vote per student in each round. Afterwards both rounds are shown with the number of voters. | S | ● | `test_parallel_votes_count_once_per_student_and_round`, `test_concept_poll_hides_results_until_closed` |
 | FR-49 | Until a concept question closes, students and the projector receive no results and no correct answer from any route. | M | ● | `test_concept_results_do_not_leak_through_any_screen`, `tools/load_test.py` |
 | FR-50 | The lecturer can approve a closed concept question for practice, with an explanation. A student can try again, and a wrong answer links to the slide. The answer is sent only after it is solved, or revealed after a wrong try. | S | ● | `test_answer_leaves_the_server_only_when_solved_or_asked_for`, browser: `test_missed_question_to_its_slide_and_back_until_solved` |
+| FR-79 | After two rounds the lecturer sees how the answers of the same students changed, with groups only from 5 students. | S | ● | `test_movement_shows_what_equal_totals_hide` |
 
 ### Improve: homework
 | ID | Requirement | P | New | Verified by |
@@ -150,6 +161,11 @@ We write "names are not shown" and not "anonymous", because the server knows mor
 | Preparation answers, practice tries | The database keeps the email, so students can see and change their own. The lecturer sees totals from 3 students up |
 | Notes | Only the writer can open them in the app. They are stored as plain text, so whoever manages the server could read the database |
 | Questions and replies | Shown with the name to the course, never on the projector |
+| Requests from home, late, no phone | Kept with the lecture: the student's name, email, kind and decision. Only the lecturer and that student see it, and it is in the report |
+| Class list | The names and emails at the approval, so a later change of the course does not change an old report |
+| Buttons during a task | The database keeps the email until the lecture is deleted. The lecturer sees totals from 3 students up |
+| Opened slides | Which slides a student opened, and when. Only that student sees it. "Opened" does not mean "read" |
+| Who waits for a promised answer | The database keeps the email, to send one notification. Others see a number, from 3 people up |
 | Scanned PDF homework | Sent to Gemini as a file if it has no readable text. Names inside the picture cannot be removed |
 
 **"I'm lost": people see only a number.** The technical limits:

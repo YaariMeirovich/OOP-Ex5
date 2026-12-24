@@ -64,6 +64,8 @@ In this project we made **no new trial with Gemini and measured no accuracy**. W
 
 **Railway** hosts the site from our `Dockerfile`. One small server with one disk fits an app with one worker and SQLite, and it passes WebSockets and HTTPS without more setup. The price: every deployment stops the server for a moment, and SMTP is closed on the small plan.
 
+The class plan, promised answers, attendance from home and "where to continue" needed no new library. The number for the call is an HMAC, like the QR code, so it is not stored. The clock of a task is one time in the database: the server sends the seconds that are left, and each screen counts down from there.
+
 The learning loop needed no new tool or service. It uses the same database and the data that lectures already create.
 
 ## 7. AI for summaries and homework

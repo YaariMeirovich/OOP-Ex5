@@ -7,8 +7,10 @@ Turn our Ex2 website into a tool for the whole life of a lecture. A topic that t
 **In scope:**
 - **Access:** one-time code by email, users and courses from a CSV file, joining with lecturer approval
 - **Prepare:** goal, link and up to 4 topics before class, with totals of who needs help
-- **Attend:** changing QR, headcount by the lecturer, approval, Excel / CSV report, optional estimate from 1–3 photos of the same room
+- **Attend:** changing QR, headcount by the lecturer, approval, Excel / CSV report, optional estimate from 1–3 photos of the same room, and students at home, late or without a phone, decided by the lecturer
 - **Follow:** slides on every phone, look back, private notes, questions per slide, polls, "I'm lost", projector window, reconnect
+- **Run the class:** parts written before class, one button for the next part, tasks with one clock on every screen, and answers that the lecturer promised
+- **Continue:** where each student stopped and what is new, also after a missed lecture
 - **Practise:** concept questions in class and approved practice after class
 - **Improve:** homework review by AI with lecturer approval, revision checklist, comparison
 - **Plan:** hard topics from the last lectures, carried into the next class
@@ -43,7 +45,8 @@ Turn our Ex2 website into a tool for the whole life of a lecture. A topic that t
 | 5 | Summaries, homework, optional Zoom | ✓ |
 | 6 | Learning loop: preparation, notes, practice, revision, plan | ✓ |
 | 7 | Tests, load test, independent review and fixes | ✓ Real phones and real services were not tested |
-| 8 | Demo in class and conclusions | After the presentation |
+| 8 | New design, class plan, promised answers, attendance without a scan, where to continue. Tested by simulated users | ✓ |
+| 9 | Demo in class and conclusions | After the presentation |
 
 ## Team
 Yair Cohen and Yaari Meirovich.
@@ -62,5 +65,6 @@ We used AI coding agents (Claude) for proposals, criticism, code, tests and docu
 | In-page camera is blocked | Phone camera link, picture of the QR, or typing the code |
 | AI is wrong or unavailable | The lecturer decides. Manual count, manual grade and manual summary always work |
 | Students share the QR | Code valid for up to 20 s, plus the lecturer's headcount |
+| Attendance from home is only what the student says | The report says "declared", the lecturer decides on each one, and the headcount compares only the room |
 | The loop becomes extra work for the lecturer | Every step is optional. The app offers a few topics and the lecturer picks |
 | Too many features for one demo | One story in 10 minutes. Everything else is optional |

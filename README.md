@@ -48,11 +48,14 @@ In a large lecture the lecturer does not know who is lost, and a topic that was 
 ## What it does during the semester
 
 1. **Prepare** – the lecturer shares a goal, a link and up to 4 topics. Students tick where they need help. The lecturer sees totals, not names.
-2. **Attend** – students scan a QR code that changes every 10 seconds, or type its 8 digits. The lecturer counts the room, compares, approves, and downloads Excel or CSV.
-3. **Follow** – every phone shows the lecturer's slide. A student can look back at earlier slides and return to live, write a private note, ask about a slide, add "Me too", or press "I'm lost".
-4. **Practise** – in class: vote, discuss with a classmate, vote again. After class: the questions the lecturer approved, with an explanation. A missed question becomes a private next step that opens its slide, and disappears once solved.
-5. **Improve** – Gemini can suggest homework feedback, and the lecturer decides. The lecturer can ask for a revision with a short checklist and compare the old and new versions.
-6. **Plan the next class** – open questions, hard poll questions, lost slides and preparation needs are offered as topics. The lecturer picks a few, and they come back in the next preparation and lecture.
+2. **Attend** – students scan a QR code that changes every 10 seconds, or type its 8 digits. The lecturer counts the room, compares, approves, and downloads Excel or CSV. A student at home, late or without a phone is a separate decision of the lecturer, and the report says so.
+3. **Run the class** – the lecturer writes the parts the evening before: talk, task, question, break. In class one button starts the next one. A task shows one instruction and one clock on every screen, and what was not reached moves to the next class.
+4. **Follow** – every phone shows the lecturer's slide. A student can look back at earlier slides and return to live, write a private note, ask about a slide, add "Me too", or press "I'm lost".
+5. **Ask** – "I'll get back to you" keeps a question open until everybody can read the answer, also after the lecture.
+6. **Practise** – in class: vote, discuss with a classmate, vote again. After class: the questions the lecturer approved, with an explanation. A missed question becomes a private next step that opens its slide, and disappears once solved.
+7. **Continue** – each student sees which slides are not opened yet and what was answered since the last visit, also after a missed lecture.
+8. **Improve** – Gemini can suggest homework feedback, and the lecturer decides. The lecturer can ask for a revision with a short checklist and compare the old and new versions.
+9. **Plan the next class** – open questions, hard poll questions, lost slides and preparation needs are offered as topics. The lecturer picks a few, and they come back in the next preparation and lecture.
 
 Everything works in **English and Hebrew** (right to left), on desktop and phone.
 
@@ -70,6 +73,8 @@ Everything works in **English and Hebrew** (right to left), on desktop and phone
 | Ordinary polls | Also "vote, discuss, vote again", and practice after class |
 | One photo decides the count | The lecturer's own headcount decides. 1–3 photos are optional advice |
 | Homework ends with a grade | The lecturer can ask for a focused revision and compare versions |
+| A student who could not scan was simply absent | At home, late or without a phone: the lecturer decides, and the report says which |
+| A question without an answer was forgotten | A promised answer comes back until it is written |
 | Each lecture stands alone | Hard topics move from one lecture to the next |
 
 The full comparison, with the reason, the evidence and the limit of every addition, is in [Ideas](docs/ideas.md).
@@ -164,6 +169,9 @@ The results, the bugs we found and the demo script are in the [Testing Strategy]
 
 - **One worker and SQLite.** Live rooms, the "I'm lost" signals and login limits are in the memory of one process. Do not start it with several workers. Enough for a class, not for a whole university.
 - **The QR does not prove presence.** A code works for up to 20 seconds, so it limits sharing. A student in the room can still send it to a friend quickly. That is why the lecturer counts the room.
+- **The comparison is about numbers, not names.** One check-in for an absent friend and one present student who did not scan cancel each other. The app says so and suggests calling a few names.
+- **Attendance from home is declared, not verified.** The number that the lecturer says in the call can be forwarded.
+- **"Opened" does not mean "read".** The app knows which slides were on the screen of a student.
 - **Photo counts are an estimate.** We never measured Gemini's accuracy here, and that several angles help is only a hypothesis. `tools/evaluate_counts.py` can check it later on real paired counts.
 - **Totals from 3 answers can still hint at one person**, for example if two of the three compare their answers.
 - **Somebody who knows your email can block your sign-in for a few minutes** by asking for codes and typing wrong ones. The code itself has 8 digits and stops after 5 tries. People who are already signed in are not affected.
@@ -186,4 +194,5 @@ The results, the bugs we found and the demo script are in the [Testing Strategy]
 | [Use Cases & Components](docs/use-cases-and-components.md) | Client stories, use cases, main components |
 | [Class & Sequence Diagrams](docs/class-and-sequence-diagrams.md) | Low-level design |
 | [Testing Strategy](docs/testing-strategy.md) | How we test, results, demo script |
+| [How the features were chosen](docs/selection.md) | 21 ideas, the scores of simulated judges, and what was built |
 | [Ideas](docs/ideas.md) | Every addition to Ex2, ideas we considered and why we rejected some |

@@ -41,6 +41,8 @@ In a large lecture the lecturer does not know who is lost, and a topic that was 
 3. **The topic comes back** in the next preparation and the next lecture.
 4. **The class checks it again**, the lecturer ticks it off, and the students see that it was taught.
 
+[![The next class: one topic that came back, with its results, and one that still waits](docs/screenshots/next-class.png)](docs/screenshots/next-class.png)
+
 ## What it does during the semester
 
 1. **Prepare** – the lecturer shares a goal, a link and up to 4 topics. Students tick where they need help. The lecturer sees totals, not names.

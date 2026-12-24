@@ -399,3 +399,95 @@ def test_changes_reach_live_screens(lecturer, student, lecture, monkeypatch):
     post(lecturer, lecture, "headcount", people=1)
     post(lecturer, lecture, "approve")
     assert published == [lecture] * 3
+
+
+# ---- The class list of the approval ----
+def join(db, email, name="Late Joiner"):
+    if not db.query(models.User).filter_by(email=email).first():
+        db.add(models.User(email=email, name=name, role="student"))
+    db.add(models.StudentCourse(student_email=email, course_id=COURSE))
+    db.commit()
+
+
+def course_file(client, **params):
+    return client.get(f"/api/courses/{COURSE}/attendance-report", params=params)
+
+
+@pytest.mark.parametrize("format", ["xlsx", "csv"])
+def test_report_does_not_change_when_people_join_or_leave_later(lecturer, student, lecture, db, format):
+    scan(student, lecture)
+    post(lecturer, lecture, "headcount", people=1)
+    post(lecturer, lecture, "approve")
+    before = rows_of(report(lecturer, lecture, format), format)
+    join(db, "late@example.com")
+    for email in (STUDENT, STUDENT2):  # one who was there and one who was absent
+        assert lecturer.delete(f"/api/courses/{COURSE}/students/{email}").status_code == 200
+    post(lecturer, lecture, "close")
+    assert rows_of(report(lecturer, lecture, format), format) == before
+    assert {row[1]: row[3] for row in before[1:]} == {STUDENT: "Present", STUDENT2: "Absent", "student3@example.com": "Absent"}
+    details = dict(openpyxl.load_workbook(io.BytesIO(report(lecturer, lecture).content))["Lecture"].values)
+    assert details["Students in the course"] == 3 and details["Class list"] == attendance.CLASS_LIST_SAVED
+
+
+def test_a_new_round_saves_a_new_class_list(lecturer, lecture, db):
+    post(lecturer, lecture, "approve")
+    join(db, "late@example.com")
+    post(lecturer, lecture, "reset-attendance")
+    assert db.query(models.ClassList).count() == 0
+    post(lecturer, lecture, "approve")
+    assert "late@example.com" in str(rows_of(report(lecturer, lecture), "xlsx"))
+
+
+@pytest.mark.parametrize("format", ["xlsx", "csv"])
+def test_an_old_report_says_that_its_class_list_was_not_saved(lecturer, student, lecture, db, format):
+    scan(student, lecture)
+    post(lecturer, lecture, "close", approve_mismatch=True)
+    db.query(models.ClassList).delete()  # like a lecture of an older version
+    db.commit()
+    rows = {row[1]: row[3] for row in rows_of(report(lecturer, lecture, format), format)[1:]}
+    assert rows[STUDENT] == "Present" and rows[STUDENT2] == attendance.NOT_KNOWN  # never "Absent"
+    assert not state(lecturer, lecture)["class_list_saved"]
+    details = dict(openpyxl.load_workbook(io.BytesIO(report(lecturer, lecture).content))["Lecture"].values)
+    assert details["Class list"] == attendance.CLASS_LIST_MISSING
+
+
+def test_course_file_has_every_approved_lecture(lecturer, student, student2, lecture, db):
+    def finish(number, *who):
+        for client in who:
+            scan(client, number)
+        post(lecturer, number, "close", approve_mismatch=True)
+
+    def begin(title):
+        number = lecturer.post("/api/sessions/start", json={"course_id": COURSE}).json()["session_id"]
+        lecturer.patch(f"/api/sessions/{number}", json={"title": title})
+        return number
+    assert error_code(course_file(lecturer)) == (409, "NOT_APPROVED")
+    finish(lecture, student, student2)
+    db.query(models.ClassList).delete()  # the first one is from an older version
+    db.commit()
+    finish(begin("=Two"), student)
+    lecturer.delete(f"/api/courses/{COURSE}/students/{STUDENT2}")
+    join(db, "late@example.com", "=Late")
+    finish(begin("Three"))
+    begin("Still open")
+    response = course_file(lecturer, utc_offset=120)
+    assert "course_attendance.xlsx" in response.headers["content-disposition"]
+    book = openpyxl.load_workbook(io.BytesIO(response.content))
+    assert all(cell.data_type != "f" for sheet in book for row in sheet for cell in row)
+    header, *rows = book["Course attendance"].values
+    assert header[:5] == ("Student Name", "Institutional Email", "In the course today", "Present", "Out of")
+    assert [name.split(" ", 1)[1] for name in header[5:]] == [f"Lecture #{lecture}", "=Two", "Three"]
+    unknown = attendance.NOT_KNOWN
+    assert {row[1]: row[2:] for row in rows} == {
+        "late@example.com": ("Yes", 0, 1, unknown, "Not enrolled", "Absent"),
+        "student3@example.com": ("Yes", 0, 2, unknown, "Absent", "Absent"),
+        STUDENT: ("Yes", 2, 3, "Present", "Present", "Absent"),
+        STUDENT2: ("No", 1, 2, "Present", "Absent", "Not enrolled")}
+    about = list(book["Lectures"].values)
+    assert [row[2:4] for row in about[1:]] == [("Not saved", 2), (3, 1), (3, 0)]
+
+
+def test_course_file_is_only_for_the_lecturer_of_the_course(lecturer, other_lecturer, student, outsider, lecture):
+    post(lecturer, lecture, "close")
+    assert course_file(lecturer).status_code == 200
+    assert {course_file(client).status_code for client in (other_lecturer, student, outsider)} <= {403, 404}

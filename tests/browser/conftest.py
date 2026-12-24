@@ -22,6 +22,8 @@ COURSE = "CRS-101"
 PEOPLE = """email,name,course_id,course_title,role
 lecturer2@example.com,Other Lecturer,CRS-202,Another course,lecturer
 outsider@example.com,Not Enrolled,CRS-202,Another course,student
+extra1@example.com,Extra One,CRS-202,Another course,student
+extra2@example.com,Extra Two,CRS-202,Another course,student
 """
 
 

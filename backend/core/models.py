@@ -141,6 +141,7 @@ class Session(Base):
     forum_posts = children("ForumPost", "session")
     slide_pulses = children("SlidePulse", "session")
     notes = children("Note", "session")
+    class_list = relationship("ClassList", back_populates="session", uselist=False, cascade="all, delete-orphan")
 
 
 class AttendanceRecord(Base):
@@ -153,6 +154,19 @@ class AttendanceRecord(Base):
     timestamp = Column(DateTime, nullable=False, default=utcnow)
 
     session = relationship("Session", back_populates="attendance_records")
+
+
+class ClassList(Base):
+    """Who was in the course when the lecturer approved the attendance. A table of its own, so older databases still open.
+
+    Later joiners were not absent and later leavers were in class, so a report never reads the changing enrollment.
+    A lecture that was approved before this table existed has no row, and its report says so."""
+    __tablename__ = "class_lists"
+    session_id = Column(Integer, ForeignKey("sessions.id"), primary_key=True)
+    people = Column(JSON, nullable=False)         # [[email, name], ...]
+    saved_at = Column(DateTime, nullable=False, default=utcnow)
+
+    session = relationship("Session", back_populates="class_list")
 
 
 class SlidePulse(Base):

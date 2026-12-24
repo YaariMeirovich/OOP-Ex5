@@ -2,7 +2,7 @@
    The lecturer's own headcount is the reference. Photo estimates only suggest a number. */
 
 /* Attendance runs itself in three stages (decided by the server state, so a page refresh keeps the stage):
-   qr      → check-ins open: the QR fills the screen and only "End check-in" closes it
+   qr      → check-ins open: the QR fills the screen and only "Close check-in" closes it
    verify  → check-ins locked: classroom photo + cross-check
    done    → approved: the whole attendance section is replaced by one summary line */
 
@@ -31,7 +31,7 @@ function updateQrDisplay(codeText, qrText = codeText) {
 }
 
 // One question before the lecture ends. It also says what is still missing in the attendance.
-const END_LECTURE = 'End this lecture? It cannot be reopened.';
+const END_LECTURE = 'End the whole lecture? Slides and polls stop, and it cannot be reopened.';
 const END_WITHOUT = {
   NO_HEADCOUNT: `${END_LECTURE}\n\nThere is no headcount. Attendance will be approved without comparing it with the room.`,
   MORE_CHECKINS: `${END_LECTURE}\n\nThere are more check-ins than people you counted. Attendance will be approved with this mismatch.`
@@ -128,7 +128,7 @@ async function resetAttendanceFlow(round) {
 function updateQrToggleUI() {
   const button = byId('qr-toggle-button');
   if (!button) return;
-  button.textContent = qrIsEnabled ? 'End check-in' : 'Reopen check-ins';
+  button.textContent = qrIsEnabled ? 'Close check-in' : 'Reopen check-ins';
   button.setAttribute('aria-pressed',String(!qrIsEnabled));
   byId('live-qr-img').classList.toggle('hidden', !qrIsEnabled);
   if (!qrIsEnabled) {
@@ -256,9 +256,28 @@ function renderAttendanceSummary(state) {
   const parts = [state.attendance_approved ? '✓ Attendance approved' : 'Attendance was not approved',
     `${state.checked_in_count} checked in`, state.headcount == null ? 'no headcount' : `${state.headcount} counted in the room`];
   if (state.approved_with_discrepancy) parts.push('approved with a mismatch');
+  if (state.attendance_approved && !state.class_list_saved) parts.push('class list not saved (older version)');
   byId('summary-count-text').textContent = parts.join(' · ');
   ['attendance-report-link', 'attendance-report-csv'].forEach(name => byId(name).classList.toggle('hidden', !state.report_ready));
   byId('summary-restart').classList.toggle('hidden', !state.is_active);
+}
+
+// One file for the whole course: every approved lecture, every student.
+async function downloadCourseAttendance(button) {
+  const course = currentCourseId;
+  button.disabled = true;
+  try {
+    const answer = await fetch(`/api/courses/${encodeURIComponent(course)}/attendance-report?utc_offset=${-new Date().getTimezoneOffset()}`);
+    if (!answer.ok) {
+      const {detail} = await answer.json().catch(() => ({}));
+      throw new Error(detail?.message || detail || 'Could not download the file. Try again.');
+    }
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(await answer.blob());
+    link.download = `attendance_${course}.xlsx`;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 10000);
+  } catch (error) { showToast(error.message, true); } finally { button.disabled = false; }
 }
 
 const COUNT_NOW = 'Check-ins closed. Now count the students, without yourself.';
@@ -278,7 +297,7 @@ function applyAttendanceStage(state) {
 }
 
 async function reopenCheckins() {
-  if (!confirm('Reopen check-ins? Students will be able to scan again until you end check-in.')) return;
+  if (!confirm('Reopen check-ins? Students will be able to scan again until you close check-in.')) return;
   if (!qrIsEnabled) await toggleAttendanceQr();
 }
 

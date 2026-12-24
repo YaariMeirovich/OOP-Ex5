@@ -10,7 +10,9 @@ import openpyxl
 from fastapi import APIRouter, HTTPException, Query, Request, Response
 from openpyxl.cell.cell import ILLEGAL_CHARACTERS_RE
 from openpyxl.styles import Font
+from openpyxl.utils import get_column_letter
 from pydantic import BaseModel, Field, StrictInt
+from sqlalchemy.orm import joinedload, selectinload
 
 from backend.accounts import auth, sandbox
 from backend.core import config, hub, invites, models
@@ -21,6 +23,7 @@ from backend.core.common import (course_members, CourseRef, find_course, is_lect
 
 router = APIRouter(tags=["lectures and attendance"])
 QR_SECONDS = 10
+EXCEL = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 
 
 class LectureName(BaseModel):
@@ -256,6 +259,7 @@ def approve_list(db, lecture, approve_mismatch: bool) -> dict:
     lecture.photo_token = None
     lecture.approved_at = models.utcnow()
     lecture.approved_with_discrepancy = uncounted or mismatch
+    save_class_list(db, lecture)
     return check
 
 
@@ -276,7 +280,8 @@ def live_state(session_id: int, user: auth.CurrentUser, db: auth.Db):
             "photo": photo, "headcount": lecture.headcount,
             "crosscheck": crosscheck(len(records), lecture.headcount),
             "attendance_approved": approved, "approved_at": iso(lecture.approved_at),
-            "approved_with_discrepancy": lecture.approved_with_discrepancy, "report_ready": approved}
+            "approved_with_discrepancy": lecture.approved_with_discrepancy, "report_ready": approved,
+            "class_list_saved": lecture.class_list is not None}
 
 
 @router.post("/api/sessions/{session_id}/headcount")
@@ -315,6 +320,7 @@ def reset_attendance(session_id: int, request: Request, user: auth.CurrentUser, 
         db.query(models.AttendanceRecord).filter_by(session_id=session_id).delete(synchronize_session=False)
         lecture.photo_counts = lecture.photo_counted_at = lecture.headcount = lecture.approved_at = None
         lecture.approved_with_discrepancy = False
+        lecture.class_list = None
         lecture.attendance_open = True
         lecture.attendance_round += 1
         result = qr_payload(lecture, request)
@@ -339,6 +345,12 @@ def close_lecture(session_id: int, body: Approval, user: auth.CurrentUser, db: a
 
 
 # ---- Report ----
+NOT_KNOWN = "No check-in (class list not saved)"
+CLASS_LIST_SAVED = "Saved when attendance was approved"
+CLASS_LIST_MISSING = ("Not saved: approved in an older version. The list shows the students of today, "
+                      "so a person without a check-in may have joined later")
+
+
 def safe_cell(text: str) -> str:
     """Excel runs text that starts with one of these characters as a formula. A leading ' keeps it text."""
     text = ILLEGAL_CHARACTERS_RE.sub("", text)
@@ -355,12 +367,24 @@ def zone_name(offset: int) -> str:
     return f"UTC{'-' if offset < 0 else '+'}{hours:02d}:{minutes:02d}" if offset else "UTC"
 
 
+def enrolled_now(db, course_id: str) -> dict[str, str]:
+    return {email: name or email for email, name in
+            db.query(models.StudentCourse.student_email, models.User.name)
+            .outerjoin(models.User, models.User.email == models.StudentCourse.student_email)
+            .filter(models.StudentCourse.course_id == course_id)}
+
+
+def save_class_list(db, lecture):
+    """Called inside the transaction that approves: the report keeps this list, whoever joins or leaves later."""
+    lecture.class_list = models.ClassList(people=sorted(enrolled_now(db, lecture.course_id).items()))
+
+
 def report_rows(db, lecture, offset: int) -> list[list[str]]:
-    """The whole roster, plus students who checked in and were later removed from the course."""
-    people = {email: (name or email, "", "Absent") for email, name in
-              db.query(models.StudentCourse.student_email, models.User.name)
-              .outerjoin(models.User, models.User.email == models.StudentCourse.student_email)
-              .filter(models.StudentCourse.course_id == lecture.course_id)}
+    """The class list of the approval, plus students who checked in and left the course before it."""
+    saved = lecture.class_list
+    missing = "Absent" if saved else NOT_KNOWN
+    people = {email: (name, "", missing) for email, name in
+              (saved.people if saved else enrolled_now(db, lecture.course_id).items())}
     for record in lecture.attendance_records:
         people[record.student_email] = (record.student_name, local_time(record.timestamp, offset), "Present")
     rows = sorted(([name, email, checked_in, status] for email, (name, checked_in, status) in people.items()),
@@ -369,20 +393,24 @@ def report_rows(db, lecture, offset: int) -> list[list[str]]:
             *([safe_cell(cell) for cell in row] for row in rows)]
 
 
+def differs(lecture, checked_in: int) -> bool:
+    return lecture.approved_with_discrepancy or lecture.headcount not in (None, checked_in)
+
+
 def lecture_rows(db, lecture, offset: int) -> list[list]:
     """The second sheet: what the list was compared with, and when it was approved."""
     checked_in = check_in_count(db, lecture.id)
-    students = db.query(models.StudentCourse).filter_by(course_id=lecture.course_id).count()
-    different = lecture.approved_with_discrepancy or lecture.headcount not in (None, checked_in)
+    saved = lecture.class_list
     return [["Detail", "Value"],
             ["Course", safe_cell(find_course(db, lecture.course_id).title)],
             ["Lecture", safe_cell(lecture_title(lecture))],
             [f"Date ({zone_name(offset)})", local_time(lecture.started_at, offset)],
             ["Headcount", "Not counted" if lecture.headcount is None else lecture.headcount],
             ["Check-ins", checked_in],
-            ["Students in the course", students],
+            ["Students in the course", len(saved.people if saved else enrolled_now(db, lecture.course_id))],
+            ["Class list", CLASS_LIST_SAVED if saved else CLASS_LIST_MISSING],
             [f"Approved at ({zone_name(offset)})", local_time(lecture.approved_at, offset)],
-            ["Approved with a difference", "Yes" if different else "No"]]
+            ["Approved with a difference", "Yes" if differs(lecture, checked_in) else "No"]]
 
 
 def fill_sheet(sheet, rows, widths):
@@ -391,8 +419,81 @@ def fill_sheet(sheet, rows, widths):
     for cell in sheet[1]:
         cell.font = Font(bold=True)
     sheet.freeze_panes = "A2"
-    for column, width in zip("ABCD", widths):
-        sheet.column_dimensions[column].width = width
+    for number, width in enumerate(widths, 1):
+        sheet.column_dimensions[get_column_letter(number)].width = width
+
+
+def excel_file(sheets) -> bytes:
+    """sheets = [(title, rows, column widths)]"""
+    workbook = openpyxl.Workbook()
+    workbook.remove(workbook.active)
+    for title, rows, widths in sheets:
+        fill_sheet(workbook.create_sheet(title), rows, widths)
+    file = io.BytesIO()
+    workbook.save(file)
+    return file.getvalue()
+
+
+def course_sheets(db, course, offset: int) -> list[tuple]:
+    """One row for each student and one column for each approved lecture, and a second sheet about the lectures."""
+    lectures = (db.query(models.Session).options(selectinload(models.Session.attendance_records),
+                                                 joinedload(models.Session.class_list))
+                .filter(models.Session.course_id == course.course_id, models.Session.approved_at.is_not(None))
+                .order_by(models.Session.started_at, models.Session.id).all())
+    if not lectures:
+        refuse(409, "NOT_APPROVED", "Approve the attendance of at least one lecture before downloading the course file")
+    now = enrolled_now(db, course.course_id)
+    lists = {lecture.id: dict(lecture.class_list.people) if lecture.class_list else None for lecture in lectures}
+    came = {lecture.id: {r.student_email: r.student_name for r in lecture.attendance_records} for lecture in lectures}
+    names = {}
+    for lecture in lectures:  # the newest name of a person wins
+        names.update((lists[lecture.id] or {}) | came[lecture.id])
+    names.update(now)
+
+    def status(email, lecture):
+        if email in came[lecture.id]:
+            return "Present"
+        if lists[lecture.id] is None:
+            return NOT_KNOWN if email in now else "Not on record"
+        return "Absent" if email in lists[lecture.id] else "Not enrolled"
+    rows = []
+    for email, name in sorted(names.items(), key=lambda person: (person[1].casefold(), person[0])):
+        row = [status(email, lecture) for lecture in lectures]
+        present = row.count("Present")
+        rows.append([safe_cell(name), safe_cell(email), "Yes" if email in now else "No", present,
+                     present + row.count("Absent"), *row])
+    header = ["Student Name", "Institutional Email", "In the course today", "Present", "Out of",
+              *(safe_cell(f"{local_time(lecture.started_at, offset)[:10]} {lecture_title(lecture)}") for lecture in lectures)]
+    about = [["Lecture", f"Date ({zone_name(offset)})", "Students in the course", "Check-ins", "Headcount",
+              "Approved with a difference", "Class list"]]
+    for lecture in lectures:
+        saved, scanned = lists[lecture.id], len(came[lecture.id])
+        about.append([safe_cell(lecture_title(lecture)), local_time(lecture.started_at, offset),
+                      "Not saved" if saved is None else len(saved), scanned,
+                      "Not counted" if lecture.headcount is None else lecture.headcount,
+                      "Yes" if differs(lecture, scanned) else "No",
+                      CLASS_LIST_MISSING if saved is None else CLASS_LIST_SAVED])
+    return [("Course attendance", [header, *rows], (28, 34, 20, 10, 10, *(24 for _ in lectures))),
+            ("Lectures", about, (32, 24, 22, 12, 12, 26, 60)),
+            ("How to read it", READING, (36, 90))]
+
+
+READING = [["Word", "Meaning"],
+           ["Present", "Checked in, and the lecturer approved the list"],
+           ["Absent", "Was in the course when the list was approved, and did not check in"],
+           ["Not enrolled", "Was not in the course when the list was approved. Not counted"],
+           [NOT_KNOWN, "The lecture was approved in an older version, which did not save who was in the course. Not counted"],
+           ["Not on record", "Same, for a student who is not in the course today. Not counted"],
+           ["Out of", "Present + Absent of this student"],
+           ["Lectures in this file", "Only lectures with an approved attendance list"]]
+
+
+@router.get("/api/courses/{course_id}/attendance-report")
+def course_attendance_report(course_id: str, user: auth.CurrentUser, db: auth.Db,
+                             utc_offset: Annotated[int, Query(ge=-840, le=840)] = 0):
+    course = lecturer_course(db, course_id, user)
+    return Response(excel_file(course_sheets(db, course, utc_offset)), media_type=EXCEL, headers={
+        "Content-Disposition": 'attachment; filename="course_attendance.xlsx"'})
 
 
 @router.get("/api/sessions/{session_id}/attendance-report")
@@ -408,12 +509,7 @@ def attendance_report(session_id: int, user: auth.CurrentUser, db: auth.Db, form
         csv.writer(text).writerows(rows)
         content, mime = text.getvalue().encode("utf-8-sig"), "text/csv"  # the BOM makes Excel show Hebrew
     else:
-        workbook = openpyxl.Workbook()
-        workbook.active.title = "Attendance Report"
-        fill_sheet(workbook.active, rows, (28, 34, 30, 12))
-        fill_sheet(workbook.create_sheet("Lecture"), lecture_rows(db, lecture, utc_offset), (32, 44))
-        file = io.BytesIO()
-        workbook.save(file)
-        content, mime = file.getvalue(), "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+        content, mime = excel_file([("Attendance Report", rows, (28, 34, 30, 12)),
+                                    ("Lecture", lecture_rows(db, lecture, utc_offset), (32, 44))]), EXCEL
     return Response(content, media_type=mime, headers={
         "Content-Disposition": f'attachment; filename="attendance_lecture_{session_id}.{format}"'})

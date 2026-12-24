@@ -25,9 +25,10 @@ def add(db, course_id: str) -> list[int]:
     """Adds the two lectures and the plan when neither lecture exists. Returns the lectures that need slides."""
     if lectures(db, course_id):
         return []
-    students = (db.query(models.User).join(models.StudentCourse, models.StudentCourse.student_email == models.User.email)
-                .filter(models.StudentCourse.course_id == course_id).order_by(models.User.id).limit(3).all())
-    first, second = (finished_lecture(db, course_id, title, days, students) for title, days in zip(TITLES, (7, 2)))
+    everyone = (db.query(models.User).join(models.StudentCourse, models.StudentCourse.student_email == models.User.email)
+                .filter(models.StudentCourse.course_id == course_id).order_by(models.User.id).all())
+    students = everyone[:3]  # those who came to class
+    first, second = (finished_lecture(db, course_id, title, days, students, everyone) for title, days in zip(TITLES, (7, 2)))
     db.add(models.SlidePulse(session_id=first.id, slide=HARD_SLIDE, peak=len(students)))
     db.add(models.ForumPost(session_id=first.id, student_email=students[0].email, student_name=students[0].name,
                             message=OPEN_QUESTION, slide=HARD_SLIDE, created_at=first.started_at))
@@ -45,7 +46,7 @@ def add(db, course_id: str) -> list[int]:
     return [first.id, second.id]
 
 
-def finished_lecture(db, course_id, title, days_ago, students) -> models.Session:
+def finished_lecture(db, course_id, title, days_ago, students, everyone) -> models.Session:
     start = models.utcnow() - timedelta(days=days_ago)
     end = start + timedelta(minutes=90)
     lecture = models.Session(course_id=course_id, title=title, started_at=start, ended_at=end, is_active=False,
@@ -54,6 +55,8 @@ def finished_lecture(db, course_id, title, days_ago, students) -> models.Session
     db.flush()
     db.add_all(models.AttendanceRecord(session_id=lecture.id, student_email=student.email, student_name=student.name,
                                        timestamp=start + timedelta(minutes=1)) for student in students)
+    lecture.class_list = models.ClassList(people=[[person.email, person.name] for person in everyone],
+                                          saved_at=lecture.approved_at)
     return lecture
 
 

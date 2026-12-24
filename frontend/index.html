@@ -345,17 +345,17 @@ python manage.py demo</pre>
       </div>
     </header>
 
+    <section id="live-now" class="panel live-now hidden" aria-labelledby="live-lectures-heading">
+      <div class="panel-top"><h2 id="live-lectures-heading"><span class="dot-live" aria-hidden="true"></span>Live now</h2><span class="count-chip" id="live-sessions-count">0 live</span></div>
+      <div id="live-sessions-list" class="course-lecture-stack"><div class="course-empty">Loading lectures…</div></div>
+    </section>
+
     <!-- The way to every part of the page, also when the plan above them is long -->
     <nav class="stat-strip" aria-label="On this page">
       <button type="button" onclick="goToPart('past-lectures-heading')"><strong id="course-total-lectures">0</strong><span>Lectures</span></button>
       <button type="button" onclick="goToPart('course-assignments-heading')"><strong id="course-total-assignments">0</strong><span>Assignments</span></button>
       <button type="button" id="go-students" onclick="goToPart('course-students-heading')"><strong id="course-total-students">0</strong><span>Students</span></button>
     </nav>
-
-    <section id="live-now" class="panel live-now hidden" aria-labelledby="live-lectures-heading">
-      <div class="panel-top"><h2 id="live-lectures-heading"><span class="dot-live" aria-hidden="true"></span>Live now</h2><span class="count-chip" id="live-sessions-count">0 live</span></div>
-      <div id="live-sessions-list" class="course-lecture-stack"><div class="course-empty">Loading lectures…</div></div>
-    </section>
 
     <!-- A course with nobody and nothing in it yet: the three steps to a first lecture -->
     <section id="course-guide" class="course-guide hidden" aria-labelledby="course-guide-title">
@@ -394,6 +394,7 @@ Documentation — 15%"></textarea><span class="hint"><span class="needs-ai">The 
         <section class="panel" aria-labelledby="past-lectures-heading">
           <div class="panel-top"><h2 id="past-lectures-heading">Lecture history</h2><span class="count-chip" id="past-sessions-count">0 past</span></div>
           <p class="panel-sub">Finished lectures keep their questions, polls, attendance and summary.</p>
+          <button id="btn-course-attendance" class="btn btn-quiet btn-sm hidden" type="button" onclick="downloadCourseAttendance(this)">↓ Attendance of all lectures (Excel)</button>
           <div id="past-sessions-list" class="course-lecture-stack"><div class="course-empty">Loading lecture history…</div></div>
         </section>
       </div>
@@ -450,11 +451,11 @@ Documentation — 15%"></textarea><span class="hint"><span class="needs-ai">The 
       </section>
 
       <section id="lecturer-active-tools" class="tool-panel sc-live-tools hidden">
-        <div class="sc-live-title"><div><h2>Attendance</h2><p>Students scan the QR. Then end check-in, count the room and approve the list.</p></div><span class="live-indicator"><i></i> Live</span></div>
+        <div class="sc-live-title"><div><h2>Attendance</h2><p>Students scan the QR. Then close check-in, count the room and approve the list.</p></div><span class="live-indicator"><i></i> Live</span></div>
         <ol class="att-steps" aria-label="Attendance steps"><li data-step="1"><b>1</b><span>Students check in</span></li><li data-step="2"><b>2</b><span>Count the room</span></li><li data-step="3"><b>3</b><span>Cross-check and approve</span></li></ol>
         <div class="sc-live-grid">
           <div class="sc-qr-card">
-            <div class="sc-card-eyebrow sc-qr-bar"><span>Step 1: Attendance QR</span><span class="sc-qr-actions"><button class="secondary-btn" id="qr-toggle-button" type="button" onclick="toggleAttendanceQr()">End check-in</button></span></div>
+            <div class="sc-card-eyebrow sc-qr-bar"><span>Step 1: Attendance QR</span><span class="sc-qr-actions"><button class="secondary-btn" id="qr-toggle-button" type="button" onclick="toggleAttendanceQr()">Close check-in</button></span></div>
             <img id="live-qr-img" alt="Dynamic QR code for attendance" class="hidden" />
             <p id="live-qr-text" class="sc-qr-code">Loading…</p>
             <div class="timer-labels"><span>Next QR rotation</span><strong id="qr-timer-text">10s</strong></div>
@@ -464,7 +465,7 @@ Documentation — 15%"></textarea><span class="hint"><span class="needs-ai">The 
           <div class="sc-attendance-card">
             <div class="sc-card-eyebrow">Live check-ins</div>
             <div class="sc-live-number"><strong id="live-checkin-count">0</strong><span id="live-checkin-label">students checked in</span></div>
-            <div class="future-only checkin-share"><p id="checkin-share-text"></p><div class="timer-track"><div id="checkin-share-bar" class="timer-fill"></div></div><p class="checkin-next">Next: when nobody is scanning any more, end check-in and count the room.</p></div>
+            <div class="future-only checkin-share"><p id="checkin-share-text"></p><div class="timer-track"><div id="checkin-share-bar" class="timer-fill"></div></div><p class="checkin-next">Next: when nobody is scanning any more, close check-in and count the room.</p></div>
             <button type="button" class="link-btn" id="checkin-names-button" aria-expanded="false" aria-controls="live-checkin-list" onclick="showCheckinNames(this.getAttribute('aria-expanded') !== 'true')">Show names</button>
             <div class="sc-checkin-list hidden" id="live-checkin-list"><span class="sc-muted">Waiting for the first student…</span></div>
           </div>

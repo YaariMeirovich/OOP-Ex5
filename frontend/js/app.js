@@ -590,6 +590,7 @@ async function loadRealSessionsForCourse() {
     showLiveLecture(active[0] || null);
     byId('live-sessions-count').textContent = `${active.length} live`;
     byId('past-sessions-count').textContent = `${finished.length} past`;
+    byId('btn-course-attendance').classList.toggle('hidden', currentUser.role !== 'lecturer' || !sessions.length);
     const render = (container, items, isLive) => {
       container.replaceChildren();
       if (!items.length) {

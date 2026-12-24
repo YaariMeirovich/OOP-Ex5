@@ -112,6 +112,12 @@ def test_count_approve_and_download(people, api, classroom):
     rows = list(openpyxl.load_workbook(io.BytesIO(open(download.value.path(), "rb").read())).active.values)
     text = str(rows)
     assert "student@example.com" in text and "Noa Student" in text
+    # The course page has one file for all lectures.
+    board.evaluate("id => openCourseView(id)", COURSE)
+    with board.expect_download() as download:
+        board.click("#btn-course-attendance")
+    header, *rows = openpyxl.load_workbook(io.BytesIO(open(download.value.path(), "rb").read()))["Course attendance"].values
+    assert {row[1]: row[5] for row in rows}["student@example.com"] == "Present" and len(header) == 6
 
 
 def test_more_check_ins_than_people_suggests_another_count(people, api, classroom):

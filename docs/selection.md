@@ -83,8 +83,8 @@ lecture, open **Project** and press **Start this part**, then **Start the task**
 (3) Reload the student's page: the clock continues. (4) Press **Open the question**: the task ends and the vote opens.
 (5) End the lecture: the break that was not reached is already in the next plan.
 
-**Answers still coming.** (1) A student asks something. (2) The lecturer presses **I'll get back to you**. (3) At **End
-lecture** the dialog says that one answer was promised. (4) The lecturer writes it on the page of the lecture. (5) The
+**Answers still coming.** (1) A student asks something. (2) The lecturer presses **Save for follow-up**. (3) At **End
+lecture** the dialog says that one question was saved for follow-up. (4) The lecturer writes it on the page of the lecture. (5) The
 student gets a notification that opens the question itself.
 
 **At home, late or without a phone.** (1) The lecturer opens the card and reads the 4-digit number aloud. (2) The student

@@ -41,7 +41,7 @@ function createPhotoSteps(list, {takePhoto = null, changed, problem}) {
       input.type = 'file'; input.accept = PHOTO_TYPES.join(); input.tabIndex = -1; input.setAttribute('aria-hidden', 'true');
       input.onchange = () => steps.set(index, input.files[0]);
       const actions = makeNode('div', 'photo-step-actions');
-      if (photo) actions.append(button('btn btn-quiet btn-sm', 'Remove', () => steps.remove(index)));
+      if (photo) actions.append(button('btn btn-quiet btn-sm row-remove', 'Remove', () => steps.remove(index)));
       else {
         if (takePhoto) actions.append(button('btn btn-quiet btn-sm', 'Take photo', () => takePhoto(index)));
         actions.append(button('btn btn-quiet btn-sm', takePhoto ? 'Choose photo' : 'Add photo', () => input.click()));

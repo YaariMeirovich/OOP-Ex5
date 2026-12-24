@@ -5,9 +5,14 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#ffffff" />
   <title>SmartClass Live | Room photos</title>
-  <link rel="stylesheet" href="/static/css/style.css?v=13" />
-  <link rel="stylesheet" href="/static/css/attendance.css?v=13" />
+  <link class="old-look" rel="stylesheet" href="/static/css/style.css?v=13" />
+  <link class="old-look" rel="stylesheet" href="/static/css/attendance.css?v=13" />
   <link rel="stylesheet" href="/theme.css?v=13" />
+  <script>/* The light look is drawn from nothing (css/studio), so the older rules step aside. The other looks build on them. */
+    if (getComputedStyle(document.documentElement).getPropertyValue('--look').trim() === 'studio') {
+      document.documentElement.classList.add('studio');
+      document.querySelectorAll('.old-look').forEach(link => { link.disabled = true; });
+    }</script>
 </head>
 <body>
   <!-- Opened on the lecturer's phone from the QR in step 2. The link's token allows one thing: an estimate for this lecture. -->

@@ -229,8 +229,8 @@
     plan.append(el('h3', '', 'My plan'), ...planList());
     columns.append(plan, prep);
     const owed = el('section', 'po-owed');
-    owed.append(el('h3', '', 'Answers you promised'), data.promises.length ? SCPromises.list(data.promises, true, reloadCourse)
-      : el('p', 'pl-empty', 'Nothing is open. In class, press "I\'ll get back to you" on a question, or write here what you promised aloud.'),
+    owed.append(el('h3', '', 'Follow-up questions'), data.promises.length ? SCPromises.list(data.promises, true, reloadCourse)
+      : el('p', 'pl-empty', 'Save questions from class here and come back to them later.'),
       SCPromises.aloudForm(course.courseId, load));
     const parts = SCRun.courseSection(data.parts, course.courseId, reloadCourse);
     return data.promises.length ? [head, owed, parts, ...line, columns] : [head, parts, ...line, columns, owed];  // somebody waits for these
@@ -276,7 +276,7 @@
       if (!confirm('Close this preparation? Students will no longer see it.')) return;
       run(close, async () => { await api(coursePath('prep'), {method: 'DELETE'}); await load(); });
     });
-    actions.append(button('btn btn-quiet btn-sm', 'Edit', 'prep', () => openPrepForm()), close);
+    actions.append(button('btn btn-quiet btn-sm row-edit', 'Edit', 'prep', () => openPrepForm()), close);
     nodes.push(actions);
     return nodes;
   }
@@ -513,15 +513,15 @@
     const old = lecture.promises.filter(item => item.session_id !== lecture.sessionId), today = lecture.promises.filter(item => item.session_id === lecture.sessionId);
     const box = el('div', 'po-owed'), part = (text, items) => { if (items.length) box.append(el('h3', '', text), SCPromises.list(items, true, reloadLecture)); };
     part('Open from last time', old);
-    part('Promised today', today);
-    if (!lecture.promises.length) box.append(el('h3', '', 'Answers you promised'));
+    part('From today', today);
+    if (!lecture.promises.length) box.append(el('h3', '', 'Follow-up questions'));
     box.append(SCPromises.aloudForm(lecture.courseId, reloadLecture));
     return box;
   }
   // After class: what is left to do from this lecture, and the way to the next one.
   function afterClassCard() {
     const mine = lecture.promises.filter(item => item.session_id === lecture.sessionId), card = el('section', 'pl-after');
-    if (mine.length) card.append(heading('Answers you promised'), SCPromises.list(mine, true, reloadLecture));
+    if (mine.length) card.append(heading('Follow-up questions'), SCPromises.list(mine, true, reloadLecture));
     card.append(button('btn btn-quiet', 'Plan the next class', 'next-class', goBackToCourse));
     return [card];
   }
@@ -534,7 +534,7 @@
     summary.append(el('span', 'pl-live-title', 'Topics to cover'), el('span', 'count-chip', ''));
     const count = () => { summary.lastChild.textContent = `${plan.filter(item => item.done).length} of ${plan.length} covered`; };
     if (plan.length) count(); else summary.lastChild.remove();
-    if (promises.length) summary.append(el('span', 'count-chip', promises.length === 1 ? '1 promised answer' : `${promises.length} promised answers`));
+    if (promises.length) summary.append(el('span', 'count-chip', promises.length === 1 ? '1 follow-up question' : `${promises.length} follow-up questions`));
     card.append(summary, promisedPart());
     if (prep) {
       const box = el('div', 'pl-live-prep');

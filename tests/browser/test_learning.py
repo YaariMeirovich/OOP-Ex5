@@ -296,6 +296,8 @@ def test_the_line_shows_what_came_back_and_what_waits(people, api, hebrew):
     # The lectures and the homework are one press away from the top.
     phone.locator(".stat-strip button").nth(1).click()
     phone.wait_for_function("document.activeElement.id === 'course-assignments-heading'")
+    if phone.locator("[data-go=overview]").count():  # the default look shows one place of the course at a time
+        phone.click("[data-go=overview]")
     phone.locator("#course-next .sm-stop button").last.click()
     phone.wait_for_selector("#session-view-section:not(.hidden)")
 

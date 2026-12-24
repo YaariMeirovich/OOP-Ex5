@@ -418,7 +418,7 @@ async function loadCourses() {
   try {
     const [courses, waiting] = await Promise.all([api('/api/courses'), currentUser?.role === 'student' ? api('/api/join-requests').catch(() => []) : []]);
     showWaitingRequests(waiting);
-    if (currentUser) renderCoursesList(courses);
+    if (currentUser) { renderCoursesList(courses); announcePage('sc:courses', {courses}); }
   }
   catch (error) {
     if (!currentUser || byId('courses-list').childElementCount) return;  // a short network problem keeps the cards

@@ -522,7 +522,7 @@ window.SCStudy = (() => {
     item.append(from, userText('strong', '', card.question),
       makeNode('p', 'pr-total', card.few ? 'Fewer than 3 students have tried it'
         : `${card.first_correct} of ${card.students} correct on the first try`),
-      makeButton('link-btn', 'Remove from practice', async event => {
+      makeButton('link-btn row-remove', 'Remove from practice', async event => {
         event.target.disabled = true;
         try {
           await api(`/api/polls/${card.poll_id}/practice`, {method: 'PATCH', json: {in_practice: false}});

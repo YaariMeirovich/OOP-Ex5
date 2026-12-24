@@ -64,7 +64,7 @@ async function endLecture() {
     if (waiting) lines.push(waiting === 1 ? REQUEST_WAITS : `${waiting} ${REQUESTS_WAIT}`);
     const left = SCRun.notReached(), promised = SCPlan.promisedToday();
     if (left) lines.push(left === 1 ? '1 part was not reached. It moves to the next class.' : `${left} parts were not reached. They move to the next class.`);
-    if (promised) lines.push(promised === 1 ? 'You promised 1 answer today. It waits first under "Next class".' : `You promised ${promised} answers today. They wait first under "Next class".`);
+    if (promised) lines.push(promised === 1 ? 'You saved 1 question for follow-up today. It waits first under "Next class".' : `You saved ${promised} questions for follow-up today. They wait first under "Next class".`);
     if (id !== currentSessionId || !confirm(lines.map(line => SC_I18N.t(line)).join('\n\n'))) return;
     const result = await api(`/api/sessions/${id}/close`, {method: 'POST', json: {approve_mismatch: missing !== null}});
     if (id !== currentSessionId) return;

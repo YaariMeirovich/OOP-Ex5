@@ -1,0 +1,139 @@
+/* What the class says: questions, votes, the summary. */
+.session-extras-grid .tab-hidden { display: none; }
+.session-extra-card { padding: 24px; background: var(--paper); }
+.session-extra-card h3 { font-size: 25px; }
+.panel-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.session-helper { margin: 4px 0 14px; }
+.dynamic-list { display: grid; gap: 12px; }
+.session-form-row { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 16px; margin-top: 16px; }
+
+/* ---- Questions ---- */
+.forum-composer { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; padding: 16px; border-radius: var(--press); background: var(--mist-2); }
+.forum-composer .avatar { display: none; }
+.forum-composer textarea { min-height: 72px; }
+.forum-composer .btn { justify-self: start; }
+.fq-about { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 10px; font-size: 15px; font-weight: 600; }
+.fq-about select { min-height: 44px; padding-block: 4px; font-size: 15px; }
+.fq-name-note { margin: 8px 2px; }
+.fq-filters { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin: 14px 0 4px; }
+.fq-filters:empty { display: none; }
+.fq-filter { min-height: 40px; padding: 0 14px; border: 0; border-radius: 9px; background: var(--mist-2); color: var(--deep); font-size: 15px; font-weight: 600; }
+.fq-filter:hover { background: var(--mist); }
+.fq-filter[aria-pressed="true"] { background: var(--ink); color: #fff; }
+.fq-slide-filter { display: inline-flex; align-items: center; gap: 10px; font-size: 15px; }
+.fq-slide-filter select { min-height: 42px; padding-block: 4px; }
+.fq-group { margin-top: 18px; font-size: 19px; }
+.forum-post { position: relative; display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 0 14px; padding: 18px 0; }
+.forum-post + .forum-post { border-top: 2px solid var(--hair); }
+.forum-post > .avatar { grid-row: 1 / span 2; }
+.forum-post:nth-child(3n+2) > .avatar { background: var(--apricot); }
+.forum-post:nth-child(3n) > .avatar { background: var(--mist); }
+.forum-post > :not(.avatar) { grid-column: 2; }
+.forum-post > strong { font-size: 15px; }
+.forum-post > p { margin: 2px 0 6px; font-size: 17px; line-height: 1.45; white-space: pre-wrap; overflow-wrap: anywhere; }
+.forum-post > .sc-text-btn { justify-self: start; }
+.fq-who { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.fq-role { padding: 1px 9px; border-radius: 7px; background: var(--ink); color: #fff; font-size: 14px; font-weight: 600; }
+.fq-meta { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0; }
+.fq-chip { background: var(--mist-2); }
+.fq-unanswered { background: var(--apricot); color: var(--ink); }
+.fq-unclear { background: var(--stop-2); color: var(--stop); }
+.fq-got_it { background: var(--foam); color: var(--teal-ink); }
+.fq-promised { background: var(--mist); }
+.fq-metoo { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 12px; margin: 6px 0; }
+.fq-promise[aria-pressed="true"]::before { content: "✓ "; }
+.fq-confirm { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.fq-wanted { outline: 3px solid var(--burnt); outline-offset: 8px; border-radius: var(--sheet); }
+.forum-reply { margin-top: 10px; padding: 14px 18px; border-radius: var(--sheet) 20px 20px 20px; background: var(--foam-2); white-space: pre-wrap; overflow-wrap: anywhere; }
+html[dir="rtl"] .forum-reply { border-radius: 20px var(--sheet) 20px 20px; }
+.forum-reply strong { display: block; margin-bottom: 2px; font-size: 15px; }
+.sc-inline-reply { display: grid; gap: 8px; padding-top: 8px; }
+.sc-inline-reply :is(.btn, .secondary-btn) { justify-self: start; }
+
+/* ---- Votes ---- */
+.sc-compose-card { margin: 12px 0 18px; padding: 20px; border-radius: var(--now); background: var(--mist-2); }
+.sc-compose-card .field-label:first-child { margin-top: 0; }
+.poll-options-list { display: grid; gap: 8px; }
+.poll-option-row { display: flex; align-items: center; gap: 6px; }
+.poll-option-row input { flex: 1; min-width: 0; }
+.poll-option-row button { flex: none; width: 44px; height: 44px; border: 0; border-radius: var(--press); background: none; color: var(--soft); font-size: 20px; }
+.poll-option-row button:hover { background: var(--stop-2); color: var(--stop); }
+.poll-multi-toggle { display: flex; align-items: center; gap: 12px; min-height: 46px; font-weight: 600; cursor: pointer; }
+:is(#poll-correct, .pv-correct-select) { width: 100% !important; }
+.pv-plan-note { margin-bottom: 12px; color: var(--soft); }
+.poll-card { padding: 22px; border-radius: var(--now); background: var(--mist-2); scroll-margin-top: calc(var(--bar) + 84px); }
+.poll-card:first-child { background: var(--mist); }
+.poll-card > strong { display: block; font: 400 22px/1.22 var(--head); overflow-wrap: anywhere; }
+.sc-poll-state { margin: 6px 0 10px; font-size: 15px; color: #35525d; }
+.sc-poll-hint { margin-bottom: 8px; font-weight: 600; }
+.sc-poll-option { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 56px; margin-top: 8px; padding: 10px 16px; border: 0; border-radius: var(--press); background: #fff; text-align: start; font-weight: 500; line-height: 1.35; }
+div.sc-poll-option { min-height: 0; padding: 8px 0 2px; background: none; border-radius: 0; font-weight: 600; }
+button.sc-poll-option:hover { box-shadow: inset 0 0 0 3px var(--lift); }
+.sc-poll-option.selected { font-weight: 700; }
+button.sc-poll-option.selected { background: var(--ultra); color: #fff; }
+.pv-label { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 12px; min-width: 0; }
+button.sc-poll-option .pv-label { flex-wrap: nowrap; }
+.pv-text { min-width: 0; overflow-wrap: anywhere; }
+.pv-mark { flex: none; width: 24px; height: 24px; border-radius: 50%; box-shadow: inset 0 0 0 2.5px var(--edge); }
+.pv-mark.pv-many { border-radius: 7px; }
+.pv-mark.on { background: #fff; box-shadow: inset 0 0 0 7px var(--ink); }
+.pv-tag { padding: 1px 9px; border-radius: 7px; background: var(--teal); color: #fff; font-size: 14px; font-weight: 600; }
+.pv-tag-mine { background: var(--ink); }
+.sc-poll-votes { flex: none; font-size: 15px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.sc-poll-results { height: 14px; margin: 4px 0 6px; overflow: hidden; border-radius: 7px; background: #0b2e3a1c; }
+.sc-poll-results div { height: 100%; border-radius: 7px; background: var(--ultra); transition: width .3s; }
+.pv-is-correct + .sc-poll-results div { background: var(--teal); }
+.pv-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+.pv-actions .btn-quiet { background: #fff; }
+.pv-actions .btn-quiet:hover { background: var(--foam-2); }
+.pv-compare-head { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 18px; margin-top: 12px; font-size: 15px; }
+.pv-compare-head strong { flex-basis: 100%; font-size: 17px; }
+.pv-key::before { content: ""; display: inline-block; width: 14px; height: 14px; margin-inline-end: 7px; border-radius: 4px; background: var(--burnt); vertical-align: -1px; }
+.pv-key-second::before { background: var(--teal); }
+.pv-round { display: grid; grid-template-columns: 60px minmax(0, 1fr) 84px; align-items: center; gap: 10px; font-size: 15px; }
+.pv-round .sc-poll-votes { text-align: end; }
+.sc-poll-results.pv-first div { background: var(--burnt); }
+.sc-poll-results.pv-second div { background: var(--teal); }
+.pv-both { margin-top: 8px; font-size: 15px; font-weight: 600; }
+.pv-moves { margin: 16px 0; padding: 16px 18px; border-radius: var(--sheet); background: #fff; }
+.pv-moves dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 10px 16px; margin: 10px 0; }
+.pv-moves dt { font-size: 15px; }
+.pv-moves dd { margin: 0; font-size: 28px; font-weight: 700; }
+.pv-moves p { color: var(--soft); font-size: 15px; }
+.pv-practice { margin-top: 18px; }
+.pv-practice .sc-compose-card { margin-bottom: 0; background: #fff; }
+.sc-poll-comments { margin-top: 18px; }
+.sc-poll-comment { margin-top: 6px; padding: 10px 14px; border-radius: var(--sheet) 16px 16px 16px; background: #fff; }
+.sc-poll-comment strong { display: block; font-size: 15px; }
+.sc-comment-compose { display: flex; gap: 8px; margin-top: 12px; }
+.sc-comment-compose .field-control { flex: 1; min-width: 0; }
+
+/* ---- Summary ---- */
+.sc-summary-body { max-width: 70ch; font-size: 17px; line-height: 1.7; }
+.sc-summary-body h4 { margin: 24px 0 8px; font: 400 22px/1.2 var(--head); }
+.sc-summary-body p { margin: 0 0 12px; }
+.sc-summary-body :is(ul, ol) { margin: 0 0 14px; padding-inline-start: 24px; }
+.sc-summary-body li { margin: 5px 0; }
+.sc-summary-body li::marker { color: var(--teal); }
+.sc-summary-body code { padding: 1px 6px; border-radius: 5px; background: var(--mist); }
+:is(#assignment-instructions, #ai-summary-text > div, #transcript-summary-text, .slide-summary-list p) { width: fit-content; max-width: 70ch; }
+.summary-source { margin: 26px -24px 0; padding: 22px 24px; background: var(--foam-2); }
+.summary-source h4 { font: 400 21px/1.2 var(--head); }
+.slide-summary-list { display: grid; gap: 16px; margin: 14px 0 0; padding: 0; list-style: none; }
+.slide-summary-list strong { color: var(--teal-ink); font-size: 15px; }
+.summary-tools { display: grid; gap: 22px; margin: 26px -24px -24px; padding: 24px; background: var(--mist-2); }
+.summary-tool { display: flex; flex-direction: column; gap: 10px; }
+.summary-tool h4 { font: 400 21px/1.2 var(--head); }
+.summary-tool .btn { align-self: flex-start; }
+.summary-tool .session-helper { margin: 0; }
+.summary-edit textarea { min-height: 200px; }
+.video-drop { display: grid; justify-items: center; gap: 3px; padding: 24px 16px; text-align: center; }
+.video-drop svg { width: 36px; height: 36px; color: var(--ultra); }
+.video-drop strong { overflow-wrap: anywhere; }
+.video-drop span { color: var(--soft); font-size: 15px; }
+@media (max-width: 640px) {
+  .session-extra-card { padding: 22px var(--gap); }
+  .summary-source, .summary-tools { margin-inline: calc(-1 * var(--gap)); padding-inline: var(--gap); }
+  .poll-card { padding: 20px 16px; }
+  .forum-composer .btn { width: 100%; }
+}

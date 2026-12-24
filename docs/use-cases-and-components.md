@@ -175,8 +175,8 @@ flowchart LR
 **Actors:** lecturer, students
 
 1. A student asks a question, and the lecturer does not know the answer yet.
-2. The lecturer presses **I'll get back to you**. The question shows that an answer is still coming.
-3. When the lecture ends, the app reminds the lecturer how many answers were promised. The promise is on the course page.
+2. The lecturer presses **Save for follow-up**. The question shows that an answer is still coming.
+3. When the lecture ends, the app reminds the lecturer how many questions were saved for follow-up. The promise is on the course page.
 4. The lecturer writes the answer. The student who asked, and everybody who waited, get a notification with a link to the question.
 
 **Other cases:** promised aloud, without a question → the lecturer writes it on the course page. No answer exists → "I can't answer this", with a reason.

@@ -53,7 +53,7 @@ In a large lecture the lecturer does not know who is lost, and a topic that was 
 2. **Attend** – students scan a QR code that changes every 10 seconds, or type its 8 digits. The lecturer counts the room, compares, approves, and downloads Excel or CSV. A student at home, late or without a phone is a separate decision of the lecturer, and the report says so.
 3. **Run the class** – the lecturer writes the parts the evening before: talk, task, question, break. In class one button starts the next one. A task shows one instruction and one clock on every screen, and what was not reached moves to the next class.
 4. **Follow** – every phone shows the lecturer's slide. A student can look back at earlier slides and return to live, write a private note, ask about a slide, add "Me too", or press "I'm lost".
-5. **Ask** – "I'll get back to you" keeps a question open until everybody can read the answer, also after the lecture.
+5. **Ask** – **Save for follow-up** keeps a question open until everybody can read the answer, also after the lecture.
 6. **Practise** – in class: vote, discuss with a classmate, vote again. After class: the questions the lecturer approved, with an explanation. A missed question becomes a private next step that opens its slide, and disappears once solved.
 7. **Continue** – each student sees which slides are not opened yet and what was answered since the last visit, also after a missed lecture.
 8. **Improve** – Gemini can suggest homework feedback, and the lecturer decides. The lecturer can ask for a revision with a short checklist and compare the old and new versions.
@@ -76,7 +76,7 @@ Everything works in **English and Hebrew** (right to left), on desktop and phone
 | One photo decides the count | The lecturer's own headcount decides. 1–3 photos are optional advice |
 | Homework ends with a grade | The lecturer can ask for a focused revision and compare versions |
 | A student who could not scan was simply absent | At home, late or without a phone: the lecturer decides, and the report says which |
-| A question without an answer was forgotten | A promised answer comes back until it is written |
+| A question without an answer was forgotten | A follow-up question comes back until it is written |
 | Each lecture stands alone | Hard topics move from one lecture to the next |
 
 The full comparison, with the reason and the limit of every addition, is in [Ideas](docs/ideas.md).

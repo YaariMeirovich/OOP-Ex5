@@ -43,7 +43,7 @@ window.SCPromises = (() => {
       actions.prepend(button('btn btn-quiet btn-sm', 'Write the answer', `answer${item.id}`, write(false)),
         button('link-btn', "I can't answer this", `cannot${item.id}`, write(true)));
       const remove = button('link-btn', 'Remove', `remove${item.id}`, () => {
-        if (confirm('Remove this promise? Students will no longer see it.')) act(remove, `/api/promises/${item.id}`, {method: 'DELETE'}, '', reload);
+        if (confirm('Remove this question? Students will no longer see it.')) act(remove, `/api/promises/${item.id}`, {method: 'DELETE'}, '', reload);
       });
       actions.append(remove);
     }
@@ -76,9 +76,9 @@ window.SCPromises = (() => {
   }
   function aloudForm(courseId, reload) {
     const form = makeNode('form', 'pl-own'), input = makeNode('input', 'field-control'), add = makeNode('button', 'btn btn-quiet', 'Save');
-    Object.assign(input, {type: 'text', maxLength: 300, dir: 'auto', placeholder: 'I promised to check…'});
+    Object.assign(input, {type: 'text', maxLength: 300, dir: 'auto', placeholder: 'Which question is still open?'});
     input.dataset.key = 'aloud';
-    input.setAttribute('aria-label', 'Something you promised to check');
+    input.setAttribute('aria-label', 'A question for follow-up');
     add.type = 'submit';
     form.append(input, add);
     form.addEventListener('submit', event => {

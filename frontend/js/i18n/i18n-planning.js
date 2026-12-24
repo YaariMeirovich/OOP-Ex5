@@ -2,17 +2,17 @@
 Object.assign((window.SC_HE = window.SC_HE || {}), {
   // ---- student
   // ---- answers still coming
-  'Answer still coming': 'התשובה בדרך', "I'll get back to you": 'אבדוק ואחזור אליכם', '✓ Saved. It stays open until you answer': '✓ נשמר. השאלה נשארת פתוחה עד שתענו',
+  'Answer still coming': 'התשובה בדרך', 'Save for follow-up': 'לשמור להמשך', '✓ Saved. It stays open until you answer': '✓ נשמר. השאלה נשארת פתוחה עד שתענו',
   'Still to come from your lecturer': 'תשובות שעוד יגיעו מהמרצה', 'Answers that arrived': 'תשובות שהגיעו', "I'm waiting too": 'גם אני מחכה',
   'Open the question': 'פתיחת השאלה', 'Your lecturer could not answer': 'למרצה אין תשובה',
-  'Answers you promised': 'תשובות שהבטחתם', 'Open from last time': 'פתוח מהפעם הקודמת', 'Promised today': 'הובטח היום',
-  'Nothing is open. In class, press "I\'ll get back to you" on a question, or write here what you promised aloud.': 'אין הבטחות פתוחות. בשיעור לוחצים "אבדוק ואחזור אליכם" על שאלה, או כותבים כאן מה הבטחתם בעל פה.',
-  'I promised to check…': 'הבטחתי לבדוק…', 'Something you promised to check': 'משהו שהבטחתם לבדוק', '✓ Saved. Students see it under "Still to come"': '✓ נשמר. הסטודנטים רואים את זה תחת "תשובות שעוד יגיעו"',
+  'Follow-up questions': 'שאלות להמשך', 'Open from last time': 'פתוח מהפעם הקודמת', 'From today': 'מהשיעור היום',
+  'Save questions from class here and come back to them later.': 'אפשר לשמור כאן שאלות מהשיעור ולחזור אליהן בהמשך.',
+  'Which question is still open?': 'איזו שאלה נשארה פתוחה?', 'A question for follow-up': 'שאלה להמשך', '✓ Saved. Students see it under "Still to come"': '✓ נשמר. הסטודנטים רואים את זה תחת "תשובות שעוד יגיעו"',
   'Write the answer': 'כתיבת התשובה', "I can't answer this": 'אין לי תשובה', "I can't answer this, because…": 'אין לי תשובה, כי…', 'The answer': 'התשובה',
   'Send to the class': 'שליחה לכיתה', '✓ Sent to the class': '✓ נשלח לכיתה', 'It appears as your reply under the question.': 'היא תופיע כתגובה שלכם מתחת לשאלה.', 'Everybody in the course can read it.': 'כל מי שבקורס יכול לקרוא אותה.',
-  'Remove this promise? Students will no longer see it.': 'להסיר את ההבטחה? הסטודנטים לא יראו אותה יותר.', '1 promised answer': 'תשובה אחת שהובטחה',
-  'The answer you waited for': 'התשובה שחיכיתם לה', 'This was already answered': 'כבר נשלחה תשובה', 'This promise no longer exists': 'ההבטחה הזו כבר לא קיימת',
-  'You promised 1 answer today. It waits first under "Next class".': 'הבטחתם היום תשובה אחת. היא מחכה ראשונה תחת "השיעור הבא".',
+  'Remove this question? Students will no longer see it.': 'להסיר את השאלה? הסטודנטים לא יראו אותה יותר.', '1 follow-up question': 'שאלה אחת להמשך',
+  'The answer you waited for': 'התשובה שחיכיתם לה', 'This was already answered': 'כבר נשלחה תשובה', 'This promise no longer exists': 'השאלה הזו כבר לא קיימת',
+  'You saved 1 question for follow-up today. It waits first under "Next class".': 'שמרתם היום שאלה אחת להמשך. היא מחכה ראשונה תחת "השיעור הבא".',
   'Your next steps': 'הצעדים הבאים שלכם', 'Nothing to do. Your next class will appear here.': 'אין מה לעשות כרגע. השיעור הבא יופיע כאן.',
   'Nothing else to do.': 'אין עוד מה לעשות.', 'Show fewer': 'הצגת פחות',
   'This part could not load. It tries again by itself.': 'החלק הזה לא נטען. ננסה שוב אוטומטית.',
@@ -60,8 +60,8 @@ Object.assign((window.SC_HE = window.SC_HE || {}), {
 });
 (window.SC_HE_PATTERNS = window.SC_HE_PATTERNS || []).push(
   [/^(\d+) are waiting for this$/, (m, n) => `${n} מחכים לזה`],
-  [/^(\d+) promised answers$/, (m, n) => `${n} תשובות שהובטחו`],
-  [/^You promised (\d+) answers today\. They wait first under "Next class"\.$/, (m, n) => `הבטחתם היום ${n} תשובות. הן מחכות ראשונות תחת "השיעור הבא".`],
+  [/^(\d+) follow-up questions$/, (m, n) => `${n} שאלות להמשך`],
+  [/^You saved (\d+) questions for follow-up today\. They wait first under "Next class"\.$/, (m, n) => `שמרתם היום ${n} שאלות להמשך. הן מחכות ראשונות תחת "השיעור הבא".`],
   [/^Show all (\d+) steps$/, 'הצגת כל $1 הצעדים'],
   [/^Due (\d{4}-\d\d-\d\d)$/, (m, day) => `להגשה עד ${SC_I18N.day(day)}`],
   [/^Slide (\d+):$/, 'שקופית $1:'],

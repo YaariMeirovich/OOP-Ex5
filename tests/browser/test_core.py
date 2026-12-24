@@ -228,7 +228,8 @@ def test_the_qr_keeps_its_white_edge_beside_an_open_poll(people, api, classroom)
 
 
 OVERLAPS = """() => { const shown = [...document.querySelectorAll('button, a, input, select, textarea, summary, h1, h2, h3')]
-    .filter(node => node.checkVisibility({visibilityProperty: true}) && !node.closest('.ls-vote-bar, .topbar, .sr-only, .sr-file'))
+    .filter(node => node.checkVisibility({visibilityProperty: true}) && !node.closest('.ls-vote-bar, .topbar, .sr-only, .sr-file')
+        && !(bar => bar && getComputedStyle(bar).position === 'fixed')(node.closest('nav, [role=tablist]')))  // the bar at the bottom of a phone, like the vote bar
     .map(node => [node, [...node.getClientRects()].filter(box => box.width > 2 && box.height > 2)]);
     const hits = [];
     shown.forEach(([a, x], i) => shown.slice(i + 1).forEach(([b, y]) => {
@@ -406,6 +407,7 @@ def test_live_lecture_comes_first_and_pages_start_at_the_top(people, api, classr
     assert abs(board.evaluate("scrollY") - 300) <= 2  # stays in place; the browser itself may move a pixel when content above settles
     api(board, "POST", f"/api/sessions/{classroom.id}/close", {"approve_mismatch": True})
     board.evaluate("id => openCourseView(id)", COURSE)
+    board.locator(".stat-strip button").first.click()  # Lectures
     board.wait_for_selector("#past-sessions-list .lecture-tile")
     assert board.is_hidden("#live-now") and board.is_hidden("#btn-open-live")
     assert "btn-marker" in board.get_attribute("#btn-start-session", "class")

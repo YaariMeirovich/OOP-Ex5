@@ -92,7 +92,7 @@ Test names are in the `tests` folder. "Browser" means the browser tests in `test
 | FR-43 | The lecturer can filter open questions (unanswered or still unclear), grouped by slide. | S | ● | `test_lecturer_filters_open_questions` |
 | FR-44 | A student can press "Me too" on a classmate's question. Everyone sees the number and nobody sees who. | S | ● | `test_me_too_counts_each_student_once`, `test_me_too_never_names_the_supporter`, `test_me_too_is_for_other_enrolled_students` |
 | FR-45 | After class a heatmap shows how many questions each slide got and how many are open. | S | ● | `test_heatmap` |
-| FR-78 | "I'll get back to you" keeps a question open until everybody can read an answer. The promise comes back when the lecture ends and on the course page. It has no score and no "late" label. | S | ● | `test_promises.py`, browser: `test_a_promised_answer_comes_back_until_it_is_written` |
+| FR-78 | "Save for follow-up" keeps a question open until everybody can read an answer. The promise comes back when the lecture ends and on the course page. It has no score and no "late" label. | S | ● | `test_promises.py`, browser: `test_a_promised_answer_comes_back_until_it_is_written` |
 
 ### Polls and practice
 | ID | Requirement | P | New | Verified by |

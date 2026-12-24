@@ -83,6 +83,7 @@ def test_homework_opens_at_its_top(people, server):
             "title": f"Exercise {number}", "description": "Write a stack\n" * 40, "due_date": "2030-03-01"})
     for page in (lecturer, student):
         page.evaluate("id => openCourseView(id)", COURSE)
+        page.locator(".stat-strip button").nth(1).click()  # Assignments
         page.click(".course-assignment-tile >> nth=11")  # far down the page
         page.wait_for_selector("#assignment-instructions:has-text('Write a stack')")
         assert page.evaluate("scrollY") == 0
@@ -114,6 +115,7 @@ def test_count_approve_and_download(people, api, classroom):
     assert "student@example.com" in text and "Noa Student" in text
     # The course page has one file for all lectures.
     board.evaluate("id => openCourseView(id)", COURSE)
+    board.locator(".stat-strip button").first.click()  # Lectures
     with board.expect_download() as download:
         board.click("#btn-course-attendance")
     header, *rows = openpyxl.load_workbook(io.BytesIO(open(download.value.path(), "rb").read()))["Course attendance"].values

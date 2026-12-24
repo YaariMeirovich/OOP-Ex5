@@ -148,8 +148,8 @@ Start with `python manage.py demo`. Open two more **private** windows for two st
 | 3–4 | One student types the 8 digits. The other presses **I'm not in the room** and types the 4-digit number. It is on the lecturer's page, in the closed box "At home, late or without a phone" | "You are checked in", and "Your request from home was sent" |
 | 4–5 | **Close check-in**. Type 0, see the warning. Type 1, **Approve**. Accept the request from home | A warning first, then "The numbers match". The Excel says "Home, declared" |
 | 5–7 | **Start this part**, then **Start the task**. A student presses **I'm stuck**. Press **+2 minutes** | The same clock on every screen. "Fewer than 3 answers now", because totals need 3 students |
-| 7–8 | A student asks a question. The lecturer presses **I'll get back to you** | "Answer still coming" on the phone |
-| 8–9 | **Open the question**, vote, **Close the question**. **End lecture** | The dialog says what was not reached and what was promised |
+| 7–8 | A student asks a question. The lecturer presses **Save for follow-up** | "Answer still coming" on the phone |
+| 8–9 | **Open the question**, vote, **Close the question**. **End lecture** | The dialog says what was not reached and what was saved for follow-up |
 | 9–10 | **Write the answer** on the page of the lecture. The student opens the course | "Your question has an answer", with a link to it. **Continue from slide…** opens the slide |
 
 ## 10-minute demo

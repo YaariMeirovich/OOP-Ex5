@@ -1,0 +1,150 @@
+/* An assignment: the brief on paper, the work, and what came back. */
+#assignment-view-section { width: min(1240px, 100% - 2 * var(--gap)); }
+#assignment-view-section .page-head { padding: 6px 0 22px; }
+.assignment-intro { margin-bottom: 40px; padding: 28px 32px 30px; border-radius: var(--now); background: var(--mist); }
+.assignment-intro .due { min-height: 32px; background: #fff; font-size: 15px; }
+#assignment-original-due { background: none; }
+.assignment-intro p { margin-top: 16px; max-width: 75ch; font-size: 17px; line-height: 1.65; white-space: pre-wrap; overflow-wrap: anywhere; }
+.assignment-intro .rubric { margin-top: 16px; padding: 14px 18px; border-radius: var(--sheet); background: #fff; font-size: 15px; }
+.assignment-reference-link { display: inline-flex; align-items: center; min-height: 46px; margin-top: 16px; padding: 0 18px; border-radius: var(--press); background: #fff; color: var(--deep); text-decoration: none; }
+.assignment-reference-link:hover { background: var(--foam-2); }
+.assignment-detail-grid { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 48px; align-items: start; }
+.assignment-detail-grid > * { min-width: 0; }
+.assignment-detail-card h3 { font-size: 26px; }
+.assignment-help { margin: 6px 0 18px; }
+#shared-feedback .assignment-detail-card { padding: 26px 26px 28px; border-radius: var(--sheet); background: var(--foam); }
+#shared-feedback :is(.assignment-help, .course-empty) { color: #24505a; }
+.feedback-item { margin-top: 10px; padding: 16px 18px; border-radius: var(--sheet) 20px 20px 20px; background: #fff; }
+.feedback-item p { margin-top: 6px; font-size: 15px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.my-empty { display: grid; gap: 10px; }
+.my-empty::before { content: ""; width: 214px; height: 120px; background: url("/static/art/empty-room.svg") no-repeat left / contain; }
+html[dir="rtl"] .my-empty::before { transform: scaleX(-1); }
+#open-submit-popup { margin-top: 18px; }
+
+.my-result-top { display: flex; align-items: center; gap: 28px; padding: 26px 30px; border-radius: var(--now); background: var(--mist); }
+.my-result-top.final { background: var(--ultra); color: #fff; }
+.my-grade { display: flex; align-items: baseline; gap: 4px; }
+.my-grade strong { font-size: 68px; font-weight: 700; line-height: 1; letter-spacing: -.02em; }
+.my-grade span { font-size: 19px; }
+.my-grade-meta { display: grid; justify-items: start; gap: 6px; min-width: 0; }
+.my-grade-meta small { font-size: 15px; overflow-wrap: anywhere; }
+.my-status { background: #fff; }
+.my-status.pending { background: var(--apricot); color: var(--ink); }
+#student-feedback-box h4 { margin: 28px 0 8px; font: 400 23px/1.2 var(--head); }
+.my-review-text, .lecturer-words { width: fit-content; max-width: 70ch; line-height: 1.65; white-space: pre-wrap; overflow-wrap: anywhere; }
+.my-review-cols, .sub-lists { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 18px; }
+.my-review-cols > div, .sub-lists > div { padding: 16px 18px; border-radius: var(--sheet); background: var(--foam-2); }
+:is(.my-review-cols, .sub-lists) > div + div { background: var(--apricot-2); }
+:is(.my-review-cols, .sub-lists) h5 { margin-bottom: 6px; }
+:is(.my-review-cols, .sub-lists) ul { margin: 0; padding-inline-start: 20px; }
+.my-criteria { width: 100%; margin-top: 20px; border-collapse: collapse; }
+.my-criteria :is(th, td) { padding: 11px 12px; text-align: start; vertical-align: top; }
+.my-criteria :is(th, td):first-child { padding-inline-start: 0; }
+.my-criteria th { color: var(--soft); font-size: 15px; font-weight: 600; }
+.my-criteria tr + tr, .my-criteria tbody tr { border-top: 2px solid var(--hair); }
+.my-waiting { display: flex; align-items: flex-start; gap: 20px; padding: 26px 30px; border-radius: var(--now); background: var(--apricot-2); }
+.my-waiting svg { width: 40px; height: 40px; color: var(--apricot-ink); }
+.my-waiting strong { display: block; font: 400 24px/1.2 var(--head); }
+.my-waiting p { margin: 6px 0; }
+.my-waiting small { color: var(--apricot-ink); font-size: 15px; overflow-wrap: anywhere; }
+.my-waiting.problem { background: var(--stop-2); }
+.my-waiting.problem svg { color: var(--stop); }
+.assignment-submission-state > .my-waiting + .my-result-top { margin-top: 14px; }
+.my-earlier { margin-top: 12px; color: var(--soft); font-size: 15px; }
+.my-previous { margin-top: 20px; }
+:is(.my-previous, .versions) summary { min-height: 44px; padding: 10px 0; color: var(--ultra); font-weight: 600; }
+.revision-card { margin-top: 18px; padding: 24px 28px; border-radius: var(--now); background: var(--apricot); }
+#student-feedback-box .revision-card h4 { margin: 0; }
+.revision-due { margin-top: 4px; font-weight: 600; }
+.revision-help { margin-top: 10px; font-size: 15px; }
+.revision-list { display: grid; gap: 8px; margin: 14px 0 0; padding: 0; list-style: none; }
+.revision-list li { display: flex; align-items: baseline; gap: 12px; padding: 10px 14px; border-radius: var(--sheet); background: #fff; overflow-wrap: anywhere; }
+.revision-list li > span:last-child { min-width: 0; }
+.revision-mark { flex: none; width: 18px; font-weight: 700; }
+.revision-list .done .revision-mark { color: var(--teal); }
+:is(.revision-answer, .versions) h5 { margin: 16px 0 6px; }
+.revision-note { padding: 12px 16px; border-radius: var(--sheet); background: var(--mist-2); white-space: pre-wrap; overflow-wrap: anywhere; }
+
+/* ---- Submitting ---- */
+.assignment-drop { display: grid; justify-items: center; gap: 4px; padding: 28px 20px; background: var(--mist-2); text-align: center; }
+.assignment-drop:is(:hover, .dragging) { background: var(--mist); }
+.assignment-drop p { margin: 0; color: var(--soft); font-size: 15px; }
+.pending-files { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; margin: 12px 0 0; padding: 0; list-style: none; }
+.pending-files li { display: flex; align-items: center; gap: 12px; padding: 6px 6px 6px 14px; border-radius: var(--press); background: var(--foam-2); }
+html[dir="rtl"] .pending-files li { padding: 6px 14px 6px 6px; }
+.pending-files li span { flex: 1; font-weight: 600; }
+.pending-files li small { flex: none; color: var(--soft); font-size: 14px; }
+.pending-files li button { flex: none; width: 44px; height: 44px; border: 0; border-radius: var(--press); background: none; font-size: 22px; }
+.pending-files li button:hover { background: var(--stop-2); color: var(--stop); }
+.file-name { min-width: 0; overflow: hidden; direction: ltr; unicode-bidi: isolate; text-overflow: ellipsis; white-space: nowrap; }
+html[dir="ltr"] .pending-files .file-name { text-align: left; }
+html[dir="rtl"] .pending-files .file-name { text-align: right; }
+.submit-replace-note { margin-top: 14px !important; padding: 12px 16px; border-radius: var(--sheet); background: var(--apricot-2); color: var(--apricot-ink) !important; font-size: 15px; }
+.submit-wait { margin-top: 12px; }
+.submit-revision { display: grid; gap: 8px; margin-top: 16px; padding: 18px 20px; border-radius: var(--sheet); background: var(--apricot-2); }
+.revision-ticks { display: grid; gap: 2px; }
+.join-dialog .revision-ticks label { display: flex; align-items: flex-start; gap: 12px; margin: 0; padding: 8px 0; font-weight: 400; overflow-wrap: anywhere; }
+.join-dialog :is(.revision-ticks, .edit-remove-file) input { width: 22px; height: 22px; min-height: 0; padding: 0; box-shadow: none; }
+.revision-ticks span { min-width: 0; }
+
+/* ---- The lecturer reads the work ---- */
+.comparison-panel { margin-bottom: 18px; padding: 22px 24px; border-radius: var(--sheet); background: var(--mist-2); }
+.comparison-panel > strong { display: block; margin-bottom: 8px; font-size: 17px; }
+.cmp-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+.cmp-stats strong { display: block; font-size: 34px; font-weight: 700; line-height: 1.1; }
+.cmp-stats span { font-size: 15px; }
+.cmp-sub { display: block; margin: 18px 0 4px; }
+.cmp-pair { display: flex; justify-content: space-between; gap: 10px; padding: 7px 0; border-bottom: 1.5px solid var(--hair); }
+.cmp-pair span { overflow-wrap: anywhere; }
+.cmp-note { margin: 10px 0 0; }
+.cmp-report { margin-top: 8px; white-space: pre-wrap; }
+.cmp-legend { display: grid; gap: 2px; margin: 10px 0 0; padding: 0; color: var(--soft); font-size: 15px; list-style: none; }
+.student-submission-card { padding: 24px 26px 0; border-radius: var(--now); background: var(--paper); box-shadow: inset 0 8px var(--apricot); }
+.student-submission-card.approved { box-shadow: inset 0 8px var(--teal); }
+.sub-head { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 4px 16px; }
+.sub-head > .avatar { grid-row: 1 / span 2; align-self: start; width: 48px; height: 48px; font-size: 16px; }
+.sub-who { display: grid; min-width: 0; }
+.sub-who strong { justify-self: start; max-width: 100%; overflow: hidden; font-size: 18px; text-overflow: ellipsis; white-space: nowrap; }
+.sub-who a, .versions-answer .file-link { display: inline-flex; justify-self: start; gap: 5px; max-width: 100%; white-space: nowrap; }
+.sub-chip { grid-column: 2; grid-row: 2; justify-self: start; }
+.sub-chip.review { background: var(--apricot); color: var(--ink); }
+.sub-chip.approved { background: var(--foam); color: var(--teal-ink); }
+.sub-score { grid-column: 3; grid-row: 1 / span 2; display: grid; justify-items: center; min-width: 70px; }
+.sub-score strong { font-size: 40px; font-weight: 700; line-height: 1; }
+.sub-score span { color: var(--soft); font-size: 14px; }
+.sub-late, .late-note { display: block; color: var(--apricot-ink); font-size: 15px; font-weight: 600; }
+.late-note { margin-bottom: 10px; }
+.sub-review { margin: 16px 0 10px; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.6; }
+.sub-lists { margin-bottom: 14px; }
+.sub-grade { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin: 14px -26px 0; padding: 16px 26px; border-radius: 0 0 28px var(--sheet); background: var(--mist-2); }
+html[dir="rtl"] .sub-grade { border-radius: 0 0 var(--sheet) 28px; }
+.sub-grade .field-label { margin: 0; }
+.grade-input.grade-input { width: 100px; font-size: 22px; font-weight: 700; text-align: center; }
+.revision-request { margin: 10px 0 14px; }
+.revision-toggle { display: inline-flex; align-items: center; gap: 12px; min-height: 46px; font-weight: 600; cursor: pointer; }
+.revision-fields { display: grid; gap: 8px; padding: 4px 0 8px; }
+.revision-fields input[type="date"] { max-width: 230px; }
+.versions { margin: 6px 0 12px; }
+.versions-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.versions-cols > div { min-width: 0; padding: 14px 16px; border-radius: var(--sheet); background: var(--mist-2); }
+.versions-cols .sub-review { margin: 6px 0 0; }
+.versions-grade { font-weight: 600; }
+.versions-diff { max-height: 340px; overflow: auto; margin-top: 10px; border-radius: var(--sheet); background: var(--porcelain); font: 14px/1.65 ui-monospace, Consolas, monospace; }
+.versions-diff > div { display: flex; gap: 10px; padding: 0 14px; }
+.versions-diff b { flex: none; width: 10px; }
+.versions-diff span { flex: 1; min-width: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.versions-diff .added { background: var(--foam); }
+.versions-diff .removed { background: var(--stop-2); color: #7d1a14; }
+.versions-diff .gap { color: var(--soft); }
+@media (max-width: 1023px) { .assignment-detail-grid { grid-template-columns: minmax(0, 1fr); gap: 30px; } }
+@media (max-width: 640px) {
+  #assignment-view-section { width: 100%; padding-inline: var(--gap); }
+  .assignment-intro { margin-inline: calc(-1 * var(--gap)); margin-bottom: 26px; padding: 22px var(--gap); border-radius: 0 0 28px 28px; }
+  .my-review-cols, .sub-lists, .versions-cols { grid-template-columns: minmax(0, 1fr); }
+  .cmp-stats { grid-template-columns: 1fr 1fr; }
+  .my-result-top, .my-waiting, .revision-card { padding: 22px 20px; }
+  .my-result-top { flex-wrap: wrap; gap: 14px 20px; }
+  .student-submission-card { padding: 26px 18px 0; }
+  .sub-grade { margin-inline: -18px; padding-inline: 18px; }
+  .sub-chip { max-width: 100%; white-space: normal; }
+}

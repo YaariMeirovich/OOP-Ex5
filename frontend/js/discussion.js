@@ -222,7 +222,7 @@ function createForumEntry(post) {
     if (!composer.classList.contains('hidden')) input.focus();
   });
   // One tap in the middle of the class. The question stays open until the answer is written.
-  const promise = makeButton('sc-text-btn fq-promise hidden', "I'll get back to you", async () => {
+  const promise = makeButton('sc-text-btn fq-promise hidden', 'Save for follow-up', async () => {
     promise.disabled = true;
     const on = promise.getAttribute('aria-pressed') !== 'true';
     try {
@@ -623,12 +623,12 @@ function pollNode(poll) {
       }
       if (staff && poll.is_concept && !poll.is_active) {
         if (poll.in_practice) entry.actions.appendChild(makeNode('span', 'fq-chip fq-got_it', 'In practice'));
-        entry.actions.appendChild(makeButton('btn btn-quiet btn-sm', poll.in_practice ? 'Edit practice' : 'Add to practice',
+        entry.actions.appendChild(makeButton(`btn btn-quiet btn-sm${poll.in_practice ? ' row-edit' : ''}`, poll.in_practice ? 'Edit practice' : 'Add to practice',
           () => openPracticePanel(poll.poll_id)));
         if (fromPlan) entry.actions.appendChild(
           makeButton('sc-text-btn', 'Back to the topic', () => announcePage('sc:show-topic', {planItemId: poll.plan_item_id})));
         if (poll.in_practice) entry.actions.appendChild(
-          makeButton('link-btn', 'Remove from practice', () => savePractice(poll.poll_id, {in_practice: false})));
+          makeButton('link-btn row-remove', 'Remove from practice', () => savePractice(poll.poll_id, {in_practice: false})));
       }
       entry.actions.classList.toggle('hidden', !entry.actions.childElementCount);
     });

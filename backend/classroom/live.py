@@ -13,8 +13,9 @@ from starlette.concurrency import run_in_threadpool
 from backend.accounts import auth, limits
 from backend.core import config, hub, invites, models
 from backend.classroom import attendance, discussion, media
-from backend.core.common import (is_lecturer, lecture_for_lecturer, lecture_for_member, no_paid_service,
-                                 one_at_a_time, require, write_lock)
+from backend.core.common import (is_lecturer, lecture_for_lecturer, lecture_for_member, MIN_GROUP,
+                                 no_paid_service, one_at_a_time, require, require_live, require_student,
+                                 write_lock)
 from backend.core.database import SessionLocal
 from backend.homework import uploads
 
@@ -26,7 +27,6 @@ RECHECK_SECONDS = 15
 _pulse_key = secrets.token_bytes(32)
 _lost: dict[int, set[bytes]] = {}
 _pulse_lock = Lock()  # a tap and a slide change happen one after the other, so a tap belongs to one slide
-PEAK_MINIMUM = 3      # a smaller group is not stored: it could point at a person
 
 
 def pulse_id(session_id: int, email: str) -> bytes:
@@ -38,10 +38,6 @@ def forget(session_ids, email: str):
     with _pulse_lock:
         for session_id in session_ids:
             _lost.get(session_id, set()).discard(pulse_id(session_id, email))
-
-
-def require_live(lecture: models.Session):
-    require(lecture.is_active, 409, {"code": "ENDED", "message": "This lecture has ended"})
 
 
 # ---- State sent to every open screen ----
@@ -238,7 +234,7 @@ def remember_peak(db, session_id: int, slide: int, count: int):
 @router.post("/api/sessions/{session_id}/lost")
 def signal_lost(session_id: int, body: Lost, user: auth.CurrentUser, db: auth.Db):
     lecture = lecture_for_member(db, session_id, user)
-    require(user.role == "student", 403, "Only students can do that")
+    require_student(user)
     student = pulse_id(session_id, user.email)
     with _pulse_lock:
         db.refresh(lecture)
@@ -249,7 +245,7 @@ def signal_lost(session_id: int, body: Lost, user: auth.CurrentUser, db: auth.Db
             return {"lost": False}
         signals = _lost.setdefault(session_id, set())
         (signals.add if body.lost else signals.discard)(student)
-        if body.lost and lecture.slide_count and len(signals) >= PEAK_MINIMUM:
+        if body.lost and lecture.slide_count and len(signals) >= MIN_GROUP:
             remember_peak(db, session_id, lecture.slide, len(signals))
     hub.publish(session_id)
     return {"lost": body.lost}

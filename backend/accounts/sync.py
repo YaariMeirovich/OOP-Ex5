@@ -42,7 +42,7 @@ def allow(request: Request):
         raise HTTPException(429, "Too many wrong keys. Try again in a few minutes")
     sent = request.headers.get("authorization", "").removeprefix("Bearer ")
     if not hmac.compare_digest(sent.encode(), key().encode()):
-        limits.over_limit("sync", address, FAILURES, WINDOW)
+        limits.count_and_check("sync", address, FAILURES, WINDOW)
         raise HTTPException(401, "Wrong key")
 
 

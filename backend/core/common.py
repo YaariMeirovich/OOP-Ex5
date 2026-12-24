@@ -2,9 +2,10 @@
 import re
 from contextlib import contextmanager
 from threading import Lock
+from typing import Annotated
 
 from fastapi import HTTPException
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, StringConstraints
 from sqlalchemy.orm import Session
 
 from backend.core import invites, models
@@ -44,6 +45,24 @@ def write_lock(db):
 def refuse(status: int, code: str, message: str):
     """An error with a stable code that the page can translate or react to."""
     raise HTTPException(status, {"code": code, "message": message})
+
+
+def lecture_title(lecture) -> str | None:
+    return lecture and (lecture.title or f"Lecture #{lecture.id}")
+
+
+def require_live(lecture):
+    if not lecture.is_active:
+        refuse(409, "ENDED", "This lecture has ended")
+
+
+def require_student(user: models.User):
+    require(user.role == "student", 403, "Only students can do that")
+
+
+def limited_text(limit: int):
+    """A text field that is not empty and not longer than limit."""
+    return Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=limit)]
 
 
 def iso(moment):

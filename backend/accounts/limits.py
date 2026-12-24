@@ -17,7 +17,7 @@ def client_address(request: HTTPConnection) -> str:
     return request.client.host if request.client else ""
 
 
-def over_limit(kind: str, key: str, limit: int, window: int) -> bool:
+def count_and_check(kind: str, key: str, limit: int, window: int) -> bool:
     """Counts one more event, or answers True when there were already too many."""
     now = time.time()
     if len(_recent) > 10_000:
@@ -33,5 +33,5 @@ def over_limit(kind: str, key: str, limit: int, window: int) -> bool:
 
 
 def is_over(kind: str, key: str, limit: int, window: int) -> bool:
-    """The same question as over_limit, without counting."""
+    """The same question as count_and_check, without counting."""
     return sum(at > time.time() - window for at in list(_recent.get((kind, key), ()))) >= limit

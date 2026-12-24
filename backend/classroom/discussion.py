@@ -2,23 +2,20 @@
 import hashlib
 from collections import Counter
 from datetime import timedelta
-from typing import Annotated, Literal
+from typing import Literal
 
 from fastapi import APIRouter
-from pydantic import BaseModel, Field, StringConstraints
+from pydantic import BaseModel, Field
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session, object_session, selectinload
 
 from backend.accounts import auth, sandbox
 from backend.core import hub, models
-from backend.core.common import (iso, course_members, find_course, is_lecturer, lecture_for_lecturer, lecture_for_member,
-                                 MIN_GROUP, notify, require, write_lock)
+from backend.core.common import (course_members, find_course, is_lecturer, iso, lecture_for_lecturer,
+                                 lecture_for_member, limited_text, MIN_GROUP, notify, require, require_student,
+                                 write_lock)
 
 router = APIRouter(prefix="/api", tags=["discussion"])
-
-
-def text(limit: int):
-    return Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=limit)]
 
 
 # ---- Slides that were already shown ----
@@ -43,12 +40,12 @@ def require_shown(db: Session, lecture: models.Session, user: models.User, slide
 
 # ---- Questions ----
 class NewPost(BaseModel):
-    message: text(3000)
+    message: limited_text(3000)
     slide: int | None = None
 
 
 class NewReply(BaseModel):
-    message: text(3000)
+    message: limited_text(3000)
 
 
 class MeToo(BaseModel):
@@ -167,7 +164,7 @@ def me_too(post_id: int, body: MeToo, user: auth.CurrentUser, db: auth.Db):
     """"I have the same question". Everybody sees only the number, and nobody is notified."""
     with write_lock(db):  # a double tap must count once
         post, lecture = find_post(db, post_id, user)
-        require(user.role == "student", 403, "Only students can do that")
+        require_student(user)
         require(post.student_email not in (user.email, lecture.course.lecturer_email), 403,
                 "Only for a question of another student")
         mine = db.query(models.QuestionSupport).filter_by(post_id=post_id, student_email=user.email).first()
@@ -205,8 +202,8 @@ def question_heatmap(session_id: int, user: auth.CurrentUser, db: auth.Db):
 
 # ---- Polls ----
 class NewPoll(BaseModel):
-    question: text(300)
-    options: list[text(100)] = Field(min_length=2, max_length=12)
+    question: limited_text(300)
+    options: list[limited_text(100)] = Field(min_length=2, max_length=12)
     allow_multiple: bool = False
     duration_minutes: int | None = Field(default=None, ge=1, le=10080)
     is_concept: bool = False
@@ -220,7 +217,7 @@ class Vote(BaseModel):
 
 
 class NewComment(BaseModel):
-    message: text(1500)
+    message: limited_text(1500)
 
 
 def poll_open(poll: models.Poll) -> bool:

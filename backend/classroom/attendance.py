@@ -15,9 +15,9 @@ from pydantic import BaseModel, Field, StrictInt
 from backend.accounts import auth, sandbox
 from backend.core import config, hub, invites, models
 from backend.classroom import count, example, media
-from backend.core.common import (course_members, CourseRef, find_course, is_lecturer, iso, lecture_for_lecturer,
-                                 lecture_for_member, lecturer_course, notify, one_at_a_time, refuse, require,
-                                 write_lock)
+from backend.core.common import (course_members, CourseRef, find_course, is_lecturer, iso,
+                                 lecture_for_lecturer, lecture_for_member, lecture_title, lecturer_course,
+                                 notify, one_at_a_time, refuse, require, require_live, write_lock)
 
 router = APIRouter(tags=["lectures and attendance"])
 QR_SECONDS = 10
@@ -46,11 +46,6 @@ class Headcount(BaseModel):
 
 class Approval(BaseModel):
     approve_mismatch: bool = False
-
-
-def require_live(lecture):
-    if not lecture.is_active:
-        refuse(409, "ENDED", "This lecture has ended")
 
 
 def require_unapproved(lecture):
@@ -381,7 +376,7 @@ def lecture_rows(db, lecture, offset: int) -> list[list]:
     different = lecture.approved_with_discrepancy or lecture.headcount not in (None, checked_in)
     return [["Detail", "Value"],
             ["Course", safe_cell(find_course(db, lecture.course_id).title)],
-            ["Lecture", safe_cell(lecture.title or f"Lecture #{lecture.id}")],
+            ["Lecture", safe_cell(lecture_title(lecture))],
             [f"Date ({zone_name(offset)})", local_time(lecture.started_at, offset)],
             ["Headcount", "Not counted" if lecture.headcount is None else lecture.headcount],
             ["Check-ins", checked_in],

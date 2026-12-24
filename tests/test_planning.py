@@ -242,7 +242,7 @@ def test_a_lost_slide_is_named_by_its_words(lecturer, db, monkeypatch):
     db.commit()
     names = {(s["session_id"], s["slide"]): s["label"] for s in lecturer.get(NEXT).json()["suggestions"]}
     assert names == {(lecture, 1): "Slide 1 of Networks", (lecture, 2): "Slide 2: What if I go offline?",
-                     (lecture, 3): "Slide 3 of Networks", (lecture, 4): f"Slide 4: {'x' * planning.SLIDE_WORDS}…",
+                     (lecture, 3): "Slide 3 of Networks", (lecture, 4): f"Slide 4: {'x' * planning.SLIDE_LABEL_LENGTH}…",
                      (lecture, 5): "Slide 5 of Networks", (plain, 1): f"Slide 1 of Lecture #{plain}"}
 
 

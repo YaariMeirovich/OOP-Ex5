@@ -284,7 +284,7 @@ A filled diamond means "belongs to and is deleted with". A plain arrow is an opt
 **Main functions:**
 | Area | Functions |
 |---|---|
-| Identity | `auth.identify`, `auth.current_user`, `roster.import_csv`, `mail.send_code`, `limits.over_limit` |
+| Identity | `auth.identify`, `auth.current_user`, `roster.import_csv`, `mail.send_code`, `limits.count_and_check` |
 | Who may enter | `members.compare`, `members.apply`, `members.blocked`, `invites.is_open`, `sandbox.check_action` |
 | Permissions | `common.member_course`, `common.lecturer_course`, `common.lecture_for_member`, `common.lecture_for_lecturer` |
 | QR and attendance | `attendance.qr_at`, `attendance.qr_is_valid`, `attendance.crosscheck`, `attendance.approve_list` |

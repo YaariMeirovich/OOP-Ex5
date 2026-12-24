@@ -113,7 +113,7 @@ def deliver(email: str, code: str):
 
 
 def limit_address(address: str):
-    if limits.over_limit("address", address, ADDRESS_LIMIT, ADDRESS_WINDOW):
+    if limits.count_and_check("address", address, ADDRESS_LIMIT, ADDRESS_WINDOW):
         raise HTTPException(429, "Too many sign-in requests. Try again in a few minutes")
 
 
@@ -123,8 +123,8 @@ def limit_email(email: str, address: str):
     if now - _last_code.get(email, 0) < OTP_WAIT_SECONDS:
         raise HTTPException(429, "Wait one minute before requesting a new code")
     # Asking from one place does not use up all the codes of somebody else.
-    if not demo() and (limits.over_limit("codes", f"{email} {address}", CODES_PER_DAY, 86400)
-                       or limits.over_limit("codes", email, CODES_PER_EMAIL, 86400)):
+    if not demo() and (limits.count_and_check("codes", f"{email} {address}", CODES_PER_DAY, 86400)
+                       or limits.count_and_check("codes", email, CODES_PER_EMAIL, 86400)):
         raise HTTPException(429, "Too many codes for this email today. Try again tomorrow")
     if len(_last_code) > 5000:
         for old in [e for e, at in _last_code.items() if now - at >= OTP_WAIT_SECONDS]:
@@ -188,7 +188,7 @@ def may_sign_up(email: str, address: str) -> bool:
     if not open_signup() or not valid_email(email) or email.endswith(
             (".example", ".test", ".invalid", ".local")):
         return False
-    return not limits.over_limit("new", address, NEW_PER_ADDRESS, NEW_WINDOW)
+    return not limits.count_and_check("new", address, NEW_PER_ADDRESS, NEW_WINDOW)
 
 
 def display_name(name: str, email: str) -> str:
@@ -244,7 +244,7 @@ def use_invite(body: Invite, request: Request, response: Response, db: Session =
     if limits.is_over("wrong invite", address, INVITE_FAILURES, ADDRESS_WINDOW):
         raise HTTPException(429, "Too many wrong codes. Try again in a few minutes")
     if not invites.matches(email, body.code) or not user:
-        limits.over_limit("wrong invite", address, INVITE_FAILURES, ADDRESS_WINDOW)
+        limits.count_and_check("wrong invite", address, INVITE_FAILURES, ADDRESS_WINDOW)
         raise HTTPException(401, "This invite code does not open this account")
     return open_session(user, response, db)
 
@@ -293,10 +293,10 @@ def identify(conn: HTTPConnection, db: Session) -> models.User:
     if invites.is_open(user.email) and method not in ("GET", "HEAD"):
         sandbox.check_action(method, conn.url.path)
         address = limits.client_address(conn)  # its own limits come first, so refused requests use up nothing shared
-        if (limits.over_limit("writes", address, WRITES_PER_ADDRESS, WRITE_WINDOW)
-                or limits.over_limit("day", address, WRITES_PER_ADDRESS * 10, 86400)
-                or limits.over_limit("writes", "", WRITES_IN_ALL, WRITE_WINDOW)
-                or limits.over_limit("day", "", WRITES_PER_DAY, 86400)):
+        if (limits.count_and_check("writes", address, WRITES_PER_ADDRESS, WRITE_WINDOW)
+                or limits.count_and_check("day", address, WRITES_PER_ADDRESS * 10, 86400)
+                or limits.count_and_check("writes", "", WRITES_IN_ALL, WRITE_WINDOW)
+                or limits.count_and_check("day", "", WRITES_PER_DAY, 86400)):
             raise HTTPException(429, "The test accounts are very busy. Try again in a few minutes")
     return user
 

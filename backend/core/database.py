@@ -1,4 +1,4 @@
-"""SQLite connection. All runtime data (database, uploads, slides, reports) lives in one folder."""
+"""SQLite connection. All runtime data (database, uploads, slides) lives in one folder."""
 import sys
 
 from sqlalchemy import create_engine, event, inspect

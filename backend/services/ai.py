@@ -111,7 +111,7 @@ def generate(parts: list, json_mode: bool = False, timeout: float = 90, config: 
                 last_error = exc
                 if exc.status == 404:
                     break  # model unavailable: go straight to the fallback model
-                if exc.status == 400 and "mediaResolution" in config and "esolution" in str(exc):
+                if exc.status == 400 and "mediaResolution" in config and "resolution" in str(exc).lower():
                     config.pop("mediaResolution")  # this model does not accept the option
                     continue
                 if exc.status not in RETRYABLE_STATUS:

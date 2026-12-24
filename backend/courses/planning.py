@@ -18,8 +18,9 @@ from sqlalchemy.orm import joinedload, selectinload
 from backend.accounts import auth, sandbox
 from backend.core import invites, models
 from backend.classroom import media
-from backend.core.common import (course_members, lecture_for_lecturer, lecturer_course, member_course, MIN_GROUP,
-                                 notify, refuse, require, write_lock)
+from backend.core.common import (course_members, lecture_for_lecturer, lecture_title, lecturer_course,
+                                 limited_text, member_course, MIN_GROUP, notify, refuse, require,
+                                 require_student, write_lock)
 from backend.classroom.attendance import open_prep
 from backend.classroom.discussion import question_status
 
@@ -28,21 +29,17 @@ router = APIRouter(prefix="/api", tags=["planning"])
 RECENT_LECTURES = 5
 MAX_SUGGESTIONS = 12
 DONE_SHOWN = 10
-SLIDE_WORDS = 70  # characters of a slide's first line in the name of a topic
+SLIDE_LABEL_LENGTH = 70  # characters of a slide's first line in the name of a topic
 MISSED_SHOWN = 2  # practice questions answered wrong, as separate next steps
 EXPLAINED_SHOWN = 3  # topics that came back, on the page of a student
 WEAK = 0.7  # a concept question is suggested again when fewer than 70% were correct
 FEW = {"few": True}
 
 
-def words(limit: int):
-    return Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=limit)]
-
-
 class PrepBody(BaseModel):
     goal: Annotated[str, StringConstraints(strip_whitespace=True, max_length=300)] = ""
     resource_url: str | None = Field(None, max_length=500)
-    topics: list[words(120)] = Field(default_factory=list, max_length=4)
+    topics: list[limited_text(120)] = Field(default_factory=list, max_length=4)
 
 
 class PrepAnswer(BaseModel):
@@ -53,16 +50,12 @@ class PrepAnswer(BaseModel):
 class NewPlanItem(BaseModel):
     kind: Literal["question", "poll", "lost", "prep", "practice", "own"]
     source_id: str | None = Field(None, max_length=40)
-    label: words(200)
+    label: limited_text(200)
 
 
 class PlanChange(BaseModel):
-    label: words(200) | None = None
+    label: limited_text(200) | None = None
     done: bool | None = None
-
-
-def lecture_title(lecture) -> str | None:
-    return lecture and (lecture.title or f"Lecture #{lecture.id}")
 
 
 # ---- Preparation ----
@@ -139,7 +132,7 @@ def close_prep(course_id: str, user: auth.CurrentUser, db: auth.Db):
 def answer_prep(course_id: str, body: PrepAnswer, user: auth.CurrentUser, db: auth.Db):
     with write_lock(db):
         member_course(db, course_id, user)
-        require(user.role == "student", 403, "Only students can do that")
+        require_student(user)
         prep = db.query(models.Prep).filter_by(id=body.prep_id, course_id=course_id).first()
         require(prep, 404, "Preparation not found")
         if not prep.is_open:
@@ -215,7 +208,7 @@ def slide_label(lecture, slide: int, texts: list[str]) -> str:
     first = next((line for line in lines if re.search(r"[^\W\d_]", line)), None)  # not only a page number
     if not first:
         return f"Slide {slide} of {lecture_title(lecture)}"
-    return f"Slide {slide}: {first if len(first) <= SLIDE_WORDS else first[:SLIDE_WORDS].rstrip() + '…'}"
+    return f"Slide {slide}: {first if len(first) <= SLIDE_LABEL_LENGTH else first[:SLIDE_LABEL_LENGTH].rstrip() + '…'}"
 
 
 def topic_key(label: str) -> str:
@@ -234,7 +227,7 @@ def in_plan(found: dict, items) -> bool:
     return False
 
 
-def share(correct, base):
+def wrong_share(correct, base):
     """How many were wrong out of the base; None when the group is small or most were right."""
     return 1 - correct / base if base and correct / base < WEAK else None
 
@@ -269,7 +262,7 @@ def find_evidence(db, course, recent=(), wanted=()) -> dict:
     for poll in polls:
         result = last_round(poll)
         found.append(candidate("poll", poll.id, poll.session, poll.slide, poll.question,
-                               share(result["correct"], result["voters"]), plan_item_id=poll.plan_item_id, **result,
+                               wrong_share(result["correct"], result["voters"]), plan_item_id=poll.plan_item_id, **result,
                                both=both_rounds(poll)))
         if poll.in_practice:
             tried = len(poll.practice_attempts)
@@ -277,7 +270,7 @@ def find_evidence(db, course, recent=(), wanted=()) -> dict:
             numbers = {"correct": right, "students": tried} if tried >= MIN_GROUP else {
                 "correct": None, "students": None, **FEW}
             found.append(candidate("practice", poll.id, poll.session, poll.slide, poll.question,
-                                   share(numbers["correct"], numbers["students"]), plan_item_id=poll.plan_item_id,
+                                   wrong_share(numbers["correct"], numbers["students"]), plan_item_id=poll.plan_item_id,
                                    **numbers))
 
     pulses = (db.query(models.SlidePulse).join(models.Session).options(joinedload(models.SlidePulse.session))
@@ -440,7 +433,7 @@ def my_steps(course_id: str, user: auth.CurrentUser, db: auth.Db):
 
     "Late" compares with the date of the server, so it can be some hours off for a student in another time zone."""
     member_course(db, course_id, user)
-    require(user.role == "student", 403, "Only students can do that")
+    require_student(user)
     today, email = date.today().isoformat(), user.email
     in_course = models.Session.course_id == course_id
     sessions = db.query(models.Session).filter(in_course).order_by(models.Session.id.desc()).all()

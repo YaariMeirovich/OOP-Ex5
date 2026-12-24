@@ -13,20 +13,12 @@ from sqlalchemy.orm import joinedload
 
 from backend.accounts import auth
 from backend.core import hub, models
-from backend.core.common import (iso, lecture_for_lecturer, lecture_for_member, lecturer_course, member_course,
-                                 MIN_GROUP, refuse, require, write_lock)
+from backend.core.common import (iso, lecture_for_lecturer, lecture_for_member, lecture_title, lecturer_course,
+                                 member_course, MIN_GROUP, refuse, require, require_student, write_lock)
 from backend.classroom.discussion import find_poll, poll_open
 
 router = APIRouter(prefix="/api", tags=["study"])
 MAX_NOTE = 4000
-
-
-def lecture_title(lecture: models.Session) -> str:
-    return lecture.title or f"Lecture #{lecture.id}"
-
-
-def require_student(user: models.User):
-    require(user.role == "student", 403, "Only students can do that")
 
 
 # ---- Private notes ----

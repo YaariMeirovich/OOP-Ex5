@@ -130,9 +130,9 @@ def test_second_tab_cannot_replace_an_approved_grade(lecturer, student):
     student.post(f"/api/assignments/{made}/submissions", files={"files": ("a.py", b"class Stack: pass")})
     seen = lecturer.get(f"/api/assignments/{made}/submissions").json()[0]
     path, revision = f"/api/submissions/{seen['id']}/grade", {"items": ["Fix tests"], "due_date": None}
-    assert lecturer.put(path, json={"grade": 90, "approved": True, "version": seen["version"],
+    assert lecturer.post(path, json={"grade": 90, "approved": True, "version": seen["version"],
                                     "revision": revision}).status_code == 200
-    late = lecturer.put(path, json={"grade": 60, "approved": True, "version": seen["version"]})
+    late = lecturer.post(path, json={"grade": 60, "approved": True, "version": seen["version"]})
     assert late.status_code == 409 and late.json()["detail"]["code"] == "CHANGED"
 
 

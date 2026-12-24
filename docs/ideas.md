@@ -165,7 +165,7 @@ This time two challengers attacked the plan before the code was written.
 
 In round 1 we rejected a dark mode (D5) as a personal switch for each user. This was a different decision: one look for the whole site, chosen by its owner with one command.
 
-**Later: a light default.** In a bright classroom and on a projector dark ink on white is easier to read, and the reviewers found too many equal buttons on the dark pages. So the default is now `light`: white pages like a clean whiteboard, one blue for the main action, and one yellow only for what is live now. `future` and `classic` are still one command away. We have not measured which look students read faster.
+**Later: a light default.** In a bright classroom and on a projector dark ink on white is easier to read, and the reviewers found too many equal buttons on the dark pages. So the default is now `light`: white pages with dark ink, and one strong colour only for what is live now (section 7 tells how it became calmer). `future` and `classic` are still one command away. We have not measured which look students read faster.
 
 **Review.** Independent agents checked security, correctness and usability without seeing each other's results. The defects and their tests are in the [Testing Strategy](testing-strategy.md#bugs-we-found-and-fixed-with-a-test). Two findings changed the product:
 
@@ -181,7 +181,7 @@ A professor, a lecturer and a student (played by an AI reviewer) judged the fini
 |---|---|
 | A visitor met an empty course | The test course opens with two finished lectures and one topic from start to end |
 | A student said "I need help" and never saw what happened | The course page shows the topics that the class came back to |
-| The sign-in page described attendance, polls and summaries | It now tells the three steps: students show what is hard, the topic comes back, the class checks it again |
+| The sign-in page described attendance, polls and summaries | It opens with the topic that comes back, drawn with the same rows as the real Next class card. Below it: the six stages, what changed since Ex2, and the known limits |
 
 **Design.** For the light look we studied light examples from the same site. Again we took principles:
 
@@ -189,8 +189,15 @@ A professor, a lecturer and a student (played by an AI reviewer) judged the fini
 |---|---|---|
 | Meadow Health | The action stands beside the thing it is about, and choices are large | "I'm lost" beside the slide, the two sign-in buttons |
 | Vantage Sails | Facts beside the work | The homework brief stays next to the submissions |
-| Wonder Lab | A coloured cover identifies the subject | Course cards |
+| Wonder Lab | The subject's name is the largest thing on its card | Course cards |
 | Ashcombe Vale | Remove what does not help | One short line instead of a card for a closed check-in |
+
+**Then calmer.** Blue for actions and yellow for live things still competed, and every card had a shadow. The light look now follows four rules:
+
+- One accent. Green means live, checked in or covered. The next step is a black button.
+- Lines of 1px instead of shadows. Only menus and dialogs float.
+- Inter for English, Heebo for Hebrew, and JetBrains Mono for codes, slide numbers and counts, so a number never looks like a sentence.
+- No illustration where a piece of the product can explain itself.
 
 Attendance and homework are useful parts of the course, but they do not feed the plan. QR attendance, polls, questions with votes and slides on phones exist in other tools too. What we built is the way they lead to one topic and back.
 

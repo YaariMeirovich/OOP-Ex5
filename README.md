@@ -22,6 +22,8 @@ These are test accounts with invented names, shared by all visitors. To run ever
 
 ## Screenshots
 
+[![Opening page: sign in, and an example of a topic that came back](docs/screenshots/opening.png)](docs/screenshots/opening.png)
+
 | Lecturer | Student |
 |---|---|
 | [![Lecturer screen](docs/screenshots/lecturer.png)](docs/screenshots/lecturer.png) | [![Student screen](docs/screenshots/student.png)](docs/screenshots/student.png) |

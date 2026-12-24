@@ -89,7 +89,7 @@ python manage.py load-test
 | Check | Result |
 |---|---|
 | Unit and API tests | 532 passed, 1 skipped (real PPTX conversion, needs LibreOffice) |
-| Browser tests | 69 passed in each look: light, future and classic |
+| Browser tests | 70 passed in each look: light, future and classic |
 | Private routes checked for permissions | 90, found automatically. The rest are public on purpose, such as sign-in and the health check |
 | GitHub Actions | Configured, but **no run seen yet**. So the PPTX conversion with a real file and the Docker image are not verified |
 | Real phones on the class network | **Not done yet.** Only a phone-size window, and a scanner that reads a film of the code instead of a camera |

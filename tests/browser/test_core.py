@@ -335,7 +335,7 @@ def test_live_lecture_comes_first_and_pages_start_at_the_top(people, api, classr
     assert board.evaluate("scrollY") == 0
     board.evaluate("window.scrollTo({top: 300, behavior: 'instant'})")
     board.evaluate("refreshCurrentView(true)")
-    assert board.evaluate("scrollY") == 300
+    assert abs(board.evaluate("scrollY") - 300) <= 2  # stays in place; the browser itself may move a pixel when content above settles
     api(board, "POST", f"/api/sessions/{classroom.id}/close", {"approve_mismatch": True})
     board.evaluate("id => openCourseView(id)", COURSE)
     board.wait_for_selector("#past-sessions-list .lecture-tile")

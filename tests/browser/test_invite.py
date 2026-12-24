@@ -123,6 +123,32 @@ def test_visitor_picks_a_test_learner_and_enters_without_a_code(visitor, open_si
     expect(page.locator(".course-card")).to_have_count(1)
 
 
+def test_opening_page_explains_the_idea_and_leaves_after_sign_in(visitor, open_site):
+    """Everything on it is translated, fits the screen, and is gone once somebody is inside."""
+    wide, phone = visitor(), visitor(phone=True)
+    if os.getenv("TEST_THEME") == "classic":  # keeps the Ex2 look
+        expect(wide.locator("#about")).to_be_hidden()
+        expect(wide.locator(".ld-plan, .ld-more").first).to_be_hidden()
+        return
+    expect(wide.locator("#about h2")).to_have_count(4)
+    expect(wide.locator(".ld-stage")).to_have_count(6)
+    english = """() => { const left = [], texts = document.createTreeWalker(document.querySelector("#about"), NodeFilter.SHOW_TEXT);
+        while (texts.nextNode()) { const text = texts.currentNode.data.trim(), box = texts.currentNode.parentElement;
+            if (/[a-z]{3}/i.test(text) && !/[א-ת]/.test(text) && !box.closest("[data-no-translate]")) left.push(text); }
+        return left; }"""
+    for page in (wide, phone):
+        expect(page.locator("#try-lecturer")).to_be_in_viewport()  # the way in comes first
+        for _ in ("Hebrew", "English"):
+            page.click(".login-lang")
+            assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+            if page.evaluate("document.documentElement.dir") == "rtl":
+                expect(page.locator("#ld-story")).to_have_text("נושא שחוזר")
+                assert page.evaluate(english) == []
+    phone.click("#try-student")
+    expect(phone.locator(".course-card")).to_have_count(1)
+    expect(phone.locator("#about")).to_be_hidden()
+
+
 def test_public_lecturer_and_student_meet_in_a_lecture(visitor, open_site):
     teacher, learner = visitor(), visitor(phone=True)
     teacher.click("#try-lecturer")

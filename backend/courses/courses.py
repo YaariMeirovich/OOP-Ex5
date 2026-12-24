@@ -3,7 +3,7 @@ import secrets
 from collections import Counter
 from typing import Annotated
 
-from fastapi import APIRouter
+from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field, StringConstraints
 
 from backend.accounts import auth, members

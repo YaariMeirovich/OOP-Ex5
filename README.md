@@ -8,6 +8,16 @@ Yair Cohen ([@YairCohen3](https://github.com/YairCohen3)) & Yaari Meirovich ([@Y
 
 It continues our Ex2 project, [SmartClass](https://github.com/YairCohen3/OOP-Ex2): same workflow, with a new light look that shows the next step on every page. The Ex2 look is still there, [one command away](docs/running.md#three-looks).
 
+## Try it now
+
+**Open <https://oop-ex5-production.up.railway.app>. Nothing to install.**
+
+1. Press **Enter as a lecturer**, open the course and press **Start new lecture**.
+2. On a phone, or in a private window, open the same site and press **Enter as a student**.
+3. The student opens the live lecture and checks in with the QR or its 8 digits.
+
+These are test accounts with invented names, shared by all visitors. If the lecturer button asks for an invite code, the owners of the site give it. To run everything on your own computer, see [Run it](#run-it).
+
 ## Screenshots
 
 | Lecturer | Student |

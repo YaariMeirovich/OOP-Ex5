@@ -154,7 +154,7 @@ This time two challengers attacked the plan before the code was written.
 **Status and evidence:** all parts of the loop are built. The whole path is clicked through in `test_topic_from_plan_to_practice`, and the parts are tested in `test_planning.py`, `test_study.py` and `test_assignments.py`. Not built: the "Use median" button and a separate catch-up page.
 
 ## 6. Round 4: a new look and an outside review
-**Look.** The classic Ex2 look is kept exactly and stays one command away. The new one is a separate stylesheet on top of it, so a design change cannot break a feature. We studied four example sites at [claudecms.com/examples](https://claudecms.com/examples/) and took principles, not designs:
+**Look.** The classic Ex2 style is kept, with the new features in it, and stays one command away. The new one is a separate stylesheet on top of it, so a design change cannot break a feature. We studied four example sites at [claudecms.com/examples](https://claudecms.com/examples/) and took principles, not designs:
 
 | Example | Principle we used |
 |---|---|

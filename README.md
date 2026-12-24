@@ -124,11 +124,17 @@ The app opens in the futuristic look. To go back to the classic Ex2 look, and to
 
 - Works while the server runs. Reload the page to see it. Running the same command twice changes nothing.
 - Only one word is saved, in `theme.txt` in the data folder. If you changed `SMARTCLASS_DATA_DIR`, set the same value first. In Docker: `docker exec <container> python theme.py classic`.
-- The futuristic look is one extra stylesheet, [static/future.css](static/future.css), loaded after the classic ones. Features, code and data are the same in both, and the browser tests run on both.
+- The futuristic look is one extra stylesheet, [static/future.css](static/future.css), loaded after the classic ones. Features, code and data are the same in both, and the browser tests run on both. The classic look keeps the Ex2 style, but it also has the new features.
 
 ### Updating an older copy
 
-There is no database migration, because no version was released before. If the tables changed since your last run, point `SMARTCLASS_DATA_DIR` to a new folder.
+There is no database migration, because no version was released before. If the server stops with "This database is from an older version", your data was not changed. Start with a new folder:
+
+```powershell
+$env:SMARTCLASS_DATA_DIR = "data-new"
+```
+
+The very first version kept its database directly in `data/smartclass.db`. That file is not used any more and stays as it is.
 
 ## Demo mode and real services
 
@@ -151,7 +157,7 @@ lecturer@example.com,Dana Lecturer,CRS-101,Introduction to Computer Science,lect
 student@example.com,Noa Student,CRS-101,Introduction to Computer Science,student
 ```
 
-`python auth.py roster.csv` (with the same `DEMO` and `SMARTCLASS_DATA_DIR` as the server; it prints which database it filled)
+`.venv\Scripts\python auth.py roster.csv` (with the same `DEMO` and `SMARTCLASS_DATA_DIR` as the server; it prints which database it filled)
 
 - One row for each person in each course. UTF-8, exactly this header.
 - One bad row cancels the whole import. Importing again merges and does not remove anybody.
@@ -185,26 +191,26 @@ The image includes LibreOffice for PPTX. Data stays in the `smartclass-data` vol
 
 ## Tests
 
-Run these inside the virtual environment:
+No activation is needed. On macOS and Linux write `.venv/bin/python` instead.
 
-```bash
-pip install -r requirements-dev.txt
-playwright install chromium
-pytest -q --ignore=tests/browser    # unit and API
-pytest -q tests/browser             # English, Hebrew, desktop, phone, QR (classic look: TEST_THEME=classic)
-python load_test.py                 # 100 students in one lecture
-python evaluate_counts.py           # arithmetic example for photo counts, no AI
+```powershell
+.venv\Scripts\python -m pip install -r requirements-dev.txt
+.venv\Scripts\python -m playwright install chromium
+.venv\Scripts\python -m pytest -q --ignore=tests/browser    # unit and API
+.venv\Scripts\python -m pytest -q tests/browser             # English, Hebrew, desktop, phone, QR (classic look: $env:TEST_THEME = "classic")
+.venv\Scripts\python load_test.py                           # 100 students in one lecture
+.venv\Scripts\python evaluate_counts.py                     # arithmetic example for photo counts, no AI
 ```
 
-[GitHub Actions](.github/workflows/tests.yml) is configured to run the first three and build the Docker image on every push to `main`. We have not seen a run yet. Tests never call email, Gemini or Zoom.
+[GitHub Actions](.github/workflows/tests.yml) is configured to run the API tests, the browser tests in both looks and the load test, and to build the Docker image, on every push to `main`. We have not seen a run yet. Tests never call email, Gemini or Zoom.
 
 ## Results
 
 | Check | Result |
 |---|---|
-| Unit and API tests | 455 passed, 1 skipped (real PPTX conversion, needs LibreOffice) |
-| Browser tests | 47 passed in the futuristic look and 47 in the classic look |
-| 100 students, one lecture | Pass: nothing lost. A slide change reached every phone in 107 ms (median) and 108 ms (p95), with everything on one computer |
+| Unit and API tests | 458 passed, 1 skipped (real PPTX conversion, needs LibreOffice) |
+| Browser tests | 52 passed in the futuristic look and 52 in the classic look |
+| 100 students, one lecture | Pass: nothing lost. A slide change reached every phone in 106 ms (median) and 107 ms (p95), with everything on one computer |
 | GitHub Actions | Configured, but **no run seen yet** ([Actions](https://github.com/YaariMeirovich/OOP-Ex5/actions)). All results above are from our own computer |
 
 Details, bugs we found and the demo script are in the [Testing Strategy](Documents/Testing%20Strategy.md).

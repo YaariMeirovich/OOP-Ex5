@@ -63,13 +63,17 @@ python load_test.py
 | A slow vote of the first round counted in the second | Review | `test_late_first_vote_is_not_a_second_vote` |
 | A covered topic came back as a new suggestion, so the circle never closed | Demo review | `test_topic_from_plan_to_practice` |
 | Poll results on the projector were too small for the back row | Design review | `test_results_can_be_read_from_the_back_row` |
+| Home did not show that a lecture is live, so a reload in class was confusing | Final review | `test_core.py` |
+| "Discuss and revote" worked with 0 votes and ended the first round | Final review | `test_discussion.py` |
+| On a wrong headcount the brightest button was "Approve anyway" | Final review | `test_core.py` |
+| A database of an older version started, and then some pages failed | Installation review | `test_older_database_is_refused_and_not_changed` |
 | "Refresh" reported success without a connection | Design review | `test_refresh_tells_the_truth` |
 
 ## Results
 | Check | Result |
 |---|---|
-| Unit and API tests | 455 passed, 1 skipped (real PPTX conversion, needs LibreOffice) |
-| Browser tests | 47 passed in the futuristic look and 47 in the classic look |
+| Unit and API tests | 458 passed, 1 skipped (real PPTX conversion, needs LibreOffice) |
+| Browser tests | 52 passed in the futuristic look and 52 in the classic look |
 | Private routes checked for permissions | 90, found automatically. The rest are public on purpose, such as sign-in and the health check |
 | GitHub Actions | Configured, but **no run seen yet**. So the PPTX conversion with a real file and the Docker image are not verified |
 | Real phones on the class network | **Not done yet.** Only a phone-size window and a simulated camera |
@@ -78,12 +82,12 @@ python load_test.py
 
 | Event | Median | p95 | Maximum |
 |---|---:|---:|---:|
-| Slide change on every phone | 107 | 108 | 108 |
-| Poll appears | 110 | 111 | 111 |
-| All votes of round 1 on every phone | 758 | 759 | 759 |
-| All votes of round 2 on every phone | 651 | 652 | 652 |
-| QR check-in request | 237 | 411 | 466 |
-| Reconnected with the current state | 190 | 192 | 192 |
+| Slide change on every phone | 106 | 107 | 107 |
+| Poll appears | 110 | 112 | 112 |
+| All votes of round 1 on every phone | 632 | 633 | 633 |
+| All votes of round 2 on every phone | 527 | 528 | 528 |
+| QR check-in request | 245 | 418 | 448 |
+| Reconnected with the current state | 204 | 207 | 207 |
 
 The test fails if one message, vote or check-in is missing, or if a result reaches a student before the voting closes. It does not measure Wi-Fi, slide download time or real phones.
 
@@ -105,7 +109,7 @@ The test fails if one message, vote or check-in is missing, or if a result reach
 | 2–3 | Students answer the preparation. The lecturer sees totals | Totals appear from 3 answers | Use the second browser instead of a phone |
 | 3–5 | Start lecture 2, projector, scan the QR. Scan an old code | An old code gives one clear next step | Type the 8 digits. No network: student in a second browser on the laptop |
 | 5–6 | Type a number **lower** than the check-ins, see the warning, correct it, approve, open the Excel | The person decides, not the AI | CSV instead of Excel |
-| 6–7 | Upload slides, move, look back, return to live. Turn Wi-Fi off and on for one phone | The phone returns to the current slide, sometimes only after several seconds | Reload the page. Deck does not load: use the slides of lecture 1 |
+| 6–7 | Upload slides, move, look back, return to live. Turn Wi-Fi off and on for one phone | The phone returns to the current slide, sometimes only after several seconds | Reload the page, then press "Live now" on the course card. Deck does not load: use the slides of lecture 1 |
 | 7–9 | On the plan card of the lecture press "Ask a concept question", so the result returns to the topic: "A phone misses two updates and reconnects. Which slide should appear?" Vote, discuss, vote again, close | Students see no results until the end | Vote from the second browser |
 | 9–10 | Back to the topic: result next to it, tick "covered". Switch to Hebrew | The circle is closed. Limits: QR is not proof, AI not tested here | Screenshots |
 

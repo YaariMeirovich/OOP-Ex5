@@ -73,7 +73,7 @@ Hard topics are not chosen by AI either. The app shows numbers such as "9 of 14"
 ## 8. Not tried for real
 | Tool | State |
 |---|---|
-| Sending email (SMTP) | Simulated in tests |
+| Sending email (SMTP, or Resend over HTTPS) | Simulated in tests |
 | Gemini in this project | Simulated in tests |
 | Zoom API and webhook | Simulated in tests |
 | PPTX conversion | Simulated in local tests. A test with a real PPTX is written, but it needs LibreOffice and has not run yet |

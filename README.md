@@ -140,7 +140,7 @@ The very first version kept its database directly in `data/smartclass.db`. That 
 
 | Service | In the demo | For real use | Tested for real? |
 |---|---|---|---|
-| Email codes | Shown on the login page | `JWT_SECRET`, `SMTP_*`, HTTPS, and no `DEMO` | **No.** Tests replace the SMTP connection |
+| Email codes | Shown on the login page | `JWT_SECRET`, `SMTP_*` or `RESEND_API_KEY` with `EMAIL_FROM`, HTTPS, and no `DEMO` | **No.** Tests replace SMTP and Resend |
 | Gemini (photo estimate, video summary, homework review) | Off. The app says so and offers the manual way | `GEMINI_API_KEY` | **Not in this project.** Tests use prepared answers. Ex2 used it with real files |
 | Zoom link and transcript | Off. The button is hidden | Server-to-server app, `ZOOM_*`, a public HTTPS address | **No.** Tests use a simulated Zoom |
 | PowerPoint slides | PDF always works. PPTX needs LibreOffice | LibreOffice (included in the Docker image) | **No.** The test with a real file needs LibreOffice, which our computers do not have |
@@ -170,8 +170,11 @@ student@example.com,Noa Student,CRS-101,Introduction to Computer Science,student
 |---|---|
 | `DEMO` | `1` = local demo. Codes on screen, cookies over HTTP, `demo.csv` loaded into an empty database |
 | `DEMO_USE_SERVICES` | `1` = let a demo use the Gemini and Zoom keys below. Off by default |
-| `JWT_SECRET` | At least 32 random characters. Required without `DEMO` |
-| `PUBLIC_URL` | Address that students open, used in the QR |
+| `JWT_SECRET` | At least 32 random characters. Required without `DEMO`. On Railway it can stay empty: see [Railway](#railway) |
+| `PUBLIC_URL` | Address that students open, used in the QR. On Railway the public domain is used when this is empty |
+| `PORT` | Port inside the container. Default 8000. Hosting services set it |
+| `INSTRUCTOR_INVITE_CODE`, `LEARNER_INVITE_CODE` | Private codes that open fictional test accounts. At least 20 characters, and different |
+| `RESEND_API_KEY`, `EMAIL_FROM` | Email codes over HTTPS with [Resend](https://resend.com). Used before SMTP when both are set |
 | `SMARTCLASS_DATA_DIR` | Folder for the database, slides and homework files, with a `demo` and a `real` subfolder. Default `data` |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM` | Email with STARTTLS. Port 587 by default |
 | `GEMINI_API_KEY`, `GEMINI_MODEL`, `GEMINI_FALLBACK_MODEL` | Optional AI. Google may charge for it |
@@ -188,6 +191,31 @@ docker run --rm -p 8000:8000 -e DEMO=1 -v smartclass-data:/data smartclass-live
 ```
 
 The image includes LibreOffice for PPTX. Data stays in the `smartclass-data` volume.
+
+## Railway
+
+The repository deploys from its `Dockerfile`. In the service settings:
+
+1. Attach a **volume** with the mount path `/data`. Without it the server refuses to start, because every deployment would delete the data.
+2. Generate a **public domain**. The QR uses it by itself, over HTTPS.
+3. Set the health check path to `/api/health`. Keep one replica and leave the start command empty.
+4. Add the variables:
+
+| Variable | Value |
+|---|---|
+| `INSTRUCTOR_INVITE_CODE` | A private random code. It opens "Test Instructor" with one empty course, `TEST-101` |
+| `LEARNER_INVITE_CODE` | A different one. It opens "Test Learner 1" to "Test Learner 5" |
+| `RESEND_API_KEY`, `EMAIL_FROM` | Only for real email codes, for example `SmartClass <codes@your-domain>` |
+
+Create each code on your own computer: `python -c "import secrets; print(secrets.token_urlsafe(24))"`
+
+- **Do not set `DEMO`.** It shows sign-in codes to everyone, so the server refuses it on Railway.
+- `JWT_SECRET` can stay empty. A random secret is created once in `/data/jwt_secret` and is used again after every restart. A backup of the volume contains it, so keep backups private.
+- **Test accounts are shared.** Everybody with the same code can open the same accounts, so use invented information only. Give every person their own learner number. Changing or removing a code signs its users out.
+- Ten wrong invite codes from one address in ten minutes stop that address for a few minutes.
+- Railway blocks SMTP on its Hobby plan, so use Resend there. Until you verify your own domain, Resend delivers only to the address of your own Resend account.
+- Real users come from a roster, as everywhere: open a shell in the service (`railway ssh`), put the CSV in `/tmp` and run `python auth.py /tmp/roster.csv`.
+- Every deployment stops the old server first, so do not deploy in the middle of a lecture.
 
 ## Tests
 
@@ -208,8 +236,8 @@ No activation is needed. On macOS and Linux write `.venv/bin/python` instead.
 
 | Check | Result |
 |---|---|
-| Unit and API tests | 458 passed, 1 skipped (real PPTX conversion, needs LibreOffice) |
-| Browser tests | 52 passed in the futuristic look and 52 in the classic look |
+| Unit and API tests | 471 passed, 1 skipped (real PPTX conversion, needs LibreOffice) |
+| Browser tests | 53 passed in the futuristic look and 53 in the classic look |
 | 100 students, one lecture | Pass: nothing lost. A slide change reached every phone in 106 ms (median) and 107 ms (p95), with everything on one computer |
 | GitHub Actions | Configured, but **no run seen yet** ([Actions](https://github.com/YaariMeirovich/OOP-Ex5/actions)). All results above are from our own computer |
 
@@ -225,6 +253,7 @@ Details, bugs we found and the demo script are in the [Testing Strategy](Documen
 - **Homework:** late versions are accepted and marked late, and of the older versions only the last approved one is kept.
 - **"Names are not shown" is not full anonymity.** The [SRS](Documents/SRS.md#4-privacy-what-is-kept) explains what the server keeps.
 - **The app does not measure learning.** "Before" and "after" numbers describe answers, not knowledge.
+- **Invite codes are for a test site.** They prove that somebody has the code, not who the person is.
 - Email, Gemini, Zoom and PowerPoint conversion were not tested with the real services in this project.
 - Fonts load from Google Fonts. Without internet the page works with system fonts.
 

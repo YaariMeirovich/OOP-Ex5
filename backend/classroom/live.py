@@ -59,6 +59,8 @@ def snapshot(session_id: int) -> dict | None:
             "max_slide": discussion.shown_slides(lecture),
             "zoom_url": lecture.zoom_url, "attendance_open": attendance.attendance_open(lecture),
             "attendance_approved": lecture.approved_at is not None, "attendance_round": lecture.attendance_round,
+            # Says only that something changed. Times with microseconds go in, so nobody can guess names or numbers from it.
+            "exceptions_rev": revision(*((row.id, row.status, row.created_at, row.decided_at) for row in lecture.exceptions)),
             "forum_rev": discussion.forum_revision(db, session_id),
             "summary_rev": revision(lecture.ai_summary, lecture.transcript_summary)}
         polls = [discussion.poll_view(poll, staff=True) for poll in discussion.find_polls(db, session_id)]

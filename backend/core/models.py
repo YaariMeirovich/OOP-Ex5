@@ -142,6 +142,7 @@ class Session(Base):
     slide_pulses = children("SlidePulse", "session")
     notes = children("Note", "session")
     class_list = relationship("ClassList", back_populates="session", uselist=False, cascade="all, delete-orphan")
+    exceptions = children("AttendanceException", "session")
 
 
 class AttendanceRecord(Base):
@@ -167,6 +168,24 @@ class ClassList(Base):
     saved_at = Column(DateTime, nullable=False, default=utcnow)
 
     session = relationship("Session", back_populates="class_list")
+
+
+class AttendanceException(Base):
+    """A student who could not scan the QR: on the call from home, arrived late, or without a working phone.
+
+    Never an AttendanceRecord, because a check-in means "scanned the code in the room". The lecturer decides on each one."""
+    __tablename__ = "attendance_exceptions"
+    __table_args__ = (UniqueConstraint("session_id", "student_email"), {"sqlite_autoincrement": True})
+    id = Column(Integer, primary_key=True)
+    session_id = Column(Integer, ForeignKey("sessions.id"), nullable=False)
+    student_email = Column(String(254), nullable=False)
+    student_name = Column(String(100), nullable=False)
+    kind = Column(String(10), nullable=False)     # "home" (asked by the student), "late" or "no_phone" (by the lecturer)
+    status = Column(String(10), nullable=False, default="waiting")  # waiting, accepted or declined
+    created_at = Column(DateTime, nullable=False, default=utcnow)
+    decided_at = Column(DateTime)
+
+    session = relationship("Session", back_populates="exceptions")
 
 
 class SlidePulse(Base):

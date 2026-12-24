@@ -16,7 +16,7 @@ from sqlalchemy.orm import joinedload, selectinload
 
 from backend.accounts import auth, sandbox
 from backend.core import config, hub, invites, models
-from backend.classroom import count, example, media
+from backend.classroom import count, example, exceptions, media
 from backend.core.common import (course_members, CourseRef, find_course, is_lecturer, iso,
                                  lecture_for_lecturer, lecture_for_member, lecture_title, lecturer_course,
                                  notify, one_at_a_time, refuse, require, require_live, write_lock)
@@ -124,6 +124,7 @@ def lecture_status(session_id: int, user: auth.CurrentUser, db: auth.Db):
             "title": lecture.title, "is_active": lecture.is_active,
             "attendance_open": attendance_open(lecture), "attendance_approved": lecture.approved_at is not None,
             "checked_in": checked_in is not None, "slide": lecture.slide, "slide_count": lecture.slide_count,
+            "my_attendance": exceptions.receipt(db, lecture, user.email) if user.role == "student" else None,
             "zoom_url": lecture.zoom_url, "started_at": iso(lecture.started_at), "ended_at": iso(lecture.ended_at)}
 
 
@@ -214,6 +215,7 @@ def scan(body: Scan, user: auth.CurrentUser, db: auth.Db):
         if not qr_is_valid(lecture.id, body.qr_code.strip()):
             refuse(400, "QR_EXPIRED", "This code has expired. Scan the code on the screen now")
         now = models.utcnow()
+        exceptions.forget_scanned(db, lecture, user.email)
         db.add(models.AttendanceRecord(session_id=lecture.id, student_email=user.email, student_name=user.name,
                                        timestamp=now))
     hub.publish(body.session_id)
@@ -221,8 +223,10 @@ def scan(body: Scan, user: auth.CurrentUser, db: auth.Db):
 
 
 # ---- Cross-check, approval and end of the lecture ----
-def crosscheck(scanned: int, people: int | None) -> dict:
-    """Compare check-ins with the lecturer's own headcount. Photo estimates never enter here."""
+def crosscheck(scanned: int, people: int | None, no_phone: int = 0) -> dict:
+    """Compare the room with the lecturer's own headcount. Photo estimates and people at home never enter here.
+
+    scanned already includes the no_phone students: they sit in the room and the lecturer added them."""
     if people is None:
         status, message = "no_count", "Count the students in the room, without yourself, and type the number."
     elif scanned > people:
@@ -236,7 +240,7 @@ def crosscheck(scanned: int, people: int | None) -> dict:
                    f"{missing} {'student' if missing == 1 else 'students'} did not check in.")
     else:
         status, message = "match", f"{scanned} {'check-in matches' if scanned == 1 else 'check-ins match'} the headcount."
-    return {"status": status, "scanned": scanned, "people": people,
+    return {"status": status, "scanned": scanned, "people": people, "without_phone": no_phone,
             "difference": None if people is None else abs(scanned - people), "message": message}
 
 
@@ -244,9 +248,14 @@ def check_in_count(db, session_id: int) -> int:
     return db.query(models.AttendanceRecord).filter_by(session_id=session_id).count()
 
 
+def room_check(db, lecture) -> dict:
+    no_phone = exceptions.without_phone(lecture)
+    return crosscheck(check_in_count(db, lecture.id) + no_phone, lecture.headcount, no_phone)
+
+
 def approve_list(db, lecture, approve_mismatch: bool) -> dict:
     """Approve inside the open transaction. An existing approval is kept as it is."""
-    check = crosscheck(check_in_count(db, lecture.id), lecture.headcount)
+    check = room_check(db, lecture)
     if lecture.approved_at:
         return check
     uncounted = check["status"] == "no_count" and check["scanned"] > 0  # an empty list needs no headcount
@@ -269,16 +278,19 @@ def live_state(session_id: int, user: auth.CurrentUser, db: auth.Db):
     records = (db.query(models.AttendanceRecord).filter_by(session_id=session_id)
                .order_by(models.AttendanceRecord.timestamp.desc(), models.AttendanceRecord.id.desc()).all())
     approved = lecture.approved_at is not None
+    people = enrolled_now(db, lecture.course_id)
     photo = None
     if lecture.photo_counts:
         photo = {**count.summarize(lecture.photo_counts), "counted_at": iso(lecture.photo_counted_at)}
     return {"session_id": session_id, "is_active": lecture.is_active, "qr_enabled": attendance_open(lecture),
             "attendance_round": lecture.attendance_round,
-            "checked_in_count": len(records), "student_count": len(course_members(db, lecture.course_id)),
+            "checked_in_count": len(records), "student_count": len(people),
             "students": [{"name": r.student_name, "email": r.student_email, "time": iso(r.timestamp)}
                          for r in records],
             "photo": photo, "headcount": lecture.headcount,
-            "crosscheck": crosscheck(len(records), lecture.headcount),
+            "crosscheck": room_check(db, lecture),
+            "exceptions": exceptions.lecturer_view(lecture, dict(lecture.class_list.people) if lecture.class_list else people,
+                                                   {r.student_email for r in records}),
             "attendance_approved": approved, "approved_at": iso(lecture.approved_at),
             "approved_with_discrepancy": lecture.approved_with_discrepancy, "report_ready": approved,
             "class_list_saved": lecture.class_list is not None}
@@ -292,7 +304,7 @@ def set_headcount(session_id: int, body: Headcount, user: auth.CurrentUser, db: 
         require_unapproved(lecture)
         lecture.headcount = body.people
         lecture.attendance_open = False  # late scans must not change what was just counted
-        check = crosscheck(check_in_count(db, session_id), body.people)
+        check = room_check(db, lecture)
     hub.publish(session_id)
     return {"headcount": body.people, "crosscheck": check}
 
@@ -318,6 +330,7 @@ def reset_attendance(session_id: int, request: Request, user: auth.CurrentUser, 
         if body and body.round not in (None, lecture.attendance_round):
             refuse(409, "ROUND_CHANGED", "Attendance was already restarted. Nothing was deleted")
         db.query(models.AttendanceRecord).filter_by(session_id=session_id).delete(synchronize_session=False)
+        db.query(models.AttendanceException).filter_by(session_id=session_id).delete(synchronize_session=False)
         lecture.photo_counts = lecture.photo_counted_at = lecture.headcount = lecture.approved_at = None
         lecture.approved_with_discrepancy = False
         lecture.class_list = None
@@ -338,7 +351,7 @@ def close_lecture(session_id: int, body: Approval, user: auth.CurrentUser, db: a
         lecture.ended_at = models.utcnow()
         db.query(models.Poll).filter_by(session_id=session_id, closes_at=None).update(
             {models.Poll.is_active: False}, synchronize_session=False)
-        result = {"session_id": session_id, "checked_in_count": check["scanned"], "headcount": lecture.headcount,
+        result = {"session_id": session_id, "checked_in_count": check_in_count(db, session_id), "headcount": lecture.headcount,
                   "approved_with_discrepancy": lecture.approved_with_discrepancy, "crosscheck": check}
     hub.publish(session_id)
     return result
@@ -346,6 +359,10 @@ def close_lecture(session_id: int, body: Approval, user: auth.CurrentUser, db: a
 
 # ---- Report ----
 NOT_KNOWN = "No check-in (class list not saved)"
+NOT_DECIDED = "Not decided"
+HOME = "Home, declared"
+PRESENT = {"home": "Present, home", "late": "Present, late", "no_phone": "Present"}
+ADDED = {"late": "Arrived late", "no_phone": "No working phone"}
 CLASS_LIST_SAVED = "Saved when attendance was approved"
 CLASS_LIST_MISSING = ("Not saved: approved in an older version. The list shows the students of today, "
                       "so a person without a check-in may have joined later")
@@ -379,22 +396,45 @@ def save_class_list(db, lecture):
     lecture.class_list = models.ClassList(people=sorted(enrolled_now(db, lecture.course_id).items()))
 
 
+def added_text(lecture, row, offset: int) -> str:
+    """Empty for a request from home, which the student made and the lecturer only accepted."""
+    if row.kind == "home":
+        return ""
+    after = ", after approval" if exceptions.is_later(lecture, row) else ""
+    return f"{ADDED[row.kind]}, {local_time(row.created_at, offset)}{after}"
+
+
 def report_rows(db, lecture, offset: int) -> list[list[str]]:
     """The class list of the approval, plus students who checked in and left the course before it."""
     saved = lecture.class_list
     missing = "Absent" if saved else NOT_KNOWN
-    people = {email: (name, "", missing) for email, name in
+    people = {email: (name, "", missing, "", "") for email, name in
               (saved.people if saved else enrolled_now(db, lecture.course_id).items())}
     for record in lecture.attendance_records:
-        people[record.student_email] = (record.student_name, local_time(record.timestamp, offset), "Present")
-    rows = sorted(([name, email, checked_in, status] for email, (name, checked_in, status) in people.items()),
+        people[record.student_email] = (record.student_name, local_time(record.timestamp, offset), "Present", "Room", "")
+    for row in lecture.exceptions:
+        if row.status != "declined":  # a declined request leaves the student as they were
+            home = row.kind == "home"
+            people[row.student_email] = (row.student_name, local_time(row.created_at, offset) if home else "",
+                                         "Present" if row.status == "accepted" else NOT_DECIDED,
+                                         HOME if home else "Room", added_text(lecture, row, offset))
+    rows = sorted(([name, email, *rest] for email, (name, *rest) in people.items()),
                   key=lambda row: (row[0].casefold(), row[1]))
-    return [["Student Name", "Institutional Email", f"Check-in time ({zone_name(offset)})", "Status"],
-            *([safe_cell(cell) for cell in row] for row in rows)]
+    return [["Student Name", "Institutional Email", f"Check-in time ({zone_name(offset)})", "Status", "Where",
+             "Added by the lecturer"], *([safe_cell(cell) for cell in row] for row in rows)]
 
 
 def differs(lecture, checked_in: int) -> bool:
-    return lecture.approved_with_discrepancy or lecture.headcount not in (None, checked_in)
+    """As it was at the approval: nobody who was added later changes this answer."""
+    return lecture.approved_with_discrepancy or lecture.headcount not in (None, checked_in + exceptions.without_phone(lecture))
+
+
+def exception_totals(lecture) -> list[tuple[str, int]]:
+    def number(kind, status):
+        return sum(row.kind == kind and row.status == status for row in lecture.exceptions)
+    return [("Without a phone, added by the lecturer", number("no_phone", "accepted")),
+            ("Arrived late, added by the lecturer", number("late", "accepted")),
+            ("From home, declared", number("home", "accepted")), ("From home, not decided", number("home", "waiting"))]
 
 
 def lecture_rows(db, lecture, offset: int) -> list[list]:
@@ -410,7 +450,9 @@ def lecture_rows(db, lecture, offset: int) -> list[list]:
             ["Students in the course", len(saved.people if saved else enrolled_now(db, lecture.course_id))],
             ["Class list", CLASS_LIST_SAVED if saved else CLASS_LIST_MISSING],
             [f"Approved at ({zone_name(offset)})", local_time(lecture.approved_at, offset)],
-            ["Approved with a difference", "Yes" if differs(lecture, checked_in) else "No"]]
+            ["Approved with a difference", "Yes" if differs(lecture, checked_in) else "No"],
+            *(list(pair) for pair in exception_totals(lecture)),
+            ["Compared with the headcount", "Check-ins and students without a phone, as they were at the approval"]]
 
 
 def fill_sheet(sheet, rows, widths):
@@ -437,6 +479,7 @@ def excel_file(sheets) -> bytes:
 def course_sheets(db, course, offset: int) -> list[tuple]:
     """One row for each student and one column for each approved lecture, and a second sheet about the lectures."""
     lectures = (db.query(models.Session).options(selectinload(models.Session.attendance_records),
+                                                 selectinload(models.Session.exceptions),
                                                  joinedload(models.Session.class_list))
                 .filter(models.Session.course_id == course.course_id, models.Session.approved_at.is_not(None))
                 .order_by(models.Session.started_at, models.Session.id).all())
@@ -445,41 +488,50 @@ def course_sheets(db, course, offset: int) -> list[tuple]:
     now = enrolled_now(db, course.course_id)
     lists = {lecture.id: dict(lecture.class_list.people) if lecture.class_list else None for lecture in lectures}
     came = {lecture.id: {r.student_email: r.student_name for r in lecture.attendance_records} for lecture in lectures}
+    other = {lecture.id: {r.student_email: r for r in lecture.exceptions if r.status != "declined"} for lecture in lectures}
     names = {}
     for lecture in lectures:  # the newest name of a person wins
-        names.update((lists[lecture.id] or {}) | came[lecture.id])
+        names.update((lists[lecture.id] or {}) | came[lecture.id]
+                     | {email: row.student_name for email, row in other[lecture.id].items()})
     names.update(now)
 
     def status(email, lecture):
         if email in came[lecture.id]:
             return "Present"
+        if row := other[lecture.id].get(email):
+            return NOT_DECIDED if row.status == "waiting" else PRESENT[row.kind]
         if lists[lecture.id] is None:
             return NOT_KNOWN if email in now else "Not on record"
         return "Absent" if email in lists[lecture.id] else "Not enrolled"
     rows = []
     for email, name in sorted(names.items(), key=lambda person: (person[1].casefold(), person[0])):
         row = [status(email, lecture) for lecture in lectures]
-        present = row.count("Present")
+        present = sum(cell.startswith("Present") for cell in row)
         rows.append([safe_cell(name), safe_cell(email), "Yes" if email in now else "No", present,
                      present + row.count("Absent"), *row])
     header = ["Student Name", "Institutional Email", "In the course today", "Present", "Out of",
               *(safe_cell(f"{local_time(lecture.started_at, offset)[:10]} {lecture_title(lecture)}") for lecture in lectures)]
     about = [["Lecture", f"Date ({zone_name(offset)})", "Students in the course", "Check-ins", "Headcount",
-              "Approved with a difference", "Class list"]]
+              "Approved with a difference", "Class list", "Without a phone", "Arrived late", "From home, declared",
+              "From home, not decided"]]
     for lecture in lectures:
         saved, scanned = lists[lecture.id], len(came[lecture.id])
         about.append([safe_cell(lecture_title(lecture)), local_time(lecture.started_at, offset),
                       "Not saved" if saved is None else len(saved), scanned,
                       "Not counted" if lecture.headcount is None else lecture.headcount,
                       "Yes" if differs(lecture, scanned) else "No",
-                      CLASS_LIST_MISSING if saved is None else CLASS_LIST_SAVED])
+                      CLASS_LIST_MISSING if saved is None else CLASS_LIST_SAVED,
+                      *(number for _, number in exception_totals(lecture))])
     return [("Course attendance", [header, *rows], (28, 34, 20, 10, 10, *(24 for _ in lectures))),
-            ("Lectures", about, (32, 24, 22, 12, 12, 26, 60)),
+            ("Lectures", about, (32, 24, 22, 12, 12, 26, 60, 18, 16, 22, 24)),
             ("How to read it", READING, (36, 90))]
 
 
 READING = [["Word", "Meaning"],
-           ["Present", "Checked in, and the lecturer approved the list"],
+           ["Present", "Checked in, or was added by the lecturer without a working phone, and the lecturer approved the list"],
+           [PRESENT["late"], "Arrived after the check-in and was added by the lecturer. Counted as present"],
+           [PRESENT["home"], "Said they followed from home, and the lecturer accepted. Not verified. Counted as present"],
+           [NOT_DECIDED, "Said they followed from home, and the lecturer has not answered. Not counted"],
            ["Absent", "Was in the course when the list was approved, and did not check in"],
            ["Not enrolled", "Was not in the course when the list was approved. Not counted"],
            [NOT_KNOWN, "The lecture was approved in an older version, which did not save who was in the course. Not counted"],
@@ -509,7 +561,7 @@ def attendance_report(session_id: int, user: auth.CurrentUser, db: auth.Db, form
         csv.writer(text).writerows(rows)
         content, mime = text.getvalue().encode("utf-8-sig"), "text/csv"  # the BOM makes Excel show Hebrew
     else:
-        content, mime = excel_file([("Attendance Report", rows, (28, 34, 30, 12)),
+        content, mime = excel_file([("Attendance Report", rows, (28, 34, 30, 14, 18, 44)),
                                     ("Lecture", lecture_rows(db, lecture, utc_offset), (32, 44))]), EXCEL
     return Response(content, media_type=mime, headers={
         "Content-Disposition": f'attachment; filename="attendance_lecture_{session_id}.{format}"'})

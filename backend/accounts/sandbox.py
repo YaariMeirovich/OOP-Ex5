@@ -17,7 +17,7 @@ REFUSED = "This is turned off for public test accounts"
 ALLOWED = re.compile("/api/(" + "|".join([
     r"attendance/scan", r"sessions/start",
     r"sessions/\d+/(qr-control|headcount|approve|reset-attendance|close|slide|lost|polls|forum|summary)",
-    r"sessions/\d+/notes/\d+", r"forum/\d+/(replies|status|me-too)",
+    r"sessions/\d+/(from-home|exceptions|exceptions/decide|exceptions/\d+)", r"sessions/\d+/notes/\d+", r"forum/\d+/(replies|status|me-too)",
     r"polls/\d+/(vote|revote|close|comments|practice)", r"practice/\d+/(answer|reveal)",
     r"courses/join", r"courses/[\w-]+/(prep|prep/answer|plan)", r"plan/\d+",
     r"notifications(/.*)?"]) + ")")

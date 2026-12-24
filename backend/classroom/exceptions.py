@@ -1,0 +1,182 @@
+"""Attendance of students who could not scan the QR: at home on the call, late, or without a working phone.
+
+The lecturer decides on every one. "Home" is only what the student says, so it is called "declared" everywhere, and it
+is never compared with the number of people counted in the room.
+"""
+import hmac
+from typing import Literal
+
+from fastapi import APIRouter
+from pydantic import BaseModel, Field
+
+from backend.accounts import auth, limits
+from backend.core import hub, models
+from backend.core.common import (iso, lecture_for_lecturer, lecture_for_member, lecture_title, notify, refuse, require,
+                                 require_live, require_student, write_lock)
+
+router = APIRouter(tags=["attendance exceptions"])
+TRIES, TRIES_SECONDS = 5, 600
+
+
+class CallNumber(BaseModel):
+    number: str = Field(min_length=1, max_length=20)
+
+
+class Addition(BaseModel):
+    email: str = Field(min_length=1, max_length=254)
+    kind: Literal["late", "no_phone"]
+
+
+class Decision(BaseModel):
+    ids: list[int] = Field(min_length=1, max_length=1000)  # the requests the lecturer saw, so a newer one is not accepted unseen
+    accept: bool
+
+
+def call_number(lecture) -> str:
+    """Four digits the lecturer says in the call. Computed like the QR, so nothing is stored. A new round has a new number."""
+    digest = hmac.digest(auth.key(), f"call:{lecture.id}:{lecture.attendance_round}".encode(), "sha256")
+    return f"{int.from_bytes(digest[:8], 'big') % 10**4:04d}"
+
+
+def is_later(lecture, row) -> bool:
+    return bool(lecture.approved_at and row.created_at > lecture.approved_at)
+
+
+def without_phone(lecture) -> int:
+    """These students sit in the room, so they belong in the comparison with the headcount.
+    Whoever was added after the approval does not change what was approved."""
+    return sum(row.kind == "no_phone" and not is_later(lecture, row) for row in lecture.exceptions)
+
+
+def forget_scanned(db, lecture, email: str):
+    """The student scanned the code after all: the check-in replaces the exception."""
+    db.query(models.AttendanceException).filter_by(session_id=lecture.id, student_email=email).delete(
+        synchronize_session=False)
+
+
+def scanned(db, lecture, email: str) -> bool:
+    return db.query(models.AttendanceRecord).filter_by(session_id=lecture.id, student_email=email).first() is not None
+
+
+def find(db, lecture, email: str) -> models.AttendanceException | None:
+    return db.query(models.AttendanceException).filter_by(session_id=lecture.id, student_email=email).first()
+
+
+def view(row) -> dict:
+    return {"kind": row.kind, "status": row.status, "time": iso(row.created_at)}
+
+
+def receipt(db, lecture, email: str) -> dict:
+    """What the attendance report says about this student, for this student only."""
+    record = db.query(models.AttendanceRecord).filter_by(session_id=lecture.id, student_email=email).first()
+    row = None if record else find(db, lecture, email)
+    if record:
+        said = "present"
+    elif row and row.status != "declined":
+        said = "present" if row.status == "accepted" else "waiting"
+    elif not lecture.approved_at:
+        said = "none"
+    elif not lecture.class_list:
+        said = "unknown"  # approved in an older version, which did not save who was in the course
+    else:
+        said = "absent" if email in dict(lecture.class_list.people) else "not_enrolled"
+    return {"said": said, "approved": lecture.approved_at is not None, "exception": view(row) if row else None,
+            "time": iso(record.timestamp) if record else None}
+
+
+def lecturer_view(lecture, people: dict[str, str], came: set[str]) -> dict:
+    """people = the students this lecture is about. Those without a check-in or an entry can be added."""
+    rows = sorted(lecture.exceptions, key=lambda row: row.id)
+    known = came | {row.student_email for row in rows if row.status != "declined"}
+    return {"call_number": call_number(lecture) if lecture.is_active else None,
+            "entries": [{"id": row.id, "name": row.student_name, "email": row.student_email, **view(row),
+                         "after_approval": is_later(lecture, row)}
+                        for row in rows],
+            "can_add": sorted(([email, name] for email, name in people.items() if email not in known),
+                              key=lambda person: person[1].casefold())}
+
+
+@router.post("/api/sessions/{session_id}/from-home")
+def ask_from_home(session_id: int, body: CallNumber, user: auth.CurrentUser, db: auth.Db):
+    """Works while the lecture is live, also after check-in closed: counting the room does not concern people at home."""
+    lecture_for_member(db, session_id, user)
+    require_student(user)
+    if limits.is_over("call number", f"{session_id}:{user.email}", TRIES, TRIES_SECONDS):
+        refuse(429, "TOO_MANY_TRIES", "Too many tries. Wait ten minutes or write to your lecturer")
+    with write_lock(db):
+        lecture = lecture_for_member(db, session_id, user)
+        require_live(lecture)
+        if scanned(db, lecture, user.email):
+            refuse(409, "CHECKED_IN", "You are already checked in")
+        row = find(db, lecture, user.email)
+        if row:
+            return receipt(db, lecture, user.email)  # also a declined one: asking again does not change the decision
+        if not hmac.compare_digest(call_number(lecture).encode(), body.number.strip().encode()):
+            limits.count_and_check("call number", f"{session_id}:{user.email}", TRIES, TRIES_SECONDS)
+            refuse(400, "WRONG_NUMBER", "That is not the number of this lecture. Ask your lecturer to say it again")
+        db.add(models.AttendanceException(session_id=session_id, student_email=user.email, student_name=user.name, kind="home"))
+        db.flush()
+        result = receipt(db, lecture, user.email)
+    hub.publish(session_id)
+    return result
+
+
+@router.post("/api/sessions/{session_id}/exceptions")
+def add_exception(session_id: int, body: Addition, user: auth.CurrentUser, db: auth.Db):
+    """Also after the approval and after the lecture. Before this, correcting one student meant deleting every check-in."""
+    email = body.email.strip().lower()
+    with write_lock(db):
+        lecture = lecture_for_lecturer(db, session_id, user)
+        if lecture.class_list:
+            name = dict(lecture.class_list.people).get(email)
+        else:
+            enrolled = db.query(models.StudentCourse).filter_by(course_id=lecture.course_id, student_email=email).first()
+            person = db.query(models.User).filter_by(email=email).first()
+            name = enrolled and (person.name if person else email)
+        require(name, 404, "This student was not in the course at this lecture")
+        if scanned(db, lecture, email):
+            refuse(409, "CHECKED_IN", "This student already checked in")
+        row = find(db, lecture, email)
+        if row and row.kind != "home":
+            refuse(409, "ADDED", "This student is already on the list")
+        if row:  # asked from home, but the lecturer saw them in the room
+            db.delete(row)
+            db.flush()
+        now = models.utcnow()
+        db.add(models.AttendanceException(session_id=session_id, student_email=email, student_name=name[:100],
+                                          kind=body.kind, status="accepted", created_at=now, decided_at=now))
+    hub.publish(session_id)
+    return {"message": "Added"}
+
+
+@router.post("/api/sessions/{session_id}/exceptions/decide")
+def decide(session_id: int, body: Decision, user: auth.CurrentUser, db: auth.Db):
+    """A decision can be changed later. The student sees it, and hears about it once."""
+    wanted = "accepted" if body.accept else "declined"
+    with write_lock(db):
+        lecture = lecture_for_lecturer(db, session_id, user)
+        rows = db.query(models.AttendanceException).filter(
+            models.AttendanceException.session_id == session_id, models.AttendanceException.kind == "home",
+            models.AttendanceException.id.in_(body.ids), models.AttendanceException.status != wanted).all()
+        for row in rows:
+            row.status, row.decided_at = wanted, models.utcnow()
+        notify(db, [row.student_email for row in rows], lecture.course_id, "attendance",
+               "Attendance from home accepted" if body.accept else "Attendance from home not accepted",
+               lecture_title(lecture), "session", session_id)
+        result = {"changed": len(rows)}
+    hub.publish(session_id)
+    return result
+
+
+@router.delete("/api/sessions/{session_id}/exceptions/{exception_id}")
+def remove_exception(session_id: int, exception_id: int, user: auth.CurrentUser, db: auth.Db):
+    """Only what the lecturer added. A request of a student is declined, so the student sees an answer."""
+    with write_lock(db):
+        lecture = lecture_for_lecturer(db, session_id, user)
+        row = db.get(models.AttendanceException, exception_id)
+        require(row and row.session_id == session_id and row.kind != "home", 404, "This entry no longer exists")
+        if row.kind == "no_phone" and lecture.approved_at and not is_later(lecture, row):
+            refuse(409, "APPROVED", "This student was part of the approved count. Restart attendance to change it")
+        db.delete(row)
+    hub.publish(session_id)
+    return {"message": "Removed"}

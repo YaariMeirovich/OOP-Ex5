@@ -196,6 +196,7 @@
       const mine = data.lectures[row.dataset.sessionId];
       const marks = [];
       if (mine && mine.checked_in) marks.push('Checked in');
+      if (mine && mine.exception && mine.exception.status === 'accepted') marks.push({home: 'From home', late: 'Arrived late', no_phone: 'No working phone'}[mine.exception.kind]);
       if (mine && mine.notes) marks.push(mine.notes === 1 ? '1 note' : `${mine.notes} notes`);
       if (mine && mine.practice_total) marks.push(`${mine.practice_done} of ${mine.practice_total} solved`);
       let node = row.querySelector('.pl-marks');

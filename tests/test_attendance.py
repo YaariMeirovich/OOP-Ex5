@@ -68,7 +68,8 @@ def test_status_for_each_role(lecturer, student, lecture):
     assert status == {"session_id": lecture, "course_id": COURSE, "course_title": "Introduction to Computer Science",
                       "role": "student", "title": None, "is_active": True, "attendance_open": True,
                       "attendance_approved": False, "checked_in": False, "slide": 1, "slide_count": 0,
-                      "zoom_url": None, "ended_at": None}
+                      "zoom_url": None, "ended_at": None,
+                      "my_attendance": {"said": "none", "approved": False, "exception": None, "time": None}}
     assert lecturer.get(f"/api/sessions/{lecture}/status").json()["role"] == "lecturer"
     scan(student, lecture)
     assert student.get(f"/api/sessions/{lecture}/status").json()["checked_in"] is True
@@ -325,7 +326,7 @@ def test_report_has_the_whole_roster(lecturer, student, student2, lecture, forma
     response = report(lecturer, lecture, format)
     assert f'filename="attendance_lecture_{lecture}.{format}"' in response.headers["content-disposition"]
     header, *rows = rows_of(response, format)
-    assert header == ["Student Name", "Institutional Email", "Check-in time (UTC)", "Status"]
+    assert header == ["Student Name", "Institutional Email", "Check-in time (UTC)", "Status", "Where", "Added by the lecturer"]
     assert [(r[0], r[1], bool(r[2]), r[3]) for r in rows] == [
         ("Lior Student", "student3@example.com", False, "Absent"),
         ("Noa Student", STUDENT, True, "Present"),

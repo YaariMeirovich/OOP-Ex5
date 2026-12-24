@@ -993,7 +993,10 @@ async function refreshSessionStatus() {
       return;
     }
     if ((status.title || null) !== currentLectureTitle) setLectureTitle(status.title);
-    if (currentUser.role === 'student' && status.is_active) renderStudentAttendance(status);
+    if (currentUser.role === 'student') {
+      if (status.is_active) renderStudentAttendance(status);
+      SCExceptions.drawStudent(status);
+    }
   } catch (error) {
     if (error.status === 404 && id === currentSessionId) leaveDeletedItem('This lecture was deleted by the lecturer.');
     else console.warn('Cannot refresh lecture status:', error);

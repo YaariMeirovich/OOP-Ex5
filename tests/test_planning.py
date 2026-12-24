@@ -445,10 +445,10 @@ def test_steps_in_order_with_only_my_own_data(lecturer, student, student2, db):
         ("due", "Later"), ("confirm", "Answered"), ("practice", "Practice questions")]
     assert mine["steps"][6]["slide"] == 2 and mine["steps"][7]["detail"] == "1 left to solve"
     assert mine["lectures"] == {
-        str(past): {"checked_in": True, "notes": 1, "practice_done": 1, "practice_total": 2},
-        str(live.id): {"checked_in": False, "notes": 0, "practice_done": 0, "practice_total": 0}}
+        str(past): {"checked_in": True, "notes": 1, "exception": None, "practice_done": 1, "practice_total": 2},
+        str(live.id): {"checked_in": False, "notes": 0, "exception": None, "practice_done": 0, "practice_total": 0}}
     theirs = student2.get(STEPS).json()
-    assert theirs["lectures"][str(past)] == {"checked_in": False, "notes": 0, "practice_done": 0, "practice_total": 2}
+    assert theirs["lectures"][str(past)] == {"checked_in": False, "notes": 0, "exception": None, "practice_done": 0, "practice_total": 2}
     assert "Answered" not in json.dumps(theirs) and "secret" not in json.dumps(mine)
 
 

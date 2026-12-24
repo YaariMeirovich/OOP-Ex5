@@ -240,6 +240,9 @@ function renderStudentAttendance(status) {
   checkinSession = currentSessionId;
   if (!status.checked_in && Date.now() - checkedInAt < 4000) return;
   // Spec 3.4: the check-in disappears once the student reported and the lecturer closed the attendance session.
+  // On the list from home, late or without a phone: there is nothing left to scan.
+  const listed = status.my_attendance?.exception?.status === 'accepted';
+  byId('student-active-tools').classList.toggle('hidden', listed);
   const closed = byId('student-attendance-closed');
   const open = status.attendance_open !== false;
   const needed = open && !status.checked_in;
@@ -254,7 +257,8 @@ function renderStudentAttendance(status) {
   else if (!open) {
     clearCheckinCard();  // an earlier message no longer applies
     closed.classList.add('missed');
-    closed.textContent = 'Attendance for this lecture is closed. You did not check in — contact your lecturer if this is a mistake.';
+    closed.textContent = status.my_attendance?.exception ? 'Check-in is closed'  // the line below says the rest
+      : 'Attendance for this lecture is closed. You did not check in — contact your lecturer if this is a mistake.';
   } else if (status.checked_in) {
     if (!success) showCheckedIn(null);
   } else if (success) clearCheckinCard();  // the lecturer restarted attendance: check in again
@@ -266,5 +270,6 @@ document.addEventListener('sc:state', ({detail}) => {
   const {state, prev} = detail;
   // The student's own check-in is not in the shared state, so ask for it when attendance changes.
   if (!prev || prev.attendance_open !== state.attendance_open || prev.attendance_approved !== state.attendance_approved
-    || prev.attendance_round !== state.attendance_round) refreshSessionStatus();
+    || prev.attendance_round !== state.attendance_round
+    || prev.exceptions_rev !== state.exceptions_rev) refreshSessionStatus();
 });

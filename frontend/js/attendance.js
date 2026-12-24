@@ -37,10 +37,13 @@ const END_WITHOUT = {
   MORE_CHECKINS: `${END_LECTURE}\n\nThere are more check-ins than people you counted. Attendance will be approved with this mismatch.`
 };
 
-function missingBeforeEnd({attendance_approved, checked_in_count, crosscheck}) {
+const REQUEST_WAITS = '1 request from home still waits. You can decide after the lecture too.';
+const REQUESTS_WAIT = 'requests from home still wait. You can decide after the lecture too.';
+
+function missingBeforeEnd({attendance_approved, crosscheck}) {
   if (attendance_approved) return null;
   if (crosscheck.status === 'more_checkins') return 'MORE_CHECKINS';
-  return crosscheck.status === 'no_count' && checked_in_count ? 'NO_HEADCOUNT' : null;
+  return crosscheck.status === 'no_count' && crosscheck.scanned ? 'NO_HEADCOUNT' : null;
 }
 
 async function endLecture() {
@@ -49,8 +52,10 @@ async function endLecture() {
   const button = byId('btn-end-lecture');
   button.disabled = true;
   try {
-    const missing = missingBeforeEnd(await api(`/api/sessions/${id}/live-state`));
-    if (id !== currentSessionId || !confirm(END_WITHOUT[missing] || END_LECTURE)) return;
+    const state = await api(`/api/sessions/${id}/live-state`), missing = missingBeforeEnd(state);
+    const lines = [END_WITHOUT[missing] || END_LECTURE], waiting = SCExceptions.waiting(state);
+    if (waiting) lines.push(waiting === 1 ? REQUEST_WAITS : `${waiting} ${REQUESTS_WAIT}`);
+    if (id !== currentSessionId || !confirm(lines.map(line => SC_I18N.t(line)).join('\n\n'))) return;
     const result = await api(`/api/sessions/${id}/close`, {method: 'POST', json: {approve_mismatch: missing !== null}});
     if (id !== currentSessionId) return;
     goBackToCourse();  // after ending, the lecturer lands back on the course page
@@ -76,6 +81,7 @@ function renderAttendanceCrosscheck(state) {
        more_people: 'More students counted than check-ins', match: '✓ Check-ins match your headcount'}[c.status];
   const text = document.createElement('div'); text.textContent = c.message;
   box.append(title, text);
+  if (c.without_phone) box.append(makeNode('div', 'sc-hint', c.without_phone === 1 ? 'This includes 1 student without a phone.' : `This includes ${c.without_phone} students without a phone.`));
   if (state.attendance_approved) return;  // the summary strip replaces this card
   const actions = document.createElement('div'); actions.className = 'att-actions';
   const btn = (label, cls, fn) => { const b = document.createElement('button'); b.type = 'button'; b.className = cls; b.textContent = label; b.onclick = fn; actions.appendChild(b); };
@@ -206,6 +212,7 @@ async function loadLecturerLiveState() {
     }
     renderAttendanceCrosscheck(state);
     renderPhotoEstimate(state.photo);
+    SCExceptions.drawLecturer(state);
     ['live-checkin-count', 'verify-checkins'].forEach(name => { byId(name).textContent = state.checked_in_count; });
     byId('live-checkin-label').textContent = state.checked_in_count === 1 ? 'student checked in' : 'students checked in';
     byId('checkin-share-text').textContent = `of ${state.student_count} ${state.student_count === 1 ? 'student' : 'students'} checked in`;
@@ -255,6 +262,7 @@ function renderCheckinList(students) {
 function renderAttendanceSummary(state) {
   const parts = [state.attendance_approved ? '✓ Attendance approved' : 'Attendance was not approved',
     `${state.checked_in_count} checked in`, state.headcount == null ? 'no headcount' : `${state.headcount} counted in the room`];
+  if (state.crosscheck.without_phone) parts.push(state.crosscheck.without_phone === 1 ? '1 without a phone' : `${state.crosscheck.without_phone} without a phone`);
   if (state.approved_with_discrepancy) parts.push('approved with a mismatch');
   if (state.attendance_approved && !state.class_list_saved) parts.push('class list not saved (older version)');
   byId('summary-count-text').textContent = parts.join(' · ');
@@ -522,7 +530,7 @@ let liveStateTimer = null;
 document.addEventListener('sc:state', ({detail}) => {
   if (!currentUser || currentUser.role !== 'lecturer') return;
   const {state, prev} = detail;
-  const changed = !prev || ['checked_in_count', 'attendance_open', 'attendance_approved'].some(key => prev[key] !== state[key]);
+  const changed = !prev || ['checked_in_count', 'attendance_open', 'attendance_approved', 'exceptions_rev'].some(key => prev[key] !== state[key]);
   // While counting, photos sent from the phone also arrive this way. One request per second is enough for a full class.
   if (!changed && byId('lecturer-active-tools').dataset.stage !== 'verify') return;
   if (!liveStateTimer) liveStateTimer = setTimeout(() => { liveStateTimer = null; loadLecturerLiveState(); }, prev ? 700 : 0);

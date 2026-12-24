@@ -17,7 +17,7 @@ from sqlalchemy.orm import joinedload, selectinload
 
 from backend.accounts import auth, sandbox
 from backend.core import invites, models
-from backend.classroom import media
+from backend.classroom import exceptions, media
 from backend.core.common import (course_members, lecture_for_lecturer, lecture_title, lecturer_course,
                                  limited_text, member_course, MIN_GROUP, notify, refuse, require,
                                  require_student, write_lock)
@@ -451,6 +451,8 @@ def my_steps(course_id: str, user: auth.CurrentUser, db: auth.Db):
     sessions = db.query(models.Session).filter(in_course).order_by(models.Session.id.desc()).all()
     checked_in = {row.session_id for row in db.query(models.AttendanceRecord.session_id).join(models.Session)
                   .filter(in_course, models.AttendanceRecord.student_email == email)}
+    apart = {row.session_id: row for row in db.query(models.AttendanceException).join(models.Session)
+             .filter(in_course, models.AttendanceException.student_email == email)}
     notes = dict(db.query(models.Note.session_id, func.count()).join(models.Session)
                  .filter(in_course, models.Note.student_email == email).group_by(models.Note.session_id).all())
     total, solved, missed = Counter(), Counter(), []
@@ -469,8 +471,12 @@ def my_steps(course_id: str, user: auth.CurrentUser, db: auth.Db):
                                else "Look at the lecture, then try again", "practice_question", poll_id,
                                session_id=session_id, slide=slide, poll_id=poll_id))
 
-    steps = [step("live", lecture_title(s), "You are checked in" if s.id in checked_in else "Open it to check in",
-                  "session", s.id) for s in sessions if s.is_active]
+    def at_the_door(session_id):
+        row = apart.get(session_id)
+        if session_id in checked_in or (row and row.status == "accepted"):
+            return "You are checked in"
+        return "Your lecturer decides about your attendance from home" if row and row.status == "waiting" else "Open it to check in"
+    steps = [step("live", lecture_title(s), at_the_door(s.id), "session", s.id) for s in sessions if s.is_active]
 
     homework = (db.query(models.Assignment, models.Submission)
                 .outerjoin(models.Submission, and_(models.Submission.assignment_id == models.Assignment.id,
@@ -514,4 +520,5 @@ def my_steps(course_id: str, user: auth.CurrentUser, db: auth.Db):
                               "topics": prep.topics, "my_needs": mine.needs if mine else None},
             "explained": explained_topics(db, course_id),
             "lectures": {s.id: {"checked_in": s.id in checked_in, "notes": notes.get(s.id, 0),
+                                "exception": exceptions.view(apart[s.id]) if s.id in apart else None,
                                 "practice_done": solved[s.id], "practice_total": total[s.id]} for s in sessions}}

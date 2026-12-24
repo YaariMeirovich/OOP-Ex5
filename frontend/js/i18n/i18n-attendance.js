@@ -61,6 +61,7 @@ Object.assign((window.SC_HE = window.SC_HE || {}), {
   "✓ Attendance approved · The report is ready to download": "✓ הנוכחות אושרה · הדוח מוכן להורדה",
   "Attendance was not approved": "הנוכחות לא אושרה",
   "no headcount": "בלי ספירה",
+  "Approved without a headcount": "אושרה בלי ספירה",
   "approved with a mismatch": "אושרה עם פער",
   "↓ Download Excel": "↓ הורדת Excel",
   "↓ Download CSV": "↓ הורדת CSV",
@@ -175,7 +176,9 @@ Object.assign((window.SC_HE = window.SC_HE || {}), {
   "Photo estimates need a Gemini key on the server. Count the people yourself instead": "הערכה מתמונות דורשת מפתח Gemini בשרת. ספרו את האנשים בעצמכם"
 });
 (window.SC_HE_PATTERNS = window.SC_HE_PATTERNS || []).push(
-  [/^of (\d+) students? checked in$/, (m, n) => (n === '1' ? 'מתוך סטודנט אחד' : `מתוך ${n} סטודנטים נרשמו`)],
+  [/^(?:(\d+) present )?of (\d+) students? in the course$/, (m, came, all) =>
+    `${came ? `${came === '1' ? 'אחד נכח' : `${came} נכחו`} ` : ''}מתוך ${all === '1' ? 'סטודנט אחד' : `${all} סטודנטים`} בקורס`],
+  [/^(\d+) present$/, (m, n) => (n === '1' ? 'אחד נכח' : `${n} נכחו`)],
   [/^Checked in at (.+)$/, (m, time) => `נרשמתם בשעה ${time}`],
   [/^then checked in at (.+)$/, (m, time) => `ואחר כך נרשם בחדר בשעה ${time}`],
   [/^This also approves the attendance: (\d+) on the list, (\d+) counted in the room\.$/, (m, a, b) => `זה גם מאשר את הנוכחות: ${a} ברשימה, ${b} נספרו בחדר.`],

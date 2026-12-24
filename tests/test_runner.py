@@ -166,3 +166,43 @@ def test_a_long_plan_can_still_be_reordered(lecturer, db):
     db.commit()
     ids = [part["id"] for part in lecturer.get(f"/api/courses/{COURSE}/next-class").json()["parts"]]
     assert lecturer.post(f"/api/courses/{COURSE}/parts/order", json={"ids": ids[::-1]}).status_code == 200
+
+
+def topic(lecturer, label):
+    return lecturer.post(f"/api/courses/{COURSE}/plan", json={"kind": "own", "label": label}).json()["id"]
+
+
+def linked(db, part):
+    db.expire_all()
+    return db.get(models.Poll, db.get(models.ClassPart, part).poll_id).plan_item_id
+
+
+def test_a_question_part_checks_the_open_topic_with_the_same_text(lecturer, student, db):
+    item = topic(lecturer, QUESTION["title"])
+    part = add(lecturer, {**QUESTION, "title": f"  {QUESTION['title']} "})
+    lecture = start_lecture(lecturer)
+    do(lecturer, part, "start")
+    assert linked(db, part) == item
+    do(lecturer, part, "end")
+    plan = lecturer.get(f"/api/sessions/{lecture}/plan").json()["plan"]
+    assert [row["now"] is not None for row in plan if row["id"] == item] == [True]  # the topic has its answer
+    assert "plan_item_id" not in screen(student, lecture)["polls"][0]
+
+
+def test_a_question_part_is_never_linked_by_a_guess(lecturer, db):
+    lecture = start_lecture(lecturer)
+
+    def ask(title):
+        part = add(lecturer, {**QUESTION, "title": title}, session_id=lecture, start=True)
+        return linked(db, part)
+    topic(lecturer, "Stacks"), topic(lecturer, "Stacks")
+    assert ask("Stacks") is None  # two topics
+    done = topic(lecturer, "Queues")
+    lecturer.patch(f"/api/plan/{done}", json={"done": True})
+    assert ask("Queues") is None  # covered already
+    topic(lecturer, "Trees")
+    assert ask("trees") is None and ask("Trees and heaps") is None  # not the same text
+    lecturer.post("/api/courses", json={"title": "Another course"})
+    other = next(c["course_id"] for c in lecturer.get("/api/courses").json() if c["title"] == "Another course")
+    lecturer.post(f"/api/courses/{other}/plan", json={"kind": "own", "label": "Graphs"})
+    assert ask("Graphs") is None  # the plan of another course

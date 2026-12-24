@@ -857,6 +857,15 @@ document.addEventListener('sc:ask-concept', ({detail: {planItemId, label}}) => {
   byId('poll-question').select();
 });
 
+// The form that closed was higher than the new poll, so the page would jump to another part of the desk.
+function goToNewPoll(pollId) {
+  const card = polls.nodes.get(pollId)?.root;
+  if (!card?.offsetParent) return;
+  card.tabIndex = -1;
+  card.focus({preventScroll: true});
+  bringIntoView(() => document.querySelector('.session-extras-grid'));  // with its heading, and the newest poll is the first one
+}
+
 async function createSessionPollFromForm(event) {
   event.preventDefault();
   const question = byId('poll-question').value.trim();
@@ -872,10 +881,11 @@ async function createSessionPollFromForm(event) {
   const submit = byId('poll-compose-form').querySelector('button[type="submit"]');
   submit.disabled = true;
   try {
-    await api(`/api/sessions/${currentSessionId}/polls`, {method: 'POST', json: body});
+    const {poll_id} = await api(`/api/sessions/${currentSessionId}/polls`, {method: 'POST', json: body});
     resetPollComposer();
     togglePollComposer(false);
     await loadSessionPolls();
+    goToNewPoll(poll_id);
     showToast('✓ Poll published to students');
   } catch (error) { feedback.textContent = error.message || 'Poll could not be published'; }
   finally { submit.disabled = false; }

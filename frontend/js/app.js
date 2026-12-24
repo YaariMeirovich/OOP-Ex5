@@ -545,7 +545,7 @@ async function renameCourse(course) {
 }
 
 async function deleteCourse(course) {
-  const confirmed = confirm(`Delete "${course.title}" (${course.course_id})?\nThis will also delete its sessions, assignments, and related course data. This action cannot be undone.`);
+  const confirmed = confirm(`Delete "${course.title}" (${course.course_id})?\nThis will also delete its lectures, assignments, and related course data. This action cannot be undone.`);
   if (!confirmed) return;
   try {
     await api(`/api/courses/${encodeURIComponent(course.course_id)}`, {method: 'DELETE'});
@@ -736,7 +736,7 @@ async function openLecture(sessionId) {
 }
 
 function openSessionView(sessionId, isActive) {
-  const again = currentSessionId === Number(sessionId);
+  const again = currentSessionId === Number(sessionId), ended = again && currentSessionIsActive && !isActive;
   hideAllSections();
   rememberLecture(sessionId);
   rememberPage({lecture: Number(sessionId)});
@@ -791,7 +791,11 @@ function openSessionView(sessionId, isActive) {
   window.SCLive?.open(currentSessionId);
   announcePage('sc:lecture', {sessionId: currentSessionId, courseId: currentCourseId, role: currentUser.role, isActive: currentSessionIsActive});
   byId('btn-end-lecture').disabled = false;
-  if (again) setTimeout(() => focusIfLost(byId('lecture-title')), 0);  // the lecture ended, and its live tools are gone
+  if (again) setTimeout(() => {  // the lecture ended, and its live tools are gone
+    focusIfLost(byId('lecture-title'));
+    // The desk after class is another page for the lecturer. A student keeps the place.
+    if (ended && currentUser?.role === 'lecturer') window.scrollTo({top: 0, behavior: 'instant'});
+  }, 0);
 }
 
 /* Live updates over the lecture's WebSocket (live.js). Asking the server every few seconds stays as a slower safety net. */
@@ -801,7 +805,10 @@ function showConnection(connected) {
   node.classList.toggle('lost', connected === false);
   node.textContent = connected ? 'Live updates' : 'Reconnecting…';
 }
-document.addEventListener('sc:connection', event => { if (currentSessionId) showConnection(Boolean(event.detail.connected)); });
+document.addEventListener('sc:connection', event => {
+  if (event.detail.connected) hideToast(OFFLINE);  // no longer true
+  if (currentSessionId) showConnection(Boolean(event.detail.connected));
+});
 document.addEventListener('sc:state', event => {
   const {state, prev} = event.detail;
   if (!currentUser || state.session_id !== currentSessionId) return;

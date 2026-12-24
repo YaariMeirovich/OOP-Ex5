@@ -42,6 +42,7 @@ html[dir="rtl"] .hero-now::after { background-position: bottom left; }
 :is(.k-prep, .pl-prep-step) { --sign: var(--i-note); --tile: var(--mist); }
 :is(.k-overdue, .pl-overdue) { --sign: var(--i-late); --tile: var(--stop-2); }
 :is(.k-revision, .pl-revision, .k-missed, .pl-missed) { --sign: var(--i-again); --tile: var(--apricot); }
+:is(.k-waiting, .pl-waiting) { --sign: var(--i-question); --tile: var(--mist); }
 :is(.k-confirm, .pl-confirm) { --sign: var(--i-question); --tile: var(--foam); }
 button.pl-live { --sign: var(--i-live); --tile: var(--apricot); }
 

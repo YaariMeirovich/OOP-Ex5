@@ -535,6 +535,8 @@ button.sc-poll-option:hover { background: var(--tint); border-color: var(--rule-
 .assignment-intro { margin-bottom: 22px; padding: 20px 24px; border: 1px solid var(--rule); border-inline-start: 5px solid var(--ink); border-radius: var(--r-lg); background: var(--sheet); box-shadow: var(--shadow); }
 .assignment-intro .due { display: inline-block; padding: 4px 10px; border-radius: 999px; background: var(--tint); color: var(--ink-2); font-size: 14px; font-weight: 600; }
 .assignment-intro p { margin-top: 12px; color: var(--ink); font-size: 15.5px; line-height: 1.7; white-space: pre-wrap; max-width: 75ch; }
+.file-note { display: grid; gap: 3px; max-width: 75ch; margin-top: 14px; padding-inline-start: 14px; border-inline-start: 3px solid var(--amber-ink); color: var(--ink-2); font-size: 14.5px; line-height: 1.55; }
+.file-note strong { color: var(--amber-ink); }
 .assignment-intro .rubric { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--rule); color: var(--ink-2); font-size: 14px; }
 .assignment-reference-link { display: inline-flex; align-items: center; gap: 6px; margin-top: 14px; padding: 8px 12px; border: 1px solid var(--rule-2); border-radius: 9px; background: var(--sheet); color: var(--ink); font-size: 14px; font-weight: 600; text-decoration: none; }
 .assignment-reference-link:hover { background: var(--tint); }

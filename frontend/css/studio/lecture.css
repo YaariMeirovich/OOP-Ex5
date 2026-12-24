@@ -431,10 +431,11 @@ html:has(.ls-vote-bar:not(.hidden)) #app-toast { bottom: 92px; }
   #session-view-section[data-at]:not([data-at="talk"]) .session-tabs button.active:not(:hover) { background: none; color: #d5e2e8; }
   .ls-vote-bar { position: fixed; inset-inline: 0; bottom: calc(var(--dock) + env(safe-area-inset-bottom)); }
   html:has(#session-view-section:not(.hidden)) { scroll-padding-bottom: calc(var(--dock) + 16px); }
-  html:has(.ls-vote-bar:not(.hidden)) { scroll-padding-bottom: calc(var(--dock) + 84px); }
+  /* The ids here are as strong as the rules above, which would win otherwise and put the toast on the bar */
+  html:has(:is(#vote-bar, #task-bar):not(.hidden)) { scroll-padding-bottom: calc(var(--dock) + 84px); }
   html:has(.ls-vote-bar:not(.hidden)) #session-view-section { padding-bottom: calc(var(--dock) + 90px); }
-  html:has(#session-view-section:not(.hidden)) #app-toast { bottom: calc(var(--dock) + 14px); }
-  html:has(.ls-vote-bar:not(.hidden)) #app-toast { bottom: calc(var(--dock) + 82px); }
+  html:has(#session-view-section:not(.hidden)) #app-toast { bottom: calc(var(--dock) + 14px + env(safe-area-inset-bottom)); }
+  html:has(:is(#vote-bar, #task-bar):not(.hidden)) #app-toast { bottom: calc(var(--dock) + 82px + env(safe-area-inset-bottom)); }
 }
 @media (max-width: 640px) {
   #session-view-section .title-row h1 { font-size: 24px; }

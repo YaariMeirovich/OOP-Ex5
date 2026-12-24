@@ -4,7 +4,7 @@
   const PRACTICE_TITLE = 'Practice questions', PREP_TITLE = 'Prepare for the next class';
   const STEPS_SHOWN = 3, SUGGESTIONS_SHOWN = 3;
   const STEP_NAMES = {live: 'Live now', revision: 'Revise', overdue: 'Late', prep: 'Prepare', due: 'Homework',
-    confirm: 'Answered', missed: 'Try again', practice: 'Practise'};
+    confirm: 'Answered', waiting: 'Waiting', missed: 'Try again', practice: 'Practise'};
   const STATUS_NAMES = {unanswered: 'Unanswered', promised: 'Answer still coming', unclear: 'Still unclear', not_confirmed: 'Not confirmed', got_it: 'Got it'};
 
   // What is on the page now. Reset when the course changes.

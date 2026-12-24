@@ -228,7 +228,7 @@ async function loadLecturerLiveState() {
     SCExceptions.drawLecturer(state);
     ['live-checkin-count', 'verify-checkins'].forEach(name => { byId(name).textContent = state.checked_in_count; });
     byId('live-checkin-label').textContent = state.checked_in_count === 1 ? 'student checked in' : 'students checked in';
-    byId('checkin-share-text').textContent = `of ${state.student_count} ${state.student_count === 1 ? 'student' : 'students'} checked in`;
+    byId('checkin-share-text').textContent = ofCourse(state.student_count);
     byId('checkin-share-bar').style.width = `${Math.min(100, 100 * state.checked_in_count / Math.max(1, state.student_count))}%`;
     byId('live-headcount').textContent = people ?? '—';
     byId('lecturer-active-tools').dataset.photo = people === null ? '' : '1';  // step 2 is done
@@ -271,12 +271,20 @@ function renderCheckinList(students) {
   });
 }
 
+// "Present" is the word of the report. When the lecturer also added or accepted people, the number is only the check-ins.
+function whoCame({attendance_approved, checked_in_count: came, student_count: all, exceptions}) {
+  if (!attendance_approved || exceptions.entries.some(row => row.status === 'accepted' && !row.scanned)) return `${came} checked in`;
+  return came > all ? `${came} present` : `${came} present ${ofCourse(all)}`;  // somebody who came can have left the course
+}
+const ofCourse = all => `of ${all} ${all === 1 ? 'student' : 'students'} in the course`;
+
 // One line that replaces the three steps after approval, and in lectures that ended.
 function renderAttendanceSummary(state) {
-  const parts = [state.attendance_approved ? '✓ Attendance approved' : 'Attendance was not approved',
-    `${state.checked_in_count} checked in`, state.headcount == null ? 'no headcount' : `${state.headcount} counted in the room`];
+  const uncounted = state.headcount == null, approved = state.attendance_approved;
+  const parts = [approved ? '✓ Attendance approved' : 'Attendance was not approved', whoCame(state),
+    uncounted ? (approved ? 'Approved without a headcount' : 'no headcount') : `${state.headcount} counted in the room`];
   if (state.crosscheck.without_phone) parts.push(state.crosscheck.without_phone === 1 ? '1 without a phone' : `${state.crosscheck.without_phone} without a phone`);
-  if (state.approved_with_discrepancy) parts.push('approved with a mismatch');
+  if (state.approved_with_discrepancy && !uncounted) parts.push('approved with a mismatch');
   if (state.attendance_approved && !state.class_list_saved) parts.push('class list not saved (older version)');
   byId('summary-count-text').textContent = parts.join(' · ');
   ['attendance-report-link', 'attendance-report-csv'].forEach(name => byId(name).classList.toggle('hidden', !state.report_ready));

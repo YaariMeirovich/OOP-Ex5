@@ -442,7 +442,7 @@ def test_steps_in_order_with_only_my_own_data(lecturer, student, student2, db):
     mine = student.get(STEPS).json()
     assert [(s["kind"], s["title"]) for s in mine["steps"]] == [
         ("live", "Trees"), ("revision", "Revise"), ("overdue", "Late"), ("prep", "Read"), ("due", "Today"),
-        ("due", "Later"), ("confirm", "Answered"), ("practice", "Practice questions")]
+        ("due", "Later"), ("confirm", "Answered"), ("practice", "Practice questions"), ("waiting", "Only my own reply")]
     assert mine["steps"][6]["slide"] == 2 and mine["steps"][7]["detail"] == "1 left to solve"
     assert mine["lectures"] == {
         str(past): {"checked_in": True, "notes": 1, "exception": None, "practice_done": 1, "practice_total": 2},
@@ -549,3 +549,25 @@ def test_starting_a_lecture_closes_the_preparation(lecturer, student, db):
     row = db.query(models.Prep).one()
     assert (row.is_open, row.session_id) == (False, started)
     assert student.post(f"/api/courses/{COURSE}/prep/answer", json={"prep_id": row.id, "needs": [0]}).status_code == 409
+
+
+def test_one_step_for_my_questions_that_nobody_answered(student, student2, lecturer, db):
+    past = ended(db, "Loops")
+    live = models.Session(course_id=COURSE)
+    db.add(live)
+    db.commit()
+    waiting = lambda client: [s for s in client.get(STEPS).json()["steps"] if s["kind"] == "waiting"]
+    question(db, live.id, message="Asked right now")
+    question(db, past, replies=[LECTURER], message="Answered")
+    question(db, past, email="student2@example.com", message="Of somebody else")
+    assert waiting(student) == []
+    first = question(db, past, message="First", slide=2)
+    assert waiting(student) == [{"kind": "waiting", "title": "First", "detail": "Your question is still waiting for an answer",
+                                 "target_type": "question", "target_id": past, "slide": 2, "post_id": first}]
+    second = question(db, past, message="Second", replies=[STUDENT])  # my own words are not an answer
+    assert [(s["title"], s["detail"]) for s in waiting(student)] == [
+        ("Second", "2 of your questions are still waiting for an answer")]
+    lecturer.post(f"/api/forum/{second}/promise", json={"on": True})  # listed as "Still to come from your lecturer"
+    assert [s["post_id"] for s in waiting(student)] == [first]
+    student2.post(f"/api/forum/{first}/replies", json={"message": "Because"})
+    assert waiting(student) == [] and student.get(STEPS).json()["steps"][-1]["kind"] != "waiting"

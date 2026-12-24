@@ -470,6 +470,23 @@ def explained_topics(db, course_id: str) -> list[dict]:
     return found[:EXPLAINED_SHOWN]
 
 
+def still_waiting(db, course_id: str, email: str) -> list[dict]:
+    """One step for all my questions of ended lectures that nobody answered. It opens the newest one.
+
+    The last step, because the student has nothing to do. A saved follow-up question has its own place on the page."""
+    posts = (db.query(models.ForumPost).join(models.Session)
+             .filter(models.Session.course_id == course_id, models.Session.is_active.is_(False),
+                     models.ForumPost.student_email == email, ~models.ForumPost.promise.has(),
+                     ~models.ForumPost.replies.any(models.ForumReply.author_email != email))
+             .order_by(models.ForumPost.id.desc()).all())
+    if not posts:
+        return []
+    detail = ("Your question is still waiting for an answer" if len(posts) == 1
+              else f"{len(posts)} of your questions are still waiting for an answer")
+    return [step("waiting", posts[0].message[:120], detail, "question", posts[0].session_id, slide=posts[0].slide,
+                 post_id=posts[0].id)]
+
+
 @router.get("/courses/{course_id}/my-steps")
 def my_steps(course_id: str, user: auth.CurrentUser, db: auth.Db):
     """Only the caller's own data. The number of queries does not grow with the course, and nothing is written.
@@ -547,6 +564,7 @@ def my_steps(course_id: str, user: auth.CurrentUser, db: auth.Db):
     left = total.total() - solved.total()
     if left > len(missed[:MISSED_SHOWN]):  # otherwise the steps above already say everything
         steps.append(step("practice", "Practice questions", f"{left} left to solve", "practice"))
+    steps += still_waiting(db, course_id, email)
     return {"steps": steps,
             "prep": prep and {"id": prep.id, "goal": prep.goal, "resource_url": prep.resource_url,
                               "topics": prep.topics, "my_needs": mine.needs if mine else None},

@@ -109,6 +109,7 @@ function openAssignmentView(assignmentId, title) {
   byId('assignment-lecturer-actions').classList.toggle('hidden', isStudent);
   currentAssignmentDetails = null;
   byId('assignment-original-due').classList.add('hidden');
+  showFileNote(null);
   byId('assignment-instructions').textContent = 'Loading official assignment requirements…';
   byId('assignment-reference-link').classList.add('hidden');
   byId('assignment-rubric-text').classList.add('hidden');
@@ -133,6 +134,14 @@ function showDueDates() {
   byId('assignment-original-due').classList.toggle('hidden', !revision);
 }
 
+// Only the lecturer gets this note. It stands apart from the instructions, which are the lecturer's own words.
+function showFileNote(reason) {
+  const note = byId('assignment-file-note');
+  note.classList.toggle('hidden', !reason);
+  note.replaceChildren(...(reason ? [makeNode('strong', '', 'Visible only to you: the attached file could not be read automatically.'),
+    makeNode('span', '', reason), makeNode('span', 'needs-ai', 'The AI still receives a PDF itself when possible. If the reviews look wrong, attach the file again as PDF or Word.')] : []));
+}
+
 async function loadAssignmentDetails() {
   const id = currentAssignmentId;
   try {
@@ -153,9 +162,7 @@ async function loadAssignmentDetails() {
       link.textContent = '↓ Download · '+data.reference_name;
       link.href = `/api/assignments/${id}/reference`;
     }
-    if (data.extraction_note) {
-      byId('assignment-instructions').textContent += '\n\n⚠ Visible only to you: the attached file could not be read automatically ('+data.extraction_note+'). The AI will still receive the PDF itself when possible; re-upload as PDF/DOCX if reviews look off.';
-    }
+    showFileNote(data.extraction_note);
   } catch(e) {if (id === currentAssignmentId && !currentAssignmentDetails) byId('assignment-instructions').textContent = e.message;}
 }
 

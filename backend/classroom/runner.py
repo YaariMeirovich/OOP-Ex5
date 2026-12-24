@@ -224,6 +224,16 @@ def live_part(db, part_id: int, user) -> models.ClassPart:
     return part
 
 
+def checked_topic(db, part) -> int | None:
+    """The open plan topic that a question part checks, so its result reaches the topic like an ad hoc question.
+
+    A part keeps no link to a topic. Only the same text, without the spaces around it, links them, and only when exactly
+    one open topic has it. A question that is not linked can be asked again; a wrong link would show a false result."""
+    topics = db.query(models.PlanItem.id, models.PlanItem.label).filter_by(course_id=part.course_id, done=False)
+    same = [item_id for item_id, label in topics if label.strip() == part.title.strip()]
+    return same[0] if len(same) == 1 else None
+
+
 def begin(db, part, user):
     lecture = part.session or db.get(models.Session, part.session_id)
     if before := current(lecture):
@@ -236,7 +246,8 @@ def begin(db, part, user):
         part.clock_ends = now + timedelta(minutes=part.minutes)
     if part.kind == "question":
         part.poll_id = discussion.add_poll(db, lecture, user, discussion.NewPoll(
-            question=part.title, options=part.options, is_concept=True, correct_option=part.correct_option)).id
+            question=part.title, options=part.options, is_concept=True, correct_option=part.correct_option,
+            plan_item_id=checked_topic(db, part))).id
 
 
 @router.post("/parts/{part_id}/start")

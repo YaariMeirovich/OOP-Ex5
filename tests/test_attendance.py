@@ -492,3 +492,24 @@ def test_course_file_is_only_for_the_lecturer_of_the_course(lecturer, other_lect
     post(lecturer, lecture, "close")
     assert course_file(lecturer).status_code == 200
     assert {course_file(client).status_code for client in (other_lecturer, student, outsider)} <= {403, 404}
+
+
+def test_no_headcount_is_never_reported_as_a_difference(lecturer, student, lecture):
+    scan(student, lecture)
+    post(lecturer, lecture, "approve", approve_mismatch=True)
+    book = openpyxl.load_workbook(io.BytesIO(report(lecturer, lecture).content))
+    assert dict(book["Lecture"].values)["Approved with a difference"] == "Not counted"
+    course = openpyxl.load_workbook(io.BytesIO(lecturer.get(f"/api/courses/{COURSE}/attendance-report").content))
+    header, row = list(course["Lectures"].values)[:2]
+    assert dict(zip(header, row))["Approved with a difference"] == "Not counted"
+
+
+def test_the_size_of_the_class_is_the_one_that_was_approved(lecturer, student, lecture, db):
+    scan(student, lecture)
+    post(lecturer, lecture, "approve", approve_mismatch=True)
+    before = state(lecturer, lecture)["student_count"]
+    db.add(models.User(email="late@example.com", name="Joined Later", role="student"))
+    db.flush()
+    db.add(models.StudentCourse(course_id=COURSE, student_email="late@example.com"))
+    db.commit()
+    assert state(lecturer, lecture)["student_count"] == before

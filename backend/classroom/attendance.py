@@ -291,7 +291,8 @@ def live_state(session_id: int, user: auth.CurrentUser, db: auth.Db):
     records = (db.query(models.AttendanceRecord).filter_by(session_id=session_id)
                .order_by(models.AttendanceRecord.timestamp.desc(), models.AttendanceRecord.id.desc()).all())
     approved = lecture.approved_at is not None
-    people = enrolled_now(db, lecture.course_id)
+    # After the approval these are the students of the report, whoever joined or left later.
+    people = dict(lecture.class_list.people) if lecture.class_list else enrolled_now(db, lecture.course_id)
     photo = None
     if lecture.photo_counts:
         photo = {**count.summarize(lecture.photo_counts), "counted_at": iso(lecture.photo_counted_at)}
@@ -302,8 +303,7 @@ def live_state(session_id: int, user: auth.CurrentUser, db: auth.Db):
                          for r in records],
             "photo": photo, "headcount": lecture.headcount,
             "crosscheck": room_check(db, lecture),
-            "exceptions": exceptions.lecturer_view(lecture, dict(lecture.class_list.people) if lecture.class_list else people,
-                                                   {r.student_email: r.timestamp for r in records}),
+            "exceptions": exceptions.lecturer_view(lecture, people, {r.student_email: r.timestamp for r in records}),
             "attendance_approved": approved, "approved_at": iso(lecture.approved_at),
             "approved_with_discrepancy": lecture.approved_with_discrepancy, "report_ready": approved,
             "class_list_saved": lecture.class_list is not None}
@@ -452,6 +452,12 @@ def differs(lecture, checked_in: int) -> bool:
         lecture.headcount is not None and not room <= lecture.headcount <= room + exceptions.late(lecture))
 
 
+def difference_text(lecture, checked_in: int) -> str:
+    if lecture.headcount is None:
+        return "Not counted"  # nothing was compared, so nobody knows if there was a difference
+    return "Yes" if differs(lecture, checked_in) else "No"
+
+
 def exception_totals(lecture) -> list[tuple[str, int]]:
     came = {record.student_email for record in lecture.attendance_records}
 
@@ -475,7 +481,7 @@ def lecture_rows(db, lecture, offset: int) -> list[list]:
             ["Students in the course", len(saved.people if saved else enrolled_now(db, lecture.course_id))],
             ["Class list", CLASS_LIST_SAVED if saved else CLASS_LIST_MISSING],
             [f"Approved at ({zone_name(offset)})", local_time(lecture.approved_at, offset)],
-            ["Approved with a difference", "Yes" if differs(lecture, checked_in) else "No"],
+            ["Approved with a difference", difference_text(lecture, checked_in)],
             *(list(pair) for pair in exception_totals(lecture)),
             ["Compared with the headcount", "Check-ins and students without a phone, as they were at the approval. Late students may explain a higher count"]]
 
@@ -545,7 +551,7 @@ def course_sheets(db, course, offset: int) -> list[tuple]:
         about.append([safe_cell(lecture_title(lecture)), local_time(lecture.started_at, offset),
                       "Not saved" if saved is None else len(saved), scanned,
                       "Not counted" if lecture.headcount is None else lecture.headcount,
-                      "Yes" if differs(lecture, scanned) else "No",
+                      difference_text(lecture, scanned),
                       CLASS_LIST_MISSING if saved is None else CLASS_LIST_SAVED,
                       *(number for _, number in exception_totals(lecture))])
     return [("Course attendance", [header, *rows], (28, 34, 20, 10, 10, *(24 for _ in lectures))),

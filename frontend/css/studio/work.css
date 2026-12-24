@@ -5,6 +5,7 @@
 .assignment-intro .due { min-height: 32px; background: #fff; font-size: 15px; }
 #assignment-original-due { background: none; }
 .assignment-intro p { margin-top: 16px; max-width: 75ch; font-size: 17px; line-height: 1.65; white-space: pre-wrap; overflow-wrap: anywhere; }
+.file-note { display: grid; gap: 4px; max-width: 75ch; margin-top: 18px; padding: 14px 18px; border-radius: var(--sheet); background: var(--apricot-2); font-size: 16px; line-height: 1.5; }
 .assignment-intro .rubric { margin-top: 16px; padding: 14px 18px; border-radius: var(--sheet); background: #fff; font-size: 15px; }
 .assignment-reference-link { display: inline-flex; align-items: center; min-height: 46px; margin-top: 16px; padding: 0 18px; border-radius: var(--press); background: #fff; color: var(--deep); text-decoration: none; }
 .assignment-reference-link:hover { background: var(--foam-2); }

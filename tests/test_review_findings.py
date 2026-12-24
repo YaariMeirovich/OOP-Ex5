@@ -103,3 +103,72 @@ def test_demo_and_real_data_are_separate(tmp_path, demo, folder):
 def test_key_sentences_do_not_run_together():
     assert media.key_sentences("Cookies identify a session\nSessions expire after a day") == \
         "Cookies identify a session. Sessions expire after a day."
+
+
+# ---- Second review ----
+def make_assignment(lecturer, title="Stack"):
+    fields = {"title": title, "description": "Write a stack", "due_date": "2030-01-01"}
+    return lecturer.post(f"/api/courses/{COURSE}/assignments",
+                         files={name: (None, value) for name, value in fields.items()}).json()["assignment_id"]
+
+
+def test_numbers_of_deleted_work_are_not_reused(lecturer):
+    first = make_assignment(lecturer)
+    assert lecturer.delete(f"/api/assignments/{first}").status_code == 200
+    assert make_assignment(lecturer) != first
+
+    def topic(label):
+        lecturer.post(f"/api/courses/{COURSE}/plan", json={"kind": "own", "label": label})
+        return lecturer.get(f"/api/courses/{COURSE}/next-class").json()["plan"][0]["id"]
+    old = topic("Recursion")
+    assert lecturer.delete(f"/api/plan/{old}").status_code == 200
+    assert topic("Sorting") != old
+
+
+def test_second_tab_cannot_replace_an_approved_grade(lecturer, student):
+    made = make_assignment(lecturer)
+    student.post(f"/api/assignments/{made}/submissions", files={"files": ("a.py", b"class Stack: pass")})
+    seen = lecturer.get(f"/api/assignments/{made}/submissions").json()[0]
+    path, revision = f"/api/submissions/{seen['id']}/grade", {"items": ["Fix tests"], "due_date": None}
+    assert lecturer.put(path, json={"grade": 90, "approved": True, "version": seen["version"],
+                                    "revision": revision}).status_code == 200
+    late = lecturer.put(path, json={"grade": 60, "approved": True, "version": seen["version"]})
+    assert late.status_code == 409 and late.json()["detail"]["code"] == "CHANGED"
+
+
+def test_old_restart_question_keeps_the_new_round(lecturer, student, lecture, db):
+    path = f"/api/sessions/{lecture}/reset-attendance"
+    seen = lecturer.get(f"/api/sessions/{lecture}/live-state").json()["attendance_round"]
+    assert lecturer.post(path, json={"round": seen}).status_code == 200
+    db.add(models.AttendanceRecord(session_id=lecture, student_email=STUDENT, student_name="Noa Student"))
+    db.commit()
+    assert lecturer.post(path, json={"round": seen}).json()["detail"]["code"] == "ROUND_CHANGED"
+    assert student.get(f"/api/sessions/{lecture}/status").json()["checked_in"] is True
+
+
+def test_late_first_vote_is_not_a_second_vote(lecturer, student, lecture):
+    poll = concept(lecturer, lecture, "Which end?")
+    lecturer.post(f"/api/polls/{poll}/revote")
+    path = f"/api/polls/{poll}/vote"
+    assert student.post(path, json={"option": 0, "round": 1}).json()["detail"]["code"] == "ROUND_CHANGED"
+    assert student.post(path, json={"option": 0, "round": 2}).status_code == 200
+
+
+def test_review_waiting_for_a_retry_starts_again(lecturer, student, monkeypatch, db):
+    made = make_assignment(lecturer)
+    student.post(f"/api/assignments/{made}/submissions", files={"files": ("a.py", b"class Stack: pass")})
+    db.query(models.Submission).update({"ai_status": "review_failed", "ai_error": "Busy" + assignments.RETRYING})
+    db.commit()
+    started = []
+    monkeypatch.setattr(ai, "ready", lambda: True)
+    monkeypatch.setattr(ai, "background", lambda function, *args: started.append(args[0]))
+    assignments.requeue_reviews()
+    assert len(started) == 1
+
+
+def test_removed_student_is_not_lost_any_more(lecturer, student, lecture):
+    import live
+    student.post(f"/api/sessions/{lecture}/lost", json={"lost": True})
+    assert live.snapshot(lecture)["lecturer"]["lost_count"] == 1
+    assert lecturer.delete(f"/api/courses/{COURSE}/students/{STUDENT}").status_code == 200
+    assert live.snapshot(lecture)["lecturer"]["lost_count"] == 0

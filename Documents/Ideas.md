@@ -163,6 +163,8 @@ This time two challengers attacked the plan before the code was written.
 | Grain City | Restraint: thin lines, little decoration |
 | Tarn Fusion | One bright colour, only for what matters |
 
+In round 1 we rejected a dark mode (D5) as an extra switch with little value. This is a different decision: one new default look for the whole app, with the old one kept as a backup.
+
 **Review.** Independent agents checked security, correctness and usability without seeing each other's results. The defects and their tests are in the [Testing Strategy](Testing%20Strategy.md#bugs-we-found-and-fixed-with-a-test). Two findings changed the product:
 
 | Finding | What changed |

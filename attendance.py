@@ -28,6 +28,10 @@ class LectureName(BaseModel):
     title: str = Field(max_length=200)
 
 
+class Restart(BaseModel):
+    round: int | None = None  # the round the lecturer saw, so an old question cannot delete a newer round
+
+
 class QrControl(BaseModel):
     enabled: bool
 
@@ -233,6 +237,7 @@ def live_state(session_id: int, user: auth.CurrentUser, db: auth.Db):
     if lecture.photo_counts:
         photo = {**count.summarize(lecture.photo_counts), "counted_at": iso(lecture.photo_counted_at)}
     return {"session_id": session_id, "is_active": lecture.is_active, "qr_enabled": attendance_open(lecture),
+            "attendance_round": lecture.attendance_round,
             "checked_in_count": len(records),
             "students": [{"name": r.student_name, "email": r.student_email, "time": iso(r.timestamp)}
                          for r in records],
@@ -268,11 +273,13 @@ def approve_attendance(session_id: int, body: Approval, user: auth.CurrentUser, 
 
 
 @router.post("/api/sessions/{session_id}/reset-attendance")
-def reset_attendance(session_id: int, request: Request, user: auth.CurrentUser, db: auth.Db):
+def reset_attendance(session_id: int, request: Request, user: auth.CurrentUser, db: auth.Db, body: Restart | None = None):
     """Start a new check-in round in the same live lecture. Questions and polls stay."""
     with write_lock(db):
         lecture = lecture_for_lecturer(db, session_id, user)
         require_live(lecture)
+        if body and body.round not in (None, lecture.attendance_round):
+            refuse(409, "ROUND_CHANGED", "Attendance was already restarted. Nothing was deleted")
         db.query(models.AttendanceRecord).filter_by(session_id=session_id).delete(synchronize_session=False)
         lecture.photo_counts = lecture.photo_counted_at = lecture.headcount = lecture.approved_at = None
         lecture.approved_with_discrepancy = False

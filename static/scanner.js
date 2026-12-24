@@ -243,5 +243,6 @@ document.addEventListener('sc:state', ({detail}) => {
   if (!currentUser || currentUser.role !== 'student') return;
   const {state, prev} = detail;
   // The student's own check-in is not in the shared state, so ask for it when attendance changes.
-  if (!prev || prev.attendance_open !== state.attendance_open || prev.attendance_approved !== state.attendance_approved) refreshSessionStatus();
+  if (!prev || prev.attendance_open !== state.attendance_open || prev.attendance_approved !== state.attendance_approved
+    || prev.attendance_round !== state.attendance_round) refreshSessionStatus();
 });

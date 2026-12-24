@@ -179,6 +179,9 @@ def ask_for_review(instructions: str, rubric: str, answer: str, brief_pdf, answe
     return clean_assessment(ai.generate(parts, json_mode=True, timeout=120))
 
 
+RETRYING = ". Trying again automatically"
+
+
 def review_once(submission_id: int, version: str, more_tries: bool, notify_ready: bool = False) -> str | None:
     """Review one uploaded version. Returns the AI status, "retry", or None if the result is no longer wanted.
 
@@ -210,7 +213,7 @@ def review_once(submission_id: int, version: str, more_tries: bool, notify_ready
         except (ValueError, TypeError) as exc:
             status, error, retry = "review_failed", f"Gemini answered in an unexpected format ({exc})", True
         if status == "review_failed":
-            error += ". Trying again automatically" if retry and more_tries else ". Re-run the review"
+            error += RETRYING if retry and more_tries else ". Re-run the review"
     with SessionLocal() as db:
         begin_write(db)
         submission = current(db)
@@ -250,8 +253,9 @@ def requeue_reviews():
     if not ai.ready():
         return
     with SessionLocal() as db:
-        waiting = db.query(models.Submission.id, models.Submission.stored_path).filter_by(
-            ai_status="pending", final_grade_approved=False).all()
+        waiting = db.query(models.Submission.id, models.Submission.stored_path).filter(
+            models.Submission.final_grade_approved.is_(False),
+            (models.Submission.ai_status == "pending") | models.Submission.ai_error.endswith(RETRYING)).all()
     for submission_id, stored in waiting:
         ai.background(review_in_background, submission_id, stored)
 
@@ -262,8 +266,9 @@ def utc(value) -> str | None:
 
 
 def version_of(submission: models.Submission) -> str:
-    """Changes with a new upload or a new AI result, so nobody approves something they did not see."""
-    return f"{utc(submission.submitted_at)}|{submission.ai_status}|{zlib.crc32((submission.llm_review or '').encode())}"
+    """Changes with a new upload, AI result, grade or revision request, so nobody overwrites what they did not see."""
+    seen = repr((submission.llm_review, submission.llm_grade, submission.final_grade_approved, submission.revision))
+    return f"{utc(submission.submitted_at)}|{submission.ai_status}|{zlib.crc32(seen.encode())}"
 
 
 def without_score(review: str | None) -> str | None:
@@ -681,8 +686,8 @@ def set_grade(submission_id: int, body: Grade, user: auth.CurrentUser, db: auth.
     begin_write(db)
     submission = submission_for_lecturer(db, submission_id, user)
     if body.version != version_of(submission):
-        raise HTTPException(409, {"code": "CHANGED", "message": "This submission has a new version or a new AI "
-                                  "review. Check it before you approve"})
+        raise HTTPException(409, {"code": "CHANGED", "message": "This submission changed: a new version, AI "
+                                  "review or grade. Check it before you save"})
     assignment = submission.assignment
     submission.llm_grade, submission.final_grade_approved = str(body.grade), body.approved
     if "revision" in body.model_fields_set or not body.approved:

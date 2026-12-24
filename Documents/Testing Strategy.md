@@ -57,6 +57,10 @@ python load_test.py
 | A tick in a revision could land on another item after the lecturer changed the list | Review | `test_changed_or_withdrawn_request_keeps_what_the_student_prepared` |
 | A tiny Word file could keep the processor busy, and files were read before checking who sends them | Security review | `test_docx_text_and_a_tiny_bomb`, `test_large_body_is_refused_before_sign_in` |
 | AI reviews interrupted by a restart waited forever | Review | `test_interrupted_reviews_start_again` |
+| After an assignment was deleted, an open page could send the work to the next one | Review | `test_numbers_of_deleted_work_are_not_reused` |
+| A second lecturer tab replaced an approved grade without a warning | Review | `test_second_tab_cannot_replace_an_approved_grade` |
+| An old "restart attendance" question deleted the new round | Review | `test_old_restart_question_keeps_the_new_round` |
+| A slow vote of the first round counted in the second | Review | `test_late_first_vote_is_not_a_second_vote` |
 
 ## Results
 | Check | Result |
@@ -81,7 +85,7 @@ The test fails if one message, vote or check-in is missing, or if a result reach
 
 ## 10-minute demo
 **Before class (15 minutes earlier)**
-1. ☐ Start with a new data folder, `DEMO=1` and the right `PUBLIC_URL`. Open the address on a phone.
+1. ☐ Start with a new data folder, `DEMO=1`, any `JWT_SECRET` of 32 characters (so a restart signs nobody out) and the right `PUBLIC_URL`. Open the address on a phone.
 2. ☐ Sign in: lecturer on the laptop, three students on two phones and a second browser. The same email can ask for a code only once a minute.
 3. ☐ Prepare **lecture 1**: upload [demo.pdf](../demo.pdf), let three students press "I'm lost" on slide 3 and one ask about it, then end the lecture. Now there is something to plan.
 4. ☐ Create an empty second course for the join request.

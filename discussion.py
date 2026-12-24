@@ -219,6 +219,7 @@ class NewPoll(BaseModel):
 
 class Vote(BaseModel):
     option: int
+    round: int | None = None  # the round on the student's screen
 
 
 class NewComment(BaseModel):
@@ -338,6 +339,8 @@ def vote(poll_id: int, body: Vote, user: auth.CurrentUser, db: auth.Db):
         poll = find_poll(db, poll_id)
         lecture_for_member(db, poll.session_id, user)
         require_open(poll)
+        require(body.round in (None, poll.round), 409, {  # a slow first vote must not count as the second one
+            "code": "ROUND_CHANGED", "message": "The second vote started. Vote again after the discussion"})
         require(0 <= body.option < len(poll.options), 400, "Invalid poll option")
         mine = db.query(models.PollVote).filter_by(poll_id=poll_id, round=poll.round,
                                                    student_email=user.email).all()

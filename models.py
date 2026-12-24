@@ -308,7 +308,8 @@ class PracticeAttempt(Base):
 class PlanItem(Base):
     """A topic the lecturer chose to bring back in class. The label is the lecturer's own wording."""
     __tablename__ = "plan_items"
-    __table_args__ = (UniqueConstraint("course_id", "kind", "source_id"),)
+    __table_args__ = (UniqueConstraint("course_id", "kind", "source_id"),
+                      {"sqlite_autoincrement": True})  # an open editor must never reach a newer topic
     id = Column(Integer, primary_key=True)
     course_id = Column(String(40), ForeignKey("courses.course_id"), nullable=False)
     kind = Column(String(10), nullable=False)     # question, poll, lost, prep, practice or own
@@ -325,6 +326,7 @@ class PlanItem(Base):
 # ---- Homework ----
 class Assignment(Base):
     __tablename__ = "assignments"
+    __table_args__ = {"sqlite_autoincrement": True}  # an open page must never send work to a newer assignment
     id = Column(Integer, primary_key=True)
     course_id = Column(String(40), ForeignKey("courses.course_id"), nullable=False, index=True)
     title = Column(String(200), nullable=False)
@@ -344,7 +346,7 @@ class Assignment(Base):
 
 class Submission(Base):
     __tablename__ = "submissions"
-    __table_args__ = (UniqueConstraint("assignment_id", "student_email"),)
+    __table_args__ = (UniqueConstraint("assignment_id", "student_email"), {"sqlite_autoincrement": True})
     id = Column(Integer, primary_key=True)
     assignment_id = Column(Integer, ForeignKey("assignments.id"), nullable=False)
     student_email = Column(String(254), nullable=False)

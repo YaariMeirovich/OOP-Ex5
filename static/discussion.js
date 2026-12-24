@@ -575,8 +575,9 @@ function pollNode(poll) {
 async function voteInSessionPoll(pollId, option) {
   if (polls.busy) return;  // a double tap on a multiple-answer poll would undo itself
   polls.busy = true;
+  const seen = polls.items.find(poll => poll.poll_id === pollId)?.round;
   try {
-    const {my_votes, round} = await api(`/api/polls/${pollId}/vote`, {method: 'POST', json: {option}});
+    const {my_votes, round} = await api(`/api/polls/${pollId}/vote`, {method: 'POST', json: {option, round: seen}});
     polls.votes.set(pollId, {round, options: my_votes});
     renderPolls(polls.items);  // the new totals arrive with the live state
     if (!SCLive.connected) await loadSessionPolls();

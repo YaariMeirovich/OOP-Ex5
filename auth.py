@@ -279,6 +279,6 @@ if __name__ == "__main__":
     args = parser.parse_args()
     database.Base.metadata.create_all(database.engine)
     try:
-        print(f"Imported {import_csv(args.csv)} enrollments")
+        print(f"Imported {import_csv(args.csv)} enrollments into {database.DB_PATH}")
     except (OSError, ValueError, csv.Error) as error:
         parser.error(str(error))

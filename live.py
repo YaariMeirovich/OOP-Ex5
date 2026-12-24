@@ -37,6 +37,13 @@ def pulse_id(session_id: int, email: str) -> bytes:
     return hmac.digest(_pulse_key, f"{session_id}:{email}".encode(), "sha256")
 
 
+def forget(session_ids, email: str):
+    """A student who left the course no longer counts as lost."""
+    with _pulse_lock:
+        for session_id in session_ids:
+            _lost.get(session_id, set()).discard(pulse_id(session_id, email))
+
+
 def require_live(lecture: models.Session):
     require(lecture.is_active, 409, {"code": "ENDED", "message": "This lecture has ended"})
 
@@ -59,7 +66,7 @@ def snapshot(session_id: int) -> dict | None:
             "is_active": lecture.is_active, "slide": lecture.slide, "slide_count": lecture.slide_count,
             "max_slide": discussion.shown_slides(lecture),
             "zoom_url": lecture.zoom_url, "attendance_open": attendance.attendance_open(lecture),
-            "attendance_approved": lecture.approved_at is not None,
+            "attendance_approved": lecture.approved_at is not None, "attendance_round": lecture.attendance_round,
             "forum_rev": discussion.forum_revision(db, session_id),
             "summary_rev": revision(lecture.ai_summary, lecture.transcript_summary)}
         polls = [discussion.poll_view(poll, staff=True) for poll in discussion.find_polls(db, session_id)]

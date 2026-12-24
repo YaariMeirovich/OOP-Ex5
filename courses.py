@@ -231,6 +231,10 @@ def remove_student(course_id: str, email: str, user: auth.CurrentUser, db: auth.
         lecture_ids = {lecture.id for lecture in course.sessions}
         db.delete(enrollment)
     hub.kick(email, session_ids=lecture_ids)
+    import live  # live.py imports this module
+    live.forget(lecture_ids, email)
+    for lecture_id in lecture_ids:
+        hub.publish(lecture_id)
     return {"message": "Student removed"}
 
 

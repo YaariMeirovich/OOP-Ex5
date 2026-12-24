@@ -85,7 +85,7 @@ Open <http://localhost:8000>. Use a second browser profile or a private window f
 | Lecturer | `lecturer@example.com` |
 | Students | `student@example.com`, `student2@example.com`, `student3@example.com` |
 
-In demo mode the code appears on the login page. The same email can ask for a new code once a minute. All the accounts are in the course `CRS-101`. [demo.pdf](demo.pdf) is a small deck to upload.
+In demo mode the code appears on the login page. The same email can ask for a new code once a minute. All the accounts are in the course `CRS-101`. Restarting the demo signs everybody out, unless `JWT_SECRET` is set. [demo.pdf](demo.pdf) is a small deck to upload.
 
 ### Use real phones
 
@@ -141,7 +141,7 @@ lecturer@example.com,Dana Lecturer,CRS-101,Introduction to Computer Science,lect
 student@example.com,Noa Student,CRS-101,Introduction to Computer Science,student
 ```
 
-`python auth.py roster.csv` (with the same `SMARTCLASS_DATA_DIR` as the server)
+`python auth.py roster.csv` (with the same `DEMO` and `SMARTCLASS_DATA_DIR` as the server; it prints which database it filled)
 
 - One row for each person in each course. UTF-8, exactly this header.
 - One bad row cancels the whole import. Importing again merges and does not remove anybody.

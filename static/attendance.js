@@ -64,7 +64,7 @@ function renderAttendanceCrosscheck(state) {
   const btn = (label, cls, fn) => { const b = document.createElement('button'); b.type = 'button'; b.className = cls; b.textContent = label; b.onclick = fn; actions.appendChild(b); };
   if (c.status === 'more_checkins') {
     // Spec: (א) cancel & open a new attendance round, (ב) count again, (ג) approve anyway
-    btn('(a) Cancel & open new attendance', 'danger-btn', confirmRestartAttendance);
+    btn('(a) Cancel & open new attendance', 'danger-btn', () => confirmRestartAttendance(state.attendance_round));
     btn('(b) Count the room again', 'secondary-btn', recountRoom);
     btn('(c) Approve anyway', 'success-btn', () => approveAttendance(true));
   } else if (c.status === 'more_people' || c.status === 'match') {
@@ -74,8 +74,8 @@ function renderAttendanceCrosscheck(state) {
   if (actions.childElementCount) box.appendChild(actions);
 }
 
-function confirmRestartAttendance() {
-  if (confirm('Discard all check-ins of this round and open a new attendance QR?')) resetAttendanceFlow();
+function confirmRestartAttendance(round) {
+  if (confirm('Discard all check-ins of this round and open a new attendance QR?')) resetAttendanceFlow(round);
 }
 
 function recountRoom() {
@@ -93,10 +93,10 @@ async function approveAttendance(approveMismatch) {
   } catch (error) { showToast(error.message, true); }
 }
 
-async function resetAttendanceFlow() {
+async function resetAttendanceFlow(round) {
   if (!currentSessionId || currentUser.role !== 'lecturer') return;
   try {
-    await api(`/api/sessions/${currentSessionId}/reset-attendance`, {method: 'POST', json: {}});
+    await api(`/api/sessions/${currentSessionId}/reset-attendance`, {method: 'POST', json: {round}});
     clearRoomPhotos();
     byId('manual-people-count').value = '';
     qrIsEnabled = true;

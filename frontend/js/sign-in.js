@@ -74,7 +74,7 @@ function showTryRoles(open, code) {
   byId('try-shared').classList.toggle('hidden', Boolean(serverFeatures.demo));
 }
 
-// A demo asks for a code like everybody else and shows it, so the real way in can be seen.
+// A demo types the shown code by itself, so a role is one press. The email form below keeps the real way in.
 async function tryRole(role) {
   if (codeAccounts.includes(TRY_ROLES[role])) {
     toggleInvite(true);
@@ -86,7 +86,10 @@ async function tryRole(role) {
     return openTestAccount();
   }
   byId('email-input').value = `${role}@example.com`;
-  await requestOtp();
+  const code = await requestOtp();
+  if (!code) return;
+  byId('otp-input').value = code;
+  await verifyOtp();
 }
 
 async function openTestAccount() {
@@ -153,6 +156,7 @@ async function requestOtp() {
     showDemoCode(data.demo_code);
     setLoginMessage(data.demo_code ? '' : serverFeatures.signup ? 'Check your inbox and spam folder for an 8-digit code.'
       : 'Check your inbox. If this email is registered, an 8-digit code is on its way.');
+    return data.demo_code;
   } catch (error) {
     if (error.status === 429) { otpEmail = email; showOtpBox(); }  // a code sent before a page reload still works
     setLoginMessage(error.status ? error.message : 'Unable to reach SmartClass. Please try again.', true);

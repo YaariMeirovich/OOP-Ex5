@@ -386,6 +386,9 @@ def test_plan_says_in_which_lecture_a_topic_came_back(lecturer, db):
     concept(db, marked, [[0, 0, 1]], plan_item_id=asked)
     ended(db)  # a lecture after the tick does not change where it was covered
     assert returned() == {"Loops": later, "Trees": marked}
+    last = max(row.id for row in db.query(models.Session))
+    lecturer.patch(f"/api/plan/{asked}", json={"done": True})  # asked in one lecture, and covered only in a later one
+    assert returned()["Trees"] == last
     lecturer.patch(f"/api/plan/{item}", json={"done": False})
     assert returned()["Loops"] is None
 

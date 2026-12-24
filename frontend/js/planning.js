@@ -213,7 +213,7 @@
     const columns = el('div', 'pl-columns'), prep = el('section'), plan = el('section');
     prep.append(el('h3', '', 'Students prepare'), ...(prepForm ? [prepEditor()] : prepSummary(data.prep)));
     plan.append(el('h3', '', 'My plan'), ...planList());
-    columns.append(prep, plan);
+    columns.append(plan, prep);
     return [head, ...line, columns];
   }
   // The topics of the plan along the semester. A topic the lecturer only wrote down has no lecture to start from yet.

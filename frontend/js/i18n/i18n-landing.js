@@ -9,7 +9,7 @@ Object.assign((window.SC_HE = window.SC_HE || {}), {
   'An example course': 'קורס לדוגמה', 'Stacks': 'מחסניות', 'Queues': 'תורים', 'Recursion': 'רקורסיה', 'Trees': 'עצים',
   'Why is pop so fast?': 'למה pop כל כך מהיר?', 'When do I use a queue?': 'מתי משתמשים בתור?',
   'When does recursion stop?': 'מתי רקורסיה נעצרת?', 'How deep is a tree?': 'מה העומק של עץ?',
-  'Came back twice, then covered': 'חזר פעמיים, ואז נלמד', 'Still open': 'עוד פתוח',
+  'Still open': 'עוד פתוח',
   'Changes every 10 seconds': 'מתחלף כל 10 שניות', 'Please fix': 'מה לתקן',
   'Handle an empty stack': 'לטפל במחסנית ריקה', 'Add a test for it': 'להוסיף לזה בדיקה', 'Suggested by Gemini, approved by the lecturer': 'הצעה של Gemini, באישור המרצה',
   'Example from the demo course': 'דוגמה מקורס ההדגמה',

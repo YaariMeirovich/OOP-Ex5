@@ -314,7 +314,7 @@
     'Text-token overlap is a limited lexical indicator, not proof of copying or plagiarism. Interpret manually alongside the assignment brief.': 'חפיפת מילים היא אינדיקציה מוגבלת, לא הוכחה להעתקה. בדקו ידנית מול הנחיות המטלה.',
     'New class forum question': 'שאלה חדשה בפורום הכיתה', 'New forum reply': 'תגובה חדשה בפורום', 'An answer is still unclear': 'תשובה שעדיין לא ברורה',
     // ---- symbols that point in reading direction
-    '›': '‹', '‹': '›', '→': '←', '←': '→',
+    '→': '←', '←': '→',
   };
   const day = date => date.replace(/^(\d{4})-0?(\d+)-0?(\d+)$/, '$3.$2.$1');  // 2027-01-09 is 9.1.2027 in Hebrew
   const PATTERNS = [

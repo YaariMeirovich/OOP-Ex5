@@ -103,6 +103,7 @@ html[dir="rtl"] :is(.forum-post, .poll-card, .pj-poll) > [dir="auto"], html[dir=
 .pv-top { margin: 6px 0 4px; }
 .pv-top .sc-poll-state { margin: 6px 0; }
 .pv-label { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; min-width: 0; }
+button.sc-poll-option .pv-label { flex-wrap: nowrap; }
 .pv-text { min-width: 0; overflow-wrap: anywhere; }
 .pv-mark { flex: 0 0 18px; height: 18px; border: 2px solid var(--ink-3); border-radius: 50%; }
 .pv-mark.pv-many { border-radius: 5px; }

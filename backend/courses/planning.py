@@ -335,12 +335,12 @@ def plan_view(db, items, found: dict) -> list[dict]:
 
 
 def returned_in(item, check, started) -> int | None:
-    """The lecture where the topic came back: where it was asked, or the last one before it was ticked."""
-    if check:
-        return check.session_id
+    """The lecture where the topic came back: where it was asked, or, if later, the last one before it was ticked."""
+    asked = check.session_id if check else None
     if not item.done or not item.covered_at:
-        return None
-    return next((session_id for session_id, start in started if start <= item.covered_at), None)
+        return asked
+    covered = next((session_id for session_id, start in started if start <= item.covered_at), None)
+    return max(filter(None, (asked, covered)), default=None)
 
 
 # ---- The lecturer's plan ----

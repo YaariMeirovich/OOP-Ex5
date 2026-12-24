@@ -553,6 +553,7 @@ async function loadAssignmentSubmissions() {
     }
     container.appendChild(insights);
     if (!submissions.length) {const e=document.createElement('div');e.className='course-empty';e.textContent='No submissions yet.';container.appendChild(e);return;}
+    submissions.sort((a,b)=>a.final_grade_approved-b.final_grade_approved);  // the work that waits comes first
     submissions.forEach(sub=>{
       const card=document.createElement('div');
       const st=sub.final_grade_approved?'approved':sub.ai_status==='reviewed'?'review':'pending';
@@ -590,7 +591,7 @@ async function loadAssignmentSubmissions() {
       const label=document.createElement('label');label.textContent='Final grade';label.className='field-label';label.htmlFor=`grade-${sub.id}`;
       const input=document.createElement('input');input.type='number';input.min='0';input.max='100';input.className='field-control grade-input';input.id=`grade-${sub.id}`;input.value=sub.llm_grade??'';
       // One button for both cases: the box starts with the AI grade, and the number in it becomes the final grade.
-      const approve=document.createElement('button');approve.type='button';approve.className='btn btn-live btn-sm';
+      const approve=document.createElement('button');approve.type='button';approve.className=`btn ${sub.final_grade_approved?'btn-quiet':'btn-live'} btn-sm`;
       approve.textContent=sub.final_grade_approved?'Save changes':'Approve grade';
       const request=revisionRequest(sub,parsed,input);
       approve.onclick=()=>updateGrade(sub,input.value,request,approve);

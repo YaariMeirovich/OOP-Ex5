@@ -9,7 +9,7 @@
 .sm-stop b { display: block; color: var(--ink-2); font-family: var(--mono, var(--sans)); font-size: 14px; font-weight: 500; line-height: 1.4; }
 .sm-stop span { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; color: var(--ink); font-size: 14px; font-weight: 500; line-height: 1.35; text-align: start; }
 .sm-stop span { overflow-wrap: anywhere; hyphens: auto; }
-.sm.many .sm-stop span { -webkit-line-clamp: 3; }
+.sm.many .sm-stop span { -webkit-line-clamp: 3; font-size: 13px; }
 .sm-stop small { color: var(--live); font-size: 14px; font-weight: 500; }
 .sm-stop > button:hover span { text-decoration: underline; text-underline-offset: 3px; }
 .sm-stop.next { border-inline-start: 1px solid var(--ink); }
@@ -43,8 +43,7 @@ html[dir="rtl"] .sm-lanes { background: repeating-linear-gradient(to left, var(-
 .sm-name + .sm-bar.waits { border-inline-start-color: var(--ink); }
 .sm-name + .sm-bar.point { border-inline-start: 0; }
 @media (max-width: 640px) {
-  .sm { min-width: calc(var(--n) * 70px); }
-  .sm-stop span { font-size: 14px; }
+  .sm { min-width: calc(var(--n) * 80px); }
   .sm.many { min-width: calc(var(--n) * 96px); }
   .sm-stop > button, .sm-stop:is(.next, .earlier), .sm-stop > div { padding-inline: 6px 2px; }
   .sm-stop span { -webkit-line-clamp: 3; }

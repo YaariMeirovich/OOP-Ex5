@@ -907,7 +907,7 @@ html[dir="rtl"] :is(#current-course-title, #course-description-text, #assignment
 
 /* Assignment: one card per submission */
 .student-submission-card { padding: 18px 20px; border-inline-start: 4px solid var(--rule-2); }
-.student-submission-card.review { border-inline-start-color: var(--marker-edge); }
+.student-submission-card:is(.review, .pending) { border-inline-start-color: var(--marker-edge); }
 .student-submission-card.approved { border-inline-start-color: var(--live); }
 .student-submission-card .sub-head { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; gap: 12px; flex-wrap: nowrap; }
 .sub-who { display: grid; min-width: 0; }
@@ -1076,3 +1076,9 @@ h1:focus { outline: none; }
   .auth-form:has(#otp-box:not(.hidden)) #try-box { order: 1; margin-top: 24px; }
   .auth-form:has(#otp-box:not(.hidden)) #or-email { display: none; }
 }
+
+/* Hebrew page: an English name keeps its own reading order and still starts at the right edge */
+html[dir="rtl"] :is(.lecture-tile-text strong, .course-assignment-title, .title-row h1) { text-align: right; }
+#btn-course-attendance { margin-bottom: 12px; }
+.notice-panel-head:has(+ #notification-items .notice-empty) .notice-actions { display: none; }
+@media (max-width: 640px) { .ls-return p span:first-child { display: none; } }

@@ -21,7 +21,7 @@ $env:DEMO = "1"; $env:PUBLIC_URL = "http://192.168.1.20:8000"   # the laptop's o
 | Look | What it is |
 |---|---|
 | `light` | The default: white pages, dark ink, blue for what you can press, yellow for what happens now |
-| `future` | The earlier dark, futuristic look |
+| `future` | A dark, futuristic look |
 | `classic` | The Ex2 style |
 
 One command switches, and the same command with another name switches back:

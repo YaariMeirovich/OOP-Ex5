@@ -34,7 +34,14 @@ In a large lecture the lecturer does not know who is lost, and a topic that was 
 
 **Our idea:** follow one thing through the semester, a *topic the class finds hard*. Students raise it, the lecturer chooses it, it comes back in the next class, and the lecturer ticks it off when it was taught.
 
-## The story: one topic, six steps
+## The main idea: a topic that comes back
+
+1. **Students show what is hard**: before class, with a question, with a poll, or with "I'm lost".
+2. **The lecturer chooses** which topics return, from a short list with the reasons.
+3. **The topic comes back** in the next preparation and the next lecture.
+4. **The class checks it again**, the lecturer ticks it off, and the students see that it was taught.
+
+## What it does during the semester
 
 1. **Prepare** – the lecturer shares a goal, a link and up to 4 topics. Students tick where they need help. The lecturer sees totals, not names.
 2. **Attend** – students scan a QR code that changes every 10 seconds, or type its 8 digits. The lecturer counts the room, compares, approves, and downloads Excel or CSV.
@@ -75,8 +82,7 @@ git clone https://github.com/YaariMeirovich/OOP-Ex5.git
 cd OOP-Ex5
 py -m venv .venv
 .venv\Scripts\python -m pip install -r requirements.txt
-$env:DEMO = "1"
-.venv\Scripts\python -m uvicorn main:app
+.venv\Scripts\python manage.py demo
 ```
 
 **macOS / Linux**
@@ -85,20 +91,12 @@ git clone https://github.com/YaariMeirovich/OOP-Ex5.git
 cd OOP-Ex5
 python3 -m venv .venv
 .venv/bin/python -m pip install -r requirements.txt
-DEMO=1 .venv/bin/python -m uvicorn main:app
+.venv/bin/python manage.py demo
 ```
 
-Open <http://localhost:8000>. Use a second browser profile or a private window for the student.
+Open <http://localhost:8000> and press **Enter as a lecturer** or **Enter as a student**. Use a private window for the second role.
 
-### See it in one minute
-
-After the installation above, one command opens a ready-made course: two finished lectures, one hard topic that came back and was covered, one that still waits, and a practice question.
-
-```powershell
-.venv\Scripts\python manage.py demo
-```
-
-It uses a new temporary folder and deletes it when you press Ctrl+C, so **your own data is never opened**. `--theme classic` starts in the Ex2 look, `--port 8080` uses another port.
+The last command opens a ready-made course: two finished lectures, one hard topic that came back and was covered, one that still waits, and a practice question. It uses a new temporary folder and deletes it when you press Ctrl+C, so **your own data is never opened**. `--theme classic` starts in the Ex2 look, `--port 8080` uses another port. To keep your data between runs, see [Running it](docs/running.md).
 
 ### Demo accounts
 
@@ -107,7 +105,7 @@ It uses a new temporary folder and deletes it when you press Ctrl+C, so **your o
 | Lecturer | `lecturer@example.com` |
 | Students | `student@example.com`, `student2@example.com`, `student3@example.com` |
 
-In demo mode the code appears on the login page. The same email can ask for a new code once a minute. All the accounts are in the course `CRS-101`. Restarting the demo signs everybody out, unless `JWT_SECRET` is set. [examples/demo.pdf](examples/demo.pdf) is a small deck to upload.
+In demo mode the code appears on the login page. All the accounts are in the course `CRS-101`. [examples/demo.pdf](examples/demo.pdf) is a small deck to upload.
 
 ### More commands
 
@@ -154,18 +152,9 @@ No activation is needed. On macOS and Linux write `.venv/bin/python` instead.
 .venv\Scripts\python manage.py evaluate-counts                     # arithmetic example for photo counts, no AI
 ```
 
-[GitHub Actions](.github/workflows/tests.yml) is configured to run the API tests, the browser tests in all three looks and the load test, and to build the Docker image, on every push to `main`. We have not seen a run yet. Tests never call email, Gemini or Zoom.
+[GitHub Actions](.github/workflows/tests.yml) is configured to run the API tests, the browser tests in all three looks and the load test, and to build the Docker image, on every push to `main`. Tests never call email, Gemini or Zoom.
 
-## Results
-
-| Check | Result |
-|---|---|
-| Unit and API tests | 526 passed, 1 skipped (real PPTX conversion, needs LibreOffice) |
-| Browser tests | 62 passed in each look: light, future and classic |
-| 100 students, one lecture | Pass: nothing lost. A slide change reached every phone in 117 ms (median) and 119 ms (p95), with everything on one computer |
-| GitHub Actions | Configured, but **no run seen yet** ([Actions](https://github.com/YaariMeirovich/OOP-Ex5/actions)). All results above are from our own computer |
-
-Details, bugs we found and the demo script are in the [Testing Strategy](docs/testing-strategy.md).
+The results, the bugs we found and the demo script are in the [Testing Strategy](docs/testing-strategy.md). In short: all tests pass on our computer, including 100 students in one lecture. GitHub Actions is configured, but **we have not seen a run yet**.
 
 ## Known limits
 

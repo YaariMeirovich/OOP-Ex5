@@ -59,6 +59,10 @@ python manage.py load-test
 | Starting a lecture filled the lecturer's screen with the QR, and leaving that view showed names on the wall | Review | `test_lecturer_page_hides_names_and_ends_once` |
 | After deleting a lecture, a topic in the plan could show the numbers of another question | Review | `test_plan_topic_never_shows_another_questions_numbers` |
 | Comments gave the answer away while a concept vote was open | Review | `test_comments_wait_until_a_concept_vote_closes` |
+| "Vote now" on a phone scrolled the question behind "Return to live" | Simulated class | `test_vote_now_shows_the_question_below_return_to_live` |
+| Late homework was accepted but not marked late, and an open page kept the old instructions | Simulated class | `test_late_work_and_changed_homework_are_shown` |
+| An unsaved summary was lost, and the next lecturer on the same computer saw a half-written assignment | Simulated class | `test_typed_text_waits_for_its_owner_only` |
+| A reload during a lecture opened the course list | Simulated class | `test_reload_returns_to_the_lecture` |
 | A tick in a revision could land on another item after the lecturer changed the list | Review | `test_changed_or_withdrawn_request_keeps_what_the_student_prepared` |
 | A tiny Word file could keep the processor busy, and files were read before checking who sends them | Security review | `test_docx_text_and_a_tiny_bomb`, `test_large_body_is_refused_before_sign_in` |
 | AI reviews interrupted by a restart waited forever | Review | `test_interrupted_reviews_start_again` |
@@ -115,7 +119,7 @@ The test fails if one message, vote or check-in is missing, or if a result reach
 
 | Min | Show | Say | If it fails |
 |---|---|---|---|
-| 0–1 | Ex2 next to this version | One topic, six steps | Screenshots |
+| 0–1 | Ex2 next to this version | One topic that comes back | Screenshots |
 | 1–2 | Lecturer: the topics from lecture 1. Press "Prepare the class": they are already filled in. Share | Numbers with their base, no names | Type the topic by hand |
 | 2–3 | Students answer the preparation. The lecturer sees totals | Totals appear from 3 answers | Use the second browser instead of a phone |
 | 3–5 | Start lecture 2, projector, scan the QR. Scan an old code | An old code gives one clear next step | Type the 8 digits. No network: student in a second browser on the laptop |

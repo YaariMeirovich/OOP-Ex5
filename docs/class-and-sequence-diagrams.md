@@ -1,7 +1,7 @@
 # Class & Sequence Diagrams
 
 ## 1. Class diagram
-All tables are in `backend/core/models.py`. Ex2 kept some tables in its `main.py`. Now they are together, and children are deleted with their parent.
+All tables are in `backend/core/models.py`. Children are deleted with their parent.
 
 ```mermaid
 classDiagram

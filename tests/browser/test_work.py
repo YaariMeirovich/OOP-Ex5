@@ -117,6 +117,25 @@ def test_count_approve_and_download(people, api, classroom):
     assert "student@example.com" in text and "Noa Student" in text
 
 
+def test_more_check_ins_than_people_suggests_another_count(people, api, classroom):
+    board = classroom.lecturer
+    student = people("student@example.com")
+    api(student, "POST", "/api/attendance/scan", {
+        "session_id": classroom.id, "qr_code": api(board, "GET", f"/api/sessions/{classroom.id}/qr")["qr_code"]})
+    open_lecture(board, classroom.id)
+    board.wait_for_function("document.querySelector('#live-checkin-count').textContent === '1'")
+    board.click("#qr-toggle-button")
+    board.wait_for_selector("#app-toast.show")
+    board.fill("#manual-people-count", "0")
+    board.press("#manual-people-count", "Enter")
+    board.wait_for_selector("#attendance-crosscheck.more_checkins")
+    assert not board.locator("#app-toast.show", has_text="Now count").count()  # that is done
+    names = board.locator("#attendance-crosscheck button")
+    assert [text[:3] for text in names.all_inner_texts()] == ["(a)", "(b)", "(c)"]
+    assert board.locator("#attendance-crosscheck .btn-marker").inner_text() == "(b) Count the room again"
+    assert board.locator("#attendance-crosscheck .btn-quiet").count() == 2
+
+
 @pytest.mark.parametrize("phone, hebrew", [(True, False), (True, True), (False, True)], ids=["phone-en", "phone-he", "desktop-he"])
 def test_changed_or_withdrawn_request_keeps_what_the_student_prepared(people, api, server, phone, hebrew):
     lecturer, student = people("lecturer@example.com", hebrew=hebrew), people("student@example.com", phone=phone, hebrew=hebrew)

@@ -71,8 +71,12 @@ def my_courses(user: auth.CurrentUser, db: auth.Db):
         query = query.filter_by(lecturer_email=user.email)
     else:
         query = query.join(models.StudentCourse).filter(models.StudentCourse.student_email == user.email)
-    return [{"course_id": c.course_id, "title": c.title, "description": c.description}
-            for c in query.order_by(models.Course.id)]
+    courses = query.order_by(models.Course.id).all()
+    live = {lecture.course_id: {"session_id": lecture.id, "title": lecture.title}
+            for lecture in db.query(models.Session).filter(models.Session.is_active.is_(True),
+                                                           models.Session.course_id.in_([c.course_id for c in courses]))}
+    return [{"course_id": c.course_id, "title": c.title, "description": c.description, "live": live.get(c.course_id)}
+            for c in courses]
 
 
 @router.post("/api/courses")

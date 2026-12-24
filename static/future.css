@@ -174,7 +174,6 @@ html[dir="rtl"] .auth-form h2 { letter-spacing: 0; }
 .course-card:hover { transform: translateY(-3px); border-color: var(--rule-2); background: var(--tint); box-shadow: none; }
 .course-card::before, html[dir="rtl"] .course-card::before { inset: -1px auto auto auto; inset-inline-start: 24px; width: 44px; height: 3px; border-radius: 0 0 2px 2px; background: var(--rule-2); }
 .course-card::after { display: none; }
-.course-card:has(.course-notice-count:not(.hidden))::before { background: var(--light); box-shadow: var(--halo); }  /* something new for you */
 .course-title { margin-top: 14px; font-size: 25px; font-weight: 500; line-height: 1.18; letter-spacing: -.02em; }
 html[dir="rtl"] .course-title { letter-spacing: 0; }
 .course-card-footer { border-top: 0; color: var(--ink-2); font-weight: 500; }
@@ -510,3 +509,25 @@ b.future-only { display: inline; color: var(--light); font-weight: 600; }
   #lecturer-active-tools[data-stage="qr"] .sc-live-grid { grid-template-columns: minmax(0, 1.9fr) minmax(0, 1fr); }
   #lecturer-active-tools[data-stage="qr"] #live-qr-img { width: 300px; height: 300px; max-width: none; }
 }
+
+/* ---------- Second independent review ---------- */
+.future-hidden { display: none; }
+/* Home: light means live here too. Unread news has only its number. */
+.course-card.is-live { border-color: color-mix(in srgb, var(--light) 45%, transparent); }
+.course-card.is-live::before, html[dir="rtl"] .course-card.is-live::before { inset-inline: 0; width: auto; background: var(--light); box-shadow: var(--halo); }
+.course-card.is-live .course-card-footer > span:first-child { color: var(--light); font-weight: 600; }
+/* "Vote now" looks like a button on the bright bar. */
+.ls-vote-bar .btn { background: var(--light-ink); color: var(--light); }
+/* A name in the other language starts beside its icon. */
+html[dir="rtl"] :is(.side-link span, .side-course span, .notice-entry :is(strong, span)) { text-align: right; }
+.lecture-tile.live .lecture-mark { display: grid; place-content: center; gap: 0; font-size: 0; line-height: 0; }
+.lecture-tile.live .lecture-mark::before { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--light-ink); }
+@media (min-width: 641px) {  /* the pencil follows the last word of a long title */
+  .title-row:not(.editing) { display: block; }
+  .title-row:not(.editing) > h1 { display: inline; }
+  .title-row:not(.editing) > .rename-btn { display: inline-grid; margin-inline-start: 12px; vertical-align: .35em; }
+}
+@media (max-width: 640px) { .btn-lg { min-height: 54px; } .auth-submit { min-height: 50px; } }
+/* With a course on the page, the course is the next step, not adding another one. */
+#dashboard-section:has(.course-card) :is(#btn-enroll, #lecturer-course-actions button) { border: 1px solid var(--rule-2); background: none; color: var(--ink); box-shadow: none; }
+#dashboard-section:has(.course-card) :is(#btn-enroll, #lecturer-course-actions button):hover { background: var(--tint); }

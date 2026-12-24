@@ -72,7 +72,8 @@ def test_topic_from_plan_to_practice(people, api):
     assert not wrong["correct"] and "adds and removes" not in str(wrong)
     assert "adds and removes" in str(api(students[0], "POST", f"/api/practice/{poll['poll_id']}/answer", {"option": 1}))
     plan = api(lecturer, "GET", f"/api/courses/{COURSE}/next-class")["plan"]
-    assert plan[0]["id"] == item["id"] and plan[0]["now"] == {"correct": 3, "voters": 3}
+    assert plan[0]["id"] == item["id"] and plan[0]["now"] == {
+        "correct": 3, "voters": 3, "both": {"voters": 3, "before": 1, "after": 3}}
 
 
 def test_look_back_moves_only_that_student(people, api, server, classroom):
@@ -231,9 +232,16 @@ def test_lost_slide_from_class_to_covered_and_never_back(people, api, server, he
         open_lecture(page, second)
         page.click("#tab-polls")
         vote(page, 1)
+    lecturer.click("#lecture-plan summary")
     lecturer.click("button:has-text('%s')" % ("סגירת הה" if hebrew else "Close voting"))
     trend = lecturer.locator("#lecture-plan .pl-trend")
+    trend.wait_for(state="attached")
+    lecturer.wait_for_selector(".pv-practice textarea")
+    assert not lecturer.evaluate("document.activeElement.closest('.pv-practice')")
+    assert not lecturer.evaluate("document.querySelector('#lecture-plan details').open")  # only the link opens it
+    lecturer.click("#session-polls-list button:has-text('%s')" % ("חזרה לנושא" if hebrew else "Back to the topic"))
     trend.wait_for()
+    assert lecturer.evaluate("document.activeElement.matches('#lecture-plan .pl-covered input')")
     assert re.findall(r"\d", trend.inner_text()) == ["3", "3", "3"], trend.inner_text()
     lecturer.click("#lecture-plan .pl-covered")
     lecturer.wait_for_selector("#lecture-plan li.done")

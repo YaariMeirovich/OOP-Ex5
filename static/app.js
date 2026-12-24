@@ -67,6 +67,8 @@ function updateTabBadges() {
   });
 }
 document.addEventListener('visibilitychange', () => { if (currentUser) updateTabBadges(); });
+// Coming back to the home page shows at once which lecture is live.
+window.addEventListener('focus', () => { if (currentUser && !byId('dashboard-section').classList.contains('hidden')) loadCourses(); });
 let notificationState = {unread_total:0,unread_by_course:{},items:[]};
 let notificationInitialized = false;
 let notificationMutationVersion = 0;
@@ -487,6 +489,10 @@ async function loadCourses() {
 
 
 let lastDashboardPayload = '';
+async function openLiveLecture(live) {
+  try { await openLecture(live.session_id); }
+  catch (error) { showToast(error.message, true); loadCourses(); }  // it was deleted a moment ago
+}
 function renderCoursesList(courses) {
   renderSideCourses(courses);
   const signature = JSON.stringify(courses);
@@ -509,7 +515,8 @@ function renderCoursesList(courses) {
     return;
   }
 
-  courses.forEach((course, index) => {
+  // The lecture that is running now is the reason most people open this page.
+  [...courses].sort((a, b) => Boolean(b.live) - Boolean(a.live)).forEach(course => {
     const card = document.createElement('article');
     card.className = 'course-card';
     const isLecturer = currentUser.role === 'lecturer';
@@ -526,6 +533,21 @@ function renderCoursesList(courses) {
     card.querySelector('.course-id').textContent = course.course_id || 'COURSE';
     card.querySelector('.course-title').textContent = course.title || 'Untitled course';
     card.querySelector('.course-description').textContent = course.description || 'Course workspace';
+    card.querySelector('.course-description').classList.toggle('future-hidden', !course.description);
+    if (course.live) {
+      const footer = card.querySelector('.course-card-footer'), name = document.createElement('bdi');
+      const lecture = document.createElement('span');
+      card.classList.add('is-live');
+      name.textContent = course.live.title || `Lecture #${course.live.session_id}`;
+      if (course.live.title) name.setAttribute('data-no-translate', '');
+      name.dir = 'auto';
+      lecture.append('Live now');
+      footer.firstElementChild.replaceChildren(lecture, ' · ', name);
+      [card.querySelector('.course-title'), footer].forEach(node => node.addEventListener('click', event => {
+        event.stopPropagation();
+        openLiveLecture(course.live);
+      }));
+    }
     const copyButton = card.querySelector('.course-id-copy');
     copyButton.addEventListener('click', async (event) => {
       event.stopPropagation();
@@ -762,12 +784,18 @@ async function loadRealSessionsForCourse() {
 
 // While a lecture is live, opening it is the main action of the course page and starting another one is not.
 function showLiveLecture(session) {
-  const staff = currentUser.role === 'lecturer', open = byId('btn-open-live'), start = byId('btn-start-session');
+  const staff = currentUser.role === 'lecturer', open = byId('btn-open-live');
   byId('live-now').classList.toggle('hidden', !session);
   open.classList.toggle('hidden', !session || !staff);
   open.onclick = () => openSessionView(session.id, true);
-  start.classList.toggle('btn-marker', !session);
-  start.classList.toggle('btn-quiet', Boolean(session));
+  showMainCourseAction();
+}
+// One main button at a time: not "Start new lecture" while a lecture runs or while the preparation is being written.
+function showMainCourseAction() {
+  const start = byId('btn-start-session');
+  const quiet = !byId('live-now').classList.contains('hidden') || Boolean(document.querySelector('#course-next .pl-form'));
+  start.classList.toggle('btn-marker', !quiet);
+  start.classList.toggle('btn-quiet', quiet);
 }
 
 async function startSession() {
@@ -835,7 +863,7 @@ function openSessionView(sessionId, isActive) {
   loadSlideSummary();
   resumeSummaryJobIfRunning();
   if (currentUser.role === 'lecturer') loadLecturerLiveState();
-  else if (isActive) { byId('student-checkin-controls').classList.remove('hidden'); byId('student-attendance-closed').classList.add('hidden'); }
+  else if (isActive) { byId('student-active-tools').classList.remove('is-done'); byId('student-checkin-controls').classList.remove('hidden'); byId('student-attendance-closed').classList.add('hidden'); }
   refreshSessionStatus();  // title, attendance state, and whether the lecture is really still live
   window.SCLive?.open(currentSessionId);
   announcePage('sc:lecture', {sessionId: currentSessionId, courseId: currentCourseId, role: currentUser.role, isActive: currentSessionIsActive});
@@ -987,7 +1015,7 @@ async function loadNotifications() {
       btn.type = 'button';
       btn.className = 'notice-entry' + (!note.read ? ' unread' : '');
       const title = document.createElement('strong'); title.dir = 'auto'; title.textContent = note.title;
-      const message = document.createElement('span'); message.dir = 'auto'; message.textContent = note.message;
+      const message = document.createElement('span'); message.dir = /[א-ת]/.test(note.message) ? 'rtl' : 'auto'; message.textContent = note.message;
       const meta = document.createElement('small'); meta.textContent = `${note.course_id} · ${formatNoticeTime(note.created_at)}`;
       btn.append(title,message,meta);
       btn.onclick = () => openNotification(note);
@@ -1079,6 +1107,12 @@ function showToast(message, isError = false) {
   node.classList.add('show');
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => node.classList.remove('show'), isError ? 7000 : 3800);
+  shownToast = String(message);
+}
+// Takes back a message that is no longer true, unless another one replaced it.
+let shownToast = '';
+function hideToast(message) {
+  if (shownToast === message) byId('app-toast').classList.remove('show');
 }
 
 /* Progress bar: real upload % (from the browser), then an estimated % while the AI works.
@@ -1317,7 +1351,9 @@ function updateSideNav() {
   byId('nav-course').classList.toggle('hidden', !inCourse);
   byId('nav-course-title').textContent = currentCourseTitle || 'Course';
   byId('nav-lecture').classList.toggle('hidden', !inLecture);
-  byId('nav-lecture-title').textContent = currentLectureTitle ? `${currentLectureTitle}${currentSessionIsActive ? ' · live' : ''}` : `Lecture #${currentSessionId || ''}${currentSessionIsActive ? ' · live' : ''}`;
+  byId('nav-lecture-title').toggleAttribute('data-no-translate', Boolean(currentLectureTitle));
+  byId('nav-lecture-title').textContent = currentLectureTitle || `Lecture #${currentSessionId || ''}`;
+  byId('nav-lecture-live').classList.toggle('hidden', !currentSessionIsActive);  // beside the name, so a long name cannot push it out
   byId('nav-assignment').classList.toggle('hidden', !inAssignment);
   byId('nav-assignment-title').textContent = byId('assignment-view-title').textContent || 'Assignment';
   const open = sideCoursesOpen();

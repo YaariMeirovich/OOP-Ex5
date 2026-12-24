@@ -72,7 +72,8 @@ def test_draft_survives_closing_the_page_while_the_server_is_down(people, api, s
     student.wait_for_selector("#dashboard-section:not(.hidden), #session-view-section:not(.hidden)")
     open_lecture(student, classroom.id)
     student.wait_for_selector("#slide-notes:has-text('Kept on this phone')")
-    student.wait_for_function("s => document.querySelector(s).textContent === 'Saved'", arg=STATE)
+    # The old page may have saved it while closing, so this page does not always say "Saved".
+    student.wait_for_function("Object.keys(localStorage).every(key => !localStorage.getItem(key).includes('Kept on this phone'))")
     assert notes(api, student, classroom.id) == {1: "Kept on this phone"}
 
 

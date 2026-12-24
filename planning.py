@@ -186,6 +186,12 @@ def both_rounds(poll: models.Poll) -> dict | None:
             "after": sum(second[email] == poll.correct_option for email in same)}
 
 
+def check_result(poll: models.Poll) -> dict:
+    """The question asked from a plan topic. After a discussion the same people are compared, when there are enough."""
+    both = both_rounds(poll)
+    return {**last_round(poll), **({"both": both} if both and both != FEW else {})}
+
+
 def closed_concept():
     """Condition for a query that joins Poll and Session: the answer was already shown in class."""
     return and_(models.Poll.is_concept, models.Poll.correct_option.is_not(None),
@@ -336,7 +342,7 @@ def plan_view(db, items, found: dict) -> list[dict]:
         view.append({"id": item.id, "kind": item.kind, "label": item.label, "session_id": item.session_id,
                      "lecture_title": titles.get(item.session_id), "slide": item.slide, "done": item.done,
                      "evidence": evidence, "before": before or None,
-                     "now": last_round(checks[item.id]) if item.id in checks else None})
+                     "now": check_result(checks[item.id]) if item.id in checks else None})
     return view
 
 

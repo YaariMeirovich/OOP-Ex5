@@ -307,7 +307,7 @@ def test_poll_slide_practice_flag_and_plan_item(lecture, lecturer, student, db):
     raw = student.get(f"/api/sessions/{lecture}/polls").text
     assert "in_practice" not in raw and "SECRET" not in raw and "plan_item" not in raw
     [view] = polls(lecturer, lecture)
-    assert view["in_practice"] is False and view["slide"] == 2 and "explanation" not in view
+    assert view["in_practice"] is False and view["plan_item_id"] == own.id and view["slide"] == 2 and "explanation" not in view
     change(lecture, slide_count=0)
     new_poll(lecturer, lecture)
     assert polls(student, lecture)[0]["slide"] is None
@@ -318,6 +318,8 @@ SENTINEL = {"results": None, "first_results": None, "correct_option": None}
 
 def test_concept_poll_hides_results_until_closed(lecture, lecturer, student, student2):
     poll = new_poll(lecturer, lecture, is_concept=True, correct_option=0).json()["poll_id"]
+    early = lecturer.post(f"/api/polls/{poll}/revote")
+    assert early.status_code == 409 and early.json()["detail"]["code"] == "NO_VOTES"  # nothing to discuss yet
     vote(student, poll, 1)
     vote(student2, poll, 0)
 

@@ -142,6 +142,22 @@ function showCheckedIn(time, already = false) {
     text: at ? `Checked in at ${at}` : 'Your lecturer can see you on the list.'}, true);
   byId('student-checkin-controls').classList.add('hidden');
   byId('checkin-intro').classList.add('hidden');
+  byId('student-active-tools').classList.remove('is-done');
+  byId('student-attendance-closed').classList.add('hidden');
+  clearTimeout(doneTimer);
+  doneTimer = setTimeout(() => { if (byId('checkin-result').querySelector('.ok')) showCheckinDone(); }, CHECKIN_SHOWN_MS);
+}
+
+// The confirmation was read: one line stays, and the slides move up.
+const CHECKIN_SHOWN_MS = 5000;
+let doneTimer = null;
+function showCheckinDone() {
+  clearTimeout(doneTimer);
+  clearCheckinCard();
+  const line = byId('student-attendance-closed');
+  line.textContent = '✓ You are checked in';
+  line.classList.remove('hidden', 'missed');
+  byId('student-active-tools').classList.add('is-done');
 }
 
 /* ---- live camera ---- */
@@ -224,15 +240,16 @@ function renderStudentAttendance(status) {
   const needed = open && !status.checked_in;
   byId('student-checkin-controls').classList.toggle('hidden', !needed);
   byId('checkin-intro').classList.toggle('hidden', !needed);
+  byId('student-active-tools').classList.remove('is-done');
   closed.classList.toggle('hidden', open);
   const showing = byId('checkin-result').firstElementChild;
   const success = Boolean(showing && showing.classList.contains('ok'));
   if (!needed && !byId('camera-container').classList.contains('hidden')) stopCameraScanner();
-  if (!open) {
+  if (status.checked_in && (!open || Date.now() - checkedInAt >= CHECKIN_SHOWN_MS)) showCheckinDone();
+  else if (!open) {
     clearCheckinCard();  // an earlier message no longer applies
-    closed.classList.toggle('missed', !status.checked_in);
-    closed.textContent = status.checked_in ? '✓ You are checked in. Attendance for this lecture is closed.'
-      : 'Attendance for this lecture is closed. You did not check in — contact your lecturer if this is a mistake.';
+    closed.classList.add('missed');
+    closed.textContent = 'Attendance for this lecture is closed. You did not check in — contact your lecturer if this is a mistake.';
   } else if (status.checked_in) {
     if (!success) showCheckedIn(null);
   } else if (success) clearCheckinCard();  // the lecturer restarted attendance: check in again

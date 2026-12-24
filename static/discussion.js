@@ -390,7 +390,21 @@ function pollWaitingForMe() {
   return polls.items.find(poll => poll.is_active && polls.votes.has(poll.poll_id) && !myVotesIn(poll).length) || null;
 }
 
-function refreshVoteBar() { byId('vote-bar').classList.toggle('hidden', !pollWaitingForMe()); }
+// The bar is only needed while the options themselves are not on the screen.
+const voteSight = {options: null, visible: false};
+const voteObserver = new IntersectionObserver(entries => {
+  voteSight.visible = entries[entries.length - 1].isIntersecting;
+  refreshVoteBar();
+}, {rootMargin: '-60px 0px -80px'});  // not behind the top bar or the vote bar itself
+function refreshVoteBar() {
+  const poll = pollWaitingForMe(), options = poll ? polls.nodes.get(poll.poll_id)?.body : null;
+  if (options !== voteSight.options) {
+    voteObserver.disconnect();
+    Object.assign(voteSight, {options, visible: false});
+    if (options) voteObserver.observe(options);
+  }
+  byId('vote-bar').classList.toggle('hidden', !poll || voteSight.visible);
+}
 
 function goToOpenPoll() {
   const poll = pollWaitingForMe();
@@ -526,7 +540,8 @@ function pollNode(poll) {
   const staff = currentUser.role === 'lecturer';
   const mine = myVotesIn(poll);
   const {comments = [], my_votes, ...shared} = poll;
-  const signature = JSON.stringify([shared, mine]);
+  const fromPlan = staff && currentSessionIsActive && poll.plan_item_id;
+  const signature = JSON.stringify([shared, mine, fromPlan]);
   if (entry.signature !== signature) {
     entry.signature = signature;
     // During a concept vote nobody can comment, so an answer is not given away.
@@ -545,14 +560,20 @@ function pollNode(poll) {
     keepFocus(entry.actions, () => {
       entry.actions.replaceChildren();
       if (staff && poll.is_active) {
-        if (poll.is_concept && poll.round === 1) entry.actions.appendChild(
-          makeButton('btn btn-marker btn-sm', 'Discuss and revote', () => controlPoll(poll.poll_id, 'revote')));
+        if (poll.is_concept && poll.round === 1) {
+          const again = makeButton('btn btn-marker btn-sm', 'Discuss and revote', () => controlPoll(poll.poll_id, 'revote'));
+          again.disabled = !poll.total_votes;  // nothing to discuss before the first vote
+          if (again.disabled) again.title = 'Nobody has voted yet';
+          entry.actions.appendChild(again);
+        }
         entry.actions.appendChild(makeButton('btn btn-quiet btn-sm', 'Close voting', () => controlPoll(poll.poll_id, 'close')));
       }
       if (staff && poll.is_concept && !poll.is_active) {
         if (poll.in_practice) entry.actions.appendChild(makeNode('span', 'fq-chip fq-got_it', 'In practice'));
         entry.actions.appendChild(makeButton('btn btn-quiet btn-sm', poll.in_practice ? 'Edit practice' : 'Add to practice',
           () => openPracticePanel(poll.poll_id)));
+        if (fromPlan) entry.actions.appendChild(
+          makeButton('sc-text-btn', 'Back to the topic', () => announcePage('sc:show-topic', {planItemId: poll.plan_item_id})));
         if (poll.in_practice) entry.actions.appendChild(
           makeButton('link-btn', 'Remove from practice', () => savePractice(poll.poll_id, {in_practice: false})));
       }
@@ -591,12 +612,12 @@ async function controlPoll(pollId, action) {
     if (action === 'revote') showToast('Second vote is open. Give the class a minute to discuss.');
   } catch (error) { showToast(error.message, true); await loadSessionPolls(); return; }
   await loadSessionPolls();
-  if (action === 'close' && polls.items.find(poll => poll.poll_id === pollId)?.is_concept) openPracticePanel(pollId);
+  if (action === 'close' && polls.items.find(poll => poll.poll_id === pollId)?.is_concept) openPracticePanel(pollId, false);
 }
 
 /* After a concept question closes, the lecturer can offer it for practice after class. Skipping is fine:
    the same button stays on the closed poll. The panel is built once, so live updates do not clear it. */
-async function openPracticePanel(pollId) {
+async function openPracticePanel(pollId, focus = true) {  // focus is false when the form opens by itself
   const poll = polls.items.find(item => item.poll_id === pollId), entry = polls.nodes.get(pollId);
   if (!poll || !entry) return;
   let written = '';
@@ -648,7 +669,7 @@ async function openPracticePanel(pollId) {
   });
   entry.practice.replaceChildren(form);
   entry.practice.classList.remove('hidden');
-  (correct || explanation).focus();
+  if (focus) (correct || explanation).focus();
 }
 
 async function savePractice(pollId, body) {

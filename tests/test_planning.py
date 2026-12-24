@@ -365,7 +365,7 @@ def test_before_and_now_come_from_the_question_asked_from_the_plan(lecturer, db)
     assert progress() == (before, None)
     concept(db, lecture, [[0, 1, 1]], plan_item_id=item)
     newest = concept(db, lecture, [[0, 0, 1], [0, 0, 0, 0, 1]], plan_item_id=item)
-    assert progress() == (before, {"correct": 4, "voters": 5})
+    assert progress() == (before, {"correct": 4, "voters": 5, "both": {"voters": 3, "before": 2, "after": 3}})
     db.get(models.Poll, newest).is_active = True
     db.get(models.Session, lecture).is_active = True
     db.commit()

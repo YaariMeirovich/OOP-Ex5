@@ -1,5 +1,7 @@
 """Findings of the independent correctness review: each test failed before its fix."""
+import contextlib
 import os
+import sqlite3
 import subprocess
 import sys
 
@@ -146,8 +148,9 @@ def test_old_restart_question_keeps_the_new_round(lecturer, student, lecture, db
     assert student.get(f"/api/sessions/{lecture}/status").json()["checked_in"] is True
 
 
-def test_late_first_vote_is_not_a_second_vote(lecturer, student, lecture):
+def test_late_first_vote_is_not_a_second_vote(lecturer, student, student2, lecture):
     poll = concept(lecturer, lecture, "Which end?")
+    student2.post(f"/api/polls/{poll}/vote", json={"option": 0})
     lecturer.post(f"/api/polls/{poll}/revote")
     path = f"/api/polls/{poll}/vote"
     assert student.post(path, json={"option": 0, "round": 1}).json()["detail"]["code"] == "ROUND_CHANGED"
@@ -172,3 +175,26 @@ def test_removed_student_is_not_lost_any_more(lecturer, student, lecture):
     assert live.snapshot(lecture)["lecturer"]["lost_count"] == 1
     assert lecturer.delete(f"/api/courses/{COURSE}/students/{STUDENT}").status_code == 200
     assert live.snapshot(lecture)["lecturer"]["lost_count"] == 0
+
+
+def test_older_database_is_refused_and_not_changed(tmp_path):
+    folder = tmp_path / "demo"
+    folder.mkdir()
+    with contextlib.closing(sqlite3.connect(folder / "smartclass.db")) as old, old:
+        old.execute("CREATE TABLE plan_items (id INTEGER PRIMARY KEY, label TEXT)")
+    before = (folder / "smartclass.db").read_bytes()
+    env = {**os.environ, "DEMO": "1", "SMARTCLASS_DATA_DIR": str(tmp_path)}
+    done = subprocess.run([sys.executable, "-c", "import main, database; database.create_tables()"],
+                          cwd=ROOT, env=env, capture_output=True, text=True)
+    assert done.returncode == 1 and "older version" in done.stderr and "Traceback" not in done.stderr
+    with contextlib.closing(sqlite3.connect(folder / "smartclass.db")) as old:
+        assert [row[0] for row in old.execute("SELECT name FROM sqlite_master")] == ["plan_items"]
+    assert before[:16] == (folder / "smartclass.db").read_bytes()[:16]
+
+
+def test_home_knows_which_course_is_live(lecturer, student, outsider, lecture):
+    for person in (lecturer, student):
+        assert person.get("/api/courses").json()[0]["live"]["session_id"] == lecture
+    assert outsider.get("/api/courses").json() == []
+    lecturer.post(f"/api/sessions/{lecture}/close", json={})
+    assert student.get("/api/courses").json()[0]["live"] is None

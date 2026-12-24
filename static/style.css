@@ -223,7 +223,7 @@ body:has(#user-badge.hidden) .topbar { display: none; }
 .timer-resend { margin-top: 10px; padding: 0; border: 0; background: none; color: var(--ink-2); font-size: 13.5px; font-weight: 600; }
 .demo-code { margin-top: 14px; padding: 10px 14px; border: 1px solid var(--marker); border-radius: var(--r); color: var(--ink); font-size: 15px; font-weight: 600; }
 .demo-code + .otp-box { margin-top: 10px; }
-#login-msg { min-height: 20px; margin-top: 8px; color: var(--ink-2); font-size: 14px; font-weight: 600; }
+#login-msg { min-height: 20px; margin-top: 12px; color: var(--ink-2); font-size: 14px; font-weight: 600; }
 .demo-note { display: flex; gap: 10px; margin-top: 24px; padding: 13px 15px; border: 1px solid rgba(92,214,232,.3); border-radius: var(--r); background: rgba(92,214,232,.08); color: #c9eef4; font-size: 13.5px; line-height: 1.5; }
 .demo-note svg { width: 18px; height: 18px; color: var(--marker); margin-top: 1px; }
 .auth-terms { margin-top: 18px; color: var(--ink-3); font-size: 12.5px; text-align: center; }
@@ -391,6 +391,9 @@ body:has(#user-badge.hidden) .topbar { display: none; }
 #camera-container .danger-btn { width: 100%; border-radius: 0; }
 #qr-reader { width: 100%; min-height: 250px; }
 .att-student-closed { max-width: 420px; margin: 0 auto; padding: 16px; border-radius: var(--r); background: var(--live-tint); color: var(--live-dark); font-size: 15px; font-weight: 600; line-height: 1.6; }
+.checkin-card.is-done { padding: 0; border-width: 1px; box-shadow: none; }
+.checkin-card.is-done > :not(.att-student-closed) { display: none; }
+.checkin-card.is-done .att-student-closed { max-width: none; padding: 10px 16px; text-align: center; }
 .att-student-closed.missed { background: var(--amber-tint); color: var(--amber-ink); }
 
 /* Lecturer attendance */
@@ -988,6 +991,10 @@ html[dir="rtl"] .feedback-item { border-radius: var(--r) 0 0 var(--r); }
 /* ---------- Sign-in state, live connection, summary sources ---------- */
 body.restoring .login { visibility: hidden; }   /* no flash of the sign-in board while a saved session is restored */
 .timer-resend:disabled { color: var(--ink-3); cursor: default; }
+.course-card.is-live .course-card-actions { flex: none; white-space: nowrap; }  /* the code stays in one line beside a long lecture name */
+.course-card.is-live .course-description { margin-bottom: 12px; }
+#nav-lecture-title { padding-block: 0; margin-block: 9px; }  /* padding would show a part of the third line */
+#nav-lecture-live { flex: none; margin-inline-start: auto; font-size: 12.5px; }
 button.course-title { padding: 0; border: 0; background: none; color: inherit; text-align: start; }
 :is(.assignment-drop, .assignment-upload, .video-drop):focus-within { outline: 3px solid var(--marker); outline-offset: 2px; }
 .live-connection { display: inline-flex; align-items: center; gap: 7px; margin-top: 10px; margin-inline-start: 8px; padding: 5px 12px; border-radius: 999px; background: var(--tint); color: var(--ink-2); font-size: 14px; font-weight: 600; }
@@ -1031,6 +1038,6 @@ html[dir="rtl"] :is(input, textarea)[dir="auto"]:placeholder-shown { direction: 
   .brand { min-width: 44px; min-height: 44px; }
   .poll-multi-toggle, .photo-consent { min-height: 44px; align-items: center; margin-block: 6px; }
   .poll-multi-toggle input { width: 22px; height: 22px; }
-  .sc-text-btn { padding-inline: 12px; }
+  .btn-lg, .auth-submit { min-height: 50px; }
   #mobile-photo-link { display: inline-flex; align-items: center; min-height: 44px; }
 }

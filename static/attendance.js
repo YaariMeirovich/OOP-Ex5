@@ -64,9 +64,9 @@ function renderAttendanceCrosscheck(state) {
   const btn = (label, cls, fn) => { const b = document.createElement('button'); b.type = 'button'; b.className = cls; b.textContent = label; b.onclick = fn; actions.appendChild(b); };
   if (c.status === 'more_checkins') {
     // Spec: (א) cancel & open a new attendance round, (ב) count again, (ג) approve anyway
-    btn('(a) Cancel & open new attendance', 'danger-btn', () => confirmRestartAttendance(state.attendance_round));
-    btn('(b) Count the room again', 'secondary-btn', recountRoom);
-    btn('(c) Approve anyway', 'success-btn', () => approveAttendance(true));
+    btn('(a) Cancel & open new attendance', 'btn btn-quiet', () => confirmRestartAttendance(state.attendance_round));
+    btn('(b) Count the room again', 'btn btn-marker', recountRoom);
+    btn('(c) Approve anyway', 'btn btn-quiet', () => approveAttendance(true));
   } else if (c.status === 'more_people' || c.status === 'match') {
     btn(c.status === 'match' ? '✓ Approve' : 'Approve', 'success-btn', () => approveAttendance(false));
     btn('Count again', 'secondary-btn', recountRoom);
@@ -245,6 +245,7 @@ function renderAttendanceSummary(state) {
   byId('summary-restart').classList.toggle('hidden', !state.is_active);
 }
 
+const COUNT_NOW = 'Check-ins closed. Now count the people in the room.';
 function applyAttendanceStage(state) {
   const tools = byId('lecturer-active-tools');
   const stage = state.attendance_approved ? 'done' : (state.qr_enabled ? 'qr' : 'verify');
@@ -255,7 +256,7 @@ function applyAttendanceStage(state) {
   byId('session-attendance-summary').classList.toggle('hidden', stage !== 'done');
   if (stage === 'done') renderAttendanceSummary(state);
   if (previous === 'qr' && stage === 'verify') {
-    showToast('Check-ins closed. Now count the people in the room.');
+    showToast(COUNT_NOW);
     recountRoom();
   }
 }
@@ -475,6 +476,7 @@ async function submitManualCount() {
   try {
     await api(`/api/sessions/${currentSessionId}/headcount`, {method: 'POST', json: {people: count}});
     byId('class-photo-message').textContent = '✓ Headcount saved';
+    hideToast(COUNT_NOW);
     await loadLecturerLiveState();
     document.querySelector('.sc-verify-card').scrollIntoView({behavior: 'smooth', block: 'nearest'});
   } catch (error) { showToast(error.message, true); }

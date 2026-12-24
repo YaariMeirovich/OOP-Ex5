@@ -103,6 +103,7 @@
     const root = byId('course-next');
     root.className = course.role === 'lecturer' ? 'panel pl-class' : 'pl-steps';
     redraw(root, course.role === 'lecturer' ? lecturerCard : studentCard);
+    showMainCourseAction();
     markLectures();
   }
 
@@ -325,12 +326,13 @@
     if (evidence.type === 'practice') parts.push(`${evidence.correct} of ${evidence.students} correct on the first try`);
     return parts.join(' · ');
   }
-  // Why the topic came into the plan, next to the new result. Kinds of evidence keep their own words.
+  // Why the topic came into the plan, above the new result. Kinds of evidence keep their own words.
   function beforeText(evidence) {
     if (!evidence) return '';
     if (evidence.few) return 'fewer than 3 students';
     if (evidence.type === 'question') return evidence.me_too ? `${evidence.me_too + 1} students asked this` : 'a student asked this';
-    if (evidence.type === 'lost') return `up to ${evidence.peak} students lost at the same time`;
+    if (evidence.type === 'lost') return `up to ${evidence.peak} students lost at once`;
+    if (evidence.type === 'poll') return `${evidence.correct} of ${evidence.voters} correct in class`;
     return evidenceText(evidence);
   }
   const KIND_NAMES = {question: 'Question', poll: 'Concept question', lost: 'Lost students', prep: 'Preparation', practice: 'Practice', own: 'My topic'};
@@ -346,16 +348,16 @@
     if (evidence && !item.now) text.append(el('small', 'pl-evidence', evidence));
     if (item.now) {
       const trend = el('div', 'pl-trend');
-      if (item.before) trend.append(result('Before', item.before));
-      else if (beforeText(item.evidence)) trend.append(el('span', '', `Before: ${beforeText(item.evidence)}`));
-      trend.append(result('Now', item.now));
+      if (beforeText(item.evidence)) trend.append(el('span', '', `Earlier: ${beforeText(item.evidence)}`));
+      trend.append(el('span', '', `Concept question: ${resultText(item.now)}`));
       text.append(trend);
       if (item.before) text.append(el('small', 'pl-note', 'Different questions and possibly different voters.'));
     }
     return text;
   }
-  function result(name, numbers) {
-    return el('span', '', numbers.few ? `${name}: fewer than 3 voters` : `${name}: ${numbers.correct} of ${numbers.voters} correct`);
+  function resultText({few, correct, voters, both}) {
+    if (both) return `${both.before} of ${both.voters} correct, then ${both.after} of ${both.voters} after the discussion`;
+    return few ? 'fewer than 3 voters' : `${correct} of ${voters} correct`;
   }
   function planList() {
     const nodes = [];
@@ -487,12 +489,23 @@
       const actions = el('div', 'pl-actions');
       actions.append(check, button('btn btn-quiet btn-sm', 'Ask a concept question', `ask${item.id}`, () =>
         announcePage('sc:ask-concept', {planItemId: item.id, label: shownLabel(item.label)})));
+      row.dataset.item = item.id;
       row.append(topicText(item), actions);
       list.append(row);
     });
     if (plan.length) card.append(list);
     return [card];
   }
+
+  // From the result of a question back to the topic it was asked for.
+  document.addEventListener('sc:show-topic', ({detail: {planItemId}}) => {
+    const card = byId('lecture-plan').querySelector('details');
+    const row = card && card.querySelector(`li[data-item="${Number(planItemId)}"]`);
+    if (!row) return showToast('This topic is already covered');  // covered topics leave the plan when the page loads again
+    card.open = true;
+    row.scrollIntoView({block: 'center'});
+    row.querySelector('input').focus({preventScroll: true});
+  });
 
   /* ---- Page events (sent by app.js) ---- */
   function clear() {

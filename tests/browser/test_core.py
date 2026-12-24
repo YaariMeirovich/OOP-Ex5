@@ -169,8 +169,11 @@ def test_open_poll_calls_for_a_vote(people, api, classroom, hebrew):
     bar.locator("button").click()
     student.wait_for_function("""() => {  // the page scrolls smoothly until the first answer is above the bar
         const answer = document.querySelector('#session-polls-list button.sc-poll-option').getBoundingClientRect();
-        return answer.top > 60 && answer.bottom < document.querySelector('#vote-bar').getBoundingClientRect().top;
+        return answer.top > 60 && answer.bottom < innerHeight - 80;
     }""")
+    student.wait_for_selector("#vote-bar.hidden", state="attached")  # the answers themselves are on the screen
+    student.evaluate("window.scrollTo({top: 0, behavior: 'instant'})")
+    student.wait_for_selector("#vote-bar:not(.hidden)")
     student.click("#tab-forum")
     student.focus("#session-forum-input")
     assert not bar.is_visible()  # the keyboard leaves little room
@@ -181,7 +184,10 @@ def test_open_poll_calls_for_a_vote(people, api, classroom, hebrew):
     assert student.locator(".sc-comment-compose").is_hidden()
     assert ("Comments open after voting closes." in student.inner_text(".sc-poll-comments")) != hebrew
     option.click()
-    student.wait_for_selector("#vote-bar.hidden", state="attached")
+    student.wait_for_selector("#session-polls-list button.sc-poll-option[aria-pressed=true]")
+    student.evaluate("window.scrollTo({top: 0, behavior: 'instant'})")
+    student.wait_for_timeout(300)
+    assert not bar.is_visible()  # the vote is done
     student.evaluate("document.addEventListener('sc:polls-changed', () => { window.pollChanges = (window.pollChanges || 0) + 1; })")
     api(classroom.lecturer, "POST", f"/api/polls/{poll_id}/revote")
     student.wait_for_selector("#vote-bar:not(.hidden)")
@@ -257,6 +263,57 @@ def test_lost_connection_is_shown_over_the_slides(people, classroom):
     assert 60 < box["y"] < 780 and sideways(student) <= 0
     student.evaluate("window.WebSocket = window.RealSocket; window.dispatchEvent(new Event('online'))")
     student.wait_for_selector(".ls-offline.hidden", state="attached", timeout=900)  # sooner than the usual wait
+
+
+@pytest.mark.parametrize("hebrew", [False, True], ids=["en", "he"])
+def test_home_shows_the_live_lecture_until_it_ends(people, api, hebrew):
+    lecturer = people("lecturer@example.com", hebrew=hebrew)
+    other = api(lecturer, "POST", "/api/courses", {"title": "Algorithms"})["course_id"]
+    api(lecturer, "POST", f"/api/courses/{other}/students", {"email": "student@example.com"})
+    student = people("student@example.com", phone=True, hebrew=hebrew)
+    first = ".course-card:first-child"
+    lecturer.evaluate("loadCourses()")
+    for page in (lecturer, student):
+        page.wait_for_selector(".course-card >> nth=1")
+        assert page.locator(".course-card.is-live").count() == 0
+    lecture = api(lecturer, "POST", "/api/sessions/start", {"course_id": other})["session_id"]
+    api(lecturer, "PATCH", f"/api/sessions/{lecture}", {"title": "Sorting"})
+    lecturer.evaluate("dispatchEvent(new Event('focus'))")  # the lecturer comes back to the tab; the student only waits
+    for page in (lecturer, student):
+        page.wait_for_selector(f"{first}.is-live .course-card-footer bdi:has-text('Sorting')")
+        footer = page.locator(f"{first} .course-card-footer > span").first
+        assert footer.inner_text() == ("מתקיימת עכשיו · Sorting" if hebrew else "Live now · Sorting")
+        assert page.locator(".course-card.is-live").count() == 1 and sideways(page) <= 0
+        page.locator(first).click(position={"x": 6, "y": 6})  # the rest of the card is still the course
+        page.wait_for_selector("#course-view-section:not(.hidden)")
+        page.evaluate("goHome()")
+        page.wait_for_selector("#dashboard-section:not(.hidden)")
+    lecturer.click(f"{first} .course-title")
+    footer.click()
+    for page in (lecturer, student):
+        page.wait_for_selector("#session-view-section:not(.hidden)")
+        assert page.evaluate("currentSessionId") == lecture
+        page.evaluate("goHome()")
+        page.wait_for_selector(".course-card.is-live")
+    api(lecturer, "POST", f"/api/sessions/{lecture}/close", {"approve_mismatch": True})
+    for page in (lecturer, student):
+        page.wait_for_selector(".course-card.is-live", state="detached")
+
+
+@pytest.mark.parametrize("hebrew", [False, True], ids=["en", "he"])
+def test_check_in_card_shrinks_to_one_line(people, api, classroom, hebrew):
+    student = people("student@example.com", phone=True, hebrew=hebrew)
+    open_lecture(student, classroom.id)
+    student.fill("#scan-qr-token", api(classroom.lecturer, "GET", f"/api/sessions/{classroom.id}/qr")["qr_code"])
+    student.click("#checkin-submit")
+    student.wait_for_selector(".checkin-card-msg.ok")
+    student.wait_for_selector("#student-active-tools.is-done")
+    card = student.locator("#student-active-tools")
+    assert card.bounding_box()["height"] < 60 and len(card.inner_text().strip().splitlines()) == 1
+    # A new attendance round brings the whole check-in back.
+    api(classroom.lecturer, "POST", f"/api/sessions/{classroom.id}/reset-attendance", {})
+    student.wait_for_selector("#checkin-submit:visible")
+    assert "is-done" not in card.get_attribute("class")
 
 
 @pytest.mark.parametrize("hebrew", [False, True], ids=["en", "he"])

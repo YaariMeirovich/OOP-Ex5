@@ -261,8 +261,8 @@ def poll_view(poll: models.Poll, staff: bool) -> dict:
     view = {"poll_id": poll.id, "question": poll.question, "options": poll.options,
             "allow_multiple": poll.allow_multiple, "is_active": poll_open(poll), "expires_at": iso(poll.closes_at),
             "is_concept": poll.is_concept, "round": poll.round, "correct_option": poll.correct_option,
-            "slide": poll.slide, "in_practice": poll.in_practice, "both_rounds": both_rounds(poll),
-            "results": results(poll.round), "first_results": results(1) if second else None,
+            "slide": poll.slide, "in_practice": poll.in_practice, "plan_item_id": poll.plan_item_id,
+            "both_rounds": both_rounds(poll), "results": results(poll.round), "first_results": results(1) if second else None,
             "total_votes": voters.get(poll.round, 0), "first_total_votes": voters.get(1, 0) if second else None,
             "comments_paused": poll.is_concept and poll_open(poll),
             "comments": [{"id": comment.id, "name": comment.author_name, "message": comment.message,
@@ -273,7 +273,7 @@ def poll_view(poll: models.Poll, staff: bool) -> dict:
 
 def student_safe(view: dict) -> dict:
     """Seeing the majority would make students copy it, so an open concept question hides every result."""
-    view = {name: value for name, value in view.items() if name != "in_practice"}
+    view = {name: value for name, value in view.items() if name not in ("in_practice", "plan_item_id")}
     if view["is_concept"] and view["is_active"]:
         return {**view, "results": None, "first_results": None, "correct_option": None, "comments": []}
     return view
@@ -366,6 +366,7 @@ def revote(poll_id: int, user: auth.CurrentUser, db: auth.Db):
         require(poll.is_concept, 400, "Only a concept question has a second round")
         require_open(poll)
         require(poll.round == 1, 409, "The second round already started")
+        require(poll.votes, 409, {"code": "NO_VOTES", "message": "Nobody has voted yet"})
         poll.round, session_id = 2, poll.session_id
     hub.publish(session_id)
     return {"round": 2}

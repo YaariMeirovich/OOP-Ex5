@@ -72,8 +72,8 @@ python load_test.py
 ## Results
 | Check | Result |
 |---|---|
-| Unit and API tests | 471 passed, 1 skipped (real PPTX conversion, needs LibreOffice) |
-| Browser tests | 53 passed in the futuristic look and 53 in the classic look |
+| Unit and API tests | 485 passed, 1 skipped (real PPTX conversion, needs LibreOffice) |
+| Browser tests | 54 passed in the futuristic look and 54 in the classic look |
 | Private routes checked for permissions | 90, found automatically. The rest are public on purpose, such as sign-in and the health check |
 | GitHub Actions | Configured, but **no run seen yet**. So the PPTX conversion with a real file and the Docker image are not verified |
 | Real phones on the class network | **Not done yet.** Only a phone-size window and a simulated camera |

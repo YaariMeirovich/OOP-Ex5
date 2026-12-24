@@ -140,7 +140,7 @@ The very first version kept its database directly in `data/smartclass.db`. That 
 
 | Service | In the demo | For real use | Tested for real? |
 |---|---|---|---|
-| Email codes | Shown on the login page | `JWT_SECRET`, `SMTP_*` or `RESEND_API_KEY` with `EMAIL_FROM`, HTTPS, and no `DEMO` | **No.** Tests replace SMTP and Resend |
+| Email codes | Shown on the login page | `JWT_SECRET`, `BREVO_API_KEY` or `RESEND_API_KEY` with `EMAIL_FROM`, or `SMTP_*`; HTTPS, and no `DEMO` | **No.** Tests replace all three |
 | Gemini (photo estimate, video summary, homework review) | Off. The app says so and offers the manual way | `GEMINI_API_KEY` | **Not in this project.** Tests use prepared answers. Ex2 used it with real files |
 | Zoom link and transcript | Off. The button is hidden | Server-to-server app, `ZOOM_*`, a public HTTPS address | **No.** Tests use a simulated Zoom |
 | PowerPoint slides | PDF always works. PPTX needs LibreOffice | LibreOffice (included in the Docker image) | **No.** The test with a real file needs LibreOffice, which our computers do not have |
@@ -174,7 +174,10 @@ student@example.com,Noa Student,CRS-101,Introduction to Computer Science,student
 | `PUBLIC_URL` | Address that students open, used in the QR. On Railway the public domain is used when this is empty |
 | `PORT` | Port inside the container. Default 8000. Hosting services set it |
 | `INSTRUCTOR_INVITE_CODE`, `LEARNER_INVITE_CODE` | Private codes that open fictional test accounts. At least 20 characters, and different |
-| `RESEND_API_KEY`, `EMAIL_FROM` | Email codes over HTTPS with [Resend](https://resend.com). Used before SMTP when both are set |
+| `PUBLIC_TEST_LEARNERS` | `1` = every visitor can open a fictional test student without a code. Off by default |
+| `BREVO_API_KEY` or `RESEND_API_KEY`, with `EMAIL_FROM` | Email codes over HTTPS with [Brevo](https://www.brevo.com) or [Resend](https://resend.com). Brevo is used first, then Resend, then SMTP |
+| `OPEN_STUDENT_SIGNUP` | `1` = an unknown email becomes a student after the correct code. Off by default: only people in the roster can sign in |
+| `EMAIL_DAILY_LIMIT` | Sign-in emails in one day (UTC). Default 200. New addresses can use at most half |
 | `SMARTCLASS_DATA_DIR` | Folder for the database, slides and homework files, with a `demo` and a `real` subfolder. Default `data` |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM` | Email with STARTTLS. Port 587 by default |
 | `GEMINI_API_KEY`, `GEMINI_MODEL`, `GEMINI_FALLBACK_MODEL` | Optional AI. Google may charge for it |
@@ -204,17 +207,22 @@ The repository deploys from its `Dockerfile`. In the service settings:
 | Variable | Value |
 |---|---|
 | `INSTRUCTOR_INVITE_CODE` | A private random code. It opens "Test Instructor" with one empty course, `TEST-101` |
-| `LEARNER_INVITE_CODE` | A different one. It opens "Test Learner 1" to "Test Learner 5" |
-| `RESEND_API_KEY`, `EMAIL_FROM` | Only for real email codes, for example `SmartClass <codes@your-domain>` |
+| `PUBLIC_TEST_LEARNERS` | `1`: visitors choose "Test Learner 1" to "Test Learner 5" and press Enter, without a code |
+| `LEARNER_INVITE_CODE` | Only without `PUBLIC_TEST_LEARNERS`: a different private code for the test students |
+| `BREVO_API_KEY`, `EMAIL_FROM` | For real email codes. `EMAIL_FROM` is the sender that Brevo verified, for example `SmartClass <you@example.com>` |
+| `OPEN_STUDENT_SIGNUP` | `1`: students can create their own account with a real email |
 
 Create each code on your own computer: `python -c "import secrets; print(secrets.token_urlsafe(24))"`
 
 - **Do not set `DEMO`.** It shows sign-in codes to everyone, so the server refuses it on Railway.
 - `JWT_SECRET` can stay empty. A random secret is created once in `/data/jwt_secret` and is used again after every restart. A backup of the volume contains it, so keep backups private.
-- **Test accounts are shared.** Everybody with the same code can open the same accounts, so use invented information only. Give every person their own learner number. Changing or removing a code signs its users out.
+- **Test accounts are shared** by all visitors, so use invented information only. Changing or removing a setting signs its users out.
+- **The test accounts are a sandbox.** They can only be in courses of the test lecturer, and real people cannot be in those. They cannot use AI or Zoom, and public test students cannot upload files. Their changes and open screens are limited.
 - Ten wrong invite codes from one address in ten minutes stop that address for a few minutes.
-- Railway blocks SMTP on its Hobby plan, so use Resend there. Until you verify your own domain, Resend delivers only to the address of your own Resend account.
-- Real users come from a roster, as everywhere: open a shell in the service (`railway ssh`), put the CSV in `/tmp` and run `python auth.py /tmp/roster.csv`.
+- Railway blocks SMTP on its Hobby plan, so use Brevo or Resend there. In Brevo, verify one sender address and check **Security > Authorized IPs**: if unknown addresses are blocked, Railway's requests are refused. Without your own domain, Resend delivers only to the address of your own Resend account.
+- **Real lecturers always come from a [roster](#roster-csv):** open a shell in the service (`railway ssh`), put the CSV in `/tmp` and run `python auth.py /tmp/roster.csv`. Import a lecturer before that person signs up as a student, because an account keeps its role.
+- **Real students** come from the roster too, or from `OPEN_STUDENT_SIGNUP=1`. A new student is in no course: the student asks with the course ID, and the lecturer approves.
+- One email gets at most 10 codes a day. If an email does not arrive, the service log says "Sign-in email failed" with the provider's status, and never the address or the code.
 - Every deployment stops the old server first, so do not deploy in the middle of a lecture.
 
 ## Tests
@@ -236,8 +244,8 @@ No activation is needed. On macOS and Linux write `.venv/bin/python` instead.
 
 | Check | Result |
 |---|---|
-| Unit and API tests | 471 passed, 1 skipped (real PPTX conversion, needs LibreOffice) |
-| Browser tests | 53 passed in the futuristic look and 53 in the classic look |
+| Unit and API tests | 485 passed, 1 skipped (real PPTX conversion, needs LibreOffice) |
+| Browser tests | 54 passed in the futuristic look and 54 in the classic look |
 | 100 students, one lecture | Pass: nothing lost. A slide change reached every phone in 106 ms (median) and 107 ms (p95), with everything on one computer |
 | GitHub Actions | Configured, but **no run seen yet** ([Actions](https://github.com/YaariMeirovich/OOP-Ex5/actions)). All results above are from our own computer |
 

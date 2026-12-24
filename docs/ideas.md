@@ -201,7 +201,7 @@ A professor, a lecturer and a student (played by an AI reviewer) judged the fini
 
 Attendance and homework are useful parts of the course, but they do not feed the plan. QR attendance, polls, questions with votes and slides on phones exist in other tools too. What we built is the way they lead to one topic and back.
 
-## 8. Round 6: a new design and three connected features
+## 8. Round 6: a new design and four connected features
 The light look was designed again as a quiet working tool: neutral greys, lines of 1px, one steel blue, and one clear next step on every page. No feature was removed.
 
 Then eight agents looked for problems and proposed 24 ideas, and ten other agents scored them. The full table, with the rejected ideas and the strongest argument against each winner, is in [How the features were chosen](selection.md).
@@ -217,7 +217,7 @@ Then eight agents looked for problems and proposed 24 ideas, and ten other agent
 - *Request to correct attendance (L5)* was rejected as a second approval list. Now the lecturer had no way to correct one student except to delete all check-ins, so a short list was added, inside the attendance card.
 - *Catch-up page (L4)* was rejected as the same content on another page. "Where to continue" is not a page. It is one line with a link to the exact slide, question or practice.
 
-**Test by simulated users.** Six new agents used the finished pages as two students, two lecturers, a QA engineer and a strict grader. They found real defects, for example a break that never reached the projector after a vote, and an old headcount that still approved later check-ins. The defects and their tests are in the [Testing Strategy](testing-strategy.md#review-by-simulated-users).
+**Test by simulated users.** Six new agents used the finished pages as two students, two lecturers, a QA engineer and a strict grader. Four others repeated it after the fixes. They found real defects, for example a break that never reached the projector after a vote, and an old headcount that still approved later check-ins. The defects and their tests are in the [Testing Strategy](testing-strategy.md#review-by-simulated-users).
 
 ## 9. What we do not claim
 - No proof that students learn more. "Before" and "after" are answers, sometimes to different questions and from different students.

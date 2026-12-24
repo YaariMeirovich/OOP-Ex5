@@ -77,7 +77,7 @@ Everything works in **English and Hebrew** (right to left), on desktop and phone
 | A question without an answer was forgotten | A promised answer comes back until it is written |
 | Each lecture stands alone | Hard topics move from one lecture to the next |
 
-The full comparison, with the reason, the evidence and the limit of every addition, is in [Ideas](docs/ideas.md).
+The full comparison, with the reason and the limit of every addition, is in [Ideas](docs/ideas.md).
 
 **Not included:** Moodle, ID numbers, face recognition, student rankings, a Zoom window inside the app.
 

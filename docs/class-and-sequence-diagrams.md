@@ -353,6 +353,11 @@ A filled diamond means "belongs to and is deleted with". A plain arrow is an opt
 | `PrepResponse` | preparation, student | One answer that can be changed |
 | `Note` | lecture, student, slide | One private note for each slide |
 | `PracticeAttempt` | poll, student | The first answer is kept, later tries are counted |
+| `AttendanceException` | lecture, student | At home, late or without a phone: one entry, one decision |
+| `PartSignal` | part, student | "I'm done", "Need more time" or "I'm stuck", and it can change |
+| `Promise` | question | A question is promised once |
+| `PromiseWait` | promise, student | "I'm waiting too" counts once |
+| `LectureVisit` | lecture, student | The slides that this student opened |
 | `PlanItem` | course, kind, source | The same topic is not added twice |
 | `Submission` | assignment, student | One current version. Earlier approved ones are in `history` |
 
@@ -363,6 +368,10 @@ A filled diamond means "belongs to and is deleted with". A plain arrow is an opt
 | Who may enter | `members.compare`, `members.apply`, `members.blocked`, `invites.is_open`, `sandbox.check_action` |
 | Permissions | `common.member_course`, `common.lecturer_course`, `common.lecture_for_member`, `common.lecture_for_lecturer` |
 | QR and attendance | `attendance.qr_at`, `attendance.qr_is_valid`, `attendance.crosscheck`, `attendance.approve_list` |
+| Class plan | `runner.begin`, `runner.finish`, `runner.signal_totals`, `runner.live_view` |
+| Promised answers | `promises.views`, `promises.waiting`, `promises.open_again` |
+| Home, late, no phone | `exceptions.call_number`, `exceptions.receipt`, `exceptions.lecturer_view` |
+| Where to continue | `resume.for_course`, `resume.reached` |
 | Photo estimate | `count.prepare`, `count.ask_gemini`, `count.summarize` |
 | Live | `live.snapshot`, `hub.publish`, `hub.kick` |
 | Polls | `discussion.poll_view`, `discussion.student_safe` |

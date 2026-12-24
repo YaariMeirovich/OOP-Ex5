@@ -38,6 +38,10 @@ python manage.py load-test
 | Start of the app | Health page without secrets, requests from other sites | [test_smoke.py](../tests/test_smoke.py) |
 | Preparation, plan | Totals from 3 students, no names, one open preparation, sources of the same course | [test_planning.py](../tests/test_planning.py) |
 | Notes, practice | Only the writer, two tabs, search, no answer before it is solved | [test_study.py](../tests/test_study.py), [browser](../tests/browser/test_study.py) |
+| Class plan | Order, one clock, totals from 3 students, two windows, what was not reached | [test_runner.py](../tests/test_runner.py), [browser](../tests/browser/test_class_run.py) |
+| Promised answers | Who waits, no names, answered, taken back, back again when still unclear | [test_promises.py](../tests/test_promises.py), [browser](../tests/browser/test_connected.py) |
+| Home, late, no phone | Wrong numbers, decisions, comparison with the headcount, corrections after the approval, both Excel files | [test_exceptions.py](../tests/test_exceptions.py), [browser](../tests/browser/test_connected.py) |
+| Where to continue | Lost connection, missed lecture, new answers, nobody else sees it | [test_resume.py](../tests/test_resume.py), [browser](../tests/browser/test_resume.py) |
 | Look | Switch between the three looks while the server runs, data stays | [test_theme.py](../tests/test_theme.py), `test_look_switches_while_the_lecture_runs` |
 | Public site | Start on Railway, email services, daily limits, invite codes, sign-up | [test_hosting.py](../tests/test_hosting.py) |
 | Test accounts | What a visitor can and cannot do, and that no way leads to real data | [test_public_instructor.py](../tests/test_public_instructor.py), [browser](../tests/browser/test_invite.py) |
@@ -84,13 +88,32 @@ python manage.py load-test
 | A second tab with another account wrote in the wrong name | Last review | `test_another_account_in_a_second_tab_stops_the_first` |
 | A student who opened new homework saw the upload window before the instructions | Usability review | `test_homework_opens_at_its_top` |
 | "Refresh" reported success without a connection | Design review | `test_refresh_tells_the_truth` |
+| A break after a vote never reached the projector | Simulated users | `test_a_break_after_a_vote_reaches_the_projector` |
+| An old headcount still approved check-ins that came after "Reopen" | Simulated users | `test_opening_check_in_again_needs_a_new_count` |
+| A student who asked from home and then used a forwarded code looked like everybody else | Simulated users | `test_the_report_says_that_a_student_asked_from_home_and_then_scanned` |
+| The Back button left the app, a reload lost the page, and Back changed the page behind an open window | Simulated users | `test_back_and_reload_stay_inside_the_app`, `test_back_closes_an_open_window_and_a_newer_page_wins` |
+| A double click on "Start" ended the part that had just started | Simulated users | `test_a_double_click_on_start_does_not_end_the_part` |
+| A mistake in the attendance could not be corrected after the lecture | Simulated users | `test_a_mistake_is_corrected_after_the_approval_and_the_approved_numbers_stay` |
+| A student who had scrolled down did not see a new task, and a screen reader heard "one minute left" at 6 seconds | Simulated users | `test_a_task_is_seen_and_said_correctly_further_down_the_page` |
+| Results of a vote hid a running task on the projector | Simulated users | `test_a_vote_during_a_task_gives_the_projector_back` |
+| On the public site one visitor could block the check-in of the next one | Simulated users | `test_wrong_codes_of_one_visitor_do_not_lock_the_next_one_out` |
+
+## Review by simulated users
+AI agents played students, lecturers, a QA engineer and a strict grader, and used the running pages. **They are not people, and there is no verified rubric of Ex5, so the scores are simulated and not a grade.** They helped to find defects. Every serious defect has a test in the table above.
+
+| Round | Student | Lecturer | QA | Strict grader |
+|---|---|---|---|---|
+| 1 | 79 (English), 81 (Hebrew, accessibility) | 78, and 80 on a first visit | 79 | 84 |
+| 2, after about 45 fixes | 85 | 85 | 86 | 89 |
+
+The second round found more defects, which were fixed after these scores.
 
 ## Results
 | Check | Result |
 |---|---|
-| Unit and API tests | 532 passed, 1 skipped (real PPTX conversion, needs LibreOffice) |
-| Browser tests | 70 passed in each look: light, future and classic |
-| Private routes checked for permissions | 90, found automatically. The rest are public on purpose, such as sign-in and the health check |
+| Unit and API tests | 590 collected. The PPTX conversion with a real file is skipped on a computer without LibreOffice |
+| Browser tests | 96 in each look: light, future and classic |
+| Private routes checked for permissions | 112, found automatically. The rest are public on purpose, such as sign-in and the health check |
 | GitHub Actions | Configured, but **no run seen yet**. So the PPTX conversion with a real file and the Docker image are not verified |
 | Real phones on the class network | **Not done yet.** Only a phone-size window, and a scanner that reads a film of the code instead of a camera |
 
@@ -106,6 +129,23 @@ python manage.py load-test
 | Reconnected with the current state | 253 | 255 | 255 |
 
 The test fails if one message, vote or check-in is missing, or if a result reaches a student before the voting closes. It does not measure Wi-Fi, slide download time or real phones.
+
+## Rehearsal without credentials (10 minutes)
+No email, no key, no internet and no phone. Everything runs on one computer with invented people, and the data is deleted at the end.
+
+Start with `python manage.py demo`. Open two more **private** windows for two students. The third student is only needed for the totals.
+
+| Min | Do | You should see |
+|---|---|---|
+| 0–1 | **Enter as a lecturer**. Open the course | **Next class**: one topic that came back and one that waits, and the parts of the class |
+| 1–2 | **Edit** one part, move one with the arrows | The order changes. Students do not see it |
+| 2–3 | **Start new lecture**, then **Project**. In the first private window: **Enter as a student**. In the second: sign in with the email `student2@example.com` and the code shown on the screen | The projector shows the QR and 8 digits |
+| 3–4 | One student types the 8 digits. The other presses **I'm not in the room** and types the 4-digit number from the lecturer's page | "You are checked in", and "Your request from home was sent" |
+| 4–5 | **Close check-in**. Type 0, see the warning. Type 1, **Approve**. Accept the request from home | A warning first, then "The numbers match". The Excel says "Home, declared" |
+| 5–7 | **Start this part**, then **Start the task**. A student presses **I'm stuck**. Press **+2 minutes** | The same clock on every screen. "Fewer than 3 answers now", because totals need 3 students |
+| 7–8 | A student asks a question. The lecturer presses **I'll get back to you** | "Answer still coming" on the phone |
+| 8–9 | **Open the question**, vote, **Close the question**. **End lecture** | The dialog says what was not reached and what was promised |
+| 9–10 | **Write the answer** on the page of the lecture. The student opens the course | The answer is there, with a link to the question. **Continue from slide…** opens the slide |
 
 ## 10-minute demo
 **Before class (15 minutes earlier).** On one computer, `python manage.py demo` does steps 1, 3 and 5 for you, without `PUBLIC_URL`, so phones cannot connect.
@@ -142,6 +182,12 @@ This is the tightest part. If time is short, give the discussion only 20 seconds
 **Do not show live:** Gemini, Zoom, PPTX. Say that they are optional. Gemini and Zoom were not tested with the real services in this project.
 
 ## Known limits
+- The comparison with the headcount is about numbers, not names. One friend with a shared code and one present student who did not scan cancel each other.
+- A student who was added as late is never "one too many", so the app only warns that the lecturer may have counted that student.
+- "Home" is what the student says. The number of the call can be forwarded.
+- No screen reader was used. Tests check names, focus and spoken texts in the page.
+- With 100 students at the same moment, "Your next steps" took up to 8 seconds on a small server with 4 cores.
+- On the public test site the plan parts that one visitor writes stay for the next one.
 - Chromium only. Safari and Firefox were not tested automatically.
 - The filmed code and the phone-size window are not a real phone. Real phones need the manual check above.
 - No test with real students, so we have no evidence about learning.

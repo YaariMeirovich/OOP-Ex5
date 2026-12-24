@@ -1,5 +1,9 @@
 /* Hebrew for the check-in, attendance and phone photo screens. Read by t() in i18n.js. */
 Object.assign((window.SC_HE = window.SC_HE || {}), {
+  "↓ Attendance of all lectures (Excel)": "↓ נוכחות בכל ההרצאות (Excel)",
+  "Could not download the file. Try again.": "הקובץ לא ירד. נסו שוב.",
+  "Approve the attendance of at least one lecture before downloading the course file": "אשרו נוכחות של הרצאה אחת לפחות לפני הורדת הקובץ של הקורס",
+  "class list not saved (older version)": "רשימת הכיתה לא נשמרה (גרסה ישנה)",
   "Scan again": "סריקה חוזרת",
   "Type the new code": "הקלדת הקוד החדש",
   "Choose a new picture": "בחירת תמונה חדשה",
@@ -57,9 +61,9 @@ Object.assign((window.SC_HE = window.SC_HE || {}), {
   "approved with a mismatch": "אושרה עם פער",
   "↓ Download Excel": "↓ הורדת Excel",
   "↓ Download CSV": "↓ הורדת CSV",
-  "End this lecture? It cannot be reopened.": "לסיים את ההרצאה? אי אפשר לפתוח אותה מחדש.",
-  "End this lecture? It cannot be reopened.\n\nThere is no headcount. Attendance will be approved without comparing it with the room.": "לסיים את ההרצאה? אי אפשר לפתוח אותה מחדש.\n\nאין ספירת נוכחים. הנוכחות תאושר בלי להשוות אותה למספר האנשים בחדר.",
-  "End this lecture? It cannot be reopened.\n\nThere are more check-ins than people you counted. Attendance will be approved with this mismatch.": "לסיים את ההרצאה? אי אפשר לפתוח אותה מחדש.\n\nיש יותר רישומים מהאנשים שספרתם. הנוכחות תאושר עם הפער הזה.",
+  "End the whole lecture? Slides and polls stop, and it cannot be reopened.": "לסיים את כל ההרצאה? השקופיות והסקרים נעצרים, ואי אפשר לפתוח אותה מחדש.",
+  "End the whole lecture? Slides and polls stop, and it cannot be reopened.\n\nThere is no headcount. Attendance will be approved without comparing it with the room.": "לסיים את כל ההרצאה? השקופיות והסקרים נעצרים, ואי אפשר לפתוח אותה מחדש.\n\nאין ספירת נוכחים. הנוכחות תאושר בלי להשוות אותה למספר האנשים בחדר.",
+  "End the whole lecture? Slides and polls stop, and it cannot be reopened.\n\nThere are more check-ins than people you counted. Attendance will be approved with this mismatch.": "לסיים את כל ההרצאה? השקופיות והסקרים נעצרים, ואי אפשר לפתוח אותה מחדש.\n\nיש יותר רישומים מהאנשים שספרתם. הנוכחות תאושר עם הפער הזה.",
   "A student just checked in. Look at the attendance, then end the lecture again.": "סטודנט נרשם ממש עכשיו. בדקו את הנוכחות וסיימו את ההרצאה שוב.",
   "Show names": "הצגת שמות",
   "Hide names": "הסתרת שמות",

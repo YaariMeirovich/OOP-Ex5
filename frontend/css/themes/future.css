@@ -426,6 +426,7 @@ html[dir="rtl"] .pj-title h1 { letter-spacing: 0; line-height: 1.12; }
 .pj-position { font-family: var(--mono); }
 .pj-notice { background: var(--amber-ink); }
 .pj-poll h1 { font-weight: 400; font-size: clamp(32px, 3.7vw, 72px); line-height: 1.1; letter-spacing: -.02em; }
+.pj-poll:has(.pv-round) h1 { font-size: clamp(28px, 2.9vw, 58px); }  /* results need the room */
 html[dir="rtl"] .pj-poll h1 { letter-spacing: 0; }
 .pj-poll-step { border-radius: 999px; background: var(--light); color: var(--light-ink); font-weight: 600; }
 .pj-poll .sc-poll-option { border: 2px solid var(--rule-2); border-radius: 999px; padding-inline: 1.4em; background: none; }
@@ -479,7 +480,7 @@ html[dir="rtl"] .pj-poll h1 { letter-spacing: 0; }
 
 /* ---------- Details of single parts ---------- */
 /* Results on the projector: readable from the back row. */
-.pj-poll div.sc-poll-option:has(+ :is(.sc-poll-results, .pv-round)) { font-size: clamp(20px, 1.6vw, 32px); margin-top: 1.6vh; }
+.pj-poll div.sc-poll-option:has(+ :is(.sc-poll-results, .pv-round)) { font-size: clamp(20px, 1.6vw, 32px); margin-top: 1.2vh; }
 .pj-poll .pv-tag { font-size: max(.8em, 24px); }
 /* Padding inside a two-line clamp showed half of a third line. */
 .side-link span { padding-block: 0; margin-block: 9px; }

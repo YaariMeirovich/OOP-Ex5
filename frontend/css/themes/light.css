@@ -356,7 +356,7 @@ details.pl-live, .sn { border: 1px solid var(--rule); background: var(--sheet); 
 #lecturer-active-tools[data-stage="verify"]:not([data-photo="1"]) .att-steps li[data-step="2"] b,
 #lecturer-active-tools[data-stage="verify"][data-photo="1"] .att-steps li[data-step="3"] b { background: var(--live); color: #fff; }
 .sc-live-grid > div { padding: 22px 24px; }
-#live-qr-img { width: 260px; height: 260px; padding: 10px; background: #fff; border-radius: 0; }
+#live-qr-img { width: 270px; height: 270px; padding: 10px; background: #fff; border-radius: 0; }
 .sc-card-eyebrow, .tally-cell span { font-weight: 500; }
 .sc-qr-code { font-size: 34px; font-weight: 600; letter-spacing: .02em; }
 .sc-qr-card .timer-labels strong { color: var(--ink); font-size: 16px; }
@@ -524,9 +524,6 @@ html[dir="rtl"] .pj-title h1 { letter-spacing: 0; line-height: 1.12; }
   .page-sub { font-size: 16px; }
   .live-stage, .checkin-card, .assignment-detail-card, .pl-steps, .pl-class, .session-extra-card, .sc-live-grid > div { padding: 18px 16px; }
   .poll-card { padding: 16px; }
-  .stat-strip { grid-template-columns: repeat(3, auto); justify-content: stretch; gap: 6px; }
-  .stat-strip > button { flex-direction: row; justify-content: center; gap: 5px; padding: 0 6px; }
-  .stat-strip span { font-size: 14px; }
   .session-tabs { gap: 0; }
   .session-tabs button { font-size: 16px; }
   .pl-kind { flex-basis: 76px; }
@@ -628,6 +625,11 @@ html[dir="rtl"] .page-head h1 { letter-spacing: -.012em; }
 .stat-strip > button:disabled, .stat-strip > button + button:disabled { border-color: transparent; }
 .stat-strip span { color: var(--ink); }
 .stat-strip strong { font-size: 15px; }
+@media (max-width: 640px) {
+  .stat-strip { grid-template-columns: repeat(3, minmax(0, 1fr)); justify-content: stretch; gap: 6px; margin-top: 0; }
+  .stat-strip > button { min-height: 56px; flex-direction: column; justify-content: center; gap: 0; padding: 0 4px; }
+  .stat-strip span { font-size: 14px; }
+}
 .pl-steps { padding: 0; border: 0; border-radius: 0; background: none; }
 .pl-steps > .pl-list { border-top: 1px solid var(--ink); }
 
@@ -648,7 +650,7 @@ html[dir="rtl"] .page-head h1 { letter-spacing: -.012em; }
   #lecturer-active-tools[data-stage="qr"] .att-steps li[data-step="1"],
   #lecturer-active-tools[data-stage="verify"]:not([data-photo="1"]) .att-steps li[data-step="2"],
   #lecturer-active-tools[data-stage="verify"][data-photo="1"] .att-steps li[data-step="3"] { flex: 4 1 auto; }
-  #live-qr-img { width: 236px; height: 236px; }
+  #live-qr-img { width: 270px; height: 270px; margin-top: 0; }
   #lecturer-active-tools .sc-attendance-card .link-btn { justify-content: flex-start; padding-inline: 0; margin-inline: 0; }
 }
 #lecturer-active-tools .live-indicator { display: none; }

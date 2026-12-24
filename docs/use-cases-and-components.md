@@ -80,7 +80,7 @@ flowchart LR
 
 1. The lecturer starts a lecture. The QR appears on the projector.
 2. Students scan it and are checked in.
-3. The lecturer presses **End check-in** and counts the room.
+3. The lecturer presses **Close check-in** and counts the room.
 4. The app compares the headcount with the check-ins.
 5. The lecturer approves and downloads Excel or CSV.
 

@@ -219,7 +219,7 @@ body:has(#user-badge.hidden) .topbar { display: none; }
 .timer-resend { margin-top: 10px; padding: 0; border: 0; background: none; color: var(--ink-2); font-size: 14px; font-weight: 600; }
 .demo-code { margin-top: 14px; padding: 10px 14px; border: 1px solid var(--marker); border-radius: var(--r); color: var(--ink); font-size: 15px; font-weight: 600; }
 .demo-code + .otp-box { margin-top: 10px; }
-#login-msg { min-height: 20px; margin-top: 12px; color: var(--ink-2); font-size: 14px; font-weight: 600; }
+#login-msg { min-height: 20px; margin-top: 10px; color: var(--ink-2); font-size: 14px; font-weight: 600; }
 .demo-note { display: flex; gap: 10px; margin-top: 24px; padding: 13px 15px; border: 1px solid rgba(92,214,232,.3); border-radius: var(--r); background: rgba(92,214,232,.08); color: #c9eef4; font-size: 14px; line-height: 1.5; }
 .demo-note svg { width: 18px; height: 18px; color: var(--marker); margin-top: 1px; }
 .auth-terms { margin-top: 18px; color: var(--ink-3); font-size: 13.5px; text-align: center; }
@@ -419,7 +419,7 @@ body:has(#user-badge.hidden) .topbar { display: none; }
 .sc-qr-actions { display: inline-flex; gap: 8px; flex-wrap: wrap; }
 .sc-qr-card #qr-toggle-button { background: var(--marker); color: var(--marker-ink); font-weight: 700; box-shadow: 0 2px 0 var(--marker-edge); }
 .sc-qr-card #qr-toggle-button:hover { background: var(--marker-hi); }
-#live-qr-img { display: block; width: 230px; height: 230px; max-width: 100%; margin: 6px auto 0; padding: 10px; border-radius: 10px; background: #fff; object-fit: contain; image-rendering: pixelated; }
+#live-qr-img { display: block; width: 270px; height: 270px; max-width: 100%; margin: 6px auto 0; padding: 10px; border-radius: 10px; background: #fff; object-fit: contain; image-rendering: pixelated; }
 .sc-qr-code { margin: 14px 0 12px; font-family: var(--serif); font-size: 30px; font-weight: 700; letter-spacing: .06em; color: var(--chalk); }
 .sc-qr-card .timer-labels, .sc-qr-card .timer-track { width: 100%; }
 .sc-qr-card .timer-labels { color: var(--chalk-dim); }
@@ -605,6 +605,7 @@ button.sc-poll-option:hover { background: var(--tint); border-color: var(--rule-
   .login-board { gap: 20px; padding: 26px 22px 24px; border-bottom-width: 8px; }
   .login-board h1 { font-size: 36px; }
   .login-board-copy > p:not(.ld-lead), .ld-lead span + span, .login-features, .login-foot { display: none; }  /* one line says what it is */
+  .login:has(#otp-box:not(.hidden)) .ld-lead { display: none; }  /* typing the code: everything it needs fits one screen */
   .login-panel { align-items: flex-start; padding: 28px 22px 40px; }
   .sc-live-grid { grid-template-columns: 1fr; }
   .assignment-form-grid { grid-template-columns: 1fr; }

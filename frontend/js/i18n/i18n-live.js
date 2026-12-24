@@ -78,12 +78,14 @@ Object.assign((window.SC_HE = window.SC_HE || {}), {
   'Cannot read this deck. Try an unlocked PDF.': 'לא ניתן לקרוא את המצגת. נסו קובץ PDF לא נעול.',
   'PowerPoint files need LibreOffice on the server. Export the deck to PDF and retry.': 'לקובצי PowerPoint צריך LibreOffice בשרת. ייצאו את המצגת ל-PDF ונסו שוב.',
   'Zoom is not configured on the server': 'Zoom לא מוגדר בשרת', 'Zoom did not create the meeting. Try again.': 'Zoom לא יצר את הפגישה. נסו שוב.',
-
+  'Wrong, then right': 'טעו, ואז צדקו', 'Right, then wrong': 'צדקו, ואז טעו', 'Right both times': 'צדקו פעמיים', 'Wrong both times': 'טעו פעמיים',
+  'Only you see this. Numbers without names, and they do not show why an answer changed.': 'רק אתם רואים את זה. מספרים בלי שמות, והם לא מראים למה תשובה השתנתה.',
 });
 
 (window.SC_HE_PATTERNS = window.SC_HE_PATTERNS || []).push(
   [/^You are on slide (\d+)\.$/, 'אתם בשקופית $1.'],
   [/^The class is on slide (\d+)\.$/, 'הכיתה בשקופית $1.'],
+  [/^How the same (\d+) students moved$/, 'איך זזו אותם $1 סטודנטים'],
   [/^Of the (\d+) who voted twice: (\d+) correct before, (\d+) after$/, (all, n, before, after) =>
     `מתוך ${n === '1' ? 'אחד שהצביע' : `${n} שהצביעו`} פעמיים: ${before === '1' ? 'אחד ענה' : `${before} ענו`} נכון לפני הדיון, ${after === '1' ? 'אחד' : after} אחריו`],
   [/^Slide (\d+) of (\d+)$/, 'שקופית $1 מתוך $2'],

@@ -5,6 +5,7 @@
 let html5QrCode = null;
 
 const QR_PICTURE_SIZES = [1600, 1000, 600];
+const QR_SMALL_SCALES = [1.5, .75, .6, 1.25, 2];  // the library misses some sharp codes at one size and reads them at another
 let checkinCardKey = '';        // which card is on screen, so a refresh does not redraw it
 let checkinSession = null;      // the lecture that card belongs to
 let checkedInAt = 0;            // a status answer that left before the check-in must not undo it
@@ -212,17 +213,19 @@ async function scanQrPicture(input) {
   clearCheckinCard();
   let text = null;
   // Phone photos are huge and the library reads them badly at full size, so try smaller copies.
-  for (const size of QR_PICTURE_SIZES) {
-    try { text = await new Html5Qrcode('qr-picture-reader').scanFile(await smallerPicture(file, size), false); break; }
+  const {width, height} = await createImageBitmap(file).catch(() => ({width: 0, height: 0}));
+  const longest = Math.max(width, height), scales = QR_PICTURE_SIZES.map(size => Math.min(1, size / longest));
+  if (longest && longest < 1000) scales.push(...QR_SMALL_SCALES);
+  for (const scale of new Set(scales)) {
+    try { text = await new Html5Qrcode('qr-picture-reader').scanFile(await scaledPicture(file, scale), false); break; }
     catch (error) { /* not readable at this size */ }
   }
   if (!text) return showCheckinCard(checkinErrorCard({code: 'NO_QR'}));
   return useScannedText(text, 'picture');
 }
 
-async function smallerPicture(file, longest) {
+async function scaledPicture(file, scale) {
   const picture = await createImageBitmap(file);
-  const scale = Math.min(1, longest / Math.max(picture.width, picture.height));
   const canvas = document.createElement('canvas');
   canvas.width = Math.round(picture.width * scale); canvas.height = Math.round(picture.height * scale);
   canvas.getContext('2d').drawImage(picture, 0, 0, canvas.width, canvas.height);

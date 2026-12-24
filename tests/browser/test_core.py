@@ -1,10 +1,12 @@
 """Signing in, courses, attendance and live updates as people see them."""
+import io
 import re
 import subprocess
 import sys
 import time
 
 import pytest
+from PIL import Image
 
 from .conftest import COURSE, ROOT, open_lecture, read_qr, sideways
 
@@ -194,6 +196,69 @@ def test_open_poll_calls_for_a_vote(people, api, classroom, hebrew):
     student.wait_for_selector("#vote-bar.hidden", state="attached")
     assert student.evaluate("window.pollChanges") == 2
     assert student.locator(".sc-comment-compose").is_visible()
+
+
+def test_the_qr_keeps_its_white_edge_beside_an_open_poll(people, api, classroom):
+    """A scanner needs 4 white squares around the code. The poll must not take that room, in any look."""
+    board = classroom.lecturer
+    api(board, "POST", f"/api/sessions/{classroom.id}/polls", {
+        "question": "Which end of the stack does pop use, and why is it the only one that is needed here?",
+        "options": [f"Answer {n} with a few more words" for n in range(1, 6)]})
+    open_lecture(board, classroom.id)
+    screen = board.context.new_page()
+    screen.goto(board.url.split("/#")[0].rstrip("/") + f"/projector#{classroom.id}")
+    screen.wait_for_selector("#pj-poll:not(.hidden)")
+    for page, code in ((board, "#live-qr-img"), (screen, "#pj-qr")):
+        for size in ((1366, 768), (1920, 1080)):
+            page.set_viewport_size({"width": size[0], "height": size[1]})
+            page.bring_to_front()
+            assert "/#" in read_qr(page, code)
+            page.locator(code).scroll_into_view_if_needed()
+            picture = Image.open(io.BytesIO(page.locator(code).screenshot(style=f"{code} {{ border-radius: 0 !important; }}"))).convert("L").point(lambda v: 255 * (v < 128))
+            picture = picture.crop((2, 2, picture.width - 2, picture.height - 2))  # the page may show in a half pixel
+            left, top, right, bottom = picture.getbbox()
+            # The finder pattern in the corner is 7 squares wide and dark all along its first row.
+            row = [picture.getpixel((x, top + 1)) for x in range(left, right)]
+            square = row.index(0) / 7
+            edges = (left, top, picture.width - right, picture.height - bottom)
+            assert min(edges) >= 3.5 * square, (code, size, edges, square)
+
+
+OVERLAPS = """() => { const shown = [...document.querySelectorAll('button, a, input, select, textarea, summary, h1, h2, h3')]
+    .filter(node => node.checkVisibility({visibilityProperty: true}) && !node.closest('.ls-vote-bar, .topbar, .sr-only, .sr-file'))
+    .map(node => [node, [...node.getClientRects()].filter(box => box.width > 2 && box.height > 2)]);
+    const hits = [];
+    shown.forEach(([a, x], i) => shown.slice(i + 1).forEach(([b, y]) => {
+        if (a.contains(b) || b.contains(a)) return;
+        if (x.some(p => y.some(q => Math.min(p.right, q.right) - Math.max(p.left, q.left) > 2
+            && Math.min(p.bottom, q.bottom) - Math.max(p.top, q.top) > 2))) hits.push(`${a.id || a.className || a.textContent} x ${b.id || b.className || b.textContent}`); }));
+    return hits; }"""
+
+
+@pytest.mark.parametrize("hebrew", [False, True], ids=["en", "he"])
+def test_small_screens_hold_the_whole_lecture(people, api, classroom, hebrew):
+    """A small phone (360x740) and the usual classroom laptop (1366x768): nothing overlaps and nothing is cut."""
+    classroom.slides()
+    board = people("lecturer@example.com", hebrew=hebrew)
+    board.set_viewport_size({"width": 1366, "height": 768})
+    student = people("student@example.com", phone=True, hebrew=hebrew)
+    student.set_viewport_size({"width": 360, "height": 740})
+    api(board, "POST", f"/api/sessions/{classroom.id}/polls", {"question": "Which end?", "options": ["Top", "Bottom"]})
+    for page in (board, student):
+        assert page.evaluate(OVERLAPS) == [] and sideways(page) <= 0  # home
+        page.evaluate("id => openCourseView(id)", COURSE)
+        page.wait_for_selector("#live-now .lecture-tile.live")
+        assert page.evaluate(OVERLAPS) == [] and sideways(page) <= 0
+        open_lecture(page, classroom.id)
+        page.wait_for_selector("#live-stage img")
+        page.wait_for_timeout(300)
+        assert page.evaluate(OVERLAPS) == [] and sideways(page) <= 0
+    qr, end = board.locator("#live-qr-img").bounding_box(), board.locator("#btn-end-lecture").bounding_box()
+    close = board.locator("#qr-toggle-button").bounding_box()
+    assert end["y"] + end["height"] < close["y"]  # ending the lecture is not next to closing the check-in
+    assert board.inner_text("#btn-end-lecture") != board.inner_text("#qr-toggle-button")
+    if board.evaluate("getComputedStyle(document.documentElement).getPropertyValue('--bar').trim()"):  # the default look
+        assert qr["y"] + qr["height"] <= 768  # the QR is in the first screen, beside the slide
 
 
 def test_projector_fills_the_screen_and_ends(people, api, classroom):

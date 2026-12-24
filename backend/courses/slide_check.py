@@ -38,6 +38,10 @@ def open_check(session_id: int, body: NewCheck, user: auth.CurrentUser, db: auth
         if not lecture.slide_count:
             refuse(409, "NO_SLIDES", "This lecture has no slides")
         discussion.require_free(lecture, alone=True)
+        running = runner.current(lecture)
+        if running and running.kind in runner.CLOCK:  # a check never ends a task or a break by itself, or competes with it
+            refuse(409, "TASK_RUNNING", "A break is running. End it before you open a vote" if running.kind == "break"
+                   else "A task is running. End it before you open a vote")
         if body.slide != lecture.slide:
             refuse(409, "SLIDE_CHANGED", f"The class is on slide {lecture.slide} now. Go back to slide {body.slide} to ask about it")
         if not db.query(models.SlidePulse).filter_by(session_id=session_id, slide=body.slide).first():
@@ -100,16 +104,18 @@ def decide(poll_id: int, body: Decision, user: auth.CurrentUser, db: auth.Db):
             check, lecture = poll.slide_check, poll.session
             if check.decision and check.decision != body.decision:
                 refuse(409, "DECIDED", "This slide was already decided in another window")
-            first_time = not check.decision
+            first_time, topic = not check.decision, None
             if first_time:
                 check.decision, check.decided_at = body.decision, models.utcnow()
                 if body.decision == "next":
                     planning.bring_back(db, lecture, poll.slide, user)
+                else:
+                    topic = planning.take_off(db, lecture, poll.slide)
                 part = runner.current(lecture)
                 if part and part.poll_id == poll.id:  # the question of the plan is finished too
                     runner.end_part(part)
             on_screen = lecture.slide == poll.slide
-            result, session_id = discussion.check_view(poll), lecture.id
+            result, session_id = {**discussion.check_view(poll), "topic": topic}, lecture.id
         if first_time and on_screen:  # after the commit, because the signals live in memory
             live.settle(session_id, clear=body.decision == "clear")
     hub.publish(session_id)

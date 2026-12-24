@@ -624,7 +624,7 @@ function pollNode(poll) {
       entry.actions.replaceChildren();
       if (staff && poll.is_active) {
         if (poll.is_concept && poll.round === 1) {
-          const again = makeButton('btn btn-marker btn-sm', 'Discuss and revote', () => controlPoll(poll.poll_id, 'revote'));
+          const again = makeButton('btn btn-marker btn-sm', poll.pause ? 'Vote again' : 'Discuss and revote', () => controlPoll(poll.poll_id, 'revote'));
           again.disabled = !poll.total_votes;  // nothing to discuss before the first vote
           if (again.disabled) again.title = 'Nobody has voted yet';
           entry.actions.appendChild(again);
@@ -670,9 +670,10 @@ async function voteInSessionPoll(pollId, option) {
 }
 
 async function controlPoll(pollId, action) {
+  const explained = polls.items.find(poll => poll.poll_id === pollId)?.pause;  // a slide check, see slide-check.js
   try {
     await api(`/api/polls/${pollId}/${action}`, {method: 'POST'});
-    if (action === 'revote') showToast('Second vote is open. Give the class a minute to discuss.');
+    if (action === 'revote') showToast(explained ? 'Second vote is open' : 'Second vote is open. Give the class a minute to discuss.');
   } catch (error) { showToast(error.message, true); await loadSessionPolls(); return; }
   await loadSessionPolls();
   if (action === 'close' && polls.items.find(poll => poll.poll_id === pollId)?.is_concept) openPracticePanel(pollId, false);

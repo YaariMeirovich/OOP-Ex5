@@ -12,7 +12,7 @@ DECK = config.EXAMPLES / "demo.pdf"
 QUESTION = {"question": "Which slide does a phone show when it is back?", "options": ["The first one", "The one on the board"],
             "correct_option": 1}
 PLANNED = {"kind": "question", "title": "Waiting plan question", "minutes": 5, "options": ["4", "5"], "correct_option": 0}
-SECRET = ("checks", "can_check", "lost_count", "decision", "explained_at", "movement")  # only on the lecturer's screen
+SECRET = ("checks", "can_check", "lost_count", "decision", "explained_at", "movement", "to_explain")  # only on the lecturer's screen
 
 
 @pytest.fixture(autouse=True)
@@ -293,6 +293,111 @@ def test_a_slide_that_already_waits_is_not_planned_twice(lecturer, group, opened
     lecturer.post(f"/api/polls/{poll}/close")
     step(lecturer, poll, "decide", decision="next")
     assert [item.label for item in db.query(models.PlanItem).filter_by(course_id=COURSE)] == ["My words"]
+
+
+def again(lecturer, group, lecture, decision, options=(0, 0, 1)):
+    """One more check of slide 2, without a second vote, and its decision."""
+    press(group, lecture)
+    poll = ask(lecturer, lecture).json()["poll_id"]
+    vote(group, poll, options)
+    lecturer.post(f"/api/polls/{poll}/close")
+    return step(lecturer, poll, "decide", decision=decision).json()
+
+
+def waiting_topics(lecturer):
+    return [item for item in lecturer.get(f"/api/courses/{COURSE}/next-class").json()["plan"] if not item["done"]]
+
+
+def test_clear_takes_the_topic_off_the_plan(lecturer, group, slides):
+    assert again(lecturer, group, slides, "next")["topic"] is None
+    assert len(waiting_topics(lecturer)) == 1
+    assert again(lecturer, group, slides, "clear")["topic"] == "removed"
+    assert waiting_topics(lecturer) == []
+    assert again(lecturer, group, slides, "clear")["topic"] is None
+    again(lecturer, group, slides, "next")
+    assert [item["evidence"]["check"]["decision"] for item in waiting_topics(lecturer)] == ["next"]
+
+
+@pytest.mark.parametrize("change", ["edited", "asked", "taught"])
+def test_clear_keeps_a_topic_the_lecturer_worked_on(lecturer, group, slides, db, change):
+    again(lecturer, group, slides, "next")
+    [topic] = waiting_topics(lecturer)
+    if change == "asked":
+        poll = lecturer.post(f"/api/sessions/{slides}/polls", json={"question": "Q", "options": ["a", "b"], "plan_item_id": topic["id"]}).json()
+        lecturer.post(f"/api/polls/{poll['poll_id']}/close")
+    else:
+        lecturer.patch(f"/api/plan/{topic['id']}", json={"label": "My words"} if change == "edited" else {"done": True})
+    assert again(lecturer, group, slides, "clear")["topic"] == (None if change == "taught" else "kept")
+    assert db.get(models.PlanItem, topic["id"]).done is (change == "taught")
+
+
+def test_the_same_title_in_the_next_lecture_shows_the_new_result(lecturer, group, slides):
+    again(lecturer, group, slides, "next")
+    lecturer.post(f"/api/sessions/{slides}/close", json={})
+    second = lecturer.post("/api/sessions/start", json={"course_id": COURSE}).json()["session_id"]
+    lecturer.post(f"/api/sessions/{second}/slides", files={"file": ("d.pdf", DECK.read_bytes(), "application/pdf")})
+    go(lecturer, second, 2)
+    again(lecturer, group, second, "next", options=(1, 1, 1))
+    [topic] = waiting_topics(lecturer)
+    assert topic["session_id"] == second and topic["evidence"]["check"]["first"] == {"correct": 3, "voters": 3}
+    assert again(lecturer, group, second, "clear")["topic"] == "removed"
+
+
+# ---- The check and the class plan ----
+def test_a_part_waits_for_the_check(lecturer, group, slides):
+    parts = [lecturer.post(f"/api/courses/{COURSE}/parts", json={"kind": "task", "title": title, "minutes": 5, "session_id": slides}).json()["id"]
+             for title in ("Second", "First")]
+    press(group, slides)
+    poll = ask(lecturer, slides).json()["poll_id"]
+    vote(group, poll, (0, 0, 1))
+    now = {"kind": "task", "title": "Now", "minutes": 5, "session_id": slides, "start": True}
+    for _ in ("voting", "explaining", "second vote"):
+        assert error_code(lecturer.post(f"/api/parts/{parts[0]}/start")) == (409, "CHECK_OPEN")
+        assert error_code(lecturer.post(f"/api/courses/{COURSE}/parts", json=now)) == (409, "CHECK_OPEN")
+        assert screen(group[0], slides)["polls"][0]["correct_option"] is None
+        if _ == "voting":
+            step(lecturer, poll, "explain")
+        elif _ == "explaining":
+            assert lecturer.post(f"/api/polls/{poll}/revote").status_code == 200
+    assert {part["status"] for part in lecturer.get(f"/api/sessions/{slides}/parts").json()["parts"]} == {"planned"}
+    lecturer.post(f"/api/polls/{poll}/close")
+    assert lecturer.post(f"/api/parts/{parts[0]}/start").status_code == 200
+
+
+def test_a_check_from_the_plan_is_not_closed_by_the_plan(lecturer, group, slides):
+    press(group, slides)
+    part = lecturer.post(f"/api/courses/{COURSE}/parts", json={**PLANNED, "session_id": slides}).json()["id"]
+    poll = ask(lecturer, slides, question=PLANNED["title"], options=PLANNED["options"], correct_option=0, part_id=part).json()["poll_id"]
+    vote(group, poll, (0, 0, 1))
+    step(lecturer, poll, "explain")
+    assert error_code(lecturer.post(f"/api/parts/{part}/end")) == (409, "CHECK_OPEN")
+    assert lecturer.post(f"/api/polls/{poll}/revote").status_code == 200
+
+
+@pytest.mark.parametrize("kind", ["task", "break"])
+def test_a_check_does_not_end_a_task(lecturer, group, slides, kind):
+    press(group, slides)
+    running = lecturer.post(f"/api/courses/{COURSE}/parts", json={"kind": kind, "title": "T", "minutes": 5, "session_id": slides, "start": True}).json()["id"]
+    part = lecturer.post(f"/api/courses/{COURSE}/parts", json={**PLANNED, "session_id": slides}).json()["id"]
+    assert error_code(ask(lecturer, slides)) == error_code(ask(lecturer, slides, part_id=part)) == (409, "TASK_RUNNING")
+    assert screen(lecturer, slides)["part"]["id"] == running
+    lecturer.post(f"/api/parts/{running}/end")
+    assert ask(lecturer, slides).status_code == 200
+
+
+def test_the_lecturer_sees_what_to_explain(lecturer, group, sign_in, opened):
+    lecture, poll = opened
+    vote(group, poll, (0, 0, 1))
+    about = step(lecturer, poll, "explain").json()["to_explain"]
+    assert about == {"correct": QUESTION["options"][1], "wrong": [QUESTION["options"][0]], "count": 2}
+    lecturer.post(f"/api/polls/{poll}/revote")
+    assert screen(lecturer, lecture)["checks"][0]["to_explain"] is None
+
+
+def test_two_voters_are_not_described(lecturer, group, opened):
+    vote(group[:2], opened[1], (0, 0))
+    about = step(lecturer, opened[1], "explain").json()["to_explain"]
+    assert about == {"correct": QUESTION["options"][1], "wrong": None, "count": None}
 
 
 def test_the_suggestion_tells_the_whole_story_once(lecturer, group, opened):

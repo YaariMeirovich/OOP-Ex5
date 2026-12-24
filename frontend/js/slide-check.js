@@ -6,35 +6,46 @@ window.SCCheck = (() => {
   const el = makeNode, panel = byId('slide-check'), page = byId('session-view-section');
   let lecture = null;   // {id, key} of the lecturer's live lecture
   let state = null, open = false, draft = null, plan = [], finished = 0;
+  let shown = 0;        // the check in the panel: the running one, or an earlier one that waits for a decision
   let mine = null;      // the last answer of the server: a state that was read before it never takes the screen back
   let step = '', drawn = '', changedAt = -1e4, working = false;
   const offered = new Set();
 
   /* ---- Where we are ---- */
   const rank = check => RANK.indexOf(check.decision ? 'decided' : check.stage);
-  function newest() {
-    const check = state?.checks?.[0] || null;
-    if (!mine || (check && (check.poll_id > mine.poll_id || (check.poll_id === mine.poll_id && rank(check) >= rank(mine))))) return check;
-    return mine;
+  /* All checks of the lecture, newest first. */
+  function checks() {
+    const list = state?.checks || [];
+    if (!mine) return list;
+    if (list.some(check => check.poll_id === mine.poll_id)) return list.map(check => (check.poll_id === mine.poll_id && rank(check) < rank(mine) ? mine : check));
+    return !list.length || mine.poll_id > list[0].poll_id ? [mine, ...list] : list;
+  }
+  const find = id => checks().find(check => check.poll_id === id);
+  const running = () => checks().find(check => !check.decision && check.stage !== 'result');
+  /* Slides whose last check has a result and no decision. The slide on the screen comes first. */
+  function waiting() {
+    const last = checks().filter((check, index, list) => list.findIndex(other => other.slide === check.slide) === index);
+    return last.filter(check => !check.decision && check.stage === 'result').sort((a, b) => (b.slide === state.slide) - (a.slide === state.slide));
   }
   const openPoll = () => state?.polls.find(poll => poll.is_active);
   const untouched = () => !draft.part && !draft.question.trim() && !draft.options.some(text => text.trim());
   /* What the button beside the number offers: "new", "form" (half written), "check" (not decided yet) or nothing. */
   function offer() {
     if (!state?.is_active) return '';
-    const check = newest(), waits = check && !check.decision;
-    if (waits && check.stage !== 'result') return 'check';
+    if (running()) return 'check';
     if (draft) return 'form';
-    if (state.can_check && (!waits || check.slide !== state.slide)) return 'new';
-    return waits ? 'check' : '';
+    if (state.can_check && !waiting().some(check => check.slide === state.slide)) return 'new';
+    return waiting().length ? 'check' : '';
   }
+  const wanted = () => (offer() === 'check' ? (running() || waiting()[0]).poll_id : 0);
   function stepNow() {
-    if (!open) return '';
-    const check = newest();
-    if (finished && check?.poll_id === finished && check.decision) return 'done';
-    const what = offer();
-    if (what === 'check') return check.stage;
-    return what === 'form' ? (untouched() && openPoll() ? 'busy' : 'form') : '';
+    if (!open || !state?.is_active) return '';
+    if (running()) { finished = 0; shown = running().poll_id; }
+    if (finished && find(finished)?.decision) { shown = finished; return 'done'; }
+    const check = find(shown);
+    if (check && !check.decision) return check.stage;
+    shown = 0;
+    return draft ? (untouched() && openPoll() ? 'busy' : 'form') : '';
   }
 
   /* A reload comes back to the same step, and to the half-written question. Only this tab, and only this lecture. */
@@ -52,7 +63,7 @@ window.SCCheck = (() => {
   document.addEventListener('sc:leave', reset);
   function reset() {
     lecture = state = draft = mine = null;
-    open = false; finished = 0; plan = [];
+    open = false; finished = shown = 0; plan = [];
     offered.clear();
     draw();
   }
@@ -64,10 +75,12 @@ window.SCCheck = (() => {
       const old = saved();
       draft = old?.draft || null;
       if (draft) loadPlan();
-      open = Boolean(draft || offer() === 'check') && old?.open !== false;
+      shown = wanted();
+      // An earlier slide that waits does not take the desk by itself, unless it was open in this tab.
+      open = Boolean(draft || running() || find(shown)?.slide === state.slide || (shown && old?.open)) && old?.open !== false;
     }
-    if (moved && draft && untouched()) { draft = null; if (offer() !== 'check') open = false; }
-    if (draft && untouched() && offer() === 'check') draft = null;  // the check was opened on another screen
+    if (moved && draft && untouched()) draft = null;
+    if (draft && untouched() && running()) draft = null;  // the check was opened on another screen
     if (moved && finished) { finished = 0; open = false; }
     if (state.can_check && !offered.has(state.slide)) { offered.add(state.slide); if (offer() === 'new') say(`You can check slide ${state.slide} now`); }
     draw();
@@ -78,10 +91,20 @@ window.SCCheck = (() => {
     if (!open) {
       if (offer() === 'new') { draft = {slide: state.slide, question: '', options: ['', ''], correct: null, part: null, problem: null}; loadPlan(); }
       finished = 0;
+      shown = wanted();
       open = true;
       save();
       draw();
     }
+    toHeading();
+  }
+  /* From the form or a finished check to an earlier slide that was left without a decision. */
+  function goTo(check) {
+    if (working) return;
+    finished = 0;
+    shown = check.poll_id;
+    if (draft && untouched()) draft = null;
+    draw();
     toHeading();
   }
   function leave(back) {
@@ -106,8 +129,6 @@ window.SCCheck = (() => {
   page.addEventListener('keydown', event => {
     if (event.target.closest('.session-tabs') && event.key.startsWith('Arrow')) leave(false);
   }, true);
-  // While the question is written, an arrow key on a button must not move the class to another slide.
-  panel.addEventListener('keydown', event => { if (step === 'form' && event.key.startsWith('Arrow')) event.stopPropagation(); });
 
   async function loadPlan() {
     const asked = lecture;
@@ -135,10 +156,18 @@ window.SCCheck = (() => {
   const closeFirst = check => post(`/api/checks/${check.poll_id}/explain`);
   const closeAll = check => post(`/api/polls/${check.poll_id}/close`).then(() => null);
   const again = check => post(`/api/polls/${check.poll_id}/revote`).then(() => ({...check, stage: 'second', round: 2, voted: 0}));
-  const decide = (check, decision) => { finished = check.poll_id; return post(`/api/checks/${check.poll_id}/decide`, {decision}).catch(error => { finished = 0; throw error; }); };
+  const TOPIC = {removed: slide => `The topic of slide ${slide} was taken off My plan`, kept: slide => `Your own topic about slide ${slide} stays in My plan`};
+  async function decide(check, decision) {
+    finished = check.poll_id;
+    try {
+      const answer = await post(`/api/checks/${check.poll_id}/decide`, {decision});
+      if (answer.topic) showToast(TOPIC[answer.topic](check.slide));
+      return answer;
+    } catch (error) { finished = 0; throw error; }
+  }
 
   async function send(event) {
-    event.preventDefault();
+    event?.preventDefault();
     if (working || !draft) return;
     const answers = draft.options.map((text, index) => [text.trim(), index]).filter(([text]) => text);
     const correct = answers.findIndex(([, index]) => index === draft.correct);
@@ -146,7 +175,7 @@ window.SCCheck = (() => {
     const missing = !draft.question.trim() ? '#ck-question' : answers.length < 2 ? `[data-answer="${draft.options.findIndex(text => !text.trim())}"]` : correct < 0 ? 'input[type="radio"]' : '';
     if (missing) { problem({text: 'Write a question and two answers, and mark the correct one.'}); panel.querySelector(missing)?.focus(); return; }
     if (new Set(texts).size < texts.length) { problem({text: 'Each option must be different.'}); return; }
-    const button = event.submitter || panel.querySelector('[type="submit"]'), slide = draft.slide, asked = lecture;
+    const button = event?.submitter || panel.querySelector('[type="submit"]'), slide = draft.slide, asked = lecture;
     working = true;
     button.setAttribute('aria-disabled', 'true');
     problem(null);
@@ -161,16 +190,25 @@ window.SCCheck = (() => {
       if (asked !== lecture) return;
       if (error.code === 'POLL_OPEN') problem({text: 'A vote is already open.', button: ['Go to the open vote', goToVote]});
       else if (error.code === 'SLIDE_CHANGED') problem({text: error.message, button: [`Go back to slide ${slide}`, () => backToSlide(slide)]});
-      else if (error.code || (error.status >= 400 && error.status < 500)) {
-        if (error.code === 'PART_STARTED') { draft.part = null; loadPlan(); }  // the text stays and can be asked as a new question
-        problem({text: error.message});
-      } else problem({text: 'Voting did not open. Your text is still here. Try again.'});
+      else if (error.code === 'TASK_RUNNING') problem({text: error.message, button: ['End it and open voting', endTask]});
+      else if (draft.part && (error.code === 'PART_STARTED' || error.status === 404)) {
+        draft.part = null;  // the text stays and can be asked as a new question
+        save();
+        loadPlan();
+        problem({text: 'This question is no longer waiting in the plan. Press "Open voting" again to ask it as a new question.'});
+      } else if (error.code || (error.status >= 400 && error.status < 500)) problem({text: error.message});
+      else problem({text: 'Voting did not open. Your text is still here. Try again.'});
     } finally { working = false; button.removeAttribute('aria-disabled'); }
   }
   function goToVote() {
     const poll = openPoll();
     leave(false);
     if (poll) showPoll(poll.poll_id); else setSessionTab('polls');
+  }
+  async function endTask() {
+    const {part} = state;
+    try { if (hasClock(part)) await post(`/api/parts/${part.id}/end`); } catch (error) { problem({text: error.message}); return; }
+    send();
   }
   async function backToSlide(slide) {
     try { await post(`/api/sessions/${lecture.id}/slide`, {slide}); problem(null); toHeading(); }
@@ -193,19 +231,20 @@ window.SCCheck = (() => {
     const slot = document.querySelector('.ls-check');
     if (!slot) return;
     const what = lecture ? offer() : '', label = !what ? '' : what === 'new' ? 'Check this slide' : 'Back to the check';
-    const key = JSON.stringify([label, open]);
+    const key = open ? '' : label;  // while the check is open there is nothing to go back to
     if (slot.dataset.key === key) return;
     slot.dataset.key = key;
-    if (!label) { slot.replaceChildren(); return; }
+    if (!key) { slot.replaceChildren(); return; }
     const button = slot.querySelector('button') || slot.appendChild(makeButton('btn', '', press));
     button.textContent = label;
-    button.setAttribute('aria-expanded', String(open));
+    button.setAttribute('aria-expanded', 'false');
     button.setAttribute('aria-controls', 'slide-check');
   }
 
   function draw() {
-    const before = step, last = drawn, check = newest();
+    const before = step, last = drawn;
     step = stepNow();
+    const check = find(shown);
     if (!step && open && state) { open = false; save(); }
     drawButton();
     page.classList.toggle('checking', Boolean(step));
@@ -218,10 +257,19 @@ window.SCCheck = (() => {
       changedAt = performance.now();
       panel.dataset.step = step;
       panel.replaceChildren(build(check));
+      grow();
       if (inside) toHeading();
       if (before && ['first', 'second'].includes(step)) say('Voting is open');
       if (before && ['explain', 'result'].includes(step)) say('Voting is closed', ...results(check));
       if (step === 'done') say(DECISIONS[check.decision]);
+    }
+    const others = panel.querySelector('.ck-waiting');
+    if (others) {
+      const rest = waiting().filter(other => other.poll_id !== shown), key = JSON.stringify(rest.map(other => other.poll_id));
+      if (others.dataset.key !== key) {
+        others.dataset.key = key;
+        others.replaceChildren(...rest.map(other => makeButton('link-btn', `Slide ${other.slide} is waiting for your decision`, () => goTo(other))));
+      }
     }
     const count = panel.querySelector('.ck-count');
     const text = check && `Voting is open · ${check.voted} voted`;
@@ -240,6 +288,8 @@ window.SCCheck = (() => {
     const alert = el('div', 'ck-problem');
     alert.setAttribute('role', 'alert');
     foot.append(alert);
+    // Not while the class votes or listens: then there is one thing to do.
+    const others = ['form', 'busy', 'result', 'done'].includes(step) ? [el('div', 'ck-waiting')] : [];
     const main = (label, work, look = 'btn btn-ink') => { const node = makeButton(`${look} btn-lg`, label, work && (() => act(node, work))); foot.append(node); return node; };
     ({
       form() {
@@ -255,10 +305,10 @@ window.SCCheck = (() => {
       },
       first() {
         body.append(el('p', 'ck-big ck-count'), questionOf(check));
-        main('Close voting', () => closeFirst(newest()));
+        main('Close voting', () => closeFirst(check));
       },
       explain() {
-        body.append(el('p', 'ck-big', 'Explain again, then open a second vote.'), ...facts(results(check)), questionOf(check),
+        body.append(el('p', 'ck-big', 'Explain again, then open a second vote.'), ...facts(results(check)), ...toExplain(check), questionOf(check),
           el('p', 'sc-hint', 'The projector shows the slide again. The answer stays hidden.'));
         main('Vote again', () => again(check));
         main('Finish without a second vote', () => closeAll(check), 'btn btn-quiet');
@@ -269,8 +319,10 @@ window.SCCheck = (() => {
       },
       result() {
         body.append(...change(check), questionOf(check));
-        main('Clear now', () => decide(check, 'clear'));
-        main('Bring back next class', () => decide(check, 'next'), 'btn btn-quiet');
+        // The second vote did not help, so coming back to it is the first offer.
+        const same = check.both && check.both.after_correct <= check.both.before_correct && check.both.after_correct < check.both.students;
+        const ways = [['Clear now', 'clear'], ['Bring back next class', 'next']];
+        (same ? ways.reverse() : ways).forEach(([label, decision], index) => main(label, () => decide(check, decision), index ? 'btn btn-quiet' : undefined));
       },
       done() {
         const text = el('p', `ck-big ck-decided ck-${check.decision}`);
@@ -279,8 +331,17 @@ window.SCCheck = (() => {
         foot.append(makeButton('btn btn-ink btn-lg', 'Close', () => leave(true)));
       }
     })[step]();
+    body.prepend(...others);
     root.append(head, body, foot);
     return root;
+  }
+  /* Only for the lecturer: what to talk about before the second vote. */
+  function toExplain({to_explain: about}) {
+    if (!about) return [];
+    const list = el('dl', 'ck-explain'), add = (label, texts) => list.append(el('dt', '', label), ...texts.map(text => userText('dd', '', text)));
+    add('Correct answer', [about.correct]);
+    if (about.wrong?.length) add(about.wrong.length === 1 ? `Most common wrong answer · ${about.count} chose it` : `Most common wrong answers · ${about.count} chose each`, about.wrong);
+    return [list, el('p', 'sc-hint', 'Only you see this.')];
   }
   const questionOf = check => userText('p', 'ck-question', state.polls.find(poll => poll.poll_id === check.poll_id)?.question || check.question || '');
   const facts = texts => texts.map(text => el('p', 'ck-fact', text));
@@ -295,6 +356,8 @@ window.SCCheck = (() => {
         Object.assign(draft, {question: part.title, options: [...part.options], correct: part.correct_option, part: part.id, problem: null});
         save();
         panel.replaceChildren(build());
+        draw();
+        grow();
         (draft.correct === null ? panel.querySelector('input[type="radio"]') : panel.querySelector('[type="submit"]')).focus();
       });
       button.setAttribute('aria-pressed', String(draft?.part === part.id));
@@ -309,28 +372,37 @@ window.SCCheck = (() => {
     return box;
   }
 
+  /* A field is as tall as its text, so a long question or answer can be read whole. */
+  function grow(fields = panel.querySelectorAll('textarea')) {
+    fields.forEach(field => { field.style.height = 'auto'; field.style.height = `${field.scrollHeight + field.offsetHeight - field.clientHeight}px`; });
+  }
+  addEventListener('resize', () => grow());
+
   function fields() {
     const label = el('label', 'field-label', 'The question'), question = el('textarea', 'field-control');
     label.htmlFor = 'ck-question';
     Object.assign(question, {id: 'ck-question', rows: 2, maxLength: 300, dir: 'auto', value: draft.question});
-    question.addEventListener('input', () => { draft.question = question.value; save(); });
+    question.addEventListener('input', () => { draft.question = question.value; grow([question]); save(); });
     const set = el('fieldset', 'ck-answers');
     set.append(el('legend', 'field-label', 'Mark the correct answer'));
     const add = makeButton('link-btn', 'Add an answer', () => {
       draft.options.push('');
       add.before(row('', draft.options.length - 1));
       add.classList.toggle('hidden', draft.options.length >= MOST_ANSWERS);
-      set.querySelector(`[data-answer="${draft.options.length - 1}"]`).focus();
+      const field = set.querySelector(`[data-answer="${draft.options.length - 1}"]`);
+      grow([field]);
+      field.focus();
     });
     const row = (text, index) => {
-      const line = el('div', 'ck-answer'), mark = el('label', 'ck-mark'), radio = el('input'), input = el('input', 'field-control');
+      const line = el('div', 'ck-answer'), mark = el('label', 'ck-mark'), radio = el('input'), input = el('textarea', 'field-control');
       Object.assign(radio, {type: 'radio', name: 'ck-correct', checked: draft.correct === index});
       radio.setAttribute('aria-label', `Answer ${index + 1} is correct`);
       radio.addEventListener('change', () => { draft.correct = index; save(); });
-      Object.assign(input, {type: 'text', maxLength: 100, dir: 'auto', value: text, placeholder: `Answer ${index + 1}`, autocomplete: 'off'});
+      Object.assign(input, {rows: 1, maxLength: 100, dir: 'auto', value: text, placeholder: `Answer ${index + 1}`, autocomplete: 'off'});
       input.setAttribute('aria-label', `Answer ${index + 1}`);
       input.dataset.answer = index;
-      input.addEventListener('input', () => { draft.options[index] = input.value; save(); });
+      input.addEventListener('input', () => { draft.options[index] = input.value.replace(/\s*\n\s*/g, ' '); grow([input]); save(); });
+      input.addEventListener('keydown', event => { if (event.key === 'Enter' && !event.isComposing) { event.preventDefault(); input.form.requestSubmit(); } });  // an answer is one line of text
       mark.append(radio);
       line.append(mark, input);
       return line;
@@ -346,7 +418,8 @@ window.SCCheck = (() => {
   function results(check) {
     if (check.both) return [`Correct in both votes compared: first ${check.both.before_correct} of ${check.both.students}, now ${check.both.after_correct} of ${check.both.students}`];
     const first = check.first ? [`Correct in the first vote: ${check.first.correct} of ${check.first.voters}`] : [];
-    return check.round === 2 || !check.first ? ['Too few to compare', ...first] : first;
+    if (check.round === 2) return ['Too few to compare', ...first];
+    return check.first ? first : [check.voted ? 'Fewer than 3 voted' : 'Nobody voted'];
   }
   function change(check) {
     const nodes = [];
@@ -364,5 +437,12 @@ window.SCCheck = (() => {
   // For the slide map after class and for the suggestions of the next class.
   const story = check => [lostText(check), ...results(check), DECISIONS[check.decision] || 'Not decided yet'];
 
-  return {story};
+  /* A question that was written and not asked. One that still waits in the plan is safe there. */
+  function unsent() {
+    const same = draft && plan.find(part => part.id === draft.part);
+    const safe = same && same.title === draft.question && same.correct_option === draft.correct && same.options.join('\n') === draft.options.join('\n');
+    return draft && !untouched() && !safe ? draft.slide : 0;
+  }
+  // While the question is written, an arrow key never moves the class to another slide, wherever the focus is.
+  return {story, unsent, get writing() { return step === 'form'; }};
 })();

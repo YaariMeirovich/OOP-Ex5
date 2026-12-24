@@ -85,6 +85,7 @@ function drawProjector() {
   byId('pj-title').querySelector('p').textContent = !state.is_active ? 'The lecture has ended'
     : checkin ? 'Welcome. Scan the code to check in.' : 'Welcome';
   if (pollShown) drawProjectorPoll(poll);
+  if (projector.checkin !== checkin) projector.checkin = checkin, fitPoll();
 
   byId('pj-course').textContent = state.title ? `${state.course_title} · ${state.title}` : state.course_title;
   byId('pj-count').textContent = state.checked_in_count === 1 ? '1 student checked in' : `${state.checked_in_count} students checked in`;
@@ -127,7 +128,25 @@ function drawProjectorPoll(poll) {
   options.append(...pollOptionNodes(poll));
   box.replaceChildren(top, userText('h1', '', poll.question), options);
   if (!poll.results) box.appendChild(makeNode('p', 'pj-hidden-note', 'Results appear after voting closes'));
+  fitPoll();
 }
+
+/* Every answer must be on the screen. When the text is long the type gets smaller in steps, then the check-in code
+   makes room, and then the answers stand in two columns. */
+const POLL_FITS = [[1], [.9], [.9, 'code'], [.8, 'code'], [.9, 'code', 'columns'], [.8, 'code', 'columns'], [.72, 'code', 'columns'],
+                   [.64, 'code', 'columns'], [.56, 'code', 'columns'], [.48, 'code', 'columns'], [.4, 'code', 'columns']];
+function fitPoll() {
+  const main = byId('pj-main'), box = byId('pj-poll'), stage = byId('pj-stage');
+  if (box.classList.contains('hidden')) { stage.classList.remove('pj-small-code'); return; }
+  for (const [size, ...ways] of POLL_FITS) {
+    box.style.setProperty('--fit', size);
+    box.classList.toggle('pj-columns', ways.includes('columns'));
+    stage.classList.toggle('pj-small-code', ways.includes('code'));
+    if (main.scrollHeight <= main.clientHeight) return;
+  }
+}
+// The window, the check-in column, the font or the language changed.
+const pollSizes = new ResizeObserver(() => requestAnimationFrame(fitPoll));
 
 // ---- Check-in code: a new one every 10 seconds. An expired code is never left on the screen. ----
 async function refreshCode() {
@@ -191,5 +210,7 @@ window.addEventListener('storage', event => {
 });
 document.addEventListener('DOMContentLoaded', () => {
   document.title = 'SmartClass Live · Lecture';
+  pollSizes.observe(byId('pj-stage'));
+  pollSizes.observe(byId('pj-poll'));
   startProjector();
 });

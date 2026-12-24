@@ -155,16 +155,27 @@ body.projector { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; he
 .pj-poll { width: min(100%, 1100px); }
 .pj-poll-top { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 20px; margin-bottom: 14px; font-size: clamp(16px, 1.5vw, 26px); }
 .pj-poll-step { padding: 4px 16px; border-radius: 999px; background: var(--marker); color: var(--marker-ink); font-weight: 700; }
-.pj-poll h1 { margin-bottom: 1.5vh; font-size: clamp(26px, 3vw, 54px); overflow-wrap: anywhere; }
+.pj-poll h1 { margin-bottom: 1.5vh; font-size: calc(var(--fit, 1) * clamp(26px, 3vw, 54px)); overflow-wrap: anywhere; }
 .pj-poll .sc-poll-option { margin-top: 1.2vh; padding: 1.2vh 18px; border: 2px solid var(--chalk-dim); background: var(--board-2); font-size: clamp(18px, 1.8vw, 32px); }
 .pj-poll .sc-poll-option.pv-is-correct { border-color: var(--live); }
 .pj-poll .sc-poll-votes, .pj-poll .pv-round, .pj-poll .pv-round .sc-poll-votes { color: var(--chalk); }
 .pj-poll .sc-poll-results { height: 14px; background: rgba(238,242,246,.16); }
 .pj-hidden-note { margin-top: 2vh; }
+/* A long question: see fitPoll in projector.js */
+.pj-poll.pj-columns .pv-options { display: grid; grid-template-columns: 1fr 1fr; align-items: center; column-gap: 1.6vw; }
+.pj-poll.pj-columns .pv-options:not(:has(.sc-poll-results)) { align-items: stretch; }
+.pj-poll.pj-columns h1 { font-size: calc(var(--fit, 1) * .8 * clamp(26px, 3vw, 54px)); }  /* the longest text gives room to the answers */
+.pj-poll.pj-columns .pj-hidden-note { margin-top: 1.2vh; }
+@media (min-width: 861px) {
+  .pj-stage.pj-with-checkin.pj-small-code { grid-template-columns: minmax(0, 1fr) minmax(210px, 21vw); }
+  .pj-small-code :is(#pj-qr, .pj-qr-wait) { width: min(18vw, 42vh); }
+  .pj-small-code .pj-checkin h2 { font-size: clamp(20px, 1.9vw, 40px); }
+  .pj-small-code .pj-code { font-size: clamp(24px, 2.6vw, 52px); }
+}
 /* Nothing about a poll is smaller than 1.5% of the screen width (29px at 1920), so the last row can read it. */
 body.projector .pj-poll { width: min(100%, 1640px); }
-body.projector .pj-poll :is(.pj-poll-top, .pj-hidden-note, .pv-both, .pv-tag, .sc-poll-votes, .pv-round, .pv-compare-head, .pv-compare-head strong) { font-size: max(15px, 1.5vw); }
-body.projector .pj-poll div.sc-poll-option { min-height: 0; margin-top: 1.4vh; font-size: max(17px, 1.8vw); line-height: 1.25; }
+body.projector .pj-poll :is(.pj-poll-top, .pj-hidden-note, .pv-both, .pv-tag, .sc-poll-votes, .pv-round, .pv-compare-head, .pv-compare-head strong) { font-size: max(15px, var(--fit, 1) * 1.5vw); }
+body.projector .pj-poll div.sc-poll-option { min-height: 0; margin-top: calc(var(--fit, 1) * 1.4vh); font-size: calc(var(--fit, 1) * max(17px, 1.8vw)); line-height: 1.25; }
 body.projector .pj-poll .pv-tag { padding: 0 .6em; line-height: 1.35; }
 body.projector .pj-poll .sc-poll-results { height: 1.5vh; margin: .5vh 0 0; }
 /* After a revote: every answer over its two bars, side by side, so six answers fit on one screen */
@@ -217,6 +228,15 @@ body.projector .pj-poll .pv-options:has(.pv-round) div.sc-poll-option { margin-t
 .ck-foot { position: sticky; bottom: 0; display: flex; flex-wrap: wrap; gap: 8px; padding: 14px 22px 16px; border-top: 1px solid var(--rule); border-radius: 0 0 var(--r-lg) var(--r-lg); background: var(--sheet); }
 .ck-foot .btn[aria-disabled="true"] { opacity: .6; cursor: default; }
 .ck-problem:empty { display: none; }
+.ck-waiting:empty { display: none; }
+.ck-waiting { display: grid; justify-items: start; margin-block-end: 10px; }
+.ck-waiting .link-btn { min-height: 44px; text-align: start; }
+.ck-explain { display: grid; gap: 4px; margin: 14px 0 0; }
+.ck-explain dt { font-size: 15px; font-weight: 600; }
+.ck-explain dd { margin: 0 0 8px; padding: 10px 14px; border: 1px solid var(--rule-2); border-radius: 10px; font-weight: 600; overflow-wrap: anywhere; }
+.ck-explain dt:first-child + dd { border-color: var(--live); box-shadow: inset 0 0 0 1px var(--live); }
+.ck-step textarea { overflow: hidden; resize: none; }
+.ck-answer textarea { min-height: 48px; }
 .ck-problem { display: grid; justify-items: start; gap: 8px; flex-basis: 100%; color: var(--red); font-weight: 600; }
 .ck-plan:empty { display: none; }
 .ck-plan { margin-top: 14px; }

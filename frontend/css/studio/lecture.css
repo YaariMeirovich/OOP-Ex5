@@ -510,6 +510,15 @@ html:has(.ls-vote-bar:not(.hidden)) #app-toast { bottom: 92px; }
 .ck-foot .btn { width: 100%; min-height: 50px; }
 .ck-foot .btn[aria-disabled="true"] { opacity: .6; cursor: default; }
 .ck-problem:empty { display: none; }
+.ck-waiting:empty { display: none; }
+.ck-waiting { display: grid; justify-items: start; margin-block-end: 10px; }
+.ck-waiting .link-btn { min-height: 44px; text-align: start; }
+.ck-explain { display: grid; gap: 4px; margin: 14px 0 0; }
+.ck-explain dt { font-size: 15px; font-weight: 600; }
+.ck-explain dd { margin: 0 0 8px; padding: 10px 14px; border-radius: var(--sheet); background: var(--apricot-2); font-weight: 600; overflow-wrap: anywhere; }
+.ck-explain dt:first-child + dd { background: var(--foam); }
+.ck-step textarea { overflow: hidden; resize: none; }
+.ck-answer textarea { min-height: 48px; }
 .ck-problem { display: grid; gap: 8px; color: var(--stop); font-weight: 600; }
 .ck-plan:empty { display: none; }
 .ck-plan { margin-top: 14px; }

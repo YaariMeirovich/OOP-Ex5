@@ -407,7 +407,7 @@ A filled diamond means "belongs to and is deleted with". A plain arrow is an opt
 | Photo estimate | `count.prepare`, `count.ask_gemini`, `count.summarize` |
 | Live | `live.snapshot`, `hub.publish`, `hub.kick` |
 | Polls | `discussion.poll_view`, `discussion.student_safe`, `discussion.require_free` |
-| Slide check | `slide_check.open_check`, `slide_check.decide`, `discussion.check_view`, `planning.bring_back` |
+| Slide check | `slide_check.open_check`, `slide_check.decide`, `discussion.check_view`, `planning.bring_back`, `planning.take_off` |
 | Homework | `review.review_once`, `assignments.student_view`, `assignments.set_grade` |
 
 ## 2. Sequence diagrams

@@ -65,6 +65,8 @@ async function endLecture() {
     const left = SCRun.notReached(), promised = SCPlan.promisedToday();
     if (left) lines.push(left === 1 ? '1 part was not reached. It moves to the next class.' : `${left} parts were not reached. They move to the next class.`);
     if (promised) lines.push(promised === 1 ? 'You saved 1 question for follow-up today. It waits first under "Next class".' : `You saved ${promised} questions for follow-up today. They wait first under "Next class".`);
+    const unsent = SCCheck.unsent();
+    if (unsent) lines.push(`Your question about slide ${unsent} was not asked yet. It will not be kept.`);
     if (id !== currentSessionId || !confirm(lines.map(line => SC_I18N.t(line)).join('\n\n'))) return;
     const result = await api(`/api/sessions/${id}/close`, {method: 'POST', json: {approve_mismatch: missing !== null}});
     if (id !== currentSessionId) return;

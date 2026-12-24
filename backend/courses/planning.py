@@ -363,15 +363,17 @@ def next_class(course_id: str, user: auth.CurrentUser, db: auth.Db):
 def bring_back(db, lecture: models.Session, slide: int, user) -> int:
     """The slide goes into the plan like a suggestion that was accepted. Inside an open transaction; returns the topic.
 
-    A topic that already waits, from this slide or with the same name, is used again."""
+    The topic of this slide is used again. A slide with the same name that still waits from another lecture moves here, so
+    the plan has it once and shows the newest result."""
     source = f"{lecture.id}:{slide}"
     found = find_evidence(db, lecture.course, wanted=[("lost", source)]).get(("lost", source))
     require(found, 404, "This topic is no longer available")
-    items = db.query(models.PlanItem).filter_by(course_id=lecture.course_id).all()
-    old = (next((item for item in items if (item.kind, item.source_id) == ("lost", source)), None)
+    items = db.query(models.PlanItem).filter_by(course_id=lecture.course_id, kind="lost").all()
+    old = (next((item for item in items if item.source_id == source), None)
            or next((item for item in items if not item.done and topic_key(item.label) == topic_key(found["label"])), None))
     if old:
         old.done, old.covered_at = False, None
+        old.source_id, old.session_id, old.slide = source, lecture.id, slide
         return old.id
     sandbox.check_room(db, user, models.PlanItem, course_id=lecture.course_id)
     item = models.PlanItem(course_id=lecture.course_id, kind="lost", source_id=source, session_id=lecture.id, slide=slide,
@@ -379,6 +381,22 @@ def bring_back(db, lecture: models.Session, slide: int, user) -> int:
     db.add(item)
     db.flush()
     return item.id
+
+
+def take_off(db, lecture: models.Session, slide: int) -> str | None:
+    """The slide is clear now, after it was brought back earlier in this lecture. Inside an open transaction.
+
+    "removed": the topic waited exactly as bring_back wrote it. "kept": the lecturer gave it other words or already asked
+    about it, so it stays. None: no topic of this slide waits."""
+    source = f"{lecture.id}:{slide}"
+    item = db.query(models.PlanItem).filter_by(course_id=lecture.course_id, kind="lost", source_id=source, done=False).first()
+    if not item:
+        return None
+    asked = db.query(models.Poll.id).filter_by(plan_item_id=item.id).first()
+    if asked or item.label != slide_label(lecture, slide, media.slide_names(lecture.id))[:200]:
+        return "kept"
+    db.delete(item)
+    return "removed"
 
 
 @router.post("/courses/{course_id}/plan")

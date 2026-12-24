@@ -483,7 +483,7 @@ window.SCLive = (() => {
 
   document.addEventListener('keydown', event => {
     if (!state || !parts?.back || document.querySelector('.join-overlay:not(.hidden)')) return;
-    const by = slideStep(event);
+    const by = SCCheck.writing ? 0 : slideStep(event);
     if (by) { event.preventDefault(); step(by); }
   });
   document.addEventListener('sc:forum-filter', () => { if (state) draw(); });

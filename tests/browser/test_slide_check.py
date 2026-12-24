@@ -3,7 +3,7 @@ import re
 
 import pytest
 
-from tests.browser.conftest import COURSE, open_lecture, sideways
+from tests.browser.conftest import COURSE, open_lecture, read_qr, sideways
 
 STUDENTS = ["student@example.com", "student2@example.com", "student3@example.com"]
 BUTTON, MAIN = ".ls-check button", ".ck-foot .btn-ink"
@@ -230,3 +230,194 @@ def test_no_slides_no_button_and_no_slide_words(people, api, classroom):
     phones[0].wait_for_selector("#vote-bar:has-text('A poll is open')")
     phones[0].click("#tab-polls")
     assert "slide" not in phones[0].inner_text(".poll-card").lower()
+
+
+# ---- Found by fresh testers ----
+LONG = ("When a student loses the connection in the middle of the lecture and returns ten minutes later, while the lecturer has already "
+        "moved three slides forward and opened a new question about the last one, which slide will the screen of this student show first, "
+        "and what decides it, given that every connection starts with a full state?")
+LONG_ANSWERS = ("The first slide that was missed, and then all the others one after the other until the class is here",
+                "The slide on the board now, because the server sends the current state on every new connection",
+                "Nothing at all, until the lecturer presses the refresh button or opens the whole lecture again now",
+                "Only the slides that were marked as important, and then a message that the connection was lost")
+
+
+def make_check(api, desk, lecture, phones, question="What is on top?", answers=("The oldest", "The newest"), first=(0, 0, 1)):
+    poll = api(desk, "POST", f"/api/sessions/{lecture}/check", {"slide": 2, "question": question, "options": list(answers), "correct_option": 1})["poll_id"]
+    for page, option in zip(phones, first):
+        api(page, "POST", f"/api/polls/{poll}/vote", {"option": option})
+    return poll
+
+
+@pytest.mark.parametrize("size", [(1366, 768), (1920, 1080)], ids=["laptop", "hd"])
+def test_the_projector_shows_every_answer_beside_the_code(people, api, classroom, lost, size):
+    desk, lecture = classroom.lecturer, classroom.id
+    lost()
+    board = people("lecturer@example.com", hebrew=True)
+    board.set_viewport_size({"width": size[0], "height": size[1]})
+    board.goto(board.url.split("/#")[0].rstrip("/") + f"/projector#{lecture}")
+    for length in (60, 130, 300):
+        poll = make_check(api, desk, lecture, (), LONG[:length], LONG_ANSWERS)
+        board.wait_for_function("text => document.querySelector('.pj-poll h1')?.innerText.includes(text)", arg=LONG[:40])
+        board.wait_for_timeout(300)
+        assert board.is_visible("#pj-qr")
+        seen = board.evaluate("""() => { const main = document.querySelector('#pj-main').getBoundingClientRect(), answers = [...document.querySelectorAll('.pj-poll .sc-poll-option')];
+          return {count: answers.length, inside: answers.every(node => { const box = node.getBoundingClientRect(); return box.top >= main.top && box.bottom <= main.bottom && box.left >= main.left && box.right <= main.right; }),
+                  type: parseFloat(getComputedStyle(answers[0]).fontSize), qr: document.querySelector('#pj-qr').offsetWidth, over: document.querySelector('#pj-main').scrollHeight - document.querySelector('#pj-main').clientHeight}; }""")
+        assert seen["count"] == 4 and seen["inside"] and seen["over"] <= 0, (length, seen)
+        assert seen["type"] >= size[1] / 48 and seen["qr"] >= size[0] * .17, (length, seen)
+        api(desk, "POST", f"/api/polls/{poll}/close")
+    assert "#checkin=" in read_qr(board, "#pj-qr")
+
+
+def test_a_part_does_not_close_the_check(api, classroom, lost):
+    desk, lecture = classroom.lecturer, classroom.id
+    phones = lost()
+    poll = make_check(api, desk, lecture, phones)
+    api(desk, "POST", f"/api/checks/{poll}/explain")
+    desk.click("#tab-forum")
+    desk.click("[data-key=now]")
+    desk.fill("#part-title", "Write one line")
+    desk.click(".rn-form [type=submit]")
+    desk.wait_for_selector(".rn-form :text('Finish the slide check first')")
+    desk.click("#tab-polls")
+    assert desk.locator("button:has-text('Discuss and revote')").count() == 0
+    desk.click(".poll-card button:has-text('Vote again')")
+    desk.wait_for_selector("#app-toast:has-text('Second vote is open')")
+    assert "discuss" not in desk.inner_text("#app-toast")
+
+
+def test_a_check_asks_before_it_ends_a_task(api, classroom, lost):
+    desk, lecture = classroom.lecturer, classroom.id
+    lost()
+    api(desk, "POST", f"/api/courses/{COURSE}/parts", {"kind": "task", "title": "Sketch it", "minutes": 5, "session_id": lecture, "start": True})
+    desk.click(BUTTON)
+    step(desk, "form")
+    write(desk)
+    desk.click(MAIN)
+    desk.wait_for_selector(".ck-problem:has-text('A task is running')")
+    assert desk.input_value("#ck-question") == "What is on top?"
+    desk.click(".ck-problem button")
+    step(desk, "first")
+    assert desk.locator("#class-run .rn-clock").count() == 0
+
+
+def test_the_arrows_rest_while_the_question_is_written(classroom, lost):
+    desk = classroom.lecturer
+    lost()
+    desk.click(BUTTON)
+    step(desk, "form")
+    desk.evaluate("document.activeElement.blur()")
+    desk.keyboard.press("ArrowRight")
+    desk.keyboard.press("ArrowLeft")
+    desk.keyboard.press("ArrowLeft")
+    desk.wait_for_timeout(300)
+    assert desk.evaluate("SCLive.view().slide") == 2
+    desk.click(".ck-close")
+    desk.keyboard.press("ArrowRight")
+    desk.wait_for_function("SCLive.view().slide === 3")
+
+
+def test_a_question_that_left_the_plan_is_asked_as_a_new_one(api, classroom, lost):
+    desk, lecture = classroom.lecturer, classroom.id
+    part = api(desk, "POST", f"/api/courses/{COURSE}/parts", {"kind": "question", "title": "Which end?", "minutes": 5,
+        "options": ["Top", "Bottom"], "correct_option": 0, "session_id": lecture})["id"]
+    lost()
+    desk.click(BUTTON)
+    desk.click(".ck-planned:has-text('Which end?')")
+    api(desk, "DELETE", f"/api/parts/{part}")
+    desk.wait_for_timeout(750)
+    desk.click(MAIN)
+    desk.wait_for_selector(".ck-problem:has-text('no longer waiting in the plan')")
+    assert desk.input_value("#ck-question") == "Which end?"
+    desk.click(MAIN)
+    step(desk, "first")
+
+
+@pytest.mark.parametrize("hebrew", [False, True], ids=["en", "he"])
+def test_an_undecided_slide_stays_reachable(api, classroom, lost, hebrew):
+    desk, lecture = classroom.lecturer, classroom.id
+    phones = lost(hebrew)
+    first = make_check(api, desk, lecture, phones)
+    desk.click(BUTTON)
+    api(desk, "POST", f"/api/polls/{first}/close")
+    api(desk, "POST", f"/api/sessions/{lecture}/slide", {"slide": 3})
+    desk.wait_for_function("SCLive.view().slide === 3")
+    for page in phones:
+        page.wait_for_function("SCLive.view().slide === 3")
+        api(page, "POST", f"/api/sessions/{lecture}/lost", {"lost": True, "slide": 3})
+    desk.wait_for_function("document.querySelectorAll('.ls-readout strong')[1].textContent === '3'")
+    assert "2" in desk.inner_text("#ck-title"), "the open decision is not taken away by the next slide"
+    desk.click(".ck-close")
+    desk.wait_for_selector(f".ls-check button:has-text('{'בדיקת השקופית' if hebrew else 'Check this slide'}')")
+    desk.click(BUTTON)
+    step(desk, "form")
+    assert desk.locator(BUTTON).count() == 0, "nothing to go back to while it is open"
+    waits = f".ck-waiting button:has-text('{'שקופית 2 מחכה להחלטה שלכם' if hebrew else 'Slide 2 is waiting for your decision'}')"
+    assert desk.is_visible(waits)
+    write(desk, "Another question?")
+    desk.click(MAIN)
+    step(desk, "first")
+    assert desk.locator(".ck-waiting").count() == 0
+    desk.click(MAIN)  # nobody voted
+    step(desk, "result")
+    assert ("אף אחד לא הצביע" if hebrew else "Nobody voted") in desk.inner_text(".ck-body")
+    desk.click(MAIN)
+    step(desk, "done")
+    desk.click(waits)
+    step(desk, "result")
+    assert "2" in desk.inner_text("#ck-title")
+    desk.click(".ck-foot .btn-quiet")
+    step(desk, "done")
+    assert desk.locator(".ck-waiting button").count() == 0
+    decided = {item["slide"]: item["check"]["decision"] for item in api(desk, "GET", f"/api/sessions/{lecture}/question-heatmap")["slides"] if item["check"]}
+    assert decided == {2: "next", 3: "clear"}
+
+
+def test_what_to_explain_and_the_offer_when_nothing_rose(api, classroom, lost):
+    desk, lecture = classroom.lecturer, classroom.id
+    phones = lost()
+    poll = make_check(api, desk, lecture, phones, answers=("The oldest", "The newest"))
+    desk.click(BUTTON)
+    step(desk, "first")
+    desk.click(MAIN)
+    step(desk, "explain")
+    assert desk.locator(".ck-explain dd").all_inner_texts() == ["The newest", "The oldest"]
+    assert "2 chose it" in desk.inner_text(".ck-explain")
+    desk.click(MAIN)
+    step(desk, "second")
+    for page, option in zip(phones, (0, 0, 1)):
+        api(page, "POST", f"/api/polls/{poll}/vote", {"option": option})
+    desk.wait_for_function("document.querySelector('.ck-count').innerText.includes('3')")
+    desk.click(MAIN)
+    step(desk, "result")
+    assert desk.inner_text(MAIN) == "Bring back next class"
+    desk.click(MAIN)
+    step(desk, "done")
+    api(desk, "POST", f"/api/sessions/{lecture}/check", {"slide": 2, "question": "Now?", "options": ["a", "b"], "correct_option": 0})
+    step(desk, "first")
+    desk.click(MAIN)
+    step(desk, "result")
+    desk.click(MAIN)
+    desk.wait_for_selector("#app-toast:has-text('The topic of slide 2 was taken off My plan')")
+
+
+def test_long_answers_grow_and_the_end_mentions_the_question(classroom, lost):
+    desk = classroom.lecturer
+    lost()
+    desk.click(BUTTON)
+    step(desk, "form")
+    write(desk, LONG, LONG_ANSWERS[:2])
+    whole = "nodes => nodes.every(node => node.scrollHeight <= node.clientHeight + 1)"
+    assert desk.locator(".ck-step textarea").evaluate_all(whole)
+    assert desk.locator("[data-answer='0']").bounding_box()["height"] > 60 and sideways(desk) <= 0
+    desk.reload()
+    step(desk, "form")
+    assert desk.locator(".ck-step textarea").evaluate_all(whole)
+    desk.evaluate("window.confirm = text => { window.asked = text; return false; }")
+    desk.click("#btn-end-lecture")
+    desk.wait_for_function("window.asked")
+    assert "Your question about slide 2 was not asked yet" in desk.evaluate("window.asked")
+    desk.focus("[data-answer='0']")
+    desk.keyboard.press("Enter")  # an answer is one line, so Enter sends like before
+    step(desk, "first")

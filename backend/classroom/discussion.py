@@ -284,6 +284,17 @@ def check_pause(poll: models.Poll) -> str | None:
     return "over" if poll.round == 2 else "now" if poll_open(poll) else None
 
 
+def to_explain(poll: models.Poll, options: list[int]) -> dict:
+    """What the lecturer should talk about: the correct answer, and the wrong one that most chose (several when equal).
+
+    A few voters say nothing about the class, so then wrong is None."""
+    wrong = Counter(option for option in options if option != poll.correct_option)
+    most = max(wrong.values(), default=0)
+    return {"correct": poll.options[poll.correct_option],
+            "wrong": [poll.options[option] for option in sorted(wrong) if wrong[option] == most]
+            if len(options) >= MIN_GROUP else None, "count": most if len(options) >= MIN_GROUP else None}
+
+
 def check_view(poll: models.Poll) -> dict | None:
     """The whole story of a checked slide, for the lecturer only: lost, first vote, second vote, decision."""
     check = poll.slide_check
@@ -295,6 +306,7 @@ def check_view(poll: models.Poll) -> dict | None:
             "voted": sum(vote.round == poll.round for vote in poll.votes),
             "first": {"correct": first.count(poll.correct_option), "voters": len(first)}
             if stage != "first" and len(first) >= MIN_GROUP else None,
+            "to_explain": to_explain(poll, first) if stage == "explain" else None,
             "both": both_rounds(poll), "decision": check.decision}
 
 

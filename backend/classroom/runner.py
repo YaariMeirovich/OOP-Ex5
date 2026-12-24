@@ -234,8 +234,15 @@ def checked_topic(db, part) -> int | None:
     return same[0] if len(same) == 1 else None
 
 
+def require_no_check(lecture):
+    """A slide check runs until its second vote. Going on would close it, show the answer and lose that vote."""
+    if any(poll.slide_check and discussion.poll_open(poll) for poll in lecture.polls):
+        refuse(409, "CHECK_OPEN", "Finish the slide check first")
+
+
 def begin(db, part, user):
     lecture = part.session or db.get(models.Session, part.session_id)
+    require_no_check(lecture)
     if before := current(lecture):
         close_question(before)
         end_part(before)
@@ -278,6 +285,8 @@ def stop_part(part_id: int, user: auth.CurrentUser, db: auth.Db):
     with write_lock(db):
         part = live_part(db, part_id, user)
         if part.status == "current":
+            if part.kind == "question":
+                require_no_check(part.session)
             close_question(part)
             end_part(part)
         session_id = part.session_id

@@ -1041,3 +1041,12 @@ html[dir="rtl"] :is(input, textarea)[dir="auto"]:placeholder-shown { direction: 
   .btn-lg, .auth-submit { min-height: 50px; }
   #mobile-photo-link { display: inline-flex; align-items: center; min-height: 44px; }
 }
+
+/* ---------- Invite codes on a public test site ---------- */
+.invite-toggle { display: block; margin-top: 16px; }
+.invite-box { margin-top: 10px; padding: 16px; border: 1px solid var(--rule); border-radius: var(--r); }
+.invite-box .field-label { display: block; margin-top: 12px; }
+.invite-box :is(.field-control, .form-input, .primary-btn) { width: 100%; min-height: 48px; }
+.invite-box .primary-btn { margin-top: 12px; }
+#invite-msg:empty { display: none; }
+#invite-msg { margin-top: 10px; color: var(--red); font-weight: 600; }

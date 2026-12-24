@@ -6,7 +6,8 @@ def test_application_starts_and_signs_in(lecturer):
 
 
 def test_health_never_reports_secrets(app):
-    assert app.get("/api/health").json() == {"ok": True, "demo": True, "email": False, "gemini": False, "zoom": False}
+    assert app.get("/api/health").json() == {"ok": True, "demo": True, "email": False, "invites": False,
+                                            "gemini": False, "zoom": False}
 
 
 def test_cross_site_write_is_blocked(app):

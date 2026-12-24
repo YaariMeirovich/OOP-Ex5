@@ -99,6 +99,18 @@
             <button id="otp-resend" class="timer-resend" type="button" onclick="requestOtp()">↻ Request a new code</button>
           </div>
 
+          <!-- Only on a public test site with private invite codes -->
+          <button id="invite-toggle" class="link-btn invite-toggle hidden" type="button" aria-expanded="false" aria-controls="invite-box" onclick="toggleInvite()">I have an invite code</button>
+          <form id="invite-box" class="invite-box hidden" onsubmit="event.preventDefault(); useInvite();">
+            <p>Test accounts with fictional names. Do not enter real personal information.</p>
+            <label class="field-label" for="invite-account">Test account</label>
+            <select id="invite-account" class="field-control"></select>
+            <label class="field-label" for="invite-code">Invite code</label>
+            <input class="form-input" type="password" id="invite-code" autocomplete="off" maxlength="200" dir="ltr" aria-describedby="invite-msg" />
+            <p id="invite-msg" role="alert"></p>
+            <button class="primary-btn" id="invite-signin" type="submit">Sign in with invite code</button>
+          </form>
+
           <div id="demo-note" class="demo-note hidden">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>
             <span><strong>Demo mode.</strong> Test accounts only. The verification code is shown on this screen instead of being sent by email.</span>

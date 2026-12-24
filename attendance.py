@@ -2,7 +2,6 @@
 import csv
 import hmac
 import io
-import os
 import time
 from datetime import timedelta
 from typing import Annotated
@@ -14,6 +13,7 @@ from openpyxl.styles import Font
 from pydantic import BaseModel, Field, StrictInt
 
 import auth
+import config
 import count
 import hub
 import media
@@ -139,7 +139,7 @@ def qr_payload(lecture, request: Request) -> dict:
         return {"qr_enabled": False}
     now = time.time()
     code = qr_at(lecture.id, int(now // QR_SECONDS))
-    base = (os.getenv("PUBLIC_URL") or str(request.base_url)).rstrip("/")
+    base = (config.public_url() or str(request.base_url)).rstrip("/")
     # After "#" the code stays in the browser: it reaches no server log and no Referer header.
     return {"qr_enabled": True, "qr_code": code, "qr_text": f"{base}/#checkin={lecture.id}.{code[3:]}",
             "expires_in_seconds": round(QR_SECONDS - now % QR_SECONDS, 2), "period_seconds": QR_SECONDS}

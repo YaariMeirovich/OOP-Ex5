@@ -2,7 +2,6 @@
 import asyncio
 import hashlib
 import hmac
-import os
 import secrets
 from threading import Lock
 from urllib.parse import urlsplit
@@ -13,6 +12,7 @@ from starlette.concurrency import run_in_threadpool
 
 import attendance
 import auth
+import config
 import discussion
 import hub
 import media
@@ -87,7 +87,7 @@ hub.snapshot = snapshot
 def same_origin(ws: WebSocket) -> bool:
     """Browsers do not apply CORS to WebSockets, so the server must refuse other sites itself."""
     origin = ws.headers.get("origin")
-    allowed = {ws.headers.get("host"), urlsplit(os.getenv("PUBLIC_URL", "")).netloc} - {None, ""}
+    allowed = {ws.headers.get("host"), urlsplit(config.public_url()).netloc} - {None, ""}
     return not origin or urlsplit(origin).netloc in allowed
 
 

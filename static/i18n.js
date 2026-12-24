@@ -223,6 +223,10 @@
     "Checking your files": "בודקים את הקבצים",
     "Attendance steps": "שלבי הנוכחות",
     // ---- sign-in by email, sessions, live connection
+    'I have an invite code': 'יש לי קוד הזמנה', 'Test account': 'חשבון בדיקה', 'Invite code': 'קוד הזמנה', 'Sign in with invite code': 'כניסה עם קוד הזמנה', 'Enter your invite code.': 'הזינו את קוד ההזמנה.',
+    'Test accounts with fictional names. Do not enter real personal information.': 'חשבונות בדיקה עם שמות בדויים. אין להזין מידע אישי אמיתי.',
+    'Test Instructor': 'מרצה לבדיקה', 'Test Learner 1': 'סטודנט לבדיקה 1', 'Test Learner 2': 'סטודנט לבדיקה 2', 'Test Learner 3': 'סטודנט לבדיקה 3', 'Test Learner 4': 'סטודנט לבדיקה 4', 'Test Learner 5': 'סטודנט לבדיקה 5',
+    'This invite code does not open this account': 'קוד ההזמנה לא מתאים לחשבון הזה', 'Too many wrong codes. Try again in a few minutes': 'יותר מדי קודים שגויים. נסו שוב בעוד כמה דקות',
     'Demo mode.': 'מצב הדגמה.', 'Test accounts only. The verification code is shown on this screen instead of being sent by email.': 'חשבונות בדיקה בלבד. קוד האימות מוצג כאן על המסך במקום להישלח במייל.',
     'Check your inbox. If this email is registered, an 8-digit code is on its way.': 'בדקו את תיבת המייל. אם הכתובת רשומה, קוד בן 8 ספרות בדרך אליכם.',
     'Enter the 8-digit code to continue.': 'הזינו את הקוד בן 8 הספרות כדי להמשיך.', 'Your session ended. Sign in again to continue.': 'החיבור הסתיים. היכנסו שוב כדי להמשיך.',

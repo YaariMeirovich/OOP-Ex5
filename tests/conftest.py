@@ -12,7 +12,8 @@ os.environ["DEMO"] = "1"
 os.environ["DEMO_USE_SERVICES"] = "1"  # the services below are replaced by fakes
 os.environ["JWT_SECRET"] = "test-only-secret-test-only-secret-1234"
 for name in list(os.environ):
-    if name.startswith(("GEMINI_", "GOOGLE_API", "ZOOM_", "SMTP_")) or name == "PUBLIC_URL":
+    if name.startswith(("GEMINI_", "GOOGLE_API", "ZOOM_", "SMTP_", "RESEND_", "RAILWAY_")) or name in (
+            "PUBLIC_URL", "EMAIL_FROM", "INSTRUCTOR_INVITE_CODE", "LEARNER_INVITE_CODE"):
         del os.environ[name]
 
 import httpx  # noqa: E402
@@ -44,6 +45,7 @@ def app():
     shutil.rmtree(database.DATA_DIR / "media", ignore_errors=True)  # lecture numbers start again at 1
     auth._requests.clear()
     auth._last_code.clear()
+    auth._wrong_invites.clear()
     with TestClient(main.app) as client:
         with database.SessionLocal.begin() as db:
             db.add(models.User(email=OUTSIDER, name="Not Enrolled", role="student"))

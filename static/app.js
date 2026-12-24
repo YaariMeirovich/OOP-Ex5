@@ -165,9 +165,43 @@ function loginEmail() { return byId('email-input').value.trim().toLowerCase(); }
 async function loadServerFeatures() {
   try { serverFeatures = await api('/api/health'); } catch (error) { console.warn('Server status unavailable:', error); }
   byId('demo-note').classList.toggle('hidden', !serverFeatures.demo);
+  if (serverFeatures.invites) loadInviteAccounts();
   const noAi = serverFeatures.gemini === false;
   byId('summarize-video-button').disabled = noAi;
   byId('video-summary-off').classList.toggle('hidden', !noAi);
+}
+
+// A public test site: private codes open fictional accounts. Everywhere else this part stays hidden.
+async function loadInviteAccounts() {
+  try {
+    const accounts = await api('/api/auth/invite');
+    byId('invite-account').replaceChildren(...accounts.map(name => {
+      const number = name.replace(/\D/g, '');
+      return new Option(number ? `Test Learner ${number}` : 'Test Instructor', name);
+    }));
+    byId('invite-toggle').classList.remove('hidden');
+    if (!serverFeatures.email) toggleInvite(true, false);  // the only way in
+  } catch (error) { console.warn('Invite sign-in unavailable:', error); }
+}
+
+function toggleInvite(open = byId('invite-box').classList.contains('hidden'), focus = true) {
+  byId('invite-box').classList.toggle('hidden', !open);
+  byId('invite-toggle').setAttribute('aria-expanded', String(open));
+  if (open && focus) byId('invite-account').focus();
+}
+
+async function useInvite() {
+  const code = byId('invite-code').value.trim(), message = byId('invite-msg');
+  message.textContent = '';
+  if (!code) { byId('invite-code').focus(); message.textContent = 'Enter your invite code.'; return; }
+  byId('invite-signin').disabled = true;
+  try {
+    enterApp(await api('/api/auth/invite', {method: 'POST', json: {account: byId('invite-account').value, code}}));
+    byId('invite-code').value = '';
+  } catch (error) {
+    message.textContent = error.status ? error.message : 'Unable to sign in right now. Please try again.';
+    byId('invite-code').select();
+  } finally { byId('invite-signin').disabled = false; }
 }
 
 // The session cookie survives a page reload; the login board stays hidden until the server answers.

@@ -9,7 +9,7 @@ from starlette.websockets import WebSocketDisconnect
 
 import main
 
-PUBLIC = {"/", "/projector", "/mobile-photo", "/api/health", "/api/auth/request-otp", "/api/auth/verify-otp",
+PUBLIC = {"/", "/projector", "/mobile-photo", "/api/health", "/api/auth/request-otp", "/api/auth/verify-otp", "/api/auth/invite",
           "/api/auth/logout", "/api/zoom/webhook"}
 # Reachable without a course: each returns or changes only the caller's own data.
 OWN_DATA = {"/api/auth/me", "/api/courses", "/api/courses/join", "/api/notifications", "/api/notifications/read-all"}

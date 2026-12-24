@@ -1,6 +1,5 @@
 """SmartClass Live: application setup. Each feature lives in its own module."""
 import logging
-import os
 import re
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -15,11 +14,13 @@ import ai
 import assignments
 import attendance
 import auth
+import config
 import count
 import courses
 import database
 import discussion
 import hub
+import invites
 import live
 import media
 import models  # noqa: F401  (registers the tables)
@@ -73,8 +74,7 @@ def too_big(_request, _error):
 
 
 def allowed_origin(origin: str, host: str | None) -> bool:
-    public = os.getenv("PUBLIC_URL", "")
-    return urlsplit(origin).netloc in {host, urlsplit(public).netloc} - {None, ""}
+    return urlsplit(origin).netloc in {host, urlsplit(config.public_url()).netloc} - {None, ""}
 
 
 @app.middleware("http")
@@ -103,7 +103,7 @@ for module in (auth, courses, attendance, count, discussion, live, media, summar
 @app.get("/api/health", tags=["status"])
 def health():
     """Which optional services are configured. Never returns a key."""
-    return {"ok": True, "demo": auth.demo(), "email": auth.email_ready(),
+    return {"ok": True, "demo": auth.demo(), "email": auth.email_ready(), "invites": bool(invites.accounts()),
             "gemini": ai.ready(), "zoom": media.zoom_ready()}
 
 

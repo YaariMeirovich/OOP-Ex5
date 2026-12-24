@@ -48,3 +48,16 @@ jobs:
           for i in $(seq 30); do curl -fs localhost:8000/api/health && break; sleep 1; done
           curl -f localhost:8000/api/health
           docker exec app soffice --version
+      - name: The same image as a public site, with a volume of root and a restart
+        run: |
+          docker volume create site
+          docker run -d --name site -e PORT=9000 -p 9000:9000 -v site:/data -e RAILWAY_PROJECT_ID=ci \
+            -e RAILWAY_VOLUME_MOUNT_PATH=/data -e INSTRUCTOR_INVITE_CODE=only-for-this-check-1234 smartclass-live
+          ready() { for i in $(seq 30); do curl -fs localhost:9000/api/health && return; sleep 1; done; docker logs site; exit 1; }
+          ready
+          test "$(docker exec site stat -c %U /proc/1)" = app
+          test "$(docker exec site stat -c %a:%U /data/jwt_secret)" = 600:app
+          before=$(docker exec site sha256sum /data/jwt_secret)
+          docker restart site
+          ready
+          test "$before" = "$(docker exec site sha256sum /data/jwt_secret)"

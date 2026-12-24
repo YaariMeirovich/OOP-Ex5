@@ -26,12 +26,14 @@ outsider@example.com,Not Enrolled,CRS-202,Another course,student
 
 
 class Server:
-    def __init__(self):
+    def __init__(self, **settings):
         self.data = tempfile.mkdtemp(prefix="smartclass-browser-")
         self.env = {name: value for name, value in os.environ.items()
-                    if not name.startswith(("GEMINI_", "GOOGLE_API", "ZOOM_", "SMTP_")) and name != "PUBLIC_URL"}
+                    if not name.startswith(("GEMINI_", "GOOGLE_API", "ZOOM_", "SMTP_", "RESEND_", "RAILWAY_"))
+                    and name not in ("PUBLIC_URL", "EMAIL_FROM", "INSTRUCTOR_INVITE_CODE", "LEARNER_INVITE_CODE")}
         self.env.update(SMARTCLASS_DATA_DIR=self.data, DEMO="1", PYTHONIOENCODING="utf-8",
-                        JWT_SECRET="test-only-secret-test-only-secret-1234")
+                        JWT_SECRET="test-only-secret-test-only-secret-1234", RAILWAY_VOLUME_MOUNT_PATH=self.data)
+        self.env.update(settings)
         roster = Path(self.data, "people.csv")
         roster.write_text(PEOPLE, encoding="utf-8")
         with socket.socket() as probe:

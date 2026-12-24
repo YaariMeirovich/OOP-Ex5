@@ -5,10 +5,10 @@ import sqlite3
 import subprocess
 import sys
 
-import ai
-import assignments
-import media
-import models
+from backend.classroom import media
+from backend.core import models
+from backend.homework import assignments
+from backend.services import ai
 import pytest
 from conftest import COURSE, ROOT, STUDENT
 
@@ -97,7 +97,7 @@ def test_demo_ignores_keys_of_the_computer(monkeypatch):
 @pytest.mark.parametrize("demo,folder", [("1", "demo"), ("0", "real")])
 def test_demo_and_real_data_are_separate(tmp_path, demo, folder):
     env = {**os.environ, "DEMO": demo, "SMARTCLASS_DATA_DIR": str(tmp_path)}
-    shown = subprocess.run([sys.executable, "-c", "import database, theme; print(database.DB_PATH); print(theme.CHOICE)"],
+    shown = subprocess.run([sys.executable, "-c", "from backend.core import database, theme; print(database.DB_PATH); print(theme.CHOICE)"],
                            cwd=ROOT, env=env, capture_output=True, text=True, check=True).stdout.split("\n")
     assert shown[0].strip() == str(tmp_path / folder / "smartclass.db") and shown[1].strip() == str(tmp_path / "theme.txt")
 
@@ -170,7 +170,7 @@ def test_review_waiting_for_a_retry_starts_again(lecturer, student, monkeypatch,
 
 
 def test_removed_student_is_not_lost_any_more(lecturer, student, lecture):
-    import live
+    from backend.classroom import live
     student.post(f"/api/sessions/{lecture}/lost", json={"lost": True})
     assert live.snapshot(lecture)["lecturer"]["lost_count"] == 1
     assert lecturer.delete(f"/api/courses/{COURSE}/students/{STUDENT}").status_code == 200
@@ -184,7 +184,7 @@ def test_older_database_is_refused_and_not_changed(tmp_path):
         old.execute("CREATE TABLE plan_items (id INTEGER PRIMARY KEY, label TEXT)")
     before = (folder / "smartclass.db").read_bytes()
     env = {**os.environ, "DEMO": "1", "SMARTCLASS_DATA_DIR": str(tmp_path)}
-    done = subprocess.run([sys.executable, "-c", "import main, database; database.create_tables()"],
+    done = subprocess.run([sys.executable, "-c", "import main; from backend.core import database; database.create_tables()"],
                           cwd=ROOT, env=env, capture_output=True, text=True)
     assert done.returncode == 1 and "older version" in done.stderr and "Traceback" not in done.stderr
     with contextlib.closing(sqlite3.connect(folder / "smartclass.db")) as old:

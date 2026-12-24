@@ -12,9 +12,9 @@ It continues our Ex2 project, [SmartClass](https://github.com/YairCohen3/OOP-Ex2
 
 | Lecturer | Student |
 |---|---|
-| [![Lecturer screen](Documents/screenshots/lecturer.png)](Documents/screenshots/lecturer.png) | [![Student screen](Documents/screenshots/student.png)](Documents/screenshots/student.png) |
+| [![Lecturer screen](docs/screenshots/lecturer.png)](docs/screenshots/lecturer.png) | [![Student screen](docs/screenshots/student.png)](docs/screenshots/student.png) |
 | **Projector** | **Student, Hebrew** |
-| [![Projector window](Documents/screenshots/projector.png)](Documents/screenshots/projector.png) | [![Student screen in Hebrew](Documents/screenshots/student-he.png)](Documents/screenshots/student-he.png) |
+| [![Projector window](docs/screenshots/projector.png)](docs/screenshots/projector.png) | [![Student screen in Hebrew](docs/screenshots/student-he.png)](docs/screenshots/student-he.png) |
 
 ## The problem
 
@@ -49,7 +49,7 @@ Everything works in **English and Hebrew** (right to left), on desktop and phone
 | Homework ends with a grade | The lecturer can ask for a focused revision and compare versions |
 | Each lecture stands alone | Hard topics move from one lecture to the next |
 
-The full comparison, with the reason, the evidence and the limit of every addition, is in [Ideas](Documents/Ideas.md).
+The full comparison, with the reason, the evidence and the limit of every addition, is in [Ideas](docs/ideas.md).
 
 **Not included:** Moodle, sign-up, ID numbers, face recognition, student rankings, a Zoom window inside the app.
 
@@ -83,7 +83,7 @@ Open <http://localhost:8000>. Use a second browser profile or a private window f
 After the installation above, one command opens a ready-made course: a finished lecture, a hard topic already in the plan, and a practice question.
 
 ```powershell
-.venv\Scripts\python demo.py
+.venv\Scripts\python manage.py demo
 ```
 
 It uses a new temporary folder and deletes it when you press Ctrl+C, so **your own data is never opened**. `--classic` starts in the Ex2 look, `--port 8080` uses another port.
@@ -95,7 +95,7 @@ It uses a new temporary folder and deletes it when you press Ctrl+C, so **your o
 | Lecturer | `lecturer@example.com` |
 | Students | `student@example.com`, `student2@example.com`, `student3@example.com` |
 
-In demo mode the code appears on the login page. The same email can ask for a new code once a minute. All the accounts are in the course `CRS-101`. Restarting the demo signs everybody out, unless `JWT_SECRET` is set. [demo.pdf](demo.pdf) is a small deck to upload.
+In demo mode the code appears on the login page. The same email can ask for a new code once a minute. All the accounts are in the course `CRS-101`. Restarting the demo signs everybody out, unless `JWT_SECRET` is set. [examples/demo.pdf](examples/demo.pdf) is a small deck to upload.
 
 ### Use real phones
 
@@ -116,15 +116,15 @@ $env:DEMO = "1"; $env:PUBLIC_URL = "http://192.168.1.20:8000"   # the laptop's o
 The app opens in the futuristic look. To go back to the classic Ex2 look, and to return:
 
 ```powershell
-.venv\Scripts\python theme.py classic
+.venv\Scripts\python manage.py theme classic
 ```
 ```powershell
-.venv\Scripts\python theme.py future
+.venv\Scripts\python manage.py theme future
 ```
 
 - Works while the server runs. Reload the page to see it. Running the same command twice changes nothing.
-- Only one word is saved, in `theme.txt` in the data folder. If you changed `SMARTCLASS_DATA_DIR`, set the same value first. In Docker: `docker exec <container> python theme.py classic`.
-- The futuristic look is one extra stylesheet, [static/future.css](static/future.css), loaded after the classic ones. Features, code and data are the same in both, and the browser tests run on both. The classic look keeps the Ex2 style, but it also has the new features.
+- Only one word is saved, in `theme.txt` in the data folder. If you changed `SMARTCLASS_DATA_DIR`, set the same value first. In Docker: `docker exec <container> python manage.py theme classic`.
+- The futuristic look is one extra stylesheet, [frontend/css/themes/future.css](frontend/css/themes/future.css), loaded after the classic ones. Features, code and data are the same in both, and the browser tests run on both. The classic look keeps the Ex2 style, but it also has the new features.
 
 ### Updating an older copy
 
@@ -157,18 +157,18 @@ lecturer@example.com,Dana Lecturer,CRS-101,Introduction to Computer Science,lect
 student@example.com,Noa Student,CRS-101,Introduction to Computer Science,student
 ```
 
-`.venv\Scripts\python auth.py roster.csv` (with the same `DEMO` and `SMARTCLASS_DATA_DIR` as the server; it prints which database it filled)
+`.venv\Scripts\python manage.py roster roster.csv` (with the same `DEMO` and `SMARTCLASS_DATA_DIR` as the server; it prints which database it filled)
 
 - One row for each person in each course. UTF-8, exactly this header.
 - One bad row cancels the whole import. Importing again merges and does not remove anybody.
 - A person has one role, and a course has one lecturer.
-- Git ignores every `*.csv` except `demo.csv`, so a real roster is not committed by mistake.
+- Git ignores every `*.csv` except `examples/demo.csv`, so a real roster is not committed by mistake.
 
 ## Environment variables
 
 | Variable | Meaning |
 |---|---|
-| `DEMO` | `1` = local demo. Codes on screen, cookies over HTTP, `demo.csv` loaded into an empty database |
+| `DEMO` | `1` = local demo. Codes on screen, cookies over HTTP, `examples/demo.csv` loaded into an empty database |
 | `DEMO_USE_SERVICES` | `1` = let a demo use the Gemini and Zoom keys below. Off by default |
 | `JWT_SECRET` | At least 32 random characters. Required without `DEMO`. On Railway it can stay empty: see [Railway](#railway) |
 | `PUBLIC_URL` | Address that students open, used in the QR. On Railway the public domain is used when this is empty |
@@ -219,10 +219,10 @@ Create each code on your own computer: `python -c "import secrets; print(secrets
 - `JWT_SECRET` can stay empty. A random secret is created once in `/data/jwt_secret` and is used again after every restart. A backup of the volume contains it, so keep backups private.
 - **Test accounts are shared** by all visitors, so use invented information only. Changing or removing a setting signs its users out.
 - **The test accounts are a sandbox.** They can only be in courses of the test lecturer, and real people cannot be in those. They cannot use AI or Zoom.
-- **A public account can only do what [sandbox.py](sandbox.py) lists:** lectures, attendance, questions, polls, topics and notes. It cannot upload files, share links, or create, rename or delete a course or a lecture. Changes, texts and open screens are limited. When a public lecture starts, a lecture that was left open for 3 hours ends, and only the newest 20 lectures of the test course are kept.
+- **A public account can only do what [backend/accounts/sandbox.py](backend/accounts/sandbox.py) lists:** lectures, attendance, questions, polls, topics and notes. It cannot upload files, share links, or create, rename or delete a course or a lecture. Changes, texts and open screens are limited. When a public lecture starts, a lecture that was left open for 3 hours ends, and only the newest 20 lectures of the test course are kept.
 - Ten wrong invite codes from one address in ten minutes stop that address for a few minutes.
 - Railway blocks SMTP on its Hobby plan, so use Brevo or Resend there. In Brevo, verify one sender address and check **Security > Authorized IPs**: if unknown addresses are blocked, Railway's requests are refused. Without your own domain, Resend delivers only to the address of your own Resend account.
-- **Real lecturers always come from a [roster](#roster-csv):** open a shell in the service (`railway ssh`), put the CSV in `/tmp` and run `python auth.py /tmp/roster.csv`. Import a lecturer before that person signs up as a student, because an account keeps its role.
+- **Real lecturers always come from a [roster](#roster-csv):** open a shell in the service (`railway ssh`), put the CSV in `/tmp` and run `python manage.py roster /tmp/roster.csv`. Import a lecturer before that person signs up as a student, because an account keeps its role.
 - **Real students** come from the roster too, or from `OPEN_STUDENT_SIGNUP=1`. A new student is in no course: the student asks with the course ID, and the lecturer approves.
 - One email gets at most 10 codes a day. If an email does not arrive, the service log says "Sign-in email failed" with the provider's status, and never the address or the code.
 - Every deployment stops the old server first, so do not deploy in the middle of a lecture.
@@ -236,8 +236,8 @@ No activation is needed. On macOS and Linux write `.venv/bin/python` instead.
 .venv\Scripts\python -m playwright install chromium
 .venv\Scripts\python -m pytest -q --ignore=tests/browser    # unit and API
 .venv\Scripts\python -m pytest -q tests/browser             # English, Hebrew, desktop, phone, QR (classic look: $env:TEST_THEME = "classic")
-.venv\Scripts\python load_test.py                           # 100 students in one lecture
-.venv\Scripts\python evaluate_counts.py                     # arithmetic example for photo counts, no AI
+.venv\Scripts\python manage.py load-test                           # 100 students in one lecture
+.venv\Scripts\python manage.py evaluate-counts                     # arithmetic example for photo counts, no AI
 ```
 
 [GitHub Actions](.github/workflows/tests.yml) is configured to run the API tests, the browser tests in both looks and the load test, and to build the Docker image, on every push to `main`. We have not seen a run yet. Tests never call email, Gemini or Zoom.
@@ -251,17 +251,17 @@ No activation is needed. On macOS and Linux write `.venv/bin/python` instead.
 | 100 students, one lecture | Pass: nothing lost. A slide change reached every phone in 106 ms (median) and 107 ms (p95), with everything on one computer |
 | GitHub Actions | Configured, but **no run seen yet** ([Actions](https://github.com/YaariMeirovich/OOP-Ex5/actions)). All results above are from our own computer |
 
-Details, bugs we found and the demo script are in the [Testing Strategy](Documents/Testing%20Strategy.md).
+Details, bugs we found and the demo script are in the [Testing Strategy](docs/testing-strategy.md).
 
 ## Known limits
 
 - **One worker and SQLite.** Live rooms, the "I'm lost" signals and login limits are in the memory of one process. Do not start it with several workers. Enough for a class, not for a whole university.
 - **The QR does not prove presence.** A code works for up to 20 seconds, so it limits sharing. A student in the room can still send it to a friend quickly. That is why the lecturer counts the room.
-- **Photo counts are an estimate.** We never measured Gemini's accuracy here, and that several angles help is only a hypothesis. `evaluate_counts.py` can check it later on real paired counts.
+- **Photo counts are an estimate.** We never measured Gemini's accuracy here, and that several angles help is only a hypothesis. `tools/evaluate_counts.py` can check it later on real paired counts.
 - **Totals from 3 answers can still hint at one person**, for example if two of the three compare their answers.
 - **Somebody who knows your email can block your sign-in for a few minutes** by typing wrong codes. The code itself has 8 digits and stops after 5 tries.
 - **Homework:** late versions are accepted and marked late, and of the older versions only the last approved one is kept.
-- **"Names are not shown" is not full anonymity.** The [SRS](Documents/SRS.md#4-privacy-what-is-kept) explains what the server keeps.
+- **"Names are not shown" is not full anonymity.** The [SRS](docs/srs.md#4-privacy-what-is-kept) explains what the server keeps.
 - **The app does not measure learning.** "Before" and "after" numbers describe answers, not knowledge.
 - **Invite codes are for a test site.** They prove that somebody has the code, not who the person is.
 - Email, Gemini, Zoom and PowerPoint conversion were not tested with the real services in this project.
@@ -271,10 +271,10 @@ Details, bugs we found and the demo script are in the [Testing Strategy](Documen
 
 | | |
 |---|---|
-| [SoW](Documents/Statement%20of%20Work.md) | Goal, scope and milestones |
-| [Technical Tools Report](Documents/Technical%20Tools%20Report.md) | Tools we tried and what we chose |
-| [SRS](Documents/SRS.md) | Requirements and how each one is checked |
-| [Use Cases & Components](Documents/Use%20Cases%20and%20Components.md) | Client stories, use cases, main components |
-| [Class & Sequence Diagrams](Documents/Class%20and%20Sequence%20Diagrams.md) | Low-level design |
-| [Testing Strategy](Documents/Testing%20Strategy.md) | How we test, results, demo script |
-| [Ideas](Documents/Ideas.md) | Every addition to Ex2, ideas we considered and why we rejected some |
+| [SoW](docs/statement-of-work.md) | Goal, scope and milestones |
+| [Technical Tools Report](docs/technical-tools-report.md) | Tools we tried and what we chose |
+| [SRS](docs/srs.md) | Requirements and how each one is checked |
+| [Use Cases & Components](docs/use-cases-and-components.md) | Client stories, use cases, main components |
+| [Class & Sequence Diagrams](docs/class-and-sequence-diagrams.md) | Low-level design |
+| [Testing Strategy](docs/testing-strategy.md) | How we test, results, demo script |
+| [Ideas](docs/ideas.md) | Every addition to Ex2, ideas we considered and why we rejected some |

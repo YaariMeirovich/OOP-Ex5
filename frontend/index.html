@@ -1,0 +1,547 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#f4f7fc" />
+  <title>SmartClass Live</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Bitter:wght@500;600;700;800&family=Fira+Sans:wght@400;500;600;700&family=Frank+Ruhl+Libre:wght@500;700&family=Assistant:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/static/css/style.css" />
+  <link rel="stylesheet" href="/static/css/attendance.css" />
+  <link rel="stylesheet" href="/static/css/live.css" />
+  <link rel="stylesheet" href="/static/css/planning.css" />
+  <link rel="stylesheet" href="/static/css/study.css" />
+  <link rel="stylesheet" href="/static/css/homework.css" />
+  <link rel="stylesheet" href="/theme.css" />
+  </head>
+<body>
+  <header class="topbar">
+    <button class="brand" type="button" onclick="goHome()" aria-label="SmartClass home">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m3 9 9-5 9 5-9 5-9-5Z"/><path d="M7 11.3v5.1c2.9 2.2 7.1 2.2 10 0v-5.1M21 9v6"/></svg>
+      </span>
+      <span><span class="brand-name" data-no-translate>SmartClass<b class="future-only"> Live</b></span><span class="brand-caption">Learning workspace</span></span>
+    </button>
+    <nav class="side-nav" aria-label="Main">
+      <span class="side-nav-label">Navigate</span>
+      <button type="button" id="nav-home" class="side-link" onclick="toggleSideCourses()" aria-expanded="false" aria-controls="side-course-list"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.5A1.5 1.5 0 0 1 5.5 4H11v16H5.5A1.5 1.5 0 0 1 4 18.5zM13 4h5.5A1.5 1.5 0 0 1 20 5.5v13a1.5 1.5 0 0 1-1.5 1.5H13z"/></svg><span>My courses</span><svg class="side-caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+      <div id="side-course-list" class="side-course-list hidden"></div>
+      <button type="button" id="nav-course" class="side-link hidden" onclick="goBackToCourse()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 9 9-5 9 5-9 5-9-5Z"/><path d="M7 11.3v5.1c2.9 2.2 7.1 2.2 10 0v-5.1"/></svg><span id="nav-course-title" data-no-translate dir="auto"></span></button>
+      <button type="button" id="nav-lecture" class="side-link side-sub hidden" onclick="void 0"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg><span id="nav-lecture-title" dir="auto">Lecture</span><small id="nav-lecture-live" class="hidden">live</small></button>
+      <button type="button" id="nav-assignment" class="side-link side-sub hidden" onclick="void 0"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h9l4 4v14H6zM15 3v5h4M9 12h7M9 16h5"/></svg><span id="nav-assignment-title">Assignment</span></button>
+    </nav>
+    <div class="topbar-right">
+      <div id="notification-wrap" class="notice-wrap hidden">
+        <button id="notification-button" class="notice-button" type="button" aria-label="Notifications" aria-expanded="false" onclick="toggleNotificationPanel()" title="Notifications">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/></svg>
+          <span id="notification-count" class="notice-total hidden">0</span>
+        </button>
+        <div id="notification-panel" class="notice-panel hidden" aria-label="Notifications panel">
+          <div class="notice-panel-head"><strong>Notifications</strong><div class="notice-actions"><button type="button" onclick="markAllNotificationsRead()">Mark all read</button><button type="button" class="notice-delete" onclick="deleteAllNotifications()">Delete all messages</button></div></div>
+          <div id="notification-items"><div class="notice-empty">No notifications yet.</div></div>
+        </div>
+      </div>
+      <div id="sync-controls" class="sync-controls hidden">
+        <button id="refresh-btn" class="refresh-btn" type="button" onclick="refreshCurrentView(true)" title="Refresh this view" aria-label="Refresh"><span aria-hidden="true">↻</span><span>Refresh</span></button>
+        <button class="refresh-btn lang-toggle" type="button" onclick="SC_I18N.toggle()" title="עברית / English"><span class="lang-icon" aria-hidden="true">עב</span><span class="lang-label">עברית</span></button>
+      </div>
+      <span class="topbar-label">Academic management platform</span>
+      <div class="topbar-account">
+        <div id="user-badge" class="hidden">
+          <span class="avatar" id="badge-avatar">SC</span>
+          <span class="badge-meta"><span id="badge-name" data-no-translate dir="auto"></span><span id="badge-role"></span></span>
+        </div>
+        <button id="logout-btn" class="logout-btn hidden" type="button" onclick="logout()">Sign out</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Sign in -->
+  <section id="login-section" class="login">
+    <aside class="login-board">
+      <div class="login-brand"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 9 9-5 9 5-9 5-9-5Z"/><path d="M7 11.3v5.1c2.9 2.2 7.1 2.2 10 0v-5.1M21 9v6"/></svg></span><span class="brand-name" data-no-translate>SmartClass<b class="future-only"> Live</b></span></div>
+      <div class="login-board-copy">
+        <h1>Make every class count.</h1>
+        <p>Attendance, questions, polls and feedback for your lecture, on one simple screen.</p>
+        <ul class="login-features">
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 18h2v2h-2zM14 18h2"/></svg><span><strong>Attendance in seconds</strong>Students scan the board, the lecturer counts the room.</span></li>
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 5h14v10H9l-4 4z"/></svg><span><strong>Questions and polls</strong>Ask during class or after it, vote and see results live.</span></li>
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h9l4 4v14H6zM9 13l2 2 4-4"/></svg><span><strong>Summaries and reviews</strong>Lecture summaries, and assignment feedback your lecturer approves before you see it.</span></li>
+        </ul>
+      </div>
+      <p class="login-foot">SmartClass · Ariel University demo · 2026</p>
+    </aside>
+    <div class="login-panel">
+      <button class="lang-toggle login-lang" type="button" onclick="SC_I18N.toggle()"><span class="lang-icon" aria-hidden="true">עב</span><span class="lang-label">עברית</span></button>
+        <div class="auth-form">
+          <span class="form-eyebrow">Welcome to SmartClass</span>
+          <h2>Sign in to continue</h2>
+          <p class="auth-intro">Use your institutional email to access your courses and classroom workspace.</p>
+
+          <label class="field-label" for="email-input">Institutional email</label>
+          <div class="input-wrap">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>
+            <input class="form-input" type="email" id="email-input" placeholder="name@university.edu" autocomplete="username" />
+          </div>
+          <button id="otp-request" class="primary-btn auth-submit" type="button" onclick="requestOtp()">Request verification code <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+
+          <p id="demo-code" class="demo-code hidden" role="status"></p>
+          <div id="otp-box" class="otp-box hidden">
+            <input class="form-input" type="text" id="otp-input" autocomplete="one-time-code" inputmode="numeric" maxlength="8" placeholder="8 digits" aria-describedby="demo-code login-msg" aria-label="Verification code, 8 digits" />
+            <button class="primary-btn" id="otp-signin" type="button" onclick="verifyOtp()">Sign in</button>
+          </div>
+          <div id="signup-name-box" class="signup-name hidden">
+            <label class="field-label" for="signup-name">Your full name (new students only)</label>
+            <input class="form-input" type="text" id="signup-name" autocomplete="name" maxlength="100" dir="auto" />
+          </div>
+          <p id="signup-note" class="signup-note hidden">New student? Enter your email. Your account is created when you confirm the code.</p>
+          <p id="login-msg" aria-live="polite"></p>
+          <div id="otp-timer-box" class="otp-timer-box hidden">
+            <div class="timer-labels"><span>Verification code expires in</span><strong id="otp-timer-text">05:00</strong></div>
+            <div class="timer-track"><div id="otp-timer-bar" class="timer-fill"></div></div>
+            <button id="otp-resend" class="timer-resend" type="button" onclick="requestOtp()">↻ Request a new code</button>
+          </div>
+
+          <!-- Only on a public test site: fictional accounts, open or with a private code -->
+          <form id="try-box" class="invite-box hidden" onsubmit="event.preventDefault(); openTestAccount();">
+            <h3>Just looking? Try a test account</h3>
+            <p>Fictional and shared by all visitors. Do not enter personal information.</p>
+            <label class="field-label" for="try-account">Test account</label>
+            <div class="try-row">
+              <select id="try-account" class="field-control"></select>
+              <button class="primary-btn" id="try-enter" type="submit">Enter</button>
+            </div>
+            <p id="try-msg" class="invite-msg" role="alert"></p>
+          </form>
+          <button id="invite-toggle" class="link-btn invite-toggle hidden" type="button" aria-expanded="false" aria-controls="invite-box" onclick="toggleInvite()">I have an invite code</button>
+          <form id="invite-box" class="invite-box hidden" onsubmit="event.preventDefault(); useInvite();">
+            <p>Test accounts with fictional names. Do not enter real personal information.</p>
+            <label class="field-label" for="invite-account">Test account</label>
+            <select id="invite-account" class="field-control"></select>
+            <label class="field-label" for="invite-code">Invite code</label>
+            <input class="form-input" type="password" id="invite-code" autocomplete="off" maxlength="200" dir="ltr" aria-describedby="invite-msg" />
+            <p id="invite-msg" class="invite-msg" role="alert"></p>
+            <button class="primary-btn" id="invite-signin" type="submit">Sign in with invite code</button>
+          </form>
+
+          <div id="demo-note" class="demo-note hidden">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>
+            <span><strong>Demo mode.</strong> Test accounts only. The verification code is shown on this screen instead of being sent by email.</span>
+          </div>
+          <p class="auth-terms">Secure classroom access · Student and lecturer accounts</p>
+        </div>
+    </div>
+  </section>
+
+  <!-- Dashboard -->
+  <main id="dashboard-section" class="page hidden">
+    <p class="public-note">Shared test account. Other visitors see what you write here.</p>
+    <header class="page-head">
+      <div class="page-head-main">
+        <p class="eyebrow">Your workspace</p>
+        <h1>Welcome back, <span id="dashboard-user-name" data-no-translate dir="auto"></span>.</h1>
+        <p id="dashboard-role-copy" class="page-sub">Your courses and classroom activities, all in one place.</p>
+        <p class="page-meta"><span id="course-count">0 courses</span><span aria-hidden="true">·</span><span id="account-type"></span></p>
+      </div>
+      <div class="page-actions">
+        <button id="btn-enroll" class="btn btn-marker hidden" type="button" onclick="promptEnrollCourse()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Join a course</button>
+        <div id="lecturer-course-actions" class="inline-create hidden">
+          <input type="text" id="course-title" class="field-control" placeholder="New course name" aria-label="Course title" />
+          <button type="button" class="btn btn-marker" onclick="createCourse()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Create course</button>
+        </div>
+      </div>
+    </header>
+
+    <section class="block" aria-labelledby="courses-heading">
+      <div class="block-head">
+        <h2 id="courses-heading">Your courses</h2>
+        <span class="count-chip" id="courses-count-label">0 courses</span>
+      </div>
+      <div id="courses-list" class="shelf"></div>
+    </section>
+  </main>
+
+  <!-- Course -->
+  <main id="course-view-section" class="page hidden">
+    <header class="page-head">
+      <div class="page-head-main">
+        <button class="crumb" type="button" onclick="goHome()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>My courses</button>
+        <div class="title-row"><h1 id="current-course-title" data-no-translate dir="auto"></h1><button id="btn-rename-course" class="rename-btn hidden" type="button" onclick="renameCurrentCourse()" title="Rename course" aria-label="Rename course"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/></svg></button></div>
+        <p id="course-description-text" class="page-sub">Your lectures, assignments and learning materials in one place.</p>
+        <div class="page-meta">
+          <span class="chip" id="course-role-chip">Course</span>
+          <button class="course-code-copy" type="button" onclick="copyCurrentCourseId()" title="Copy the course code to share with students"><span id="course-code-value">CRS-000</span><span aria-hidden="true">⧉</span></button>
+          <span class="meta-hint">Course code · tap to copy</span>
+        </div>
+      </div>
+      <div class="page-actions">
+        <button id="btn-open-live" class="btn btn-marker btn-lg hidden" type="button">Open live lecture</button>
+        <button id="btn-start-session" class="btn btn-marker btn-lg hidden" type="button" onclick="startSession()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Start new lecture</button>
+      </div>
+    </header>
+
+    <section id="live-now" class="panel live-now hidden" aria-labelledby="live-lectures-heading">
+      <div class="panel-top"><h2 id="live-lectures-heading"><span class="dot-live" aria-hidden="true"></span>Live now</h2><span class="count-chip" id="live-sessions-count">0 live</span></div>
+      <div id="live-sessions-list" class="course-lecture-stack"><div class="course-empty">Loading lectures…</div></div>
+    </section>
+
+    <section id="course-next" class="hidden"></section>
+
+    <section class="stat-strip" aria-label="Course activity">
+      <div><strong id="course-total-lectures">0</strong><span>Lectures</span></div>
+      <div><strong id="course-total-students">0</strong><span>Students</span></div>
+      <div><strong id="course-total-assignments">0</strong><span>Assignments</span></div>
+    </section>
+
+    <!-- Practice and my notes (js/study.js) -->
+    <div id="course-study"></div>
+
+    <section id="assignment-studio" class="assignment-studio hidden" aria-label="Create assignment">
+      <div class="assignment-studio-header"><div><span class="eyebrow">Assignment studio</span><h2>Publish a new assignment</h2><p>Upload the assignment brief and describe what students must deliver. AI reviews will use these requirements.</p></div><button class="assignment-close" type="button" onclick="openCreateAssignmentUI(false)">✕ Close</button></div>
+      <form id="assignment-create-form" class="assignment-studio-body" onsubmit="createCourseAssignment(event)">
+        <div class="assignment-form-grid">
+          <div class="assignment-field"><label for="new-assignment-title">Assignment title *</label><input id="new-assignment-title" class="field-control" maxlength="200" placeholder="e.g. Data structures · Exercise 3" required /></div>
+          <div class="assignment-field"><label for="new-assignment-date">Due date *</label><input id="new-assignment-date" class="field-control" type="date" required /></div>
+          <div class="assignment-field full"><label for="new-assignment-description">Instructions and learning goals *</label><textarea id="new-assignment-description" class="field-control" rows="4" placeholder="Explain what students should build, submit, and demonstrate. You can also attach the brief below."></textarea><span class="hint">Include clear evaluation conditions. Either readable document content or text instructions are required.</span></div>
+          <div class="assignment-field full"><label for="new-assignment-brief">Official assignment file</label><label class="assignment-upload" for="new-assignment-brief"><span class="upload-icon">↥</span><span><strong>Choose your assignment document</strong><small id="assignment-brief-name">PDF, Word, ZIP or source file · up to 50 MB</small></span><input id="new-assignment-brief" type="file" accept=".pdf,.docx,.txt,.md,.zip,.py,.java,.js,.html,.json,.cpp" onchange="updateAssignmentBriefName()" /></label></div>
+          <div class="assignment-field full"><label for="new-assignment-rubric">Evaluation rubric (optional)</label><textarea id="new-assignment-rubric" class="field-control" rows="3" placeholder="Correctness — 60%
+Code quality — 25%
+Documentation — 15%"></textarea><span class="hint">The rubric guides Gemini. The lecturer always approves the final grade.</span></div>
+        </div>
+        <div class="assignment-studio-footer"><span class="hint">Students will receive a notification immediately after publication.</span><button id="assignment-publish-button" class="primary-btn" type="submit">Publish assignment</button></div>
+        <p id="assignment-create-feedback" class="assignment-status" aria-live="polite"></p>
+      </form>
+    </section>
+
+    <div class="course-layout">
+      <div class="col-main">
+        <section class="panel" aria-labelledby="past-lectures-heading">
+          <div class="panel-top"><h2 id="past-lectures-heading">Lecture history</h2><span class="count-chip" id="past-sessions-count">0 past</span></div>
+          <p class="panel-sub">Finished lectures keep their questions, polls, attendance and summary.</p>
+          <div id="past-sessions-list" class="course-lecture-stack"><div class="course-empty">Loading lecture history…</div></div>
+        </section>
+      </div>
+      <aside class="col-side">
+        <section class="panel" aria-labelledby="course-assignments-heading">
+          <div class="panel-top"><h2 id="course-assignments-heading">Assignments</h2><button id="btn-create-assignment" class="btn btn-quiet btn-sm hidden" type="button" onclick="openCreateAssignmentUI()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>New</button></div>
+          <div id="assignments-list" class="course-assignments-list"></div>
+        </section>
+        <section class="panel" id="course-students-panel" aria-labelledby="course-students-heading">
+          <div class="panel-top"><h2 id="course-students-heading">Students</h2><button id="btn-add-student" class="btn btn-quiet btn-sm hidden" type="button" onclick="promptAddCourseStudent()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Add</button></div>
+          <div id="join-requests" class="join-requests hidden" role="group" aria-labelledby="join-requests-title">
+            <h3 id="join-requests-title"></h3>
+            <ul id="join-requests-list"></ul>
+          </div>
+          <div id="course-students-list" class="student-roster"></div>
+        </section>
+      </aside>
+    </div>
+  </main>
+
+  <!-- Lecture -->
+  <main id="session-view-section" class="page hidden">
+    <header id="session-header" class="page-head lecture-head">
+      <div class="page-head-main">
+        <button class="crumb" type="button" onclick="goBackToCourse()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg><span id="session-course-name" class="session-course" data-no-translate dir="auto"></span></button>
+        <div class="title-row"><h1 id="lecture-title"><span id="lecture-title-custom" class="hidden" data-no-translate dir="auto"></span><span id="lecture-title-default">Lecture #<span id="view-session-id"></span></span></h1><button id="btn-rename-lecture" class="rename-btn hidden" type="button" onclick="renameCurrentLecture()" title="Rename lecture" aria-label="Rename lecture"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/></svg></button></div>
+        <p id="session-status-text" class="lecture-status-line"></p>
+        <span id="live-connection" class="live-connection hidden" role="status"></span>
+      </div>
+      <div class="page-actions">
+        <button id="btn-project" class="btn btn-marker hidden" type="button" onclick="SCLive.project()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H4zM12 16v4M8 20h8"/></svg><span>Project</span></button>
+        <button id="btn-end-lecture" class="btn btn-danger-quiet hidden" type="button" onclick="endLecture()">End lecture</button>
+        <button id="btn-delete-lecture" class="btn btn-danger-quiet hidden" type="button" onclick="deleteCurrentLecture()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>Delete lecture</button>
+      </div>
+    </header>
+
+      <section id="student-active-tools" class="checkin-card hidden">
+        <h2>Check in to this lecture</h2>
+        <p id="checkin-intro" class="panel-sub">Scan the QR code on the board, or type the code shown under it.</p>
+        <div id="camera-container" class="hidden"><div id="qr-reader"></div><button class="danger-btn" type="button" onclick="stopCameraScanner()">Close camera</button></div>
+        <div id="qr-picture-reader" hidden></div>
+        <div id="checkin-result"></div>
+        <div id="student-attendance-closed" class="att-student-closed hidden"></div>
+        <div id="student-checkin-controls" class="checkin-controls">
+          <button class="btn btn-live btn-lg" type="button" onclick="startCameraScanner()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 18h2v2h-2zM14 18h2"/></svg>Scan the QR code</button>
+          <div class="or-line"><span>or type the code</span></div>
+          <form class="checkin-code" onsubmit="event.preventDefault();scanAttendance()">
+            <input class="field-control" type="text" id="scan-qr-token" dir="ltr" inputmode="numeric" autocomplete="off" maxlength="200" placeholder="12345678" aria-label="The 8 digits under the QR" />
+            <button id="checkin-submit" class="btn btn-ink btn-lg" type="submit">Check in</button>
+          </form>
+          <button class="link-btn checkin-picture" type="button" onclick="byId('qr-picture').click()">Use a picture of the QR</button>
+          <input class="sr-file" type="file" id="qr-picture" accept="image/*" tabindex="-1" aria-hidden="true" onchange="scanQrPicture(this)" />
+          <p class="sc-hint">You can also point your phone's own camera app at the QR and open the link.</p>
+        </div>
+      </section>
+
+      <section id="lecturer-active-tools" class="tool-panel sc-live-tools hidden">
+        <div class="sc-live-title"><div><h2>Attendance</h2><p>Students scan the QR. Then lock check-ins, count the room and approve the list.</p></div><span class="live-indicator"><i></i> Live</span></div>
+        <ol class="att-steps" aria-label="Attendance steps"><li data-step="1"><b>1</b><span>Students check in</span></li><li data-step="2"><b>2</b><span>Count the room</span></li><li data-step="3"><b>3</b><span>Cross-check and approve</span></li></ol>
+        <div class="sc-live-grid">
+          <div class="sc-qr-card">
+            <div class="sc-card-eyebrow sc-qr-bar"><span>Step 1: Attendance QR</span><span class="sc-qr-actions"><button class="secondary-btn" id="qr-toggle-button" type="button" onclick="toggleAttendanceQr()">Pause QR</button></span></div>
+            <img id="live-qr-img" alt="Dynamic QR code for attendance" class="hidden" />
+            <p id="live-qr-text" class="sc-qr-code">Loading…</p>
+            <div class="timer-labels"><span>Next QR rotation</span><strong id="qr-timer-text">10s</strong></div>
+            <div class="timer-track"><div id="qr-timer-bar" class="timer-fill green"></div></div>
+            <p class="sc-hint">Changes every 10 seconds. A phone camera or the scanner inside SmartClass can read it.</p>
+          </div>
+          <div class="sc-attendance-card">
+            <div class="sc-card-eyebrow">Live check-ins</div>
+            <div class="sc-live-number"><strong id="live-checkin-count">0</strong><span>students checked in</span></div>
+            <div class="future-only checkin-share"><p id="checkin-share-text"></p><div class="timer-track"><div id="checkin-share-bar" class="timer-fill"></div></div><p class="checkin-next">Next: when nobody is scanning any more, end attendance and count the room.</p></div>
+            <button type="button" class="link-btn" id="checkin-names-button" aria-expanded="false" aria-controls="live-checkin-list" onclick="showCheckinNames(this.getAttribute('aria-expanded') !== 'true')">Show names</button>
+            <div class="sc-checkin-list hidden" id="live-checkin-list"><span class="sc-muted">Waiting for the first student…</span></div>
+          </div>
+          <div class="sc-photo-card">
+            <div class="sc-card-head"><h3>Count the room</h3><button type="button" class="link-btn" onclick="reopenCheckins()">Reopen check-ins</button></div>
+            <p class="sc-hint sc-hint-top">Check-ins are closed. Count the people in the room yourself. Your number is the one that is compared.</p>
+            <form class="headcount-form" onsubmit="event.preventDefault();submitManualCount()">
+              <label class="field-label" for="manual-people-count">People in the room</label>
+              <div class="sc-correct-row"><input class="field-control" id="manual-people-count" type="number" inputmode="numeric" min="0" max="1000" step="1" /><button class="btn btn-ink btn-lg" type="submit">Save headcount</button></div>
+            </form>
+            <p id="class-photo-message" class="sc-feedback" aria-live="polite"></p>
+            <details id="photo-estimate" class="photo-estimate">
+              <summary><span>Estimate from photos</span> <small>Optional</small></summary>
+              <p class="sc-hint">The same room from up to three angles. One photo is enough. JPEG, PNG or WebP, up to 12 MB each.</p>
+              <ol id="room-photos" class="photo-steps"></ol>
+              <input class="sr-file" type="file" id="class-photo-camera" accept="image/jpeg,image/png,image/webp" capture="environment" tabindex="-1" aria-hidden="true" onchange="roomPhotos.set(photoStep, this.files[0]); this.value = ''" />
+              <label class="photo-consent"><input type="checkbox" id="photo-consent" onchange="updateEstimateButton()" /> <span>The class was told about the photo and agreed to it.</span></label>
+              <button id="photo-estimate-button" class="btn btn-ink" type="button" onclick="estimateFromPhotos()" disabled>Estimate the number of people</button>
+              <div id="class-photo-progress" class="hidden"></div>
+              <p id="photo-message" class="sc-feedback" aria-live="polite"></p>
+              <div id="photo-estimate-result" class="photo-result hidden" aria-live="polite">
+                <p id="photo-counts"></p>
+                <dl id="photo-numbers"><div><dt>Range</dt><dd id="photo-range" dir="ltr">—</dd></div><div><dt>Median</dt><dd id="photo-median">—</dd></div></dl>
+                <strong id="photo-verdict"></strong>
+              </div>
+              <p class="sc-hint photo-notice">Estimates can be wrong. No face recognition. Photos are sent to Gemini and not stored.</p>
+              <div class="phone-route">
+                <button type="button" class="qr-zoom-btn" onclick="showPhoneQrLarge()" title="Show larger" aria-label="Show the phone QR code larger"><img id="mobile-photo-qr" alt="QR link to phone photo uploader"/></button>
+                <div><strong>Taking them with your phone?</strong><p>Scan this code to open the upload page on the phone.</p>
+                  <p id="phone-local-note" class="hidden">This address opens only on this computer. Open SmartClass at its network address, or set PUBLIC_URL, to use a phone.</p>
+                  <div class="sc-photo-actions"><button class="btn btn-ink btn-sm" type="button" onclick="showPhoneQrLarge()">Show larger</button><button class="btn btn-quiet btn-sm" type="button" onclick="copyMobilePhotoLink()">Copy phone link</button><a id="mobile-photo-link" href="#" target="_blank" rel="noopener noreferrer">Open upload page</a></div></div>
+              </div>
+            </details>
+          </div>
+          <div class="sc-verify-card">
+            <div class="sc-card-head"><h3>Cross-check and approve</h3></div>
+            <div class="tally">
+              <div class="tally-cell"><span>QR check-ins</span><strong id="verify-checkins">0</strong></div>
+              <div class="tally-cell tally-photo"><span>My headcount</span><strong id="live-headcount">—</strong></div>
+            </div>
+            <div id="attendance-crosscheck" class="att-check" aria-live="polite"></div>
+          </div>
+        </div>
+      </section>
+      <section id="session-attendance-summary" class="sc-summary-strip hidden" aria-live="polite"><span id="summary-count-text"></span><span class="summary-actions"><a id="attendance-report-link" href="#" class="hidden" download>↓ Download Excel</a><a id="attendance-report-csv" href="#" class="hidden" download>↓ Download CSV</a><button id="summary-restart" type="button" class="link-btn hidden" onclick="confirmRestartAttendance()">Restart attendance</button></span></section>
+
+      <!-- Live lecture: slides, pulse, heatmap (js/live.js) -->
+      <div id="lecture-plan"></div>
+      <section id="live-stage" class="live-stage hidden" aria-label="Live lecture"></section>
+      <div id="slide-notes"></div>
+
+      <nav class="session-tabs" role="tablist" aria-label="Lecture sections"><button type="button" role="tab" id="tab-forum" data-tab="forum" onclick="setSessionTab('forum')">Questions</button><button type="button" role="tab" id="tab-polls" data-tab="polls" onclick="setSessionTab('polls')">Polls</button><button type="button" role="tab" id="tab-summary" data-tab="summary" onclick="setSessionTab('summary')">Summary</button></nav>
+      <div class="session-extras-grid">
+        <section class="session-extra-card" data-panel="forum" role="tabpanel">
+          <div class="panel-head"><div><h3>Class forum</h3><p class="session-helper">Questions and answers stay available after the lecture.</p></div><button class="btn btn-quiet btn-sm" type="button" onclick="loadSessionForum()">↻ Refresh</button></div>
+          <form class="forum-composer" onsubmit="event.preventDefault();postSessionForumMessage()">
+            <span class="avatar" id="forum-me-avatar" aria-hidden="true"></span>
+            <textarea id="session-forum-input" class="field-control" rows="2" placeholder="Write a question or share an idea…" onkeydown="if(event.key==='Enter'&&(event.ctrlKey||event.metaKey)){event.preventDefault();postSessionForumMessage();}"></textarea>
+            <label id="forum-about" class="fq-about hidden"><span>This question is</span><select id="forum-slide" class="field-control" onchange="forum.slidePicked = true"></select></label>
+            <button class="btn btn-ink" type="submit">Post message</button>
+          </form>
+          <p id="forum-name-note" class="sc-hint fq-name-note">Your name is shown with your question.</p>
+          <div id="forum-filters" class="fq-filters"></div>
+          <div id="session-forum-posts" class="dynamic-list forum-thread"></div>
+        </section>
+        <section class="session-extra-card" data-panel="polls" role="tabpanel">
+          <div class="panel-head"><h3>Class polls</h3><button id="btn-create-poll" class="secondary-btn hidden" type="button" onclick="togglePollComposer()">＋ New poll</button></div>
+          <p class="session-helper">Live votes, result charts and class discussion update automatically.</p>
+          <form id="poll-compose-form" class="sc-compose-card hidden" onsubmit="createSessionPollFromForm(event)">
+            <p id="poll-plan-note" class="pv-plan-note hidden"></p>
+            <label class="field-label" for="poll-question">Poll question</label>
+            <input class="field-control" id="poll-question" dir="auto" maxlength="300" placeholder="What did you understand from today's lecture?" required />
+            <label class="field-label">Options</label>
+            <div id="poll-options-list" class="poll-options-list"></div>
+            <button type="button" class="sc-text-btn" id="poll-add-option" onclick="addPollOptionField('', true)">＋ Add option</button>
+            <label class="poll-multi-toggle"><input type="checkbox" id="poll-allow-multiple" /> <span>Allow multiple answers</span></label>
+            <div id="poll-concept-box" class="hidden">
+              <label class="poll-multi-toggle"><input type="checkbox" id="poll-concept" onchange="refreshConceptForm()" /> <span>Concept question: vote, discuss, vote again</span></label>
+              <p class="sc-hint">Students vote alone, talk with a classmate and vote a second time. They see the results only after you close voting.</p>
+              <div id="poll-correct-box" class="hidden"><label class="field-label" for="poll-correct">Correct answer (optional, shown after voting closes)</label><select id="poll-correct" class="field-control"></select></div>
+            </div>
+            <div id="poll-time-window" class="hidden"><label class="field-label" for="poll-duration">Voting window for past lecture (minutes)</label><input id="poll-duration" type="number" min="1" max="10080" value="60" class="field-control field-short"/></div>
+            <div class="session-form-row"><button class="btn btn-ink" type="submit">Publish poll</button><button class="sc-text-btn" type="button" onclick="togglePollComposer(false)">Cancel</button></div>
+            <p id="poll-create-feedback" class="sc-feedback ls-error" aria-live="polite"></p>
+          </form>
+          <div id="session-polls-list" class="dynamic-list"></div>
+        </section>
+        <section class="session-extra-card session-extra-wide" data-panel="summary" role="tabpanel">
+          <h3>Lecture summary</h3>
+          <p class="session-helper">The summary saved for this lecture. The lecturer can write it or generate it from the recording.</p>
+          <article id="ai-summary-text" class="sc-summary-body">Loading summary…</article>
+          <section id="transcript-summary-box" class="summary-source hidden" aria-labelledby="transcript-summary-title">
+            <h4 id="transcript-summary-title">From the Zoom transcript</h4>
+            <p class="session-helper">Key sentences selected automatically from the transcript. Not written by AI.</p>
+            <div id="transcript-summary-text" class="sc-summary-body" data-no-translate></div>
+          </section>
+          <section id="slide-summary-box" class="summary-source hidden" aria-labelledby="slide-summary-title">
+            <h4 id="slide-summary-title">Key sentences from the slides</h4>
+            <p class="session-helper">Copied automatically from the text of each slide. Not written by AI.</p>
+            <ol id="slide-summary-list" class="slide-summary-list"></ol>
+          </section>
+          <div id="summary-editor-box" class="summary-tools hidden">
+            <div class="summary-tool sc-ai-card">
+              <h4>✧ Generate a summary with Gemini</h4>
+              <p class="session-helper">Use the lecture recording, up to 500 MB (about 1–2 hours). Long videos take a few minutes; you can keep working and the summary appears here when it is ready.</p>
+              <label class="video-drop" for="summary-video-file">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10l5-3v10l-5-3"/></svg>
+                <strong id="video-drop-name">Choose a video file</strong>
+                <span>MP4, WebM, MOV, MPEG, AVI or WMV</span>
+                <input id="summary-video-file" class="sr-file" type="file" accept=".mp4,.webm,.mov,.mpeg,.mpg,.avi,.wmv,.3gp,video/*" onchange="byId('video-drop-name').textContent=this.files[0]?this.files[0].name:'Choose a video file'" />
+              </label>
+              <div class="or-line"><span>or a public YouTube link</span></div>
+              <input id="summary-video-url" class="field-control" type="url" dir="ltr" placeholder="https://www.youtube.com/watch?v=…" aria-label="Public YouTube URL" />
+              <p class="sc-hint">Private Zoom or Classroom recordings must be downloaded first.</p>
+              <button id="summarize-video-button" class="btn btn-ink" type="button" onclick="generateVideoSummary()">✧ Generate AI summary</button>
+              <p id="video-summary-off" class="sc-hint hidden">AI summaries are not set up on this server. You can still write the summary by hand.</p>
+              <p id="video-summary-status" class="sc-feedback" aria-live="polite"></p>
+              <div id="video-summary-progress" class="hidden"></div>
+            </div>
+            <div class="summary-tool summary-edit">
+              <h4>Edit the summary</h4>
+              <p class="session-helper">Students see the text you save here. Lines that start with • become bullet points.</p>
+              <textarea id="summary-editor" dir="auto" class="field-control" placeholder="Write or paste lecture notes here…" aria-label="Lecture summary text"></textarea>
+              <button class="btn btn-ink" type="button" onclick="saveSessionSummary()">Save summary</button>
+            </div>
+          </div>
+        </section>
+      </div>
+      <div id="vote-bar" class="ls-vote-bar hidden"><span role="status">A poll is open</span><button class="btn btn-marker btn-sm" type="button" onclick="goToOpenPoll()">Vote now</button></div>
+  </main>
+
+  <!-- Assignment -->
+  <main id="assignment-view-section" class="page hidden">
+    <header class="page-head">
+      <div class="page-head-main">
+        <button class="crumb" type="button" onclick="goBackToCourse()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>Back to course</button>
+        <h1 id="assignment-view-title" data-no-translate dir="auto"></h1>
+      </div>
+      <div id="assignment-lecturer-actions" class="page-actions hidden">
+        <button type="button" class="btn btn-quiet" onclick="openEditAssignment()">✎ Edit</button>
+        <button type="button" class="btn btn-danger-quiet" onclick="deleteCurrentAssignment()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>Delete</button>
+      </div>
+    </header>
+      <div id="assignment-intro" class="assignment-intro"><span class="due" id="assignment-due">ASSIGNMENT DETAILS</span> <span class="due hidden" id="assignment-original-due"></span><p id="assignment-instructions">Loading assignment requirements…</p><p id="assignment-rubric-text" class="rubric hidden"></p><a id="assignment-reference-link" href="#" class="assignment-reference-link hidden" target="_blank" rel="noopener">↓ Download official assignment brief</a></div>
+      <div class="assignment-detail-grid">
+        <div>
+          <section id="student-assignment-tools" class="assignment-detail-card hidden">
+            <div id="student-feedback-box" class="assignment-submission-state hidden"></div>
+            <div id="student-not-submitted" class="my-empty hidden"><p>You have not submitted this assignment yet.</p></div>
+            <button id="open-submit-popup" class="btn btn-ink btn-lg" type="button" onclick="openSubmitPopup()">Submit assignment</button>
+          </section>
+          <section id="lecturer-assignment-tools" class="assignment-detail-card hidden">
+            <div class="panel-head"><h3>Student submissions</h3><button class="secondary-btn" type="button" onclick="loadAssignmentSubmissions()">↻ Refresh</button></div>
+            <p class="assignment-help">Review the real files and AI recommendations before approving a final grade. Comparisons are visible only to the lecturer.</p>
+            <div id="lecturer-submissions-container" class="dynamic-list"></div>
+          </section>
+        </div>
+        <aside><section class="assignment-detail-card"><h3>Class feedback forum</h3><p class="assignment-help" id="feedback-forum-help">Feedback on classmates' submissions, without names or grades. Each one appears after the lecturer approves its grade.</p><div id="assignment-feedback-list"><div class="course-empty">Loading feedback…</div></div></section></aside>
+      </div>
+  </main>
+
+  <div id="checkin-overlay" class="join-overlay hidden" role="dialog" aria-modal="true" aria-label="Attendance check-in">
+    <div class="join-dialog"><div id="checkin-overlay-result"></div></div>
+  </div>
+  <div id="phone-qr-overlay" class="join-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="phone-qr-title" onclick="if (event.target === this) hidePhoneQrLarge()">
+    <div class="join-dialog phone-qr-dialog">
+      <button class="join-x" type="button" onclick="hidePhoneQrLarge()" aria-label="Close">×</button>
+      <h2 id="phone-qr-title">Scan with your phone</h2>
+      <p>Open the phone camera and point it at the code. The upload page opens on the phone.</p>
+      <img id="phone-qr-large" alt="Large QR code for the phone upload page" />
+    </div>
+  </div>
+  <div id="camera-overlay" class="join-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="camera-dialog-title">
+    <div class="join-dialog camera-dialog">
+      <button class="join-x" type="button" onclick="closeClassCamera()" aria-label="Close camera">×</button>
+      <h2 id="camera-dialog-title">Take a photo of the class</h2>
+      <p id="camera-dialog-hint">Point the camera at the room so everyone is in the picture.</p>
+      <div class="camera-stage">
+        <video id="camera-video" autoplay playsinline muted></video>
+        <img id="camera-preview" class="hidden" alt="Captured classroom photo" />
+        <span id="camera-status" class="camera-status">Starting the camera…</span>
+      </div>
+      <div class="join-buttons camera-buttons">
+        <button id="camera-switch" class="btn btn-quiet hidden" type="button" onclick="switchClassCamera()">Switch camera</button>
+        <button id="camera-retake" class="btn btn-quiet hidden" type="button" onclick="retakeClassPhoto()">Retake</button>
+        <button id="camera-capture" class="btn btn-ink" type="button" onclick="captureClassPhoto()" disabled>Capture</button>
+        <button id="camera-use" class="btn btn-ink hidden" type="button" onclick="useCapturedClassPhoto()">Use this photo</button>
+      </div>
+    </div>
+  </div>
+  <div id="edit-assignment-overlay" class="join-overlay hidden" role="presentation" onclick="if(event.target===this)closeEditAssignment()">
+    <section class="join-dialog edit-dialog" role="dialog" aria-modal="true" aria-labelledby="edit-assignment-heading">
+      <button class="join-x" type="button" aria-label="Close" onclick="closeEditAssignment()">×</button>
+      <h2 id="edit-assignment-heading">Edit assignment</h2>
+      <p>Students are notified about the change. Existing submissions and grades are kept — re-run AI reviews if the requirements changed.</p>
+      <form id="edit-assignment-form" onsubmit="saveEditedAssignment(event)">
+        <label for="edit-assignment-title">TITLE</label>
+        <input id="edit-assignment-title" maxlength="200" required>
+        <label for="edit-assignment-date">DUE DATE</label>
+        <input id="edit-assignment-date" type="date" required>
+        <label for="edit-assignment-description">INSTRUCTIONS</label>
+        <textarea id="edit-assignment-description" dir="auto" rows="4"></textarea>
+        <label for="edit-assignment-rubric">EVALUATION RUBRIC (OPTIONAL)</label>
+        <textarea id="edit-assignment-rubric" dir="auto" rows="3"></textarea>
+        <label for="edit-assignment-file">ASSIGNMENT FILE</label>
+        <p id="edit-assignment-current-file" class="edit-file-note"></p>
+        <label class="edit-remove-file hidden" id="edit-remove-file-row"><input type="checkbox" id="edit-assignment-remove-file"> Remove the current file</label>
+        <input id="edit-assignment-file" type="file" accept=".pdf,.docx,.txt,.md,.zip,.py,.java,.js,.html,.json,.cpp">
+        <div id="edit-assignment-error" class="join-error" role="alert"></div>
+        <div class="join-buttons"><button type="button" class="join-cancel" onclick="closeEditAssignment()">Cancel</button><button id="edit-assignment-save" type="submit" class="join-submit">Save changes</button></div>
+      </form>
+    </section>
+  </div>
+  <div id="submit-assignment-overlay" class="join-overlay hidden" role="presentation" onclick="if(event.target===this)closeSubmitPopup()">
+    <section class="join-dialog submit-dialog" role="dialog" aria-modal="true" aria-labelledby="submit-popup-title">
+      <button class="join-x" type="button" aria-label="Close" onclick="closeSubmitPopup()">×</button>
+      <h2 id="submit-popup-title" dir="auto">Submit assignment</h2>
+      <p id="submit-popup-meta">Add your files. The AI reviews your work right after you submit.</p>
+      <div id="drop-zone" class="assignment-drop"><div class="drop-icon" aria-hidden="true">↥</div><strong>Click to add files, or drop them here</strong><p>PDF, Word, ZIP or code files · up to 10 files, 50 MB in total</p><input type="file" id="student-file-upload" class="sr-file" aria-label="Files to submit" multiple accept=".pdf,.docx,.txt,.md,.zip,.py,.java,.js,.ts,.html,.json,.cpp,.c,.cs,.sql"/><p id="file-name-display" class="drop-file"></p></div>
+      <ul id="pending-files-list" class="pending-files"></ul>
+      <div id="submit-revision" class="submit-revision hidden">
+        <strong id="submit-revision-title">Tick what you improved</strong>
+        <div id="submit-revision-items" class="revision-ticks" role="group" aria-labelledby="submit-revision-title"></div>
+        <label for="submit-revision-note">What I changed</label>
+        <textarea id="submit-revision-note" class="field-control" rows="3" maxlength="1000" dir="auto" placeholder="A few words for your lecturer"></textarea>
+      </div>
+      <p id="submit-replace-note" class="submit-replace-note hidden">Submitting again replaces your previous files, review and grade.</p>
+      <div id="submit-progress" class="hidden"></div>
+      <div class="join-buttons"><button type="button" class="join-cancel" onclick="closeSubmitPopup()">Cancel</button><button id="submit-assignment-button" type="button" class="join-submit" onclick="submitAssignment()">Submit</button></div>
+    </section>
+  </div>
+  <div id="join-course-overlay" class="join-overlay hidden" role="presentation" onclick="if(event.target===this)closeJoinCourseDialog()"><section class="join-dialog" role="dialog" aria-modal="true" aria-labelledby="join-dialog-title"><button class="join-x" type="button" aria-label="Close" onclick="closeJoinCourseDialog()">×</button><span class="join-icon">🎓</span><h2 id="join-dialog-title">Join a course</h2><p>Enter the course ID from your lecturer. The course opens after your lecturer approves the request.</p><form id="join-course-form" onsubmit="submitJoinCourse(event)"><label for="join-course-id">COURSE ID</label><input id="join-course-id" placeholder="e.g. CRS-729" autocomplete="off" required maxlength="40"><div id="join-course-error" class="join-error" role="alert"></div><div class="join-buttons"><button type="button" class="join-cancel" onclick="closeJoinCourseDialog()">Cancel</button><button id="join-course-submit" type="submit" class="join-submit">Send request</button></div></form></section></div>
+
+<script src="/static/js/i18n/i18n.js"></script>
+<script src="/static/js/i18n/i18n-attendance.js"></script>
+<script src="/static/js/i18n/i18n-live.js"></script>
+<script src="/static/js/i18n/i18n-planning.js"></script>
+<script src="/static/js/i18n/i18n-study.js"></script>
+<script src="/static/js/i18n/i18n-homework.js"></script>
+<script src="/static/vendor/html5-qrcode.min.js"></script>
+<script src="/static/vendor/qrcode.js"></script>
+<script src="/static/js/app.js"></script>
+<script src="/static/js/scanner.js"></script>
+<script src="/static/js/room-photos.js"></script>
+<script src="/static/js/attendance.js"></script>
+<script src="/static/js/discussion.js"></script>
+<script src="/static/js/summary.js"></script>
+<script src="/static/js/homework.js"></script>
+<script src="/static/js/live.js"></script>
+<script src="/static/js/planning.js"></script>
+<script src="/static/js/study.js"></script>
+</body>
+</html>

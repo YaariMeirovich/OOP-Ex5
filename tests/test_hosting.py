@@ -7,18 +7,15 @@ import httpx
 import pytest
 from fastapi.testclient import TestClient
 
-import ai
-import attendance
-import auth
-import config
-import invites
-import hub
-import live
+from backend.accounts import auth, invites
+from backend.classroom import attendance, hub, live
+from backend.core import config
+from backend.services import ai
 import main
-import media
-import models
-import sandbox
-import serve
+from backend.accounts import sandbox
+from backend.classroom import media
+from backend.core import models
+from tools import serve
 from conftest import COURSE, LECTURER, ROOT, STUDENT
 
 TEACHER_CODE, LEARNER_CODE = "teacher-code-for-tests-only", "learner-code-for-tests-only"
@@ -63,7 +60,7 @@ def test_railway_refuses_the_demo_and_a_missing_volume(tmp_path):
 
 
 def test_secret_is_created_once_and_survives_a_restart(tmp_path):
-    show = "import auth, hashlib; print(hashlib.sha256(auth.key()).hexdigest())"
+    show = "import hashlib; from backend.accounts import auth; print(hashlib.sha256(auth.key()).hexdigest())"
     first, second = start(tmp_path, show), start(tmp_path, show)
     assert first.returncode == 0 and first.stdout == second.stdout
     secret = (tmp_path / "jwt_secret").read_text()

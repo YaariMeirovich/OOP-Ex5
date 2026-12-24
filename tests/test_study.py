@@ -1,16 +1,15 @@
 """Private notes, the course notebook, and practice with approved concept questions."""
 from concurrent.futures import ThreadPoolExecutor
-from pathlib import Path
 
 import pytest
 from conftest import COURSE, LECTURER, STUDENT, STUDENT2
 
 import main
-import models
-import study
+from backend.core import config, models
+from backend.learning import study
 
 SECRET = "my private thought 7391"
-DECK = Path(main.__file__).with_name("demo.pdf").read_bytes()
+DECK = (config.EXAMPLES / "demo.pdf").read_bytes()
 
 
 def write(client, lecture, text="", slide=1, version=0, bookmark=False):

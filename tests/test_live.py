@@ -1,20 +1,16 @@
 """WebSocket room, slide sync, the anonymous signal and what each screen may see."""
 import json
 from concurrent.futures import ThreadPoolExecutor
-from pathlib import Path
 
 import pytest
 from starlette.websockets import WebSocketDisconnect
 
-import auth
-import database
-import hub
-import live
-import media
-import models
+from backend.accounts import auth
+from backend.classroom import hub, live, media
+from backend.core import config, database, models
 from conftest import COURSE, LECTURER, STUDENT
 
-DECK = Path(__file__).parent.parent / "demo.pdf"
+DECK = config.EXAMPLES / "demo.pdf"
 
 
 @pytest.fixture

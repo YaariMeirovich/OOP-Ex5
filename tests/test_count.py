@@ -5,9 +5,9 @@ from io import BytesIO
 import pytest
 from PIL import Image
 
-import ai
-import count
-import models
+from backend.classroom import count
+from backend.core import models
+from backend.services import ai
 
 CONSENT = {"consent": "true"}
 

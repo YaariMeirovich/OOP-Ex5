@@ -9,9 +9,8 @@ import openpyxl
 import pytest
 from sqlalchemy.exc import IntegrityError
 
-import attendance
-import media
-import models
+from backend.classroom import attendance, media
+from backend.core import models
 from conftest import COURSE, STUDENT, STUDENT2
 
 

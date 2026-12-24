@@ -10,8 +10,8 @@ COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 COPY . .
 
-# Mount a volume at /data to keep the data. serve.py starts as root only to hand /data to "app", then gives root up.
+# Mount a volume at /data to keep the data. tools/serve.py starts as root only to hand /data to "app", then gives root up.
 RUN useradd --create-home app && mkdir /data
 ENV SMARTCLASS_DATA_DIR=/data PYTHONUNBUFFERED=1
 EXPOSE 8000
-CMD ["python", "serve.py"]
+CMD ["python", "manage.py", "serve"]

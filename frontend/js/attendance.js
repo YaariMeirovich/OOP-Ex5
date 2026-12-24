@@ -1,0 +1,500 @@
+/* Lecturer attendance: the QR on the board, counting the room, and the cross-check.
+   The lecturer's own headcount is the reference. Photo estimates only suggest a number. */
+
+let roomPhotos = null;          // the three guided steps (room-photos.js)
+let roomPhotosSession = null;   // the lecture their photos belong to
+let photoStep = 0;              // the step the camera dialog was opened for
+let estimateRunning = false;
+
+function updateQrDisplay(codeText, qrText = codeText) {
+  if (!codeText || byId('live-qr-text').textContent === codeText) return;
+  byId('live-qr-text').textContent = codeText;
+  byId('live-qr-img').src = qrImageUrl(qrText);
+  byId('live-qr-img').classList.remove('hidden');
+}
+
+// One question before the lecture ends. It also says what is still missing in the attendance.
+const END_LECTURE = 'End this lecture? It cannot be reopened.';
+const END_WITHOUT = {
+  NO_HEADCOUNT: `${END_LECTURE}\n\nThere is no headcount. Attendance will be approved without comparing it with the room.`,
+  MORE_CHECKINS: `${END_LECTURE}\n\nThere are more check-ins than people you counted. Attendance will be approved with this mismatch.`
+};
+
+function missingBeforeEnd({attendance_approved, checked_in_count, crosscheck}) {
+  if (attendance_approved) return null;
+  if (crosscheck.status === 'more_checkins') return 'MORE_CHECKINS';
+  return crosscheck.status === 'no_count' && checked_in_count ? 'NO_HEADCOUNT' : null;
+}
+
+async function endLecture() {
+  const id = currentSessionId;
+  if (!id || currentUser.role !== 'lecturer') return;
+  const button = byId('btn-end-lecture');
+  button.disabled = true;
+  try {
+    const missing = missingBeforeEnd(await api(`/api/sessions/${id}/live-state`));
+    if (id !== currentSessionId || !confirm(END_WITHOUT[missing] || END_LECTURE)) return;
+    const result = await api(`/api/sessions/${id}/close`, {method: 'POST', json: {approve_mismatch: missing !== null}});
+    if (id !== currentSessionId) return;
+    goBackToCourse();  // after ending, the lecturer lands back on the course page
+    showToast(`Lecture finished · ${result.checked_in_count} check-ins · ${result.headcount ?? 'no'} people counted`);
+  } catch (error) {
+    // Somebody checked in while the question was open: nothing was ended, and the page shows the new numbers.
+    showToast(END_WITHOUT[error.code] ? 'A student just checked in. Look at the attendance, then end the lecture again.' : error.message, true);
+    loadLecturerLiveState();
+  } finally { button.disabled = false; }
+}
+
+function renderAttendanceCrosscheck(state) {
+  const box = byId('attendance-crosscheck');
+  const c = state.crosscheck || {status: 'no_count', message: ''};
+  const signature = JSON.stringify([c, state.attendance_approved]);
+  if (box.dataset.signature === signature) return;
+  box.dataset.signature = signature;
+  box.className = 'att-check ' + (state.attendance_approved ? 'approved' : c.status);
+  box.replaceChildren();
+  const title = document.createElement('strong');
+  title.textContent = state.attendance_approved ? '✓ Attendance approved'
+    : {no_count: 'Waiting for your headcount', more_checkins: '⚠ More check-ins than people in the room',
+       more_people: 'More people in the room than check-ins', match: '✓ Check-ins match your headcount'}[c.status];
+  const text = document.createElement('div'); text.textContent = c.message;
+  box.append(title, text);
+  if (state.attendance_approved) return;  // the summary strip replaces this card
+  const actions = document.createElement('div'); actions.className = 'att-actions';
+  const btn = (label, cls, fn) => { const b = document.createElement('button'); b.type = 'button'; b.className = cls; b.textContent = label; b.onclick = fn; actions.appendChild(b); };
+  if (c.status === 'more_checkins') {
+    // Spec: (א) cancel & open a new attendance round, (ב) count again, (ג) approve anyway
+    btn('(a) Cancel & open new attendance', 'btn btn-quiet', () => confirmRestartAttendance(state.attendance_round));
+    btn('(b) Count the room again', 'btn btn-marker', recountRoom);
+    btn('(c) Approve anyway', 'btn btn-quiet', () => approveAttendance(true));
+  } else if (c.status === 'more_people' || c.status === 'match') {
+    btn(c.status === 'match' ? '✓ Approve' : 'Approve', 'success-btn', () => approveAttendance(false));
+    btn('Count again', 'secondary-btn', recountRoom);
+  }
+  if (actions.childElementCount) box.appendChild(actions);
+}
+
+function confirmRestartAttendance(round) {
+  if (confirm('Discard all check-ins of this round and open a new attendance QR?')) resetAttendanceFlow(round);
+}
+
+function recountRoom() {
+  const field = byId('manual-people-count');
+  field.scrollIntoView({behavior: 'smooth', block: 'center'});
+  field.focus({preventScroll: true});
+  field.select();
+}
+
+async function approveAttendance(approveMismatch) {
+  try {
+    await api(`/api/sessions/${currentSessionId}/approve`, {method: 'POST', json: {approve_mismatch: Boolean(approveMismatch)}});
+    await loadLecturerLiveState();
+    showToast('✓ Attendance approved · The report is ready to download');
+  } catch (error) { showToast(error.message, true); }
+}
+
+async function resetAttendanceFlow(round) {
+  if (!currentSessionId || currentUser.role !== 'lecturer') return;
+  try {
+    await api(`/api/sessions/${currentSessionId}/reset-attendance`, {method: 'POST', json: {round}});
+    clearRoomPhotos();
+    byId('manual-people-count').value = '';
+    qrIsEnabled = true;
+    updateQrToggleUI();
+    loadMobilePhotoUrl();  // approval ended the old phone link
+    await refreshQrCode();
+    await loadLecturerLiveState();
+    showToast('✓ Check-ins reset. A new attendance round is now open for this lecture.');
+  } catch (error) { showToast(error.message, true); }
+}
+
+function updateQrToggleUI() {
+  const button = byId('qr-toggle-button');
+  if (!button) return;
+  button.textContent = qrIsEnabled ? '■ End attendance' : '▶ Reopen check-ins';
+  button.setAttribute('aria-pressed',String(!qrIsEnabled));
+  byId('live-qr-img').classList.toggle('hidden', !qrIsEnabled);
+  if (!qrIsEnabled) {
+    byId('live-qr-text').textContent = 'Check-ins locked';
+    byId('qr-timer-text').textContent = 'Paused';
+    byId('qr-timer-bar').style.width = '0%';
+  }
+}
+
+async function toggleAttendanceQr() {
+  if (!currentUser || !currentSessionId || currentUser.role !== 'lecturer') return;
+  const button = byId('qr-toggle-button');
+  button.disabled = true;
+  const sessionId = currentSessionId;
+  const intended = !qrIsEnabled;
+  try {
+    await api(`/api/sessions/${sessionId}/qr-control`, {method: 'POST', json: {enabled: intended}});
+    if (sessionId !== currentSessionId) return;
+    qrIsEnabled = intended;
+    updateQrToggleUI();
+    if (qrIsEnabled) { loadMobilePhotoUrl(); await refreshQrCode(); showToast('Check-ins reopened'); }
+    await loadLecturerLiveState();
+  } catch (error) { showToast(error.message, true); }
+  finally { button.disabled = false; }
+}
+
+function applyQrResponse(data) {
+  if (!data) return;
+  qrIsEnabled = data.qr_enabled !== false;
+  updateQrToggleUI();
+  if (!qrIsEnabled || !data.qr_code) return;
+  updateQrDisplay(data.qr_code, data.qr_text);
+  setPhoneOrigin(data.qr_text);
+  qrDurationMs = Math.max(1000, Number(data.period_seconds || 10) * 1000);
+  qrExpiresAt = Date.now() + Math.max(0, Number(data.expires_in_seconds || 0) * 1000);
+  tickQrTimer();
+}
+
+async function refreshQrCode() {
+  const id = currentSessionId;
+  if (qrRefreshing || !currentSessionIsActive || currentUser.role !== 'lecturer') return;
+  qrRefreshing = true;
+  try {
+    const data = await api(`/api/sessions/${id}/qr`);
+    if (id === currentSessionId && currentSessionIsActive) applyQrResponse(data);
+  } catch (error) {
+    if (qrIsEnabled) {
+      byId('qr-timer-text').textContent = 'Retrying…';
+      qrExpiresAt = Date.now() + 1500;
+    }
+  } finally { qrRefreshing = false; }
+}
+
+function tickQrTimer() {
+  if (!currentSessionIsActive || !currentUser || currentUser.role !== 'lecturer' || !qrIsEnabled) return;
+  const remaining = Math.max(0, qrExpiresAt - Date.now());
+  byId('qr-timer-text').textContent = `${(remaining / 1000).toFixed(1)}s`;
+  byId('qr-timer-bar').style.width = `${Math.min(100, remaining / qrDurationMs * 100)}%`;
+  if (remaining < 50 && !qrRefreshing) refreshQrCode();
+}
+
+async function loadLecturerLiveState() {
+  if (!currentUser || currentUser.role !== 'lecturer' || !currentSessionId) return;
+  const id = currentSessionId;
+  if (roomPhotosSession !== id) { clearRoomPhotos(); roomPhotosSession = id; byId('manual-people-count').value = ''; byId('class-photo-message').textContent = ''; }
+  try {
+    const state = await api(`/api/sessions/${id}/live-state`);
+    if (id !== currentSessionId) return;
+    const people = state.headcount ?? null;
+    lastAttendanceScans = Number(state.checked_in_count);
+    lastAttendancePeople = people;
+    lastAttendanceState = state;
+    if (typeof state.qr_enabled === 'boolean' && state.qr_enabled !== qrIsEnabled) {
+      qrIsEnabled = state.qr_enabled;
+      updateQrToggleUI();
+      if (qrIsEnabled) refreshQrCode();
+    }
+    renderAttendanceCrosscheck(state);
+    renderPhotoEstimate(state.photo);
+    ['live-checkin-count', 'verify-checkins'].forEach(name => { byId(name).textContent = state.checked_in_count; });
+    byId('checkin-share-text').textContent = `of ${state.student_count} students checked in`;
+    byId('checkin-share-bar').style.width = `${Math.min(100, 100 * state.checked_in_count / Math.max(1, state.student_count))}%`;
+    byId('live-headcount').textContent = people ?? '—';
+    byId('lecturer-active-tools').dataset.photo = people === null ? '' : '1';  // step 2 is done
+    renderCheckinList(state.students || []);
+    // The report shows the clock of this computer on the day of the lecture (summer time included).
+    const offset = -new Date(state.approved_at || Date.now()).getTimezoneOffset();
+    byId('attendance-report-link').href = `/api/sessions/${id}/attendance-report?format=xlsx&utc_offset=${offset}`;
+    byId('attendance-report-csv').href = `/api/sessions/${id}/attendance-report?format=csv&utc_offset=${offset}`;
+    if (state.is_active) applyAttendanceStage(state);
+    else renderAttendanceSummary(state);
+  } catch (error) { console.warn('Could not update lecture attendance:', error); }
+}
+
+// This page may be on the classroom screen, so names stay hidden until the lecturer asks for them.
+function showCheckinNames(show) {
+  byId('live-checkin-list').classList.toggle('hidden', !show);
+  const button = byId('checkin-names-button');
+  button.setAttribute('aria-expanded', String(show));
+  button.textContent = show ? 'Hide names' : 'Show names';
+}
+
+function renderCheckinList(students) {
+  const list = byId('live-checkin-list');
+  const signature = JSON.stringify(students);
+  if (list.dataset.signature === signature) return;  // redraw only on a change, so scrolling is kept
+  list.dataset.signature = signature;
+  list.replaceChildren();
+  if (!students.length) { list.innerHTML = '<span class="sc-muted">Waiting for the first student…</span>'; return; }
+  students.forEach(student => {
+    const row = document.createElement('div');
+    row.className = 'sc-checkin-row';
+    row.setAttribute('data-no-translate', '');
+    const name = document.createElement('span');
+    name.dir = 'auto';
+    name.textContent = '✓  ' + (student.name || student.email);
+    const time = document.createElement('small');
+    time.textContent = student.time ? new Date(student.time).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}) : '';
+    row.append(name, time);
+    list.appendChild(row);
+  });
+}
+
+// One line that replaces the three steps after approval, and in lectures that ended.
+function renderAttendanceSummary(state) {
+  const parts = [state.attendance_approved ? '✓ Attendance approved' : 'Attendance was not approved',
+    `${state.checked_in_count} checked in`, state.headcount == null ? 'no headcount' : `${state.headcount} counted in the room`];
+  if (state.approved_with_discrepancy) parts.push('approved with a mismatch');
+  byId('summary-count-text').textContent = parts.join(' · ');
+  ['attendance-report-link', 'attendance-report-csv'].forEach(name => byId(name).classList.toggle('hidden', !state.report_ready));
+  byId('summary-restart').classList.toggle('hidden', !state.is_active);
+}
+
+const COUNT_NOW = 'Check-ins closed. Now count the people in the room.';
+function applyAttendanceStage(state) {
+  const tools = byId('lecturer-active-tools');
+  const stage = state.attendance_approved ? 'done' : (state.qr_enabled ? 'qr' : 'verify');
+  const previous = tools.dataset.stage;
+  tools.dataset.stage = stage;
+  tools.classList.toggle('hidden', stage === 'done');
+  if (stage !== previous) showCheckinNames(false);
+  byId('session-attendance-summary').classList.toggle('hidden', stage !== 'done');
+  if (stage === 'done') renderAttendanceSummary(state);
+  if (previous === 'qr' && stage === 'verify') {
+    showToast(COUNT_NOW);
+    recountRoom();
+  }
+}
+
+async function reopenCheckins() {
+  if (!confirm('Reopen check-ins? Students will be able to scan again until you end attendance.')) return;
+  if (!qrIsEnabled) await toggleAttendanceQr();
+}
+
+/* ---- phone upload page ---- */
+// The QR already carries the address phones can reach (PUBLIC_URL, or the address of this page).
+function setPhoneOrigin(qrText) {
+  if (!/^https?:/.test(qrText || '')) return;
+  const origin = new URL(qrText).origin;
+  if (origin === photoPhoneOrigin) return;
+  photoPhoneOrigin = origin;
+  setMobilePhotoUrl();
+}
+
+async function loadMobilePhotoUrl() {
+  const id = currentSessionId;
+  try {
+    const data = await api(`/api/sessions/${id}/photo-link`);
+    if (id !== currentSessionId) return;
+    mobilePhotoPath = data.path;
+    setMobilePhotoUrl();
+  } catch (error) { byId('mobile-photo-link').textContent = 'Phone link unavailable'; }
+}
+
+function setMobilePhotoUrl() {
+  if (!mobilePhotoPath) return;
+  try {
+    const url = new URL(mobilePhotoPath, photoPhoneOrigin + '/').href;
+    byId('mobile-photo-link').href = url;
+    byId('mobile-photo-link').textContent = 'Open upload page ↗';
+    // Low error correction = fewer, bigger squares: much easier for a phone to read off a laptop screen.
+    byId('mobile-photo-qr').src = qrImageUrl(url, '#1c2b4a', 'L');
+    byId('phone-qr-large').src = byId('mobile-photo-qr').src;
+    const local = ['localhost', '127.0.0.1', '[::1]'].includes(new URL(url).hostname);
+    byId('phone-local-note').classList.toggle('hidden', !local);
+  } catch (error) { showToast('Phone link unavailable on this network.', true); }
+}
+
+async function copyMobilePhotoLink() {
+  const url = byId('mobile-photo-link').href;
+  if (!mobilePhotoPath || !url) return;
+  try { await navigator.clipboard.writeText(url); showToast('Phone upload link copied'); }
+  catch (error) { window.prompt('Copy this phone link:', url); }
+}
+
+function showPhoneQrLarge() {
+  if (!byId('phone-qr-large').getAttribute('src')) { showToast('The phone link is still loading. Try again in a moment.', true); return; }
+  byId('phone-qr-overlay').classList.remove('hidden');
+}
+
+function hidePhoneQrLarge() { byId('phone-qr-overlay').classList.add('hidden'); }
+
+function takeClassPhoto(step = 0) {
+  photoStep = step;
+  const isPhone = window.matchMedia('(pointer: coarse)').matches && /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
+  if (isPhone || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    byId('class-photo-camera').click();
+    return;
+  }
+  openClassCamera();
+}
+
+async function openClassCamera() {
+  classCameraBlob = null;
+  byId('camera-overlay').classList.remove('hidden');
+  byId('camera-preview').classList.add('hidden');
+  byId('camera-video').classList.remove('hidden');
+  ['camera-retake', 'camera-use'].forEach(id => byId(id).classList.add('hidden'));
+  byId('camera-capture').classList.remove('hidden');
+  byId('camera-capture').disabled = true;
+  byId('camera-status').textContent = 'Starting the camera…';
+  stopClassCameraStream();
+  try {
+    classCameraStream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: classCameraFacing, width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false });
+    const video = byId('camera-video');
+    video.srcObject = classCameraStream;
+    await video.play().catch(() => {});
+    byId('camera-status').textContent = '';
+    byId('camera-capture').disabled = false;
+    const cameras = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'videoinput');
+    byId('camera-switch').classList.toggle('hidden', cameras.length < 2);
+  } catch (error) {
+    console.warn('Camera unavailable:', error);
+    closeClassCamera();
+    const reason = error && error.name === 'NotAllowedError'
+      ? 'Camera permission was blocked. Allow the camera in the browser, or choose a photo file instead.'
+      : (!window.isSecureContext ? 'The camera needs HTTPS or localhost. Choose a photo file instead.'
+      : 'No camera was found on this computer. Choose a photo file instead.');
+    showToast(reason, true);
+    roomPhotos.choose(photoStep);
+  }
+}
+
+function stopClassCameraStream() {
+  if (classCameraStream) classCameraStream.getTracks().forEach(track => track.stop());
+  classCameraStream = null;
+  const video = byId('camera-video');
+  if (video) video.srcObject = null;
+}
+
+function closeClassCamera() {
+  stopClassCameraStream();
+  const preview = byId('camera-preview');
+  if (preview && preview.src) { URL.revokeObjectURL(preview.src); preview.removeAttribute('src'); }
+  classCameraBlob = null;
+  byId('camera-overlay').classList.add('hidden');
+}
+
+function switchClassCamera() {
+  classCameraFacing = classCameraFacing === 'environment' ? 'user' : 'environment';
+  openClassCamera();
+}
+
+function captureClassPhoto() {
+  const video = byId('camera-video');
+  if (!video.videoWidth) return;
+  const canvas = document.createElement('canvas');
+  canvas.width = video.videoWidth; canvas.height = video.videoHeight;
+  canvas.getContext('2d').drawImage(video, 0, 0);
+  canvas.toBlob(blob => {
+    if (!blob) { showToast('Could not capture the photo. Try again.', true); return; }
+    classCameraBlob = blob;
+    const preview = byId('camera-preview');
+    preview.src = URL.createObjectURL(blob);
+    preview.classList.remove('hidden');
+    video.classList.add('hidden');
+    stopClassCameraStream();
+    byId('camera-capture').classList.add('hidden');
+    byId('camera-switch').classList.add('hidden');
+    byId('camera-retake').classList.remove('hidden');
+    byId('camera-use').classList.remove('hidden');
+  }, 'image/jpeg', 0.92);
+}
+
+function retakeClassPhoto() {
+  const preview = byId('camera-preview');
+  if (preview.src) { URL.revokeObjectURL(preview.src); preview.removeAttribute('src'); }
+  openClassCamera();
+}
+
+function useCapturedClassPhoto() {
+  if (!classCameraBlob) return;
+  const file = new File([classCameraBlob], `classroom-${Date.now()}.jpg`, { type: 'image/jpeg' });
+  closeClassCamera();
+  roomPhotos.set(photoStep, file);
+}
+
+/* ---- optional estimate from 1–3 photos of the same room ---- */
+function clearRoomPhotos() {
+  byId('photo-consent').checked = false;
+  byId('class-photo-progress').classList.add('hidden');
+  byId('photo-message').textContent = '';
+  roomPhotos.clear();
+}
+
+function updateEstimateButton() {
+  byId('photo-estimate-button').disabled = estimateRunning || !roomPhotos || !roomPhotos.chosen().length || !byId('photo-consent').checked;
+}
+
+async function estimateFromPhotos() {
+  if (estimateRunning || !roomPhotos.chosen().length || !byId('photo-consent').checked) return;
+  const id = currentSessionId, message = byId('photo-message');
+  const body = new FormData();
+  roomPhotos.chosen().forEach(photo => body.append('files', photo.file));
+  body.append('consent', 'true');
+  estimateRunning = true;
+  roomPhotos.lock(true);
+  message.textContent = '';
+  const {ok, data} = await requestWithProgress({url: `/api/sessions/${id}/photos`, body, holder: byId('class-photo-progress'),
+    expectedSeconds: 8, uploadLabel: 'Uploading photos', aiLabel: 'Gemini is estimating', doneLabel: 'Estimate ready'});
+  estimateRunning = false;
+  roomPhotos.lock(false);
+  if (id !== currentSessionId) return;
+  if (ok) roomPhotos.showCounts(data.counts);
+  else if (data.code !== 'RESTARTED') message.textContent = 'Your own headcount above still works.';  // the reason is under the bar
+  await loadLecturerLiveState();
+}
+
+// The photos show the same people from different angles, so the numbers are compared and never added.
+// The lecturer always types the headcount: there is no button that copies an estimate.
+function renderPhotoEstimate(photo) {
+  const box = byId('photo-estimate-result');
+  box.classList.toggle('hidden', !photo);
+  if (!photo) return;
+  if (box.dataset.counted !== photo.counted_at) byId('photo-estimate').open = true;  // e.g. just sent from the phone
+  box.dataset.counted = photo.counted_at;
+  const single = photo.counts.length === 1;
+  byId('photo-counts').textContent = photoCountsText(photo.counts);
+  byId('photo-median').textContent = photo.median;
+  byId('photo-range').textContent = `${photo.min}-${photo.max}`;
+  byId('photo-numbers').classList.toggle('hidden', single);
+  box.classList.toggle('disagree', photo.disagree === true);
+  byId('photo-verdict').textContent = photo.disagree ? '⚠ The photos disagree. Count by hand.'
+    : single ? 'One photo only, so there is nothing to compare it with. Count by hand to check it.'
+      : 'The photos are close to each other. They can still miss people, so count by hand.';
+}
+
+// A number the photos do not support is only questioned, never refused.
+function confirmHeadcount(people) {
+  const photo = lastAttendanceState && lastAttendanceState.photo;
+  if (!photo || (people >= photo.min && people <= photo.max)) return true;
+  return confirm(photo.counts.length === 1 ? `The photo shows ${photo.min}. Save ${people} anyway?`
+    : `The photos show ${photo.min}-${photo.max}. Save ${people} anyway?`);
+}
+
+async function submitManualCount() {
+  const raw = byId('manual-people-count').value.trim();
+  const count = Number(raw);
+  if (raw === '' || !Number.isInteger(count) || count < 0 || count > 1000) return showToast('Enter a valid people count, 0–1000.', true);
+  if (!confirmHeadcount(count)) return recountRoom();
+  try {
+    await api(`/api/sessions/${currentSessionId}/headcount`, {method: 'POST', json: {people: count}});
+    byId('class-photo-message').textContent = '✓ Headcount saved';
+    hideToast(COUNT_NOW);
+    await loadLecturerLiveState();
+    document.querySelector('.sc-verify-card').scrollIntoView({behavior: 'smooth', block: 'nearest'});
+  } catch (error) { showToast(error.message, true); }
+}
+
+/* ---- live updates (js/live.js) ---- */
+let liveStateTimer = null;
+document.addEventListener('sc:state', ({detail}) => {
+  if (!currentUser || currentUser.role !== 'lecturer') return;
+  const {state, prev} = detail;
+  const changed = !prev || ['checked_in_count', 'attendance_open', 'attendance_approved'].some(key => prev[key] !== state[key]);
+  // While counting, photos sent from the phone also arrive this way. One request per second is enough for a full class.
+  if (!changed && byId('lecturer-active-tools').dataset.stage !== 'verify') return;
+  if (!liveStateTimer) liveStateTimer = setTimeout(() => { liveStateTimer = null; loadLecturerLiveState(); }, prev ? 700 : 0);
+});
+
+document.addEventListener('DOMContentLoaded', () => {
+  roomPhotos = createPhotoSteps(byId('room-photos'), {takePhoto: takeClassPhoto, changed: updateEstimateButton,
+    problem: text => { byId('photo-message').textContent = text; }});
+  roomPhotos.clear();
+});

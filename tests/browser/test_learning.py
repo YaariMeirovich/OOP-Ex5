@@ -179,7 +179,7 @@ def test_lost_slide_from_class_to_covered_and_never_back(people, api, server, he
     lecturer = people("lecturer@example.com", hebrew=hebrew)
     students = [people(email, phone=True, hebrew=hebrew) for email in STUDENTS]
     first = api(lecturer, "POST", "/api/sessions/start", {"course_id": COURSE})["session_id"]
-    deck = (ROOT / "demo.pdf").read_bytes()
+    deck = (ROOT / "examples" / "demo.pdf").read_bytes()
     assert lecturer.request.post(f"{server.url}/api/sessions/{first}/slides", multipart={
         "file": {"name": "slides.pdf", "mimeType": "application/pdf", "buffer": deck}}).ok
     api(lecturer, "POST", f"/api/sessions/{first}/slide", {"slide": 3})

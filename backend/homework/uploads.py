@@ -1,0 +1,212 @@
+"""Homework files: limited streaming uploads, safe names, storage and text extraction."""
+import codecs
+import html
+import io
+import logging
+import re
+import shutil
+import uuid
+import zipfile
+from pathlib import Path
+
+from fastapi import Request
+from starlette.datastructures import UploadFile
+
+from backend.core.common import require
+from backend.core.database import DATA_DIR
+
+ROOT = DATA_DIR / "uploads"
+TEXT_FILES = {".txt", ".md", ".py", ".java", ".js", ".ts", ".jsx", ".tsx", ".html", ".css", ".json", ".csv",
+              ".cpp", ".c", ".h", ".hpp", ".cs", ".sql", ".xml", ".ipynb"}
+ALLOWED_FILES = TEXT_FILES | {".pdf", ".docx", ".zip"}
+MAX_UPLOAD = 50 * 1024 * 1024  # ZIPs often include data files; only text and code inside is sent to the AI
+FORM_OVERHEAD = 2 * 1024 * 1024  # form fields and multipart headers
+MAX_BODY = 510 * 1024 * 1024  # for upload routes, whose own limit is smaller and applied by read_form
+MAX_TEXT = 45_000
+# ZIP limits: a small archive must not be able to fill the memory.
+ZIP_ENTRIES, ZIP_TEXT, ZIP_TOTAL = 90, 600_000, 60_000_000
+ZIP_TEXT_ENTRY, ZIP_DOCUMENT_ENTRY, ZIP_RATIO = 220_000, 15_000_000, 80
+ZIP_DOCUMENTS = 10       # PDF and DOCX files opened inside one ZIP; reading them is the slow part
+DOCX_XML = 5_000_000     # the part of a DOCX that is read
+# Text, or the end of a paragraph, line or cell. Read as plain tokens: building a document tree takes seconds
+# for a tiny file with a million empty paragraphs.
+DOCX_TOKEN = re.compile(r"<w:t(?: [^<>]*)?>([^<]*)</w:t>|<w:(?:br|cr|tab)(?: [^<>]*)?/>|</w:p>")
+SKIPPED_FOLDERS = {"__MACOSX", "node_modules", ".git", ".venv", "venv", "__pycache__"}
+
+log = logging.getLogger("smartclass.uploads")
+
+
+async def read_form(request: Request, max_bytes: int, max_files: int, too_large: str):
+    """Parse a multipart form, refusing a body over the limit while it arrives.
+
+    Routes call this themselves instead of declaring File(...), because FastAPI would otherwise
+    receive the whole upload before it checks who is sending it."""
+    limit = max_bytes + FORM_OVERHEAD
+    length = request.headers.get("content-length", "")
+    require(not length.isdecimal() or int(length) <= limit, 413, too_large)
+    received = 0
+
+    async def receive():
+        nonlocal received
+        message = await request.receive()
+        received += len(message.get("body", b""))
+        require(received <= limit, 413, too_large)
+        return message
+
+    return await Request(request.scope, receive).form(max_files=max_files, max_fields=20)
+
+
+def form_files(form, *names) -> list[UploadFile]:
+    return [f for name in names for f in form.getlist(name) if isinstance(f, UploadFile) and f.filename]
+
+
+def form_text(form, name: str, limit: int, label: str) -> str:
+    value = form.get(name, "")
+    value = value.replace("\r\n", "\n").strip() if isinstance(value, str) else ""  # browsers send CRLF
+    require(len(value) <= limit, 400, f"{label} is limited to {limit} characters")
+    return value
+
+
+def safe_name(filename: str | None) -> str:
+    """File name without folders, control or text-direction characters, short enough to store."""
+    name = re.split(r"[\\/]", filename or "")[-1]
+    name = re.sub(r'[\x00-\x1f\x7f<>:"|?*\u200e\u200f\u202a-\u202e\u2066-\u2069]', "_", name).strip(" .") or "file"
+    path = Path(name)
+    return path.stem[:150] + path.suffix[:10]
+
+
+def check(files: list[UploadFile]) -> list[str]:
+    """Validate type and size; returns safe, unique names."""
+    names, total = [], 0
+    for upload in files:
+        name = safe_name(upload.filename)
+        path = Path(name)
+        require(path.suffix.lower() in ALLOWED_FILES, 415,
+                f"Unsupported file type: {name}. Use PDF, DOCX, ZIP, text or source code")
+        require(upload.size, 400, f"{name} is empty")
+        total += upload.size
+        number = 1
+        while name.lower() in {n.lower() for n in names}:  # two files with the same name
+            number += 1
+            name = f"{path.stem} ({number}){path.suffix}"
+        names.append(name)
+    require(total <= MAX_UPLOAD, 413, "All files together must be under 50 MB")
+    return names
+
+
+def store(files: list[UploadFile], prefix: str) -> tuple[str, str, str, str | None]:
+    """Save one file, or several packed into one ZIP. Returns (stored name, shown name, text, note)."""
+    names = check(files)
+    ROOT.mkdir(parents=True, exist_ok=True)
+    several = len(files) > 1
+    stored = f"{prefix}-{uuid.uuid4().hex}{'.zip' if several else Path(names[0]).suffix.lower()}"
+    try:
+        if several:
+            with zipfile.ZipFile(ROOT / stored, "w", zipfile.ZIP_DEFLATED) as archive:
+                for name, upload in zip(names, files):
+                    with archive.open(name, "w") as target:
+                        shutil.copyfileobj(upload.file, target)
+        else:
+            with (ROOT / stored).open("wb") as target:
+                shutil.copyfileobj(files[0].file, target)
+        text, note = extract_text(ROOT / stored)
+    except Exception:
+        remove(stored)
+        raise
+    shown = f"{len(files)} files: " + ", ".join(names) if several else names[0]
+    return stored, shown[:240], text, note
+
+
+def path_of(stored: str | None) -> Path | None:
+    """Only the file name is kept in the database, so the data folder can be moved."""
+    path = ROOT / Path(stored).name if stored else None
+    return path if path and path.is_file() else None
+
+
+def remove(stored: str | None):
+    path = path_of(stored)
+    try:
+        if path:
+            path.unlink()
+    except OSError as exc:  # Windows refuses while somebody downloads the file
+        log.warning("Could not delete %s: %s", path.name, type(exc).__name__)
+
+
+# ---- Text extraction ----
+def _decode(raw: bytes) -> str:
+    if raw[:2] in (b"\xff\xfe", b"\xfe\xff"):
+        return raw.decode("utf-16", errors="replace")
+    try:  # incremental: a character cut in half by the size limit is not an error
+        return codecs.getincrementaldecoder("utf-8-sig")().decode(raw)
+    except UnicodeDecodeError:
+        return raw.decode("cp1255", errors="replace")  # older Windows files in Hebrew
+
+
+def _pdf(stream) -> str:
+    from pypdf import PdfReader
+    parts, used = [], 0
+    for page in PdfReader(stream).pages[:60]:
+        parts.append(page.extract_text() or "")
+        used += len(parts[-1])
+        if used > ZIP_TEXT:
+            break
+    return "\n".join(parts)
+
+
+def _docx(stream) -> str:
+    with zipfile.ZipFile(stream) as archive, archive.open("word/document.xml") as document:
+        xml = document.read(DOCX_XML).decode("utf-8", errors="replace")
+    parts, used = [], 0
+    for token in DOCX_TOKEN.finditer(xml):
+        parts.append(html.unescape(token[1]) if token[1] is not None else "\n")
+        used += len(parts[-1])
+        if used > ZIP_TEXT:
+            break
+    return re.sub(r"\n{3,}", "\n\n", "".join(parts))
+
+
+def _readable(entry: zipfile.ZipInfo) -> bool:
+    extension = Path(entry.filename).suffix.lower()
+    limit = ZIP_DOCUMENT_ENTRY if extension in (".pdf", ".docx") else ZIP_TEXT_ENTRY
+    return (not entry.is_dir() and extension in ALLOWED_FILES - {".zip"}  # nested archives are not opened
+            and not SKIPPED_FOLDERS & set(Path(entry.filename).parts)
+            and entry.compress_type in (zipfile.ZIP_STORED, zipfile.ZIP_DEFLATED)
+            and entry.file_size <= limit and entry.file_size <= ZIP_RATIO * max(1, entry.compress_size))
+
+
+def _zip(stream) -> str:
+    parts, characters, unpacked, documents = [], 0, 0, 0
+    with zipfile.ZipFile(stream) as archive:
+        for entry in [e for e in archive.infolist() if _readable(e)][:ZIP_ENTRIES]:
+            unpacked += entry.file_size  # zipfile never returns more than this declared size
+            if characters > ZIP_TEXT or unpacked > ZIP_TOTAL:
+                break
+            extension = Path(entry.filename).suffix.lower()
+            documents += extension in (".pdf", ".docx")
+            if extension in (".pdf", ".docx") and documents > ZIP_DOCUMENTS:
+                continue
+            try:
+                raw = archive.read(entry)
+                content = {".pdf": _pdf, ".docx": _docx}[extension](io.BytesIO(raw)) if extension in (
+                    ".pdf", ".docx") else _decode(raw)
+            except Exception:  # one damaged or encrypted file does not hide the others
+                continue
+            content = content[:ZIP_TEXT_ENTRY]
+            characters += len(content)
+            parts.append(f"\n### {entry.filename}\n{content}")
+    return "\n".join(parts)
+
+
+def extract_text(path: Path) -> tuple[str, str | None]:
+    """Returns (text, note). The note explains why there is no text."""
+    extension = path.suffix.lower()
+    try:
+        with path.open("rb") as stream:
+            if extension in (".pdf", ".docx", ".zip"):
+                text = {".pdf": _pdf, ".docx": _docx, ".zip": _zip}[extension](stream)
+            else:
+                text = _decode(stream.read(MAX_TEXT * 4))
+    except Exception as exc:
+        return "", f"Could not extract document text: {type(exc).__name__}"
+    text = text.replace("\x00", "").strip()[:MAX_TEXT]
+    return text, None if text else "No machine-readable text found; scanned PDFs or binary files need conversion"

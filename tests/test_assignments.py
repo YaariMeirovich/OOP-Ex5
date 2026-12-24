@@ -6,11 +6,10 @@ import zipfile
 
 import pytest
 
-import ai
-import assignments
-import models
-import uploads
-from database import SessionLocal
+from backend.core import models
+from backend.core.database import SessionLocal
+from backend.homework import assignments, uploads
+from backend.services import ai
 from conftest import COURSE, LECTURER, STUDENT
 
 CODE = b"class Stack:\n    pass\n"

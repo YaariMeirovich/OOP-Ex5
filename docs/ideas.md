@@ -1,0 +1,191 @@
+# Ideas
+
+What we added to Ex2, which ideas we considered, and why we rejected some of them.
+
+> **Who gave the opinions?** The designer, lecturer, graders and challengers in this document were AI agents (Claude) that played a role. We did not survey real lecturers or students. The scores are opinions that helped us choose, not research.
+
+## 1. Every addition compared with Ex2
+
+"Test" is a name in the `tests` folder. "Browser" is a test in `tests/browser`.
+
+### Access and safety
+| Feature | Ex2 before | Now | Why | Evidence | Limit |
+|---|---|---|---|---|---|
+| Sign-in code | Shown on screen | Sent by email. Hash only, 5 minutes, 5 tries, one per minute | A code on screen proves nothing | `test_real_mode_emails_the_code_and_marks_the_cookie_secure` | Real email not tried. Demo mode still shows it |
+| Identity | Email in the URL | Signed session, checked on every request | One student could act as another | `test_client_cannot_choose_an_identity`, `test_forged_and_expired_tokens` | Whoever controls the mailbox controls the account |
+| Roster | Users in the code | CSV import, all or nothing | Real courses need real lists | `test_one_bad_row_cancels_the_whole_import` | Command line only. Never removes people |
+| Joining | Course ID was enough | Request, lecturer approves | IDs can be guessed or forwarded | `test_outsider_who_guessed_the_course_id_gets_nothing` | One more click for the lecturer, unless the roster is imported |
+| All routes checked | Tests for selected routes | Automatic check of every route | A forgotten check is the common mistake | `tests/test_permissions.py` | Checks access, not every attack |
+
+### Prepare
+| Feature | Ex2 before | Now | Why | Evidence | Limit |
+|---|---|---|---|---|---|
+| Preparation | Nothing | Goal, link, up to 4 topics, "I need help with this" | Know the needs before class | `test_prep_reaches_students_once_and_only_an_open_one_can_be_answered` | Self-report. Hidden below 3 answers |
+| Next steps | Lists of lectures and homework | Short personal list with direct links | Students see what to do now | `test_steps_in_order_with_only_my_own_data` | Own data only. No grade average or progress percentage |
+
+### Attend
+| Feature | Ex2 before | Now | Why | Evidence | Limit |
+|---|---|---|---|---|---|
+| QR code access | Any user could read it from the server | Lecturer only | It allowed check-in from home | `test_student_never_receives_the_code` | A friend can still send a photo within 20 s |
+| Ways to scan | In-page camera or typing | Also the phone's camera app and a picture of the QR | The in-page camera needs HTTPS | Browser | Phone and server must be on a reachable network |
+| Check-in errors | A line of text | One message and one next step | It is the first thing every student does | Browser, `test_already_checked_in_is_success_even_later` | Good error handling, not an innovation |
+| Room count | One photo decided, manual correction | The lecturer's headcount decides | An AI number must not judge students | `test_estimate_does_not_replace_a_headcount` | The lecturer has to count |
+| Photo estimate | One photo | 1–3 photos of the same whole room, median and range, never a sum | Another angle may show hidden people | `test_counts_are_never_added_and_never_become_the_headcount` | **A hypothesis.** Accuracy never measured here |
+| Photo disagreement | Nothing | "The photos disagree. Count by hand." | Different numbers are a warning | `test_photos_that_disagree` | Photos that agree can all be wrong |
+| Report | Students who checked in, Excel | All course students, Present / Absent, Excel and CSV | Absent students matter too | `test_report_has_the_whole_roster` | Times are in UTC |
+
+### Follow
+| Feature | Ex2 before | Now | Why | Evidence | Limit |
+|---|---|---|---|---|---|
+| Live updates | Refresh every 5 s | WebSocket with reconnect | Slides and votes must move together | `test_slide_sync_and_reconnect`, `tools/load_test.py` | One worker |
+| Slides | Nothing | PDF / PPTX on every phone | Gives questions and notes a place | `test_upload_slides` | One deck per lecture, no animations. PPTX: conversion not tested with a real file yet |
+| Projector | Full-screen QR | Separate window without personal data | Names must not appear on a wall | `test_projector_shows_no_personal_or_forum_content` | The lecturer's own screen must not be mirrored |
+| "I'm lost" | Nothing | One button, only a number is shown | Many students will not ask aloud | `test_lost_is_an_anonymous_count` | A feeling, not a measure. See [privacy](srs.md#4-privacy-what-is-kept) |
+| Lost slides after class | Nothing | Highest number per slide, from 3 up | A silent hard slide looked fine | `test_lost_peak_is_remembered_for_the_lecturer` | Accidental taps count too |
+| Look back | Nothing | Earlier slides, then "Return to live" | One missed slide should not cost the rest | `test_students_cannot_look_ahead_during_the_lecture` | Only slides already shown |
+| Private notes | Nothing | Note and bookmark per slide, search, export | Notes stay next to the slide | `test_second_tab_never_overwrites_the_first` | Text only. Stored as plain text in the database |
+
+### Questions, polls and practice
+| Feature | Ex2 before | Now | Why | Evidence | Limit |
+|---|---|---|---|---|---|
+| Questions per slide | One list | Slide number and heatmap after class | Shows where the problem was | `test_heatmap` | Many questions can also mean interest |
+| Closing a question | Nothing | "Got it" / "Still unclear" by the asker | An answer is not always understood | `test_only_the_asker_confirms_and_a_new_answer_resets_it` | Silence stays "Not confirmed" |
+| "Me too" | Nothing | One tap, number only | Fewer repeated questions, clear priority | `test_me_too_counts_each_student_once`, `test_me_too_never_names_the_supporter` | The database knows who, so it can count once |
+| Vote, discuss, vote again | One vote | Two rounds, results hidden until the end | Students explain to each other | `test_concept_results_do_not_leak_through_any_screen` | Shows a change after discussion, not learning. Needs class time |
+| Practice | Nothing | Approved questions with explanation and link to the slide | A second chance at home | `test_missed_question_to_its_slide_and_back_until_solved` | Self-study, not a test. The class already saw the answer |
+
+### Improve and plan
+| Feature | Ex2 before | Now | Why | Evidence | Limit |
+|---|---|---|---|---|---|
+| Homework privacy | Text sent as written | Names and emails removed before AI | Less personal data outside | `test_names_and_emails_do_not_reach_gemini_or_classmates` | Not possible inside scanned pages |
+| Safe approval | Could approve a changed version | Refused if the version changed | The lecturer must see what is approved | `test_approval_of_something_the_lecturer_did_not_see_is_refused` | |
+| Revision | A new submission replaced everything | Checklist up to 5 items, what changed, old and new side by side | Feedback should lead to an action | `test_revision_from_request_to_approval_without_ai` | Text comparison only when both files have text |
+| Hard topics | Nothing | Suggestions from the last 5 lectures, with numbers | The signs were in five different places | `test_poll_is_suggested_below_70_percent_from_3_voters` | Numbers can mislead. The lecturer chooses |
+| Plan | Nothing | Topics return in the next preparation and lecture | Problems were forgotten after class | `test_plan_item_lifecycle` | Extra work, so it is optional |
+
+### Optional
+| Feature | Ex2 before | Now | Why | Evidence | Limit |
+|---|---|---|---|---|---|
+| Key sentences | Nothing | Copied from each slide, no AI | A free and honest summary | `test_real_pdf_and_failed_upload` | Does not understand charts or scans |
+| Zoom | Out of scope | Link, and key sentences from the transcript | Hybrid lectures | `test_webhook_signature_and_replay` | Simulated only |
+
+## 2. The map: from separate tools to one circle
+| Step | Ex2 | After rounds 1 and 2 | Round 3 |
+|---|---|---|---|
+| Course page | Lists of lectures, homework, students | Same, plus approved joining | "Next steps" for students, "Next class" for the lecturer |
+| Before class | Nothing | Nothing | Goal, link, topics, who needs help |
+| Attendance | QR, one photo decides | Better QR, clear errors, headcount decides | Three guided angles, warning when photos disagree |
+| During class | Forum, polls | Slides, live updates, "I'm lost", concept questions, "Me too" | Look back, private notes, topics from the plan |
+| After class | Video summary | Heatmap, key sentences, open questions | Notebook, practice |
+| Homework | AI review, approval | Same, safer | Revision checklist, old and new version |
+| Lecturer's decisions | Grades, attendance | Also the heatmap | Hard topics, plan for the next class |
+
+## 3. Round 1: small improvements to the lecture
+A designer (D) and a lecturer (L) proposed five ideas each. Two graders scored educational value, demo reliability and scope from 1 to 5. The brief of Ex2 was the baseline, because this is not an official grading table.
+
+| # | Idea | Grader A | Grader B | Decision |
+|---|---|---|---|---|
+| L2 | Asker confirms the answer, open questions list | 4 / 5 / 5 = **14** | 4 / 5 / 5 = **14** | **Built** |
+| D3 | Check-in errors with one next step | 2 / 5 / 5 = **12** | 2 / 5 / 5 = **12** | **Built** |
+| L1 | Vote, discuss, vote again | 5 / 3 / 3 = **11** | 5 / 3 / 3 = **11** | **Built** |
+| D4 | Show a question on the board without a name | 3 / 4 / 4 = 11 | 11 | Rejected: somebody must check public text during class |
+| L3 | Exit ticket at the end of a lecture | 3 / 4 / 3 = 10 | 10 | Rejected: repeats "I'm lost" and the heatmap |
+| L4 | Catch-up page for absent students | 3 / 4 / 3 = 10 | 3 / 3 / 3 = 9 | Rejected: mostly the same content on another page |
+| D5 | Dark mode and mixed-direction text | 1 / 4 / 4 = 9 | 9 | Rejected: the board screens are already dark, and wrong text direction is a bug to fix |
+| L5 | Request to correct attendance | 1 / 4 / 3 = 8 | 1 / 4 / 4 = 9 | Rejected: a second approval list |
+| D2 | Phone as a remote for the lecturer | 2 / 3 / 2 = 7 | 7 | Rejected: a second control screen |
+| D1 | Save actions while offline and send later | 2 / 2 / 2 = 6 | 6 | Rejected: old votes could arrive late |
+
+Where only a total is shown, only the total was recorded.
+
+**What the graders disagreed about**
+1. *Is D3 worth it?* A wanted it first, because every student meets it first. B said it is error handling that we owe anyway. **Settled:** built first, and described as quality, not as innovation.
+2. *Is L1 too risky?* It touches vote rules, live messages and the load test. **Settled:** only with a condition: no result leaks, one vote per round, and the load test passes.
+3. *Is D4 a good reserve?* A finally agreed with conditions, B did not. **Settled:** not needed after L1 was accepted.
+
+Both insisted on the words "change after discussion" and never "learning gain".
+
+## 4. Round 2: more ideas from real classroom problems
+Two new graders scored value, novelty, low effort, privacy and demo reliability. C looked for classroom value. D wanted less, private and reliable.
+
+| # | Idea | Grader C | Grader D | Decision |
+|---|---|---|---|---|
+| R1 | "Me too" on a question | 5 / 3 / 4 / 4 / 5 = **21** | 5 / 4 / 4 / 4 / 5 = **22** | **Built** |
+| R2 | Remember where the class was lost | 5 / 5 / 4 / 4 / 4 = **22** | 4 / 4 / 3 / 3 / 3 = **17** | **Built**, stricter |
+| R5 | Look back without losing the class | 4 / 3 / 3 / 5 / 3 = 18 | 4 / 3 / 3 / 4 / 3 = 17 | Rejected here, built in round 3 |
+| R4 | Open questions from last time | 3 / 2 / 4 / 5 / 3 = 17 | 3 / 2 / 4 / 4 / 3 = 16 | Rejected alone, became part of the plan |
+| R3 | Ask without showing my name | 4 / 4 / 2 / 2 / 3 = 15 | 4 / 3 / 2 / 2 / 3 = 14 | Rejected: one forgotten place shows the name, and "hidden" is easy to misunderstand |
+| R6 | Slide as readable text | 3 / 3 / 2 / 5 / 2 = 15 | 3 / 3 / 2 / 5 / 2 = 15 | Rejected: Hebrew text from a PDF can come out in the wrong order |
+
+**The dispute about R2.** D rejected it: a signal of one moment becomes a record, hiding 1–2 does little when the live number was already seen, and taps can be accidental. C agreed that hiding is not full protection, and offered a notice before tapping, a neutral name, and visibility for the lecturer only. D agreed that without it the heatmap was misleading, because a slide where many were lost and nobody wrote looked fine. **Settled:** built, with the stricter version. Nothing below 3 is stored, and students are told before they press.
+
+## 5. Round 3: from features to a learning loop
+Rounds 1 and 2 improved mostly polls and questions. Then the scope was widened to the whole product. We looked for one idea that connects all parts and chose the **topic that the class finds hard**. The parts are preparation, look back, notes, practice, revision, plan, and guided photos.
+
+This time two challengers attacked the plan before the code was written.
+
+**Challenger 1: is it useful in a classroom?**
+| Attack | What changed |
+|---|---|
+| No link between a topic and a later result, so the circle is not closed | A concept question can be linked to a topic, and its result appears next to it |
+| Too many small jobs for the lecturer | The app suggests, shows 3 suggestions first, and every step can be skipped |
+| The student home page is too big | 3 steps, then "Show all". No extra table |
+| Eight checklist items are too many | 5 at most, and at most 3 filled in from the AI review |
+| "Front, left, right" sounds like three parts to add | "Each photo must show the whole room" |
+| "Use median" invites the lecturer to skip counting | The button was removed. The lecturer types the number |
+
+**Challenger 2: is it correct and private?**
+| Attack | What changed |
+|---|---|
+| Students could open slides that were not shown yet | The server refuses them during the lecture |
+| Answers point to a topic by its position, so editing topics changes their meaning | Topics are locked after the first answer |
+| Totals of a small group can point to a person | Totals only from 3 students. We say "names are not shown", not "anonymous" |
+| Practice cannot be called secret, because the class saw the answer | Described as self-study. The answer is held back only so that trying again has a meaning |
+| Two versions of homework can cross each other | Grading needs the version that was opened. The old version is saved together with the new one |
+
+**Rejected from the challenges**
+- *Database migration.* No version was released, so a new database is enough. The README says so.
+- *A limit higher than 3.* 5 protects better, but a small class would never see totals. We chose 3 and documented the cost.
+
+**What round 3 changed in earlier decisions**
+- *Look back (R5)* was rejected because a second slide position could confuse sync and "I'm lost". It was accepted with rules: only slides already shown, a clear "Return to live", "I'm lost" hidden while looking back, and a question belongs to the slide on the screen.
+- *Open questions from last time (R4)* repeated existing data. Inside the plan it leads to a decision.
+
+**Status and evidence:** all parts of the loop are built. The whole path is clicked through in `test_topic_from_plan_to_practice`, and the parts are tested in `test_planning.py`, `test_study.py` and `test_assignments.py`. Not built: the "Use median" button and a separate catch-up page.
+
+## 6. Round 4: a new look and an outside review
+**Look.** The classic Ex2 style is kept, with the new features in it, and stays one command away. The new one is a separate stylesheet on top of it, so a design change cannot break a feature. We studied four example sites at [claudecms.com/examples](https://claudecms.com/examples/) and took principles, not designs:
+
+| Example | Principle we used |
+|---|---|
+| Pulseboard | Deep dark background, data that is easy to compare |
+| SIGNAL | Confident headings and small technical status labels |
+| Grain City | Restraint: thin lines, little decoration |
+| Tarn Fusion | One bright colour, only for what matters |
+
+In round 1 we rejected a dark mode (D5) as an extra switch with little value. This is a different decision: one new default look for the whole app, with the old one kept as a backup.
+
+**Review.** Independent agents checked security, correctness and usability without seeing each other's results. The defects and their tests are in the [Testing Strategy](testing-strategy.md#bugs-we-found-and-fixed-with-a-test). Two findings changed the product:
+
+| Finding | What changed |
+|---|---|
+| The lecturer's own page became the projector, so one click could show names to the class | The projector is always a separate window, and names are hidden until "Show names" |
+| Practice told a student what was missed, but not what to do next | A private next step opens the slide, returns to the question, and disappears once solved |
+
+## 7. What we do not claim
+- No proof that students learn more. "Before" and "after" are answers, sometimes to different questions and from different students.
+- No accuracy for Gemini. It was not measured in this project.
+- No proof that three photos are better than one. `tools/evaluate_counts.py` can compare them on real paired counts later.
+- No proof of presence. The QR limits sharing to about 20 seconds, and the lecturer's count is the check.
+
+## 8. Possible future work
+| Idea | What must be solved first |
+|---|---|
+| Try it with a real class and ask students and lecturers | Permission, real accounts, HTTPS |
+| Measure photo counts with one and three angles | Consent, manual counts, enough different rooms |
+| Question on the board (D4) | A quick and safe way to check the text |
+| Ask without a name (R3) | One place in the code that decides about names |
+| Slide as text (R6) | Correct reading order in Hebrew |
+| Catch-up page (L4) | Mostly covered by slides, notes and practice. Ask students if something is missing |
+| Phone remote (D2), offline actions (D1) | Clear rules for two controls and for late votes |
+| Several workers | A shared message service instead of memory |

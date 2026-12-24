@@ -7,9 +7,9 @@ import jwt
 import pytest
 from fastapi.testclient import TestClient
 
-import auth
+from backend.accounts import auth
 import main
-import models
+from backend.core import models
 from conftest import COURSE, LECTURER, STUDENT, STUDENT2
 
 HEADER = "email,name,course_id,course_title,role\n"

@@ -6,7 +6,7 @@ import time
 
 import pytest
 
-import hub
+from backend.classroom import hub
 
 
 class Phone:

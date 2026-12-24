@@ -1,4 +1,4 @@
-"""python demo.py: a ready-made course that never opens the user's own data."""
+"""python manage.py demo: a ready-made course that never opens the user's own data."""
 import os
 import socket
 import subprocess
@@ -15,7 +15,7 @@ def test_demo_is_ready_and_leaves_own_data_alone(tmp_path, monkeypatch):
         probe.bind(("127.0.0.1", 0))
         port = probe.getsockname()[1]
     env = {**os.environ, "SMARTCLASS_DATA_DIR": str(tmp_path / "own"), "TEMP": str(tmp_path), "TMPDIR": str(tmp_path)}
-    process = subprocess.Popen([sys.executable, "demo.py", "--no-browser", "--port", str(port)], cwd=ROOT, env=env,
+    process = subprocess.Popen([sys.executable, "manage.py", "demo", "--no-browser", "--port", str(port)], cwd=ROOT, env=env,
                                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     try:
         with httpx.Client(base_url=f"http://127.0.0.1:{port}/api") as lecturer:

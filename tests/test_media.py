@@ -11,12 +11,11 @@ import pypdfium2 as pdf
 import pytest
 from fastapi import HTTPException
 
-import database
-import media
-import models
+from backend.classroom import media
+from backend.core import config, models
 from conftest import COURSE
 
-DECK = (Path(__file__).parent.parent / "demo.pdf").read_bytes()
+DECK = (config.EXAMPLES / "demo.pdf").read_bytes()
 
 
 # ---- Decks ----
@@ -197,5 +196,5 @@ def test_transcript_event_is_idempotent(app, zoom, db):
 
 def test_slide_title_is_the_biggest_line():
     """demo.pdf starts every slide with a small running header; a plan topic needs the real title."""
-    with pdf.PdfDocument(Path(media.__file__).with_name("demo.pdf")) as deck:
+    with pdf.PdfDocument(config.EXAMPLES / "demo.pdf") as deck:
         assert media.slide_title(deck[2].get_textpage()) == "What if I go offline?"

@@ -34,7 +34,7 @@ jobs:
           REQUIRE_BROWSER: "1"
           TEST_THEME: classic
       - name: 100-student load test
-        run: python load_test.py
+        run: python manage.py load-test
 
   docker:
     runs-on: ubuntu-latest

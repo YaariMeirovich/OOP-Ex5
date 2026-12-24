@@ -10,7 +10,7 @@ data/
 *.db*
 *.sqlite*
 *.csv
-!demo.csv
+!examples/demo.csv
 *.xlsx
 *.log
 

@@ -1,9 +1,9 @@
 """Recording summaries: permissions, honest errors, background job and the lecturer's own text."""
 import pytest
 
-import ai
-import models
-import summaries
+from backend.core import models
+from backend.learning import summaries
+from backend.services import ai
 
 LINK = "https://youtu.be/abcdefghijk"
 

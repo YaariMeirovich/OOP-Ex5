@@ -117,7 +117,7 @@ def test_look_switches_while_the_lecture_runs(people, api, server, classroom):
     page = classroom.lecturer
 
     def switch(name):
-        subprocess.run([sys.executable, "theme.py", name], cwd=ROOT, env=server.env, check=True, capture_output=True)
+        subprocess.run([sys.executable, "manage.py", "theme", name], cwd=ROOT, env=server.env, check=True, capture_output=True)
         page.reload()
         page.wait_for_selector("#dashboard-section:not(.hidden), #session-view-section:not(.hidden)")
         open_lecture(page, classroom.id)

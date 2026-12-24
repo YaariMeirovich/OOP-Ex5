@@ -1,10 +1,10 @@
 """Courses, enrollment, roles and notifications. Ported from the Ex2 suite."""
 import pytest
 
-import assignments
-import courses
-import media
-import models
+from backend.classroom import media
+from backend.core import models
+from backend.courses import courses
+from backend.homework import assignments
 from conftest import COURSE, LECTURER, OTHER_LECTURER, OUTSIDER, STUDENT, STUDENT2
 
 

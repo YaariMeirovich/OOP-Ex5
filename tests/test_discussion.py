@@ -4,8 +4,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 import pytest
 
-import database
-import models
+from backend.core import database, models
 from conftest import COURSE, LECTURER, STUDENT
 
 

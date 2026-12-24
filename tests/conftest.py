@@ -21,10 +21,10 @@ import httpx  # noqa: E402
 import pytest  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
 
-import auth  # noqa: E402
-import database  # noqa: E402
+from backend.accounts import auth  # noqa: E402
+from backend.core import database  # noqa: E402
 import main  # noqa: E402
-import models  # noqa: E402
+from backend.core import models  # noqa: E402
 
 LECTURER, STUDENT, STUDENT2 = "lecturer@example.com", "student@example.com", "student2@example.com"
 OUTSIDER, OTHER_LECTURER = "outsider@example.com", "lecturer2@example.com"

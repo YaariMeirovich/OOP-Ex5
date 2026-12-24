@@ -7,10 +7,9 @@ import pytest
 from conftest import COURSE, LECTURER, STUDENT, STUDENT2
 from sqlalchemy import event
 
-import database
-import media
-import models
-import planning
+from backend.classroom import media
+from backend.core import database, models
+from backend.courses import planning
 
 STUDENT3 = "student3@example.com"
 PREP, PLAN, NEXT, STEPS = (f"/api/courses/{COURSE}/{name}" for name in ("prep", "plan", "next-class", "my-steps"))

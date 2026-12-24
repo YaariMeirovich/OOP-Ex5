@@ -6,7 +6,7 @@ import shutil
 import pytest
 from pptx import Presentation
 
-import media
+from backend.classroom import media
 
 
 @pytest.mark.skipif(not (os.getenv("SOFFICE") or shutil.which("soffice")), reason="LibreOffice is not installed")

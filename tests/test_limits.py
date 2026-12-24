@@ -4,10 +4,11 @@ import logging
 import time
 import zipfile
 
-import assignments
+from backend.homework import assignments
 import main
+from backend.app import PrivateLog
 import pytest
-import uploads
+from backend.homework import uploads
 from conftest import COURSE, STUDENT
 
 
@@ -62,6 +63,6 @@ def test_redaction_is_fast():
 def test_access_log_has_no_private_words():
     record = logging.LogRecord("uvicorn.access", 20, "", 0, "%s %s %s %s %s",
                                ("1.1.1.1", "GET", "/api/courses/A/students/dana%40example.com?q=my+worry", "1.1", 200), None)
-    main.PrivateLog().filter(record)
+    PrivateLog().filter(record)
     assert "dana" not in record.getMessage() and "worry" not in record.getMessage()
     assert "/api/courses/A/students/[email]" in record.getMessage()

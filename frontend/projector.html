@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>SmartClass Live projector</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Bitter:wght@500;600;700;800&family=Fira+Sans:wght@400;500;600;700&family=Frank+Ruhl+Libre:wght@500;700&family=Assistant:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/static/css/style.css" />
+  <link rel="stylesheet" href="/static/css/live.css" />
+  <link rel="stylesheet" href="/theme.css" />
+</head>
+<!-- Shown to the whole class: never a name, an email, a comment or a question. -->
+<body class="projector">
+  <p id="pj-notice" class="pj-notice" role="status">Connecting…</p>
+  <main id="pj-stage" class="pj-stage" data-main="none">
+    <section id="pj-main" class="pj-main">
+      <img id="pj-slide" class="hidden" alt="" />
+      <div id="pj-poll" class="pj-poll hidden"></div>
+      <div id="pj-title" class="pj-title hidden"><h1 data-no-translate dir="auto"></h1><p></p></div>
+    </section>
+    <aside id="pj-checkin" class="pj-checkin hidden" aria-label="Check in">
+      <h2>Scan to check in</h2>
+      <img id="pj-qr" class="hidden" alt="QR code for checking in" />
+      <p id="pj-qr-wait" class="pj-qr-wait">Getting a new code…</p>
+      <p id="pj-code" class="pj-code" dir="ltr" data-no-translate></p>
+      <p class="pj-help">Or type this code in SmartClass</p>
+    </aside>
+  </main>
+  <footer class="pj-foot">
+    <span id="pj-course" class="pj-course" dir="auto" data-no-translate></span>
+    <span id="pj-count" class="pj-count"></span>
+    <span id="pj-position" class="pj-position hidden"></span>
+    <button id="pj-switch" class="btn btn-quiet btn-sm hidden" type="button"></button>
+    <button id="pj-full" class="btn btn-quiet btn-sm" type="button">Full screen</button>
+  </footer>
+  <script src="/static/js/i18n/i18n.js"></script>
+  <script src="/static/js/i18n/i18n-live.js"></script>
+  <script src="/static/vendor/qrcode.js"></script>
+  <script src="/static/js/discussion.js"></script>
+  <script src="/static/js/live.js"></script>
+  <script src="/static/js/projector.js"></script>
+</body>
+</html>

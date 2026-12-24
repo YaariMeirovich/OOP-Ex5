@@ -1,6 +1,6 @@
 import pytest
 
-from evaluate_counts import SYNTHETIC, evaluate, read_rows
+from tools.evaluate_counts import SYNTHETIC, evaluate, read_rows
 
 
 def test_paired_results():

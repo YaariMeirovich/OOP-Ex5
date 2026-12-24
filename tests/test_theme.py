@@ -2,13 +2,12 @@
 import subprocess
 import sys
 
-import models
-import theme
+from backend.core import models, theme
 from conftest import ROOT
 
 
 def switch(name):
-    done = subprocess.run([sys.executable, "theme.py", *name], cwd=ROOT, capture_output=True, text=True)
+    done = subprocess.run([sys.executable, "manage.py", "theme", *name], cwd=ROOT, capture_output=True, text=True)
     return done.returncode, done.stdout.strip()
 
 

@@ -5,7 +5,7 @@ import json
 import httpx
 import pytest
 
-import ai
+from backend.services import ai
 
 
 def answer(text):

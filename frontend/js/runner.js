@@ -24,12 +24,13 @@ window.SCRun = (() => {
   }
 
   /* ---- State ---- */
+  let loads = 0;
   async function loadParts() {
-    const asked = lecture;
+    const asked = lecture, turn = ++loads;
     if (!asked) return;
     try {
       const answer = await api(`/api/sessions/${asked.id}/parts`);
-      if (asked !== lecture) return;
+      if (asked !== lecture || turn !== loads) return;  // an older answer that came late never replaces a newer one
       asked.parts = answer.parts;
       asked.mine = answer.my_signal;
       draw();
@@ -150,7 +151,7 @@ window.SCRun = (() => {
   const START = {talk: 'Start this part', task: 'Start the task', question: 'Open the question', break: 'Start the break'};
   const WHERE = {talk: 'Students see its title.', task: 'It goes to every phone and to the projector, with one clock.', question: 'The vote opens on every phone.', break: 'Every screen shows when the class goes on.'};
   function lecturerNodes() {
-    const {part, parts} = lecture, waiting = parts.filter(item => item.status === 'planned');
+    const {part, parts} = lecture, waiting = parts.filter(item => item.status === 'planned' && item.id !== part?.id);  // the list can be a moment behind the clock
     const nodes = [];
     if (part) {
       const planned = parts.find(item => item.id === part.id)?.minutes, now = el('div', 'rn-now'), actions = el('div', 'rn-actions');

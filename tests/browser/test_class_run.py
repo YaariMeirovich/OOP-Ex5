@@ -67,3 +67,29 @@ def test_the_plan_runs_the_lecture_on_every_screen(people, api, classroom, hebre
     phone.wait_for_function("document.activeElement.innerText.includes('What leaves a queue first?')")
     parts = api(lecturer, "GET", f"/api/courses/{COURSE}/next-class")["parts"]
     assert [part["kind"] for part in parts].count("break") == 1 and parts[-1]["moved_from"]
+
+
+def test_a_slow_list_never_offers_the_running_part_again(people, api, classroom):
+    """The clock comes at once and the list of parts can come late: the next button must already start the next part."""
+    lecturer = classroom.lecturer
+    api(lecturer, "POST", f"/api/sessions/{classroom.id}/close", {})
+    for title in ("First part", "Second part", "Third part"):
+        api(lecturer, "POST", f"/api/courses/{COURSE}/parts", {"kind": "talk", "title": title, "minutes": 5})
+    lecture = api(lecturer, "POST", "/api/sessions/start", {"course_id": COURSE})["session_id"]
+    open_lecture(lecturer, lecture)
+    lecturer.wait_for_selector(".rn-next:has-text('First part')")
+    held, holding = [], [True]
+    lecturer.route(f"**/api/sessions/{lecture}/parts", lambda route: held.append(route) if holding else route.continue_())
+    lecturer.click("[data-key=start]")
+    lecturer.wait_for_selector(".rn-now:has-text('First part')")
+    lecturer.wait_for_timeout(800)
+    assert "Second part" in lecturer.inner_text(".rn-next")
+    slow = held.pop()
+    old = slow.fetch()  # read now, and it arrives after a newer one
+    holding.clear()
+    lecturer.click("[data-key=start]")
+    lecturer.wait_for_selector(".rn-now:has-text('Second part')")
+    lecturer.wait_for_selector(".rn-next:has-text('Third part')")
+    slow.fulfill(response=old)
+    lecturer.wait_for_timeout(500)
+    assert "Second part" in lecturer.inner_text(".rn-now") and "Third part" in lecturer.inner_text(".rn-next")

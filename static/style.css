@@ -1057,3 +1057,8 @@ html[dir="rtl"] :is(input, textarea)[dir="auto"]:placeholder-shown { direction: 
 .signup-note { margin-top: 12px; }
 .invite-msg:empty { display: none; }
 .invite-msg { margin-top: 10px; color: var(--red); font-weight: 600; }
+/* A public test account does not see the controls that the server refuses. */
+.public-note { display: none; }
+.public-account .public-note { display: block; margin: 0 0 16px; padding: 10px 14px; border: 1px solid var(--rule-2); border-radius: var(--r); font-size: 14px; }
+.public-account :is(#btn-enroll, #lecturer-course-actions, .course-card-tools, .rename-btn, #btn-create-assignment, #btn-add-student, .roster-remove,
+  .lecture-delete, #btn-delete-lecture, #photo-estimate) { display: none !important; }

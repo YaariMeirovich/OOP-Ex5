@@ -17,7 +17,9 @@ from sqlalchemy.orm import joinedload, selectinload
 
 import auth
 import media
+import invites
 import models
+import sandbox
 from common import (MIN_GROUP, course_members, lecture_for_lecturer, lecturer_course, member_course, notify,
                     require)
 from courses import refuse, write_lock
@@ -109,9 +111,11 @@ def attach_prep(db, course_id: str, session_id: int):
 def save_prep(course_id: str, body: PrepBody, user: auth.CurrentUser, db: auth.Db):
     link = clean_link(body.resource_url)
     require(body.goal or body.topics, 400, "Write a goal or at least one topic")
+    require(not (link and invites.is_open(user.email)), 403, sandbox.REFUSED)  # other visitors would follow it
     require(len(set(body.topics)) == len(body.topics), 400, "Each topic must be different")
     with write_lock(db):
         course = lecturer_course(db, course_id, user)
+        sandbox.check_room(db, user, models.Prep, course_id=course_id)
         prep = open_prep(db, course_id)
         if prep and prep.topics != body.topics:
             if prep.responses:
@@ -376,6 +380,7 @@ def add_to_plan(course_id: str, body: NewPlanItem, user: auth.CurrentUser, db: a
             if old:  # a double click
                 return {"id": old.id, "already": True}
             item.source_id, item.session_id, item.slide = body.source_id, source["session_id"], source["slide"]
+        sandbox.check_room(db, user, models.PlanItem, course_id=course_id)
         db.add(item)
         db.flush()
         result = {"id": item.id, "already": False}

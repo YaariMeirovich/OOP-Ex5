@@ -12,6 +12,7 @@ from sqlalchemy.orm import Session, object_session, selectinload
 import auth
 import hub
 import models
+import sandbox
 from common import (course_members, find_course, is_lecturer, lecture_for_lecturer, lecture_for_member, MIN_GROUP,
                     notify, require)
 from courses import write_lock
@@ -116,6 +117,7 @@ def get_forum(session_id: int, user: auth.CurrentUser, db: auth.Db):
 @router.post("/sessions/{session_id}/forum")
 def ask(session_id: int, body: NewPost, user: auth.CurrentUser, db: auth.Db):
     lecture = lecture_for_member(db, session_id, user)
+    sandbox.check_room(db, user, models.ForumPost, session_id=session_id)
     slide = body.slide
     if slide is not None:
         require(1 <= slide <= lecture.slide_count, 400, "This lecture has no such slide")
@@ -136,6 +138,7 @@ def ask(session_id: int, body: NewPost, user: auth.CurrentUser, db: auth.Db):
 def reply_to(post_id: int, body: NewReply, user: auth.CurrentUser, db: auth.Db):
     with write_lock(db):  # an answer and the asker's "Got it" are handled one after the other
         post, lecture = find_post(db, post_id, user)
+        sandbox.check_room(db, user, models.ForumReply, post_id=post_id)
         reply = models.ForumReply(post_id=post_id, author_email=user.email, author_name=user.name, message=body.message)
         db.add(reply)
         if user.email != post.student_email:
@@ -309,6 +312,7 @@ def get_polls(session_id: int, user: auth.CurrentUser, db: auth.Db):
 @router.post("/sessions/{session_id}/polls")
 def create_poll(session_id: int, body: NewPoll, user: auth.CurrentUser, db: auth.Db):
     lecture = lecture_for_lecturer(db, session_id, user)
+    sandbox.check_room(db, user, models.Poll, session_id=session_id)
     require(len(set(body.options)) == len(body.options), 400, "Each option must be different")
     if body.is_concept:
         require(lecture.is_active, 409, "A concept question needs a live lecture")
@@ -388,6 +392,7 @@ def comment_on(poll_id: int, body: NewComment, user: auth.CurrentUser, db: auth.
     lecture = lecture_for_member(db, poll.session_id, user)
     require(not (poll.is_concept and poll_open(poll)), 409,  # a comment would give the answer away
             {"code": "COMMENTS_PAUSED", "message": "Comments open after voting closes"})
+    sandbox.check_room(db, user, models.PollComment, poll_id=poll_id)
     comment = models.PollComment(poll_id=poll_id, email=user.email, author_name=user.name, message=body.message)
     db.add(comment)
     notify(db, [find_course(db, lecture.course_id).lecturer_email], lecture.course_id, "poll_comment",

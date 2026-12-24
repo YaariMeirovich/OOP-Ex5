@@ -21,7 +21,7 @@ def public_site():
 def open_site():
     """Test learners for everybody, and open sign-up. No email leaves: nobody asks for a code of a real address."""
     running = Server(DEMO="0", JWT_SECRET="", RAILWAY_PROJECT_ID="test", INSTRUCTOR_INVITE_CODE=TEACHER_CODE,
-                     PUBLIC_TEST_LEARNERS="1", OPEN_STUDENT_SIGNUP="1", BREVO_API_KEY="not-a-key",
+                     PUBLIC_TEST_LEARNERS="1", PUBLIC_TEST_INSTRUCTOR="1", OPEN_STUDENT_SIGNUP="1", BREVO_API_KEY="not-a-key",
                      EMAIL_FROM="SmartClass <codes@example.com>")
     yield running
     running.stop()
@@ -87,8 +87,7 @@ def test_invite_codes_open_a_lecture_that_survives_a_restart(visitor, public_sit
 def test_visitor_picks_a_test_learner_and_enters_without_a_code(visitor, open_site):
     page = visitor(phone=True)
     expect(page.locator("#try-box")).to_be_visible()
-    expect(page.locator("#invite-box")).to_be_hidden()  # only the lecturer needs a code
-    expect(page.locator("#invite-account option")).to_have_text(["Test Instructor"])
+    expect(page.locator("#invite-toggle")).to_be_hidden()  # nobody needs a code
     expect(page.locator("#signup-note")).to_be_visible()
     page.click(".login-lang")
     expect(page.locator("#try-enter")).to_have_text("כניסה")
@@ -112,3 +111,19 @@ def test_visitor_picks_a_test_learner_and_enters_without_a_code(visitor, open_si
     expect(page.locator(".course-card")).to_have_count(1)
     page.reload()
     expect(page.locator(".course-card")).to_have_count(1)
+
+
+def test_public_lecturer_and_student_meet_in_a_lecture(visitor, open_site):
+    teacher, learner = visitor(), visitor(phone=True)
+    teacher.select_option("#try-account", "instructor")
+    teacher.click("#try-enter")
+    expect(teacher.locator(".public-note").first).to_be_visible()
+    expect(teacher.locator("#lecturer-course-actions")).to_be_hidden()
+    teacher.click(".course-card .course-title")
+    teacher.click("button:has-text('Start new lecture')")
+    expect(teacher.locator("#live-checkin-count")).to_be_visible()
+    learner.click(".login-lang")
+    learner.select_option("#try-account", "learner2")
+    learner.click("#try-enter")
+    learner.click(".course-card.is-live .course-card-footer > span:first-child")
+    expect(learner.locator("img[src*='/slides/1']").first).to_be_visible()  # the sample slides are there at once

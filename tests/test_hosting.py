@@ -17,6 +17,7 @@ import live
 import main
 import media
 import models
+import sandbox
 import serve
 from conftest import COURSE, LECTURER, ROOT, STUDENT
 
@@ -305,7 +306,7 @@ def test_sandbox_never_uploads_publicly_or_uses_paid_services(world, monkeypatch
     assert assignment.status_code == 200
     number = visitor.get(f"/api/courses/{invites.COURSE}/assignments").json()[0]["id"]
     sent = visitor.post(f"/api/assignments/{number}/submissions", files={"files": ("a.txt", b"x", "text/plain")})
-    assert sent.status_code == 403 and "upload" in sent.text
+    assert sent.status_code == 403 and sandbox.REFUSED in sent.text
     for path in (f"/api/sessions/{lecture}/zoom", f"/api/sessions/{lecture}/summarize-video",
                  f"/api/sessions/{lecture}/photos"):
         answer = teacher.post(path)

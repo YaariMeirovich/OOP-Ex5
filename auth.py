@@ -31,6 +31,7 @@ import hub
 import config
 import invites
 import models
+import sandbox
 from database import SessionLocal, get_db
 
 router = APIRouter(prefix="/api/auth", tags=["sign-in"])
@@ -48,7 +49,7 @@ CSV_HEADER = ["email", "name", "course_id", "course_title", "role"]
 INVITE_FAILURES = 10  # wrong invite codes from one address in ADDRESS_WINDOW
 CODES_PER_DAY = 10  # for one email, so nobody can flood somebody else's inbox
 NEW_PER_ADDRESS, NEW_WINDOW = 60, 3600  # new accounts asked for from one address: a class shares one
-WRITES_PER_ADDRESS, WRITES_IN_ALL, WRITE_WINDOW = 300, 3000, 600  # by test accounts that need no code
+WRITES_PER_ADDRESS, WRITES_IN_ALL, WRITE_WINDOW, WRITES_PER_DAY = 300, 3000, 600, 20_000  # by test accounts that need no code
 _recent: dict[tuple, deque] = defaultdict(deque)
 _requests: dict[str, deque] = defaultdict(deque)
 _wrong_invites: dict[str, deque] = defaultdict(deque)
@@ -434,10 +435,13 @@ def identify(conn: HTTPConnection, db: Session) -> models.User:
     if user.email.endswith(invites.DOMAIN) and not (
             token.get("invite") and hmac.compare_digest(token["invite"], invite_mark(user.email))):
         raise HTTPException(401, "Session ended. Sign in again")
-    if invites.is_open(user.email) and conn.scope.get("method", "GET") not in ("GET", "HEAD") and (
-            over_limit("writes", client_address(conn), WRITES_PER_ADDRESS, WRITE_WINDOW)
-            or over_limit("writes", "", WRITES_IN_ALL, WRITE_WINDOW)):
-        raise HTTPException(429, "The test accounts are very busy. Try again in a few minutes")
+    method = conn.scope.get("method", "GET")  # a WebSocket has none, and only listens
+    if invites.is_open(user.email) and method not in ("GET", "HEAD"):
+        sandbox.check_action(method, conn.url.path)
+        if (over_limit("writes", client_address(conn), WRITES_PER_ADDRESS, WRITE_WINDOW)
+                or over_limit("writes", "", WRITES_IN_ALL, WRITE_WINDOW)
+                or over_limit("day", "", WRITES_PER_DAY, 86400)):
+            raise HTTPException(429, "The test accounts are very busy. Try again in a few minutes")
     return user
 
 
@@ -450,7 +454,8 @@ Db = Annotated[Session, Depends(get_db)]
 
 
 def profile(user: models.User) -> dict:
-    return {"email": user.email, "name": user.name, "role": user.role}
+    person = {"email": user.email, "name": user.name, "role": user.role}
+    return {**person, "public": True} if invites.is_open(user.email) else person  # the page hides what is refused
 
 
 @router.get("/me")

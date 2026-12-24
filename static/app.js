@@ -293,6 +293,7 @@ function enterApp(user) {
   currentUser = user;
   try { localStorage.setItem('smartclass-signed-in', '1'); } catch (e) {}
   const isLecturer = user.role === 'lecturer';
+  document.body.classList.toggle('public-account', Boolean(user.public));
   stopOtpTimer();
   showDemoCode(null);
   otpEmail = ''; otpResendAt = 0;

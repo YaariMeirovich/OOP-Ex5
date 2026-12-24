@@ -590,7 +590,6 @@ async def submit(assignment_id: int, request: Request, user: auth.CurrentUser, d
     counts until the new one is approved. After a revision request: checklist (JSON list of the items the student saw),
     done (item numbers in it, from 0) and note. 409 REVISION_CHANGED when the request is not the same any more."""
     await run_in_threadpool(allow, db, assignment_for_student, assignment_id, user)
-    require(not invites.is_open(user.email), 403, "Public test accounts cannot upload files")
     async with upload_form(request, MAX_FILES) as form:
         with one_at_a_time("homework", user.email):  # reading files is slow: one student cannot fill the server
             return await run_in_threadpool(save_submission, form, db, assignment_id, user)

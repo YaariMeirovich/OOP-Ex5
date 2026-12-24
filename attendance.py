@@ -16,9 +16,11 @@ import auth
 import config
 import count
 import hub
+import invites
 import media
 import models
 import planning
+import sandbox
 from common import (course_members, find_course, is_lecturer, lecture_for_lecturer, lecture_for_member,
                     lecturer_course, notify, require)
 from courses import CourseRef, iso, refuse, write_lock
@@ -69,8 +71,11 @@ def attendance_open(lecture) -> bool:
 # ---- Lectures ----
 @router.post("/api/sessions/start")
 def start_lecture(body: CourseRef, user: auth.CurrentUser, db: auth.Db):
+    public, old = invites.is_open(user.email), []
     with write_lock(db):  # two quick clicks must not start two lectures
         course = lecturer_course(db, body.course_id, user)
+        if public:
+            old = sandbox.tidy(db, course.course_id)
         lecture = db.query(models.Session).filter_by(course_id=course.course_id, is_active=True).first()
         already_active = lecture is not None
         if not lecture:
@@ -81,6 +86,14 @@ def start_lecture(body: CourseRef, user: auth.CurrentUser, db: auth.Db):
             notify(db, course_members(db, course.course_id), course.course_id, "new_session",
                    "New lecture started", "A live lecture is now available in your course", "session", lecture.id)
         result = {"session_id": lecture.id, "course_id": course.course_id, "already_active": already_active}
+    for lecture_id in old:
+        media.remove(lecture_id)
+        hub.publish(lecture_id)
+    if public and not already_active:  # visitors cannot upload, so the sample slides are ready at once
+        count = media.save_deck(result["session_id"], "demo.pdf", sandbox.SAMPLE_SLIDES.read_bytes())
+        db.query(models.Session).filter_by(id=result["session_id"]).update(
+            {"slide_count": count, "slide": 1, "max_slide": 1})
+        db.commit()
     return result
 
 

@@ -1,12 +1,12 @@
-"""Permission checks and notifications shared by the feature modules."""
+"""Permission checks, transactions and notifications shared by the feature modules."""
 from contextlib import contextmanager
 from threading import Lock
 
 from fastapi import HTTPException
+from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
-from backend.accounts import invites
-from backend.core import models
+from backend.core import invites, models
 
 MIN_GROUP = 3  # class totals about needs or answers are hidden from the lecturer below this many students
 
@@ -14,6 +14,33 @@ MIN_GROUP = 3  # class totals about needs or answers are hidden from the lecture
 def require(condition, status: int, message: str):
     if not condition:
         raise HTTPException(status, message)
+
+
+@contextmanager
+def write_lock(db):
+    """Take SQLite's single write lock before reading, so a check and the change it allows are one step.
+
+    Commits at the end. An error rolls back at once and releases the lock."""
+    db.connection().exec_driver_sql("BEGIN IMMEDIATE")
+    try:
+        yield
+        db.commit()
+    except BaseException:
+        db.rollback()
+        raise
+
+
+def refuse(status: int, code: str, message: str):
+    """An error with a stable code that the page can translate or react to."""
+    raise HTTPException(status, {"code": code, "message": message})
+
+
+def iso(moment):
+    return moment.isoformat() + "Z" if moment else None
+
+
+class CourseRef(BaseModel):
+    course_id: str = Field(min_length=1, max_length=40)
 
 
 def find_course(db: Session, course_id: str) -> models.Course:

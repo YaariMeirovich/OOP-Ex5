@@ -14,8 +14,7 @@ from pathlib import Path
 from sqlalchemy import delete
 from sqlalchemy.orm import Session
 
-from backend.accounts import invites
-from backend.core import config, models
+from backend.core import config, invites, models
 
 FOLDER = config.PROJECT / "institution"
 FILES = {"lecturer": "lecturers.csv", "student": "students.csv"}
@@ -111,7 +110,7 @@ def compare(db: Session, lists: dict) -> dict:
     changes["deactivate"] = [[m.email, users[m.email].name if m.email in users else m.email, m.role]
                              for m in sorted(current, key=lambda m: m.email) if m.email not in people]
     removed = {role: sum(row[2] == role for row in changes["deactivate"]) for role in FILES}
-    many = any(count and (count == total or count > max(3, total // 2)) for role, count in removed.items()
+    many = any(count and (count == total or total > 3 and count > total // 2) for role, count in removed.items()
                for total in [sum(m.role == role for m in current)])
     digest = hashlib.sha256(json.dumps(changes, sort_keys=True).encode()).hexdigest()[:16]
     return {**changes, "people": len(people), "many_removed": many, "digest": digest}

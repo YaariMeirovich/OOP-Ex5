@@ -271,8 +271,10 @@
   function prepEditor() {
     const form = el('form', 'pl-form');
     form.append(...field('pl-goal', 'Goal for the class', prepForm.goal, 300, v => { prepForm.goal = v; }));
-    if (!currentUser.public) form.append(...field('pl-link', 'Link to read or watch (optional)', prepForm.resource_url, 500, v => { prepForm.resource_url = v; }));
-    form.lastChild.dir = 'ltr'; form.lastChild.placeholder = 'https://'; form.lastChild.inputMode = 'url';
+    if (!currentUser.public) {
+      form.append(...field('pl-link', 'Link to read or watch (optional)', prepForm.resource_url, 500, v => { prepForm.resource_url = v; }));
+      Object.assign(form.lastChild, {dir: 'ltr', placeholder: 'https://', inputMode: 'url'});
+    }
     const topics = el('fieldset', 'pl-topic-fields');
     topics.append(el('legend', 'field-label', 'Topics to ask about (optional)'));
     prepForm.topics.forEach((topic, index) => {

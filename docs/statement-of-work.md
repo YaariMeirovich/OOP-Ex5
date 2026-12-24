@@ -16,7 +16,7 @@ Turn our Ex2 website into a tool for the whole life of a lecture. A topic that t
 - English and Hebrew
 
 **Out of scope:**
-- Moodle or university systems, self sign-up, ID numbers
+- Moodle or university systems, ID numbers, opening an account without the permission of the site (it is off unless the site turns it on)
 - Zoom inside the page (SDK)
 - Face recognition or any identification from photos
 - Ranking, scoring or tracking individual students

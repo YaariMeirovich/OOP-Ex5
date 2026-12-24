@@ -75,6 +75,8 @@ function slideMover(sessionId, send, onChange) {
     let sent = null;
     try {
       while (wanted !== null && wanted !== sent) { sent = wanted; await send(`/api/sessions/${sessionId}/slide`, {slide: sent}); }
+      // Another window may have moved the class meanwhile: then the server's slide is the right one.
+      setTimeout(() => { if (!sending && wanted === sent) { wanted = null; onChange(); } }, 1500);
     } catch (error) { wanted = null; onChange(error); }
     sending = false;
   }
@@ -97,11 +99,13 @@ function showSlideImage(image, url, label) {
     image.src = url;
     image.alt = SC_I18N.t(label);
   };
-  next.onerror = () => {  // never leave another slide under this number; the next update tries again
+  next.onerror = () => {  // never leave another slide under this number; try again soon
     if (image.dataset.url !== url) return;
     delete image.dataset.url;
     image.removeAttribute('src');
     image.alt = SC_I18N.t('The slide could not be loaded');
+    image.dataset.failed = url;
+    setTimeout(() => { if (image.isConnected && !image.dataset.url && image.dataset.failed === url) showSlideImage(image, url, label); }, 3000);
   };
   next.src = url;
 }
@@ -216,7 +220,8 @@ window.SCLive = (() => {
     parts.offline?.classList.toggle('hidden', connected);
     drawReturnBar(slide);
     if (parts.pulse) {
-      parts.pulseBox.classList.toggle('hidden', lookingBack());  // the signal is about the slide of the class
+      parts.pulse.classList.toggle('hidden', lookingBack());  // the signal is about the slide of the class
+      parts.ask.textContent = state.slide_count ? 'Ask about this slide' : 'Ask a question';
       parts.pulse.setAttribute('aria-pressed', String(lost));
       parts.pulse.textContent = lost ? 'I understand now' : "I'm lost";
       parts.pulseNote.textContent = lost ? 'Sent. Tap again when it is clear.' : '';
@@ -307,12 +312,15 @@ window.SCLive = (() => {
           'Your name is not shown. Your lecturer sees only a number, and the highest count per slide is kept after class.');
         note.id = 'pulse-promise';
         made.pulse.setAttribute('aria-describedby', note.id);
-        made.pulseBox = side;
-        side.append(note, made.pulse, made.pulseNote);
+        made.ask = makeButton('btn btn-lg btn-quiet ls-ask', 'Ask a question', () => { setSessionTab('forum'); byId('session-forum-input').focus(); });
+        const buttons = makeNode('div', 'ls-two-buttons');
+        buttons.append(made.pulse, made.ask);
+        side.append(buttons, made.pulseNote, note);
       }
       body.appendChild(side);
     }
     body.classList.toggle('ls-two', slides && live);
+    body.classList.toggle('ls-student', !staff());
     if (body.childElementCount) made.nodes.push(body);
     if (!live && slides) { made.heatmap = makeNode('div', 'ls-heat'); made.nodes.push(made.heatmap); }
     return made;

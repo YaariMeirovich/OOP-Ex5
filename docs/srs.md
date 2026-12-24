@@ -28,6 +28,17 @@ Test names are in the `tests` folder. "Browser" means the browser tests in `test
 | FR-8 | The lecturer adds registered students and removes students. A removed student loses the live screen. | S | ◐ | `test_lecturer_adds_and_removes_a_student`, `test_removed_student_is_disconnected` |
 | FR-9 | One live lecture per course. The lecturer can rename it, end it, and delete it after it ended. | M | | `test_parallel_starts_open_one_lecture`, `test_delete_past_lecture_with_its_data` |
 
+### Who can enter, and the public test site
+| ID | Requirement | P | New | Verified by |
+|---|---|---|---|---|
+| FR-60 | The people of the institution are kept in two CSV files, lecturers and students. A preview shows every change before it is applied, on this computer or on a server over HTTPS with a secret key. | M | ● | `test_preview_changes_nothing_and_apply_adds`, `test_the_largest_list_fits_and_strangers_send_nothing` |
+| FR-61 | A person removed from the files cannot sign in, and open screens and photo links stop. All history stays, and putting the person back opens the account again. | M | ● | `test_removed_person_is_switched_off_and_keeps_history`, `test_photo_link_ends_when_the_lecturer_is_switched_off` |
+| FR-62 | Optional: a new person with a real email can become a student after typing the code. The student is in no course until a lecturer approves. | C | ● | `tests/test_hosting.py` |
+| FR-63 | Sign-in emails have a daily limit. People outside the lists can use at most half of it. | S | ● | `test_self_made_accounts_do_not_use_up_the_mail_of_the_institution` |
+| FR-64 | Optional: visitors open fictional test accounts, a lecturer and five students, without a code. These accounts reach only a closed test course: no real data, uploads, AI or Zoom, and limited amounts. | S | ● | `tests/test_public_instructor.py`, `test_parallel_requests_do_not_overfill_a_public_room` |
+| FR-65 | When another account signs in in a second tab, the first tab stops and says so. | S | ● | Browser: `test_another_account_in_a_second_tab_stops_the_first` |
+| FR-66 | One command switches the look (light, future or the classic Ex2 look) while the server runs. | C | ● | `test_theme.py`, browser |
+
 ### Prepare
 | ID | Requirement | P | New | Verified by |
 |---|---|---|---|---|
@@ -129,6 +140,8 @@ We write "names are not shown" and not "anonymous", because the server knows mor
 | Data | What happens |
 |---|---|
 | Sign-in code | Only a keyed hash is stored. Deleted after a successful sign-in |
+| Email address for a code | Sent to the email service that the site uses (Brevo, Resend or an SMTP server), together with the code |
+| People removed from the lists | The account is switched off, not deleted, so attendance and grades stay correct |
 | Class photos | Made smaller, location and other metadata removed, sent to Gemini, not saved by the app. The upload can pass through a temporary file. Google has its own rules for what it receives |
 | "I'm lost" | See below |
 | "Me too" | The database keeps the email, only to count each student once. No screen or route returns it |

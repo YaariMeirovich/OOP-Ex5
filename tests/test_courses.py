@@ -228,3 +228,9 @@ def test_notifications_are_private(app, student, lecturer, outsider, lecture):
     assert outsider.get("/api/notifications", params={"email": STUDENT}).json()["items"] == []
     assert app.get("/api/notifications").status_code == 401
     assert notifications(student)["unread_total"] == 1
+
+
+def test_a_student_sees_only_their_own_waiting_requests(outsider, student, lecturer):
+    outsider.post("/api/courses/join", json={"course_id": COURSE})
+    assert outsider.get("/api/join-requests").json() == [COURSE]
+    assert student.get("/api/join-requests").json() == [] == lecturer.get("/api/join-requests").json()

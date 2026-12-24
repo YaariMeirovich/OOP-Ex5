@@ -27,10 +27,9 @@ from sqlalchemy import delete
 from sqlalchemy.orm import Session
 from starlette.requests import HTTPConnection
 
-from backend.accounts import invites, members, sandbox
+from backend.accounts import members, sandbox
+from backend.core import config, hub, invites, models
 from backend.accounts.members import valid_email
-from backend.classroom import hub
-from backend.core import config, models
 from backend.core.database import SessionLocal, get_db
 
 router = APIRouter(prefix="/api/auth", tags=["sign-in"])
@@ -46,9 +45,10 @@ SESSION_SECONDS = 8 * 3600
 ADDRESS_LIMIT, ADDRESS_WINDOW = 400, 600
 CSV_HEADER = ["email", "name", "course_id", "course_title", "role"]
 INVITE_FAILURES = 10  # wrong invite codes from one address in ADDRESS_WINDOW
-CODES_PER_DAY = 10  # for one email, so nobody can flood somebody else's inbox
+CODES_PER_DAY, CODES_PER_EMAIL = 10, 30  # for one email: from one address, and from all addresses together
 NEW_PER_ADDRESS, NEW_WINDOW = 60, 3600  # new accounts asked for from one address: a class shares one
-WRITES_PER_ADDRESS, WRITES_IN_ALL, WRITE_WINDOW, WRITES_PER_DAY = 300, 3000, 600, 20_000  # by test accounts that need no code
+WRITES_PER_ADDRESS, WRITES_IN_ALL, WRITE_WINDOW = 300, 3000, 600  # by test accounts that need no code
+WRITES_PER_DAY = 20_000  # one address gets ten times its short limit
 _recent: dict[tuple, deque] = defaultdict(deque)
 _requests: dict[str, deque] = defaultdict(deque)
 _wrong_invites: dict[str, deque] = defaultdict(deque)
@@ -266,12 +266,14 @@ def limit_address(address: str):
     recent.append(now)
 
 
-def limit_email(email: str):
+def limit_email(email: str, address: str):
     """One request a minute for any email, registered or not, so this answer reveals nothing."""
     now = time.time()
     if now - _last_code.get(email, 0) < OTP_WAIT_SECONDS:
         raise HTTPException(429, "Wait one minute before requesting a new code")
-    if not demo() and over_limit("codes", email, CODES_PER_DAY, 86400):
+    # Asking from one place does not use up all the codes of somebody else.
+    if not demo() and (over_limit("codes", f"{email} {address}", CODES_PER_DAY, 86400)
+                       or over_limit("codes", email, CODES_PER_EMAIL, 86400)):
         raise HTTPException(429, "Too many codes for this email today. Try again tomorrow")
     if len(_last_code) > 5000:
         for old in [e for e, at in _last_code.items() if now - at >= OTP_WAIT_SECONDS]:
@@ -296,18 +298,22 @@ def request_otp(body: Address, request: Request, tasks: BackgroundTasks, db: Ses
         raise HTTPException(503, "Email delivery is not configured on the server")
     email, now = body.email.strip().lower(), int(time.time())
     answer = {"message": "If this email is registered, a code is on its way", "expires_in_seconds": OTP_SECONDS}
-    limit_email(email)
+    limit_email(email, address)
     db.connection().exec_driver_sql("BEGIN IMMEDIATE")  # the daily count is exact, also for parallel requests
     mails = db.get(models.MailCount, now // 86400) or models.MailCount(day=now // 86400, sent=0, to_new=0)
     if not demo() and mails.sent >= daily_limit():  # before the lookup, so it says nothing about this email
         log.warning("The daily limit of sign-in emails is reached")
         raise HTTPException(503, "The daily email limit is reached. Try again tomorrow")
     known = db.query(models.User).filter_by(email=email).first()
-    if invites.is_test(email) or members.blocked(db, email) or not known and not may_sign_up(email, address, mails):
+    if invites.is_test(email) or members.blocked(db, email) or not known and not may_sign_up(email, address):
+        return answer
+    stranger = not known or signed_up_alone(db, known)
+    if not demo() and stranger and mails.to_new >= daily_limit() // 2:
+        log.warning("The daily limit of sign-in emails to people outside the lists is reached")
         return answer
     code = f"{secrets.randbelow(100_000_000):08d}"
     if not demo():
-        mails.sent, mails.to_new = mails.sent + 1, mails.to_new + (not known)
+        mails.sent, mails.to_new = mails.sent + 1, mails.to_new + stranger
         db.add(mails)
     db.execute(delete(models.LoginChallenge).where(models.LoginChallenge.issued <= now - OTP_SECONDS))
     db.merge(models.LoginChallenge(email=email, digest=digest(email, code), issued=now, attempts=0))
@@ -318,15 +324,18 @@ def request_otp(body: Address, request: Request, tasks: BackgroundTasks, db: Ses
     return answer
 
 
-def may_sign_up(email: str, address: str, mails: models.MailCount) -> bool:
-    """New addresses use at most half of the daily emails, so they never lock out the registered people.
+def signed_up_alone(db: Session, user: models.User) -> bool:
+    """A student whom nobody listed or accepted yet. Together with new addresses they get at most half of the daily
+    emails, so they never lock out the people of the institution.
 
     A refusal is only logged: a different answer would reveal which emails are registered."""
+    return (user.role == "student" and db.get(models.Member, user.email) is None
+            and not db.query(models.StudentCourse).filter_by(student_email=user.email).first())
+
+
+def may_sign_up(email: str, address: str) -> bool:
     if not open_signup() or not valid_email(email) or email.endswith(
             (".example", ".test", ".invalid", ".local")):
-        return False
-    if mails.to_new >= daily_limit() // 2:
-        log.warning("The daily limit of sign-in emails to new addresses is reached")
         return False
     return not over_limit("new", address, NEW_PER_ADDRESS, NEW_WINDOW)
 
@@ -440,7 +449,9 @@ def identify(conn: HTTPConnection, db: Session) -> models.User:
     method = conn.scope.get("method", "GET")  # a WebSocket has none, and only listens
     if invites.is_open(user.email) and method not in ("GET", "HEAD"):
         sandbox.check_action(method, conn.url.path)
-        if (over_limit("writes", client_address(conn), WRITES_PER_ADDRESS, WRITE_WINDOW)
+        address = client_address(conn)  # its own limits come first, so refused requests use up nothing shared
+        if (over_limit("writes", address, WRITES_PER_ADDRESS, WRITE_WINDOW)
+                or over_limit("day", address, WRITES_PER_ADDRESS * 10, 86400)
                 or over_limit("writes", "", WRITES_IN_ALL, WRITE_WINDOW)
                 or over_limit("day", "", WRITES_PER_DAY, 86400)):
             raise HTTPException(429, "The test accounts are very busy. Try again in a few minutes")

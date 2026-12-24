@@ -359,6 +359,7 @@ async function loadSessionPolls() {
     items.forEach(poll => polls.votes.set(poll.poll_id, {round: poll.round, options: poll.my_votes || []}));
     // If a live update arrived meanwhile, keep its newer results and only take my votes from this answer.
     renderPolls(request === polls.request ? items : polls.items);
+    if (tabToChoose) setSessionTab(items.some(poll => poll.is_active) ? 'polls' : 'forum');
   } catch (error) {
     const container = byId('session-polls-list');
     if (!container.childElementCount) container.appendChild(makeNode('div', 'course-empty', 'Unable to load polls.'));
@@ -428,7 +429,7 @@ function pollStatusText(poll) {
   const one = poll.total_votes === 1;
   const people = poll.allow_multiple || poll.is_concept ? (one ? 'voter' : 'voters') : (one ? 'vote' : 'votes');
   const until = poll.expires_at
-    ? ` · Until ${new Date(poll.expires_at).toLocaleString([], {dateStyle: 'short', timeStyle: 'short'})}` : '';
+    ? ` · Until ${new Date(poll.expires_at).toLocaleString(SC_I18N.lang === 'he' ? 'he-IL' : 'en-GB', {dateStyle: 'short', timeStyle: 'short'})}` : '';
   return `${poll.is_active ? '● Voting open' : '○ Voting closed'} · ${poll.total_votes} ${people}${until}`;
 }
 

@@ -10,11 +10,9 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session, object_session, selectinload
 
 from backend.accounts import auth, sandbox
-from backend.classroom import hub
-from backend.core import models
-from backend.core.common import (course_members, find_course, is_lecturer, lecture_for_lecturer, lecture_for_member, MIN_GROUP,
-                    notify, require)
-from backend.courses.courses import write_lock
+from backend.core import hub, models
+from backend.core.common import (course_members, find_course, is_lecturer, lecture_for_lecturer, lecture_for_member,
+                                 MIN_GROUP, notify, require, write_lock)
 
 router = APIRouter(prefix="/api", tags=["discussion"])
 
@@ -115,20 +113,21 @@ def get_forum(session_id: int, user: auth.CurrentUser, db: auth.Db):
 
 @router.post("/sessions/{session_id}/forum")
 def ask(session_id: int, body: NewPost, user: auth.CurrentUser, db: auth.Db):
-    lecture = lecture_for_member(db, session_id, user)
-    sandbox.check_room(db, user, models.ForumPost, session_id=session_id)
-    slide = body.slide
-    if slide is not None:
-        require(1 <= slide <= lecture.slide_count, 400, "This lecture has no such slide")
-        require_shown(db, lecture, user, slide)
-    elif "slide" not in body.model_fields_set and lecture.is_active and lecture.slide_count:
-        slide = lecture.slide  # an explicit null means a general question
-    post = models.ForumPost(session_id=session_id, student_email=user.email, student_name=user.name,
-                            message=body.message, slide=slide)
-    db.add(post)
-    notify(db, [lecture.course.lecturer_email], lecture.course_id, "forum_post", "New class forum question",
-           f"{user.name}: {body.message[:150]}", "session", session_id, except_email=user.email)
-    db.commit()
+    with write_lock(db):
+        lecture = lecture_for_member(db, session_id, user)
+        sandbox.check_room(db, user, models.ForumPost, session_id=session_id)
+        slide = body.slide
+        if slide is not None:
+            require(1 <= slide <= lecture.slide_count, 400, "This lecture has no such slide")
+            require_shown(db, lecture, user, slide)
+        elif "slide" not in body.model_fields_set and lecture.is_active and lecture.slide_count:
+            slide = lecture.slide  # an explicit null means a general question
+        post = models.ForumPost(session_id=session_id, student_email=user.email, student_name=user.name,
+                                message=body.message, slide=slide)
+        db.add(post)
+        notify(db, [lecture.course.lecturer_email], lecture.course_id, "forum_post", "New class forum question",
+               f"{user.name}: {body.message[:150]}", "session", session_id, except_email=user.email)
+        db.flush()
     hub.publish(session_id)
     return {"id": post.id, "slide": slide}
 
@@ -310,27 +309,28 @@ def get_polls(session_id: int, user: auth.CurrentUser, db: auth.Db):
 
 @router.post("/sessions/{session_id}/polls")
 def create_poll(session_id: int, body: NewPoll, user: auth.CurrentUser, db: auth.Db):
-    lecture = lecture_for_lecturer(db, session_id, user)
-    sandbox.check_room(db, user, models.Poll, session_id=session_id)
-    require(len(set(body.options)) == len(body.options), 400, "Each option must be different")
-    if body.is_concept:
-        require(lecture.is_active, 409, "A concept question needs a live lecture")
-        require(not body.allow_multiple, 400, "A concept question has a single choice")
-    require(body.correct_option is None or body.is_concept and 0 <= body.correct_option < len(body.options),
-            400, "Invalid correct option")
-    require(lecture.is_active or body.duration_minutes, 400, "A poll after the lecture needs a duration")
-    if body.plan_item_id is not None:
-        item = db.get(models.PlanItem, body.plan_item_id)
-        require(item and item.course_id == lecture.course_id, 404, "Plan item not found")
-    closes_at = None if lecture.is_active else models.utcnow() + timedelta(minutes=body.duration_minutes)
-    poll = models.Poll(session_id=session_id, question=body.question, options=body.options,
-                       allow_multiple=body.allow_multiple, closes_at=closes_at, is_concept=body.is_concept,
-                       correct_option=body.correct_option, plan_item_id=body.plan_item_id,
-                       slide=lecture.slide if lecture.slide_count else None)
-    db.add(poll)
-    notify(db, course_members(db, lecture.course_id), lecture.course_id, "new_poll", "New class poll",
-           body.question, "session", session_id)
-    db.commit()
+    with write_lock(db):
+        lecture = lecture_for_lecturer(db, session_id, user)
+        sandbox.check_room(db, user, models.Poll, session_id=session_id)
+        require(len(set(body.options)) == len(body.options), 400, "Each option must be different")
+        if body.is_concept:
+            require(lecture.is_active, 409, "A concept question needs a live lecture")
+            require(not body.allow_multiple, 400, "A concept question has a single choice")
+        require(body.correct_option is None or body.is_concept and 0 <= body.correct_option < len(body.options),
+                400, "Invalid correct option")
+        require(lecture.is_active or body.duration_minutes, 400, "A poll after the lecture needs a duration")
+        if body.plan_item_id is not None:
+            item = db.get(models.PlanItem, body.plan_item_id)
+            require(item and item.course_id == lecture.course_id, 404, "Plan item not found")
+        closes_at = None if lecture.is_active else models.utcnow() + timedelta(minutes=body.duration_minutes)
+        poll = models.Poll(session_id=session_id, question=body.question, options=body.options,
+                           allow_multiple=body.allow_multiple, closes_at=closes_at, is_concept=body.is_concept,
+                           correct_option=body.correct_option, plan_item_id=body.plan_item_id,
+                           slide=lecture.slide if lecture.slide_count else None)
+        db.add(poll)
+        notify(db, course_members(db, lecture.course_id), lecture.course_id, "new_poll", "New class poll",
+               body.question, "session", session_id)
+        db.flush()
     hub.publish(session_id)
     return {"poll_id": poll.id}
 
@@ -387,16 +387,17 @@ def close_poll(poll_id: int, user: auth.CurrentUser, db: auth.Db):
 
 @router.post("/polls/{poll_id}/comments")
 def comment_on(poll_id: int, body: NewComment, user: auth.CurrentUser, db: auth.Db):
-    poll = find_poll(db, poll_id)
-    lecture = lecture_for_member(db, poll.session_id, user)
-    require(not (poll.is_concept and poll_open(poll)), 409,  # a comment would give the answer away
-            {"code": "COMMENTS_PAUSED", "message": "Comments open after voting closes"})
-    sandbox.check_room(db, user, models.PollComment, poll_id=poll_id)
-    comment = models.PollComment(poll_id=poll_id, email=user.email, author_name=user.name, message=body.message)
-    db.add(comment)
-    notify(db, [find_course(db, lecture.course_id).lecturer_email], lecture.course_id, "poll_comment",
-           "New poll discussion reply", f"{user.name}: {body.message[:150]}", "session", lecture.id,
-           except_email=user.email)
-    db.commit()
+    with write_lock(db):
+        poll = find_poll(db, poll_id)
+        lecture = lecture_for_member(db, poll.session_id, user)
+        require(not (poll.is_concept and poll_open(poll)), 409,  # a comment would give the answer away
+                {"code": "COMMENTS_PAUSED", "message": "Comments open after voting closes"})
+        sandbox.check_room(db, user, models.PollComment, poll_id=poll_id)
+        comment = models.PollComment(poll_id=poll_id, email=user.email, author_name=user.name, message=body.message)
+        db.add(comment)
+        notify(db, [find_course(db, lecture.course_id).lecturer_email], lecture.course_id, "poll_comment",
+               "New poll discussion reply", f"{user.name}: {body.message[:150]}", "session", lecture.id,
+               except_email=user.email)
+        db.flush()
     hub.publish(lecture.id)
     return {"id": comment.id}

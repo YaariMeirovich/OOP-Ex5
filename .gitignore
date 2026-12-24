@@ -6,7 +6,7 @@ venv/
 .pytest_cache/
 
 # Runtime data and personal information
-data/
+/data*/
 *.db*
 *.sqlite*
 *.csv

@@ -6,7 +6,7 @@ The lecturer uses a laptop and a projector. Students only need a phone browser, 
 Ex5 (final project) – Introduction to Software Engineering
 Yair Cohen ([@YairCohen3](https://github.com/YairCohen3)) & Yaari Meirovich ([@YaariMeirovich](https://github.com/YaariMeirovich))
 
-It continues our Ex2 project, [SmartClass](https://github.com/YairCohen3/OOP-Ex2): same screens and same workflow, with a new futuristic look. The Ex2 look is still there, [one command away](docs/running.md#two-looks).
+It continues our Ex2 project, [SmartClass](https://github.com/YairCohen3/OOP-Ex2): same workflow, with a new light look that shows the next step on every page. The Ex2 look is still there, [one command away](docs/running.md#three-looks).
 
 ## Screenshots
 
@@ -86,7 +86,7 @@ After the installation above, one command opens a ready-made course: a finished 
 .venv\Scripts\python manage.py demo
 ```
 
-It uses a new temporary folder and deletes it when you press Ctrl+C, so **your own data is never opened**. `--classic` starts in the Ex2 look, `--port 8080` uses another port.
+It uses a new temporary folder and deletes it when you press Ctrl+C, so **your own data is never opened**. `--theme classic` starts in the Ex2 look, `--port 8080` uses another port.
 
 ### Demo accounts
 
@@ -101,8 +101,9 @@ In demo mode the code appears on the login page. The same email can ask for a ne
 
 | Command | What it does |
 |---|---|
-| `python manage.py theme classic` | Switches the look. `theme future` switches back |
-| `python manage.py members preview` | Compares the accounts with your lists of lecturers and students. Then `members apply` |
+| `python manage.py theme future` | Switches the look: `light` (default), `future` or `classic` |
+| `python manage.py members init` | Creates two empty lists, for lecturers and for students |
+| `python manage.py members preview` | Compares the accounts with your lists. Then `members apply` |
 | `python manage.py roster FILE.csv` | Fills people, courses and enrollments from one file |
 | `python manage.py load-test` | Runs 100 students in one lecture |
 
@@ -110,7 +111,7 @@ On Windows write `.venv\Scripts\python` instead of `python`. `python manage.py` 
 
 ## Who can sign in
 
-Only people you listed. Write them in `institution/lecturers.csv` and `institution/students.csv`, look with `members preview`, and change with `members apply`, here or on a server. A person you remove cannot sign in, and all history stays. The [guide](institution/README.md) has the details.
+By default, only people you listed. `members init` creates `institution/lecturers.csv` and `institution/students.csv`. Write the people there, look with `members preview`, and change with `members apply`, here or on a server. A person you remove cannot sign in, and all history stays. Two optional settings open more: students with a real email can create an account, and visitors can use fictional test accounts. The [guide](institution/README.md) has the details.
 
 ## Put it online
 
@@ -136,20 +137,20 @@ No activation is needed. On macOS and Linux write `.venv/bin/python` instead.
 .venv\Scripts\python -m pip install -r requirements-dev.txt
 .venv\Scripts\python -m playwright install chromium
 .venv\Scripts\python -m pytest -q --ignore=tests/browser    # unit and API
-.venv\Scripts\python -m pytest -q tests/browser             # English, Hebrew, desktop, phone, QR (classic look: $env:TEST_THEME = "classic")
+.venv\Scripts\python -m pytest -q tests/browser             # English, Hebrew, desktop, phone, QR (other looks: $env:TEST_THEME = "future" or "classic")
 .venv\Scripts\python manage.py load-test                           # 100 students in one lecture
 .venv\Scripts\python manage.py evaluate-counts                     # arithmetic example for photo counts, no AI
 ```
 
-[GitHub Actions](.github/workflows/tests.yml) is configured to run the API tests, the browser tests in both looks and the load test, and to build the Docker image, on every push to `main`. We have not seen a run yet. Tests never call email, Gemini or Zoom.
+[GitHub Actions](.github/workflows/tests.yml) is configured to run the API tests, the browser tests in all three looks and the load test, and to build the Docker image, on every push to `main`. We have not seen a run yet. Tests never call email, Gemini or Zoom.
 
 ## Results
 
 | Check | Result |
 |---|---|
-| Unit and API tests | 512 passed, 1 skipped (real PPTX conversion, needs LibreOffice) |
-| Browser tests | 55 passed in the futuristic look and 55 in the classic look |
-| 100 students, one lecture | Pass: nothing lost. A slide change reached every phone in 106 ms (median) and 107 ms (p95), with everything on one computer |
+| Unit and API tests | 524 passed, 1 skipped (real PPTX conversion, needs LibreOffice) |
+| Browser tests | 57 passed in each look: light, future and classic |
+| 100 students, one lecture | Pass: nothing lost. A slide change reached every phone in 117 ms (median) and 119 ms (p95), with everything on one computer |
 | GitHub Actions | Configured, but **no run seen yet** ([Actions](https://github.com/YaariMeirovich/OOP-Ex5/actions)). All results above are from our own computer |
 
 Details, bugs we found and the demo script are in the [Testing Strategy](docs/testing-strategy.md).
@@ -160,11 +161,12 @@ Details, bugs we found and the demo script are in the [Testing Strategy](docs/te
 - **The QR does not prove presence.** A code works for up to 20 seconds, so it limits sharing. A student in the room can still send it to a friend quickly. That is why the lecturer counts the room.
 - **Photo counts are an estimate.** We never measured Gemini's accuracy here, and that several angles help is only a hypothesis. `tools/evaluate_counts.py` can check it later on real paired counts.
 - **Totals from 3 answers can still hint at one person**, for example if two of the three compare their answers.
-- **Somebody who knows your email can block your sign-in for a few minutes** by typing wrong codes. The code itself has 8 digits and stops after 5 tries.
+- **Somebody who knows your email can block your sign-in for a few minutes** by asking for codes and typing wrong ones. The code itself has 8 digits and stops after 5 tries. People who are already signed in are not affected.
 - **Homework:** late versions are accepted and marked late, and of the older versions only the last approved one is kept.
 - **"Names are not shown" is not full anonymity.** The [SRS](docs/srs.md#4-privacy-what-is-kept) explains what the server keeps.
 - **The app does not measure learning.** "Before" and "after" numbers describe answers, not knowledge.
 - **Invite codes are for a test site.** They prove that somebody has the code, not who the person is.
+- **One browser holds one account.** Open the second role in a private window or on a phone.
 - Email, Gemini, Zoom and PowerPoint conversion were not tested with the real services in this project.
 - Fonts load from Google Fonts. Without internet the page works with system fonts.
 

@@ -15,13 +15,13 @@ from pydantic import BaseModel, Field, StrictInt, StringConstraints
 from sqlalchemy import and_, func, or_
 from sqlalchemy.orm import joinedload, selectinload
 
-from backend.accounts import auth, invites, sandbox
+from backend.accounts import auth, sandbox
+from backend.core import invites, models
 from backend.classroom import media
-from backend.core import models
-from backend.core.common import (MIN_GROUP, course_members, lecture_for_lecturer, lecturer_course, member_course, notify,
-                    require)
+from backend.core.common import (course_members, lecture_for_lecturer, lecturer_course, member_course, MIN_GROUP,
+                                 notify, refuse, require, write_lock)
+from backend.classroom.attendance import open_prep
 from backend.classroom.discussion import question_status
-from backend.courses.courses import refuse, write_lock
 
 router = APIRouter(prefix="/api", tags=["planning"])
 
@@ -82,10 +82,6 @@ def clean_link(url: str | None) -> str | None:
     return url
 
 
-def open_prep(db, course_id: str) -> models.Prep | None:
-    return db.query(models.Prep).filter_by(course_id=course_id, is_open=True).order_by(models.Prep.id.desc()).first()
-
-
 def prep_totals(prep: models.Prep) -> dict:
     """Counts every stored answer, also of students removed later, so removing somebody reveals nothing."""
     answered = len(prep.responses)
@@ -96,13 +92,6 @@ def prep_totals(prep: models.Prep) -> dict:
                        for index, text in enumerate(prep.topics)],
             "answered": answered if visible or not answered else None, "totals_visible": visible,
             "topics_locked": answered > 0, **({} if visible or not answered else FEW)}
-
-
-def attach_prep(db, course_id: str, session_id: int):
-    """Called inside the transaction that starts a lecture: the open preparation belongs to that lecture now."""
-    prep = open_prep(db, course_id)
-    if prep:
-        prep.is_open, prep.session_id = False, session_id
 
 
 @router.put("/courses/{course_id}/prep")

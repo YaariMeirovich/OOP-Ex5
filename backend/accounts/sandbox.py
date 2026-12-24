@@ -9,8 +9,7 @@ from datetime import timedelta
 
 from fastapi import HTTPException
 
-from backend.accounts import invites
-from backend.core import config, models
+from backend.core import config, invites, models
 
 log = logging.getLogger("smartclass.sandbox")
 SAMPLE_SLIDES = config.EXAMPLES / "demo.pdf"
@@ -39,16 +38,17 @@ def check_room(db, user, table, **where):
         raise HTTPException(429, "The public test course is full. Start a new lecture to continue")
 
 
-def tidy(db, course_id: str) -> list[int]:
+def tidy(db, course_id: str) -> tuple[list[int], list[int]]:
     """Before a public lecture starts, inside its transaction: ends a forgotten lecture and deletes the oldest ones.
 
-    Returns the deleted lectures; the caller removes their slides after the commit."""
-    now = models.utcnow()
+    Returns the deleted and the ended lectures; the caller removes slides and tells open screens after the commit."""
+    now, ended = models.utcnow(), []
     lectures = db.query(models.Session).filter_by(course_id=course_id).order_by(models.Session.id.desc()).all()
     for lecture in lectures:
         if lecture.is_active and now - lecture.started_at > LONGEST_LECTURE:
             lecture.is_active = lecture.attendance_open = False
             lecture.photo_token, lecture.ended_at = None, now
+            ended.append(lecture.id)
             db.query(models.Poll).filter_by(session_id=lecture.id, closes_at=None).update(
                 {models.Poll.is_active: False}, synchronize_session=False)
     gone = [lecture for lecture in lectures if not lecture.is_active][KEPT_LECTURES - 1:]
@@ -63,4 +63,4 @@ def tidy(db, course_id: str) -> list[int]:
         | (models.Notification.target_type == "session") & models.Notification.target_id.in_(ids)).delete(
         synchronize_session=False)
     db.flush()
-    return ids
+    return ids, ended

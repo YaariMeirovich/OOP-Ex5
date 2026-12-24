@@ -49,7 +49,7 @@ class MailCount(Base):
     __tablename__ = "mail_counts"
     day = Column(Integer, primary_key=True)
     sent = Column(Integer, nullable=False, default=0)
-    to_new = Column(Integer, nullable=False, default=0)  # to addresses that had no account yet
+    to_new = Column(Integer, nullable=False, default=0)  # to new addresses and to students who signed up alone
 
 
 class LoginSession(Base):

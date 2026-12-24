@@ -137,7 +137,7 @@ async function submitCheckin({sessionId, code, method}) {
 
 function showCheckedIn(time, already = false) {
   stopCameraScanner();
-  const at = time ? new Date(time).toLocaleTimeString([], {hour: '2-digit', minute: '2-digit'}) : '';
+  const at = time ? new Date(time).toLocaleTimeString(SC_I18N.lang === 'he' ? 'he-IL' : 'en-GB', {hour: '2-digit', minute: '2-digit'}) : '';
   showCheckinCard({title: already ? '✓ You were already checked in' : '✓ You are checked in',
     text: at ? `Checked in at ${at}` : 'Your lecturer can see you on the list.'}, true);
   byId('student-checkin-controls').classList.add('hidden');

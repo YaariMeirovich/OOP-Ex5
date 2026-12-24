@@ -1,16 +1,16 @@
 """Courses, enrollment and the notification list."""
 import secrets
 from collections import Counter
-from contextlib import contextmanager
 from typing import Annotated
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter
 from pydantic import BaseModel, Field, StringConstraints
 
 from backend.accounts import auth, members
-from backend.classroom import hub, media
-from backend.core import models
-from backend.core.common import course_members, find_course, lecturer_course, member_course, notify, require, same_world
+from backend.classroom import live, media
+from backend.core import hub, models
+from backend.core.common import (course_members, CourseRef, find_course, iso, lecturer_course, member_course, notify,
+                                 refuse, require, same_world, write_lock)
 from backend.homework import assignments
 
 router = APIRouter(tags=["courses"])
@@ -26,40 +26,12 @@ class CourseName(BaseModel):
     title: CourseTitle
 
 
-class CourseRef(BaseModel):
-    course_id: str = Field(min_length=1, max_length=40)
-
-
 class StudentRef(BaseModel):
     email: str = Field(min_length=3, max_length=254)
 
 
 class JoinAnswer(StudentRef):
     approve: bool
-
-
-# ---- Helpers shared with attendance.py and count.py ----
-@contextmanager
-def write_lock(db):
-    """Take SQLite's single write lock before reading, so a check and the change it allows are one step.
-
-    Commits at the end. An error rolls back at once and releases the lock."""
-    db.connection().exec_driver_sql("BEGIN IMMEDIATE")
-    try:
-        yield
-        db.commit()
-    except BaseException:
-        db.rollback()
-        raise
-
-
-def refuse(status: int, code: str, message: str):
-    """An error with a stable code that the page can translate or react to."""
-    raise HTTPException(status, {"code": code, "message": message})
-
-
-def iso(moment):
-    return moment.isoformat() + "Z" if moment else None
 
 
 # ---- Courses ----
@@ -122,6 +94,13 @@ def join_course(body: CourseRef, user: auth.CurrentUser, db: auth.Db):
             notify(db, [course.lecturer_email], course.course_id, "join_request", "New request to join",
                    f"{user.name} asks to join {course.title}")
         return {"course_id": course.course_id, "status": "requested"}
+
+
+@router.get("/api/join-requests")
+def my_join_requests(user: auth.CurrentUser, db: auth.Db):
+    """The course codes this student asked to join and nobody answered yet."""
+    rows = db.query(models.JoinRequest.course_id).filter_by(student_email=user.email, declined=False)
+    return [course_id for course_id, in rows.order_by(models.JoinRequest.id)]
 
 
 @router.get("/api/courses/{course_id}/join-requests")
@@ -236,7 +215,6 @@ def remove_student(course_id: str, email: str, user: auth.CurrentUser, db: auth.
         lecture_ids = {lecture.id for lecture in course.sessions}
         db.delete(enrollment)
     hub.kick(email, session_ids=lecture_ids)
-    from backend.classroom import live  # live.py imports this module
     live.forget(lecture_ids, email)
     for lecture_id in lecture_ids:
         hub.publish(lecture_id)

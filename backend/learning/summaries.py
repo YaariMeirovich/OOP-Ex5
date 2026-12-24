@@ -14,8 +14,7 @@ from pydantic import BaseModel, Field
 from starlette.concurrency import run_in_threadpool
 
 from backend.accounts import auth
-from backend.classroom import hub
-from backend.core import models
+from backend.core import hub, models
 from backend.services import ai
 from backend.core.common import (course_members, is_lecturer, lecture_for_lecturer, lecture_for_member, no_paid_service, notify,
                     require)

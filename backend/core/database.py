@@ -36,7 +36,7 @@ def refuse_older_version():
             missing = {column.name for column in table.columns} - {c["name"] for c in found.get_columns(table.name)}
             if missing:
                 sys.exit(f"\nThis database is from an older version of SmartClass Live. Nothing in it was changed:\n  {DB_PATH}\n"
-                         "To start with an empty one, set SMARTCLASS_DATA_DIR to a new folder (see README).\n")
+                         "To start with an empty one, set SMARTCLASS_DATA_DIR to a new folder (see docs/running.md).\n")
     old = ROOT_DIR / "smartclass.db"
     if old.exists() and not DB_PATH.exists():
         print(f"Note: {old} is from an older version and is not used. The new data is in {DATA_DIR}", file=sys.stderr)

@@ -26,8 +26,8 @@ from pydantic import BaseModel, Field, StringConstraints, field_validator
 from sqlalchemy.orm import Session
 from starlette.concurrency import run_in_threadpool
 
-from backend.accounts import auth, invites
-from backend.core import models
+from backend.accounts import auth
+from backend.core import invites, models
 from backend.homework import uploads
 from backend.services import ai
 from backend.core.common import (course_members, find_course, lecturer_course, member_course, no_paid_service, notify, one_at_a_time,

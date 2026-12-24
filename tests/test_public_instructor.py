@@ -4,8 +4,8 @@ from datetime import timedelta
 
 import pytest
 
-from backend.accounts import auth, invites, sandbox
-from backend.core import models
+from backend.accounts import auth, sandbox
+from backend.core import invites, models
 from conftest import COURSE, LECTURER, STUDENT
 from test_hosting import LEARNERS, TEACHER_CODE, enter, site  # noqa: F401  (site is a fixture)
 from test_permissions import routes

@@ -16,20 +16,23 @@ $env:DEMO = "1"; $env:PUBLIC_URL = "http://192.168.1.20:8000"   # the laptop's o
 - With HTTPS (a hosting service or a reverse proxy) set `PUBLIC_URL=https://your-address`. The proxy must also pass WebSockets.
 - In demo mode anybody who can open the page can sign in as anybody. Use it only with invented accounts on a network you trust.
 
-## Two looks
+## Three looks
 
-The app opens in the futuristic look. To go back to the classic Ex2 look, and to return:
+| Look | What it is |
+|---|---|
+| `light` | The default: white pages, dark ink, blue for what you can press, yellow for what happens now |
+| `future` | The earlier dark, futuristic look |
+| `classic` | The Ex2 style |
 
-```powershell
-.venv\Scripts\python manage.py theme classic
-```
+One command switches, and the same command with another name switches back:
+
 ```powershell
 .venv\Scripts\python manage.py theme future
 ```
 
-- Works while the server runs. Reload the page to see it. Running the same command twice changes nothing.
+- Works while the server runs. Reload the page to see it.
 - Only one word is saved, in `theme.txt` in the data folder. If you changed `SMARTCLASS_DATA_DIR`, set the same value first. In Docker: `docker exec <container> python manage.py theme classic`.
-- The futuristic look is one extra stylesheet, [frontend/css/themes/future.css](../frontend/css/themes/future.css), loaded after the classic ones. Features, code and data are the same in both, and the browser tests run on both. The classic look keeps the Ex2 style, but it also has the new features.
+- `light` and `future` are one stylesheet each, in [frontend/css/themes](../frontend/css/themes), loaded after the classic ones. Features, code and data are the same in all three, and the browser tests run on all of them.
 
 ## Demo mode and real services
 
@@ -122,7 +125,7 @@ Create each code on your own computer: `python -c "import secrets; print(secrets
 - Railway blocks SMTP on its Hobby plan, so use Brevo or Resend there. In Brevo, verify one sender address and check **Security > Authorized IPs**: if unknown addresses are blocked, Railway's requests are refused. Without your own domain, Resend delivers only to the address of your own Resend account.
 - **Real lecturers and students come from the [membership files](../institution/README.md):** set `MEMBERS_SYNC_KEY` and run `python manage.py members apply --site https://your-app.up.railway.app` on your computer. Lecturers can only be added this way or with a roster.
 - **With `OPEN_STUDENT_SIGNUP=1`** an unknown email can also become a student. A new student is in no course: the student asks with the course ID, and the lecturer approves. Add lecturers to the file first, because an account keeps its role.
-- One email gets at most 10 codes a day. If an email does not arrive, the service log says "Sign-in email failed" with the provider's status, and never the address or the code.
+- One email gets at most 10 codes a day from one address on the internet, and 30 in all. If an email does not arrive, the service log says "Sign-in email failed" with the provider's status, and never the address or the code.
 - Every deployment stops the old server first, so do not deploy in the middle of a lecture.
 
 ## Updating an older copy
@@ -130,7 +133,7 @@ Create each code on your own computer: `python -c "import secrets; print(secrets
 There is no database migration, because no version was released before. If the server stops with "This database is from an older version", your data was not changed. Start with a new folder:
 
 ```powershell
-$env:SMARTCLASS_DATA_DIR = "data-new"
+$env:SMARTCLASS_DATA_DIR = "data/new"
 ```
 
 The very first version kept its database directly in `data/smartclass.db`. That file is not used any more and stays as it is.

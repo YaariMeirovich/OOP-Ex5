@@ -6,8 +6,8 @@ import pytest
 from starlette.websockets import WebSocketDisconnect
 
 from backend.accounts import auth
-from backend.classroom import hub, live, media
-from backend.core import config, database, models
+from backend.classroom import live, media
+from backend.core import config, database, hub, models
 from conftest import COURSE, LECTURER, STUDENT
 
 DECK = config.EXAMPLES / "demo.pdf"

@@ -84,9 +84,6 @@ def test_homework_opens_at_its_top(people, server):
     for page in (lecturer, student):
         page.evaluate("id => openCourseView(id)", COURSE)
         page.click(".course-assignment-tile >> nth=11")  # far down the page
-        if page is student:  # nothing was sent yet, so the upload dialog opens on the course page
-            page.click(".submit-dialog .join-cancel")
-            page.evaluate("openAssignmentView(1, 'Exercise 0')")
         page.wait_for_selector("#assignment-instructions:has-text('Write a stack')")
         assert page.evaluate("scrollY") == 0
 

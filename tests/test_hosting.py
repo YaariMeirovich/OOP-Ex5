@@ -7,14 +7,13 @@ import httpx
 import pytest
 from fastapi.testclient import TestClient
 
-from backend.accounts import auth, invites
-from backend.classroom import attendance, hub, live
-from backend.core import config
+from backend.accounts import auth
+from backend.core import config, hub, invites, models
+from backend.classroom import attendance, live
 from backend.services import ai
 import main
 from backend.accounts import sandbox
 from backend.classroom import media
-from backend.core import models
 from tools import serve
 from conftest import COURSE, LECTURER, ROOT, STUDENT
 
@@ -318,7 +317,7 @@ def test_public_writes_and_screens_are_limited(world, monkeypatch):
     assert codes == [200, 200, 200, 429]
     assert visitor.get("/api/courses").status_code == 200  # reading and the lecturer are not affected
     assert teacher.post("/api/notifications/read-all").status_code == 200
-    monkeypatch.setattr(hub, "PUBLIC_SCREENS_PER_ADDRESS", 1)
+    monkeypatch.setattr(hub, "PUBLIC_SCREENS", {"student": (9, 1), "staff": (9, 1)})
     with visitor.websocket_connect(f"wss://class.up.railway.app/ws/sessions/{lecture}") as first:
         assert first.receive_json()["type"] == "me" and first.receive_json()["type"] == "state"
         with visitor.websocket_connect(f"wss://class.up.railway.app/ws/sessions/{lecture}") as second:

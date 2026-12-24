@@ -1,7 +1,7 @@
 # Class & Sequence Diagrams
 
 ## 1. Class diagram
-All tables are in `backend/core/models.py`. The first Ex2 version kept some tables in `backend/app.py`. Now they are together, and children are deleted with their parent.
+All tables are in `backend/core/models.py`. Ex2 kept some tables in its `main.py`. Now they are together, and children are deleted with their parent.
 
 ```mermaid
 classDiagram
@@ -11,6 +11,17 @@ classDiagram
         +str email
         +str name
         +str role
+    }
+    class Member {
+        +str email
+        +str role
+        +bool active
+        +datetime changed_at
+    }
+    class MailCount {
+        +int day
+        +int sent
+        +int to_new
     }
     class LoginChallenge {
         +str email
@@ -256,6 +267,8 @@ A filled diamond means "belongs to and is deleted with". A plain arrow is an opt
 | Table | Unique together | Why |
 |---|---|---|
 | `User` | email | One account for each person |
+| `Member` | email | A person from the membership files. Not active means no sign-in |
+| `MailCount` | day | One counter for the daily limit of emails |
 | `Course` | course_id | The ID that students type |
 | `StudentCourse`, `JoinRequest` | student, course | One enrollment and one request |
 | `AttendanceRecord` | lecture, student | One check-in, even with two quick scans |
@@ -272,6 +285,7 @@ A filled diamond means "belongs to and is deleted with". A plain arrow is an opt
 | Area | Functions |
 |---|---|
 | Identity | `auth.identify`, `auth.current_user`, `auth.import_csv` |
+| Who may enter | `members.compare`, `members.apply`, `members.blocked`, `invites.is_open`, `sandbox.check_action` |
 | Permissions | `common.member_course`, `common.lecturer_course`, `common.lecture_for_member`, `common.lecture_for_lecturer` |
 | QR and attendance | `attendance.qr_at`, `attendance.qr_is_valid`, `attendance.crosscheck`, `attendance.approve_list` |
 | Photo estimate | `count.prepare`, `count.ask_gemini`, `count.summarize` |
@@ -309,6 +323,48 @@ sequenceDiagram
     else Wrong or expired
         A->>DB: Count the wrong try
         A-->>B: 401 Invalid or expired code
+    end
+```
+
+### Other ways to sign in
+
+```mermaid
+flowchart TB
+    A[Email] --> B{In the lists or already known?}
+    B -- "switched off" --> X[Same answer, no email]
+    B -- yes --> C{Daily limit left?}
+    B -- no --> D{Open student sign-up?}
+    D -- no --> X
+    D -- yes --> E{Half of the daily limit left?}
+    E -- no --> X
+    E -- yes --> M[Email a code]
+    C -- yes --> M
+    M --> S[Correct code: session. A new person becomes a student without a course]
+    T[Test account] --> O{Open to everybody?}
+    O -- yes --> S2[Session in the closed test course]
+    O -- no --> P[Private invite code] --> S2
+```
+
+### Update the people of the institution
+
+```mermaid
+sequenceDiagram
+    actor M as Manager
+    participant T as tools/members.py
+    participant S as sync.py on the server
+    participant D as Database
+    M->>T: members preview --site
+    T->>S: both lists + secret key
+    S->>S: check the key, then read the lists
+    S->>D: compare, change nothing
+    S-->>M: who is added, changed or switched off
+    M->>T: members apply --site
+    T->>S: both lists + digest of the preview
+    alt The people changed since the preview, or most would be removed
+        S-->>M: refused, nothing changed
+    else
+        S->>D: apply everything in one transaction
+        S->>S: close the open screens of removed people
     end
 ```
 

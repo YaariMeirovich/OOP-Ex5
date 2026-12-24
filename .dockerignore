@@ -3,7 +3,9 @@
 .venv
 venv
 .env*
-data
+data*
+*.csv
+**/*.db*
 tests
 docs
 institution

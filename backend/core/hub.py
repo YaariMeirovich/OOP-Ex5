@@ -10,12 +10,14 @@ import logging
 from collections.abc import Callable
 from dataclasses import dataclass, field
 
-from backend.accounts import invites
+from backend.core import invites
 
 MERGE_SECONDS = 0.1
 SEND_TIMEOUT = 5
 RETRY_SECONDS = 1
-PUBLIC_SCREENS, PUBLIC_SCREENS_PER_ADDRESS = 200, 30  # open screens of test accounts that need no code
+# Open screens of test accounts that need no code: in all, and from one address (a whole class can share one).
+# The lecturer and the projector have places of their own, so students never shut them out.
+PUBLIC_SCREENS = {"student": (300, 100), "staff": (60, 20)}
 
 log = logging.getLogger("smartclass.hub")
 _loop: asyncio.AbstractEventLoop | None = None
@@ -112,10 +114,13 @@ def leave(session_id: int, client: Client):
             del _rooms[session_id]
 
 
-def crowded(address: str) -> bool:
+def crowded(address: str, role: str) -> bool:
     """Visitors without a code cannot take all connections of the server."""
-    screens = [c.address for room in _rooms.values() for c in room.clients if invites.is_open(c.email)]
-    return len(screens) >= PUBLIC_SCREENS or screens.count(address) >= PUBLIC_SCREENS_PER_ADDRESS
+    staff = role != "student"
+    in_all, per_address = PUBLIC_SCREENS["staff" if staff else "student"]
+    screens = [c.address for room in _rooms.values() for c in room.clients
+               if (c.role != "student") == staff and invites.is_open(c.email)]
+    return len(screens) >= in_all or screens.count(address) >= per_address
 
 
 def online(session_id: int) -> int:

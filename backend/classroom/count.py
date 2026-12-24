@@ -13,13 +13,12 @@ from statistics import median
 from fastapi import APIRouter, Request
 from PIL import Image, ImageOps
 from starlette.concurrency import run_in_threadpool
+from starlette.datastructures import UploadFile
 
-from backend.accounts import auth, invites
-from backend.classroom import hub
-from backend.core import models
-from backend.core.common import lecture_for_lecturer, no_paid_service, require
+from backend.accounts import auth, members
+from backend.core import hub, invites, models
+from backend.core.common import lecture_for_lecturer, no_paid_service, refuse, require, write_lock
 from backend.core.database import SessionLocal
-from backend.courses.courses import refuse, write_lock
 from backend.homework import uploads
 from backend.services import ai
 
@@ -66,7 +65,7 @@ def authorize(request: Request, session_id: int):
         lecture = db.get(models.Session, session_id)
         # Approval and the end of the lecture delete the stored token. All failures look the same.
         if not lecture or not lecture.photo_token or not secrets.compare_digest(
-                lecture.photo_token.encode(), token.encode()):
+                lecture.photo_token.encode(), token.encode()) or members.blocked(db, lecture.course.lecturer_email):
             refuse(403, "PHOTO_LINK_INVALID", "This photo link is no longer valid. Scan the new link")
         require(not invites.is_test(lecture.course.lecturer_email), 403, "Test accounts cannot use AI or Zoom")
 

@@ -3,17 +3,18 @@
 Without MEMBERS_SYNC_KEY on the server this address does not exist."""
 import hmac
 import os
+from typing import Annotated
 
-from fastapi import APIRouter, HTTPException, Request
-from pydantic import BaseModel, Field
+from fastapi import APIRouter, Depends, HTTPException, Request
+from pydantic import BaseModel, Field, ValidationError
 
 from backend.accounts import auth, members
-from backend.classroom import hub
-from backend.core import config
+from backend.core import config, hub
 
 router = APIRouter(tags=["institution"])
 FAILURES, WINDOW = 10, 600
 MIN_KEY = 32
+MAX_BYTES = 8_000_000
 
 
 class Lists(BaseModel):
@@ -45,9 +46,17 @@ def allow(request: Request):
         raise HTTPException(401, "Wrong key")
 
 
-@router.post("/api/institution/members", include_in_schema=False)
-def receive(body: Lists, request: Request, db: auth.Db):
+async def read_lists(request: Request) -> Lists:
+    """The key is checked first; only then is the body read."""
     allow(request)
+    try:
+        return Lists.model_validate_json(await request.body())
+    except ValidationError:
+        raise HTTPException(422, "These are not two lists of [email, name]") from None
+
+
+@router.post("/api/institution/members", include_in_schema=False, max_body_size=MAX_BYTES)
+def receive(body: Annotated[Lists, Depends(read_lists)], db: auth.Db):
     lists = {"lecturer": body.lecturers, "student": body.students}
     try:
         changes = members.apply(db, lists, body.digest, body.allow_many) if body.apply else members.compare(db, lists)

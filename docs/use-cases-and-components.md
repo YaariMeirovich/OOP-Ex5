@@ -28,6 +28,8 @@ We wrote these stories ourselves. They are not interviews with real lecturers or
 ```mermaid
 flowchart LR
     L([Lecturer])
+    V([Visitor])
+    A([Site manager])
     S([Student])
     M([Email server])
     AI([Gemini, optional])
@@ -46,10 +48,14 @@ flowchart LR
         UC10[Plan the next class]
         UC11[Summaries]
         UC12[Zoom link]
+        UC13[Try a test account]
+        UC14[Update the people]
     end
 
     L --- UC1 & UC2 & UC3 & UC5 & UC6 & UC7 & UC8 & UC9 & UC10 & UC11 & UC12
     S --- UC1 & UC2 & UC3 & UC4 & UC6 & UC7 & UC8 & UC9 & UC11
+    V --- UC13
+    A --- UC14
     UC1 --- M
     UC5 & UC9 & UC11 --- AI
     UC11 & UC12 --- Z
@@ -74,7 +80,7 @@ flowchart LR
 
 1. The lecturer starts a lecture. The QR appears on the projector.
 2. Students scan it and are checked in.
-3. The lecturer presses **End attendance** and counts the room.
+3. The lecturer presses **End check-in** and counts the room.
 4. The app compares the headcount with the check-ins.
 5. The lecturer approves and downloads Excel or CSV.
 
@@ -125,6 +131,24 @@ flowchart LR
 2. The lecturer sees the request with name and email, and approves or declines.
 3. Before the approval the student sees nothing of the course.
 
+### UC-8: Try the site without an account
+**Actor:** visitor
+
+1. The visitor presses **Enter as a lecturer**, starts a lecture in the test course and shows the QR.
+2. On a phone, or in a private window, a second visitor presses **Enter as a student** and checks in.
+3. Both can use questions, polls and slides. Everything is fictional and shared by all visitors.
+
+**Other cases:** uploads, AI, Zoom and links are refused. A full test course asks to start a new lecture. Two accounts in one browser → the older tab stops and explains.
+
+### UC-9: Update the people
+**Actor:** site manager
+
+1. The manager edits `institution/lecturers.csv` and `institution/students.csv`.
+2. `members preview` shows who would be added, renamed or switched off. Nothing changes yet.
+3. `members apply` makes exactly these changes, here or on the server.
+
+**Other cases:** a bad row, or a list that changed since the preview → nothing is changed. More than half of a list would disappear → an extra confirmation.
+
 ## 4. Main software components
 
 ```mermaid
@@ -137,9 +161,11 @@ flowchart TB
         PROJ["Projector: projector.js"]
     end
 
-    subgraph Server["FastAPI: main.py"]
+    subgraph Server["FastAPI: backend/app.py"]
         AUTH["auth.py: codes, session, roster"]
-        COMMON["common.py: permissions"]
+        PEOPLE["members.py, sync.py: people of the institution"]
+        SAND["invites.py, sandbox.py: test accounts"]
+        COMMON["common.py: permissions, transactions"]
         COURSE["courses.py: courses, joining, notifications"]
         ATT["attendance.py, count.py: QR, headcount, photos, report"]
         LIVE["live.py: WebSocket, slides, lost signal"]
@@ -175,10 +201,13 @@ flowchart TB
 | Component | What it does |
 |---|---|
 | **backend/accounts/auth.py** | Imports the CSV, sends and checks the code, creates the session. The only place that decides who the user is |
-| **backend/core/common.py** | Permission checks that all modules share: course member, course lecturer |
+| **backend/accounts/members.py, backend/accounts/sync.py** | Compares the membership files with the accounts, and applies the changes. Here or over HTTPS |
+| **backend/core/invites.py, backend/accounts/sandbox.py** | The fictional test accounts, and the short list of what they may do |
+| **backend/core/theme.py** | Which look the pages use |
+| **backend/core/common.py** | Permission checks and the write transaction that all modules share |
 | **backend/courses/courses.py** | Courses, join requests, students, notifications |
 | **backend/classroom/attendance.py, backend/classroom/count.py** | Rotating QR, check-in, headcount, approval, report. Photo estimate |
-| **backend/classroom/hub.py** | Sends one fresh state to all open screens of a lecture. Joins many quick changes into one update |
+| **backend/core/hub.py** | Sends one fresh state to all open screens of a lecture. Joins many quick changes into one update |
 | **backend/classroom/live.py** | WebSocket, slide position, "I'm lost", Zoom link |
 | **backend/classroom/discussion.py** | Questions, replies, "Me too", heatmap, polls |
 | **backend/courses/planning.py** | Preparation, suggested topics, plan, student's next steps |

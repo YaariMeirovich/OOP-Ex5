@@ -13,7 +13,7 @@ What we added to Ex2, which ideas we considered, and why we rejected some of the
 |---|---|---|---|---|---|
 | Sign-in code | Shown on screen | Sent by email. Hash only, 5 minutes, 5 tries, one per minute | A code on screen proves nothing | `test_real_mode_emails_the_code_and_marks_the_cookie_secure` | Real email not tried. Demo mode still shows it |
 | Identity | Email in the URL | Signed session, checked on every request | One student could act as another | `test_client_cannot_choose_an_identity`, `test_forged_and_expired_tokens` | Whoever controls the mailbox controls the account |
-| Roster | Users in the code | CSV import, all or nothing | Real courses need real lists | `test_one_bad_row_cancels_the_whole_import` | Command line only. Never removes people |
+| Roster | Users in the code | CSV import, all or nothing | Real courses need real lists | `test_one_bad_row_cancels_the_whole_import` | Command line only. People who left are switched off through the [membership files](../institution/README.md) |
 | Joining | Course ID was enough | Request, lecturer approves | IDs can be guessed or forwarded | `test_outsider_who_guessed_the_course_id_gets_nothing` | One more click for the lecturer, unless the roster is imported |
 | All routes checked | Tests for selected routes | Automatic check of every route | A forgotten check is the common mistake | `tests/test_permissions.py` | Checks access, not every attack |
 
@@ -144,7 +144,7 @@ This time two challengers attacked the plan before the code was written.
 | Two versions of homework can cross each other | Grading needs the version that was opened. The old version is saved together with the new one |
 
 **Rejected from the challenges**
-- *Database migration.* No version was released, so a new database is enough. The README says so.
+- *Database migration.* No version was released, so a new database is enough. [Running it](running.md#updating-an-older-copy) says how.
 - *A limit higher than 3.* 5 protects better, but a small class would never see totals. We chose 3 and documented the cost.
 
 **What round 3 changed in earlier decisions**

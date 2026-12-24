@@ -4,7 +4,7 @@
 
 Your own data is never opened: everything lives in a new temporary folder that is deleted when you
 stop it with Ctrl+C.
-Add --classic for the classic look, or --port 8080 for another port."""
+Add --theme future or --theme classic for another look, or --port 8080 for another port."""
 import argparse
 import os
 import secrets
@@ -69,7 +69,7 @@ def prepare(app, auth):
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--port", type=int, default=8000)
-    parser.add_argument("--classic", action="store_true", help="start in the classic look")
+    parser.add_argument("--theme", choices=("light", "future", "classic"), default="light", help="the look")
     parser.add_argument("--no-browser", action="store_true")
     options = parser.parse_args()
     if not 1024 <= options.port <= 65535:
@@ -86,8 +86,7 @@ def main():
         from backend.accounts import auth
         from backend.core import database
         import main as smartclass
-        if options.classic:
-            (Path(folder) / "theme.txt").write_text("classic", encoding="utf-8")
+        (Path(folder) / "theme.txt").write_text(options.theme, encoding="utf-8")
         print("Preparing a course with one finished lecture...", flush=True)
         prepare(smartclass.app, auth)
         address = f"http://127.0.0.1:{options.port}"  # not localhost: a sign-in here must not replace one on your own server

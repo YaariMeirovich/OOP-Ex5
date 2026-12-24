@@ -21,8 +21,7 @@ from fastapi.responses import FileResponse
 from sqlalchemy import update
 from starlette.concurrency import run_in_threadpool
 
-from backend.classroom import hub
-from backend.core import models
+from backend.core import hub, models
 from backend.core.config import services_allowed
 from backend.core.database import DATA_DIR, SessionLocal
 

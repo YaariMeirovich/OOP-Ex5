@@ -113,7 +113,7 @@ def test_projector_shows_no_names(people, api, classroom):
 
 
 def test_look_switches_while_the_lecture_runs(people, api, server, classroom):
-    """python theme.py classic|future changes only the look: same server, same sign-in, same data."""
+    """python manage.py theme light|future|classic changes only the look: same server, same sign-in, same data."""
     page = classroom.lecturer
 
     def switch(name):
@@ -123,9 +123,8 @@ def test_look_switches_while_the_lecture_runs(people, api, server, classroom):
         open_lecture(page, classroom.id)
         assert "#checkin=" in read_qr(page, "#live-qr-img")
         return page.evaluate("getComputedStyle(document.body).backgroundColor + getComputedStyle(document.body).fontFamily")
-    first = switch("classic")
-    future = switch("future")
-    assert switch("classic") == first != future
+    classic, future, light = switch("classic"), switch("future"), switch("light")
+    assert len({classic, future, light}) == 3 and switch("classic") == classic
     assert api(page, "GET", f"/api/sessions/{classroom.id}/status")["session_id"] == classroom.id
 
 

@@ -38,7 +38,12 @@ python manage.py load-test
 | Start of the app | Health page without secrets, requests from other sites | [test_smoke.py](../tests/test_smoke.py) |
 | Preparation, plan | Totals from 3 students, no names, one open preparation, sources of the same course | [test_planning.py](../tests/test_planning.py) |
 | Notes, practice | Only the writer, two tabs, search, no answer before it is solved | [test_study.py](../tests/test_study.py), [browser](../tests/browser/test_study.py) |
-| Look | Switch both ways while the server runs, data stays | [test_theme.py](../tests/test_theme.py), `test_look_switches_while_the_lecture_runs` |
+| Look | Switch between the three looks while the server runs, data stays | [test_theme.py](../tests/test_theme.py), `test_look_switches_while_the_lecture_runs` |
+| Public site | Start on Railway, email services, daily limits, invite codes, sign-up | [test_hosting.py](../tests/test_hosting.py) |
+| Test accounts | What a visitor can and cannot do, and that no way leads to real data | [test_public_instructor.py](../tests/test_public_instructor.py), [browser](../tests/browser/test_invite.py) |
+| Membership files | Preview, apply, switching off and on, sync over HTTPS | [test_members.py](../tests/test_members.py) |
+| Demo command | A ready course in a temporary folder | [test_demo.py](../tests/test_demo.py) |
+| Last independent review | One test for each problem it proved | [test_review_fixes.py](../tests/test_review_fixes.py) |
 | Limits, demo safety | Large bodies, private words in the log, keys of the computer ignored | [test_limits.py](../tests/test_limits.py), [test_review_findings.py](../tests/test_review_findings.py) |
 
 ## Bugs we found and fixed (with a test)
@@ -67,13 +72,19 @@ python manage.py load-test
 | "Discuss and revote" worked with 0 votes and ended the first round | Final review | `test_discussion.py` |
 | On a wrong headcount the brightest button was "Approve anyway" | Final review | `test_core.py` |
 | A database of an older version started, and then some pages failed | Installation review | `test_older_database_is_refused_and_not_changed` |
+| After an update a browser could run old scripts with the new page | Last review | `test_the_browser_never_mixes_two_versions` |
+| One mailbox with many addresses could use up all sign-in emails of a day | Last review | `test_self_made_accounts_do_not_use_up_the_mail_of_the_institution` |
+| A stranger could use up the codes of somebody else for a day | Last review | `test_a_stranger_does_not_use_up_the_codes_of_somebody` |
+| The photo link of a lecturer who was switched off still worked | Last review | `test_photo_link_ends_when_the_lecturer_is_switched_off` |
+| A second tab with another account wrote in the wrong name | Last review | `test_another_account_in_a_second_tab_stops_the_first` |
+| A student who opened new homework saw the upload window before the instructions | Usability review | `test_homework_opens_at_its_top` |
 | "Refresh" reported success without a connection | Design review | `test_refresh_tells_the_truth` |
 
 ## Results
 | Check | Result |
 |---|---|
-| Unit and API tests | 512 passed, 1 skipped (real PPTX conversion, needs LibreOffice) |
-| Browser tests | 55 passed in the futuristic look and 55 in the classic look |
+| Unit and API tests | 524 passed, 1 skipped (real PPTX conversion, needs LibreOffice) |
+| Browser tests | 57 passed in each look: light, future and classic |
 | Private routes checked for permissions | 90, found automatically. The rest are public on purpose, such as sign-in and the health check |
 | GitHub Actions | Configured, but **no run seen yet**. So the PPTX conversion with a real file and the Docker image are not verified |
 | Real phones on the class network | **Not done yet.** Only a phone-size window and a simulated camera |
@@ -82,12 +93,12 @@ python manage.py load-test
 
 | Event | Median | p95 | Maximum |
 |---|---:|---:|---:|
-| Slide change on every phone | 106 | 107 | 107 |
-| Poll appears | 110 | 112 | 112 |
-| All votes of round 1 on every phone | 632 | 633 | 633 |
-| All votes of round 2 on every phone | 527 | 528 | 528 |
-| QR check-in request | 245 | 418 | 448 |
-| Reconnected with the current state | 204 | 207 | 207 |
+| Slide change on every phone | 117 | 119 | 119 |
+| Poll appears | 109 | 112 | 112 |
+| All votes of round 1 on every phone | 1194 | 1196 | 1196 |
+| All votes of round 2 on every phone | 790 | 791 | 791 |
+| QR check-in request | 245 | 424 | 473 |
+| Reconnected with the current state | 253 | 255 | 255 |
 
 The test fails if one message, vote or check-in is missing, or if a result reaches a student before the voting closes. It does not measure Wi-Fi, slide download time or real phones.
 

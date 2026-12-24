@@ -11,19 +11,20 @@ def switch(name):
     return done.returncode, done.stdout.strip()
 
 
-def test_switch_both_ways_and_keep_data(app, lecturer, lecture, db):
+def test_switch_between_all_looks_and_keep_data(app, lecturer, lecture, db):
     before = db.query(models.User).count(), db.query(models.Session).count()
     theme.CHOICE.unlink(missing_ok=True)
-    future = app.get("/theme.css")
-    assert future.headers["content-type"].startswith("text/css") and future.content == theme.FUTURE.read_bytes()
-    for _ in range(2):  # running it again changes nothing
-        assert switch(["classic"]) == (0, "Theme: classic")
-        assert "{" not in app.get("/theme.css").text
-    assert lecturer.get(f"/api/sessions/{lecture}/live-state").status_code == 200
-    for _ in range(2):
-        assert switch(["future"]) == (0, "Theme: future")
-        assert app.get("/theme.css").content == future.content
-    assert switch(["pink"])[0] != 0 and switch([]) == (0, "Theme: future")
+    assert app.get("/theme.css").content == (theme.FOLDER / "light.css").read_bytes()  # the default
+    for name in ("future", "classic", "classic", "light"):  # running it again changes nothing
+        assert switch([name]) == (0, f"Theme: {name}")
+        answer = app.get("/theme.css")
+        assert answer.headers["content-type"].startswith("text/css")
+        if name == "classic":
+            assert "{" not in answer.text
+        else:
+            assert answer.content == (theme.FOLDER / f"{name}.css").read_bytes()
+        assert lecturer.get(f"/api/sessions/{lecture}/live-state").status_code == 200
+    assert switch(["pink"])[0] != 0 and switch([]) == (0, "Theme: light")
     assert before == (db.query(models.User).count(), db.query(models.Session).count())
 
 

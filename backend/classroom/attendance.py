@@ -7,18 +7,17 @@ from datetime import timedelta
 from typing import Annotated
 
 import openpyxl
-from fastapi import APIRouter, Query, Request, Response
+from fastapi import APIRouter, HTTPException, Query, Request, Response
 from openpyxl.cell.cell import ILLEGAL_CHARACTERS_RE
 from openpyxl.styles import Font
 from pydantic import BaseModel, Field, StrictInt
 
-from backend.accounts import auth, invites, sandbox
-from backend.classroom import count, hub, media
-from backend.core import config, models
-from backend.courses import planning
-from backend.core.common import (course_members, find_course, is_lecturer, lecture_for_lecturer, lecture_for_member,
-                    lecturer_course, notify, require)
-from backend.courses.courses import CourseRef, iso, refuse, write_lock
+from backend.accounts import auth, sandbox
+from backend.core import config, hub, invites, models
+from backend.classroom import count, media
+from backend.core.common import (course_members, CourseRef, find_course, is_lecturer, iso, lecture_for_lecturer,
+                                 lecture_for_member, lecturer_course, notify, one_at_a_time, refuse, require,
+                                 write_lock)
 
 router = APIRouter(tags=["lectures and attendance"])
 QR_SECONDS = 10
@@ -64,31 +63,55 @@ def attendance_open(lecture) -> bool:
 
 
 # ---- Lectures ----
+def open_prep(db, course_id: str) -> models.Prep | None:
+    return db.query(models.Prep).filter_by(course_id=course_id, is_open=True).order_by(models.Prep.id.desc()).first()
+
+
+def attach_prep(db, course_id: str, session_id: int):
+    """Called inside the transaction that starts a lecture: the open preparation belongs to that lecture now."""
+    prep = open_prep(db, course_id)
+    if prep:
+        prep.is_open, prep.session_id = False, session_id
+
+
+def add_sample_slides(db, session_id: int):
+    """Visitors cannot upload, so a public lecture gets its slides here. Also after a render that failed."""
+    try:
+        with one_at_a_time("sample slides", session_id):
+            lecture = db.get(models.Session, session_id, populate_existing=True)
+            if lecture and not lecture.slide_count:
+                count = media.save_deck(session_id, "demo.pdf", sandbox.SAMPLE_SLIDES.read_bytes())
+                lecture.slide_count, lecture.slide, lecture.max_slide = count, 1, 1
+                db.commit()
+    except HTTPException as error:
+        if error.status_code != 409:  # 409: another visitor started the same lecture and its slides are on the way
+            raise
+    hub.publish(session_id)
+
+
 @router.post("/api/sessions/start")
 def start_lecture(body: CourseRef, user: auth.CurrentUser, db: auth.Db):
-    public, old = invites.is_open(user.email), []
+    public, deleted, ended = invites.is_open(user.email), [], []
     with write_lock(db):  # two quick clicks must not start two lectures
         course = lecturer_course(db, body.course_id, user)
         if public:
-            old = sandbox.tidy(db, course.course_id)
+            deleted, ended = sandbox.tidy(db, course.course_id)
         lecture = db.query(models.Session).filter_by(course_id=course.course_id, is_active=True).first()
         already_active = lecture is not None
         if not lecture:
             lecture = models.Session(course_id=course.course_id)
             db.add(lecture)
             db.flush()
-            planning.attach_prep(db, course.course_id, lecture.id)
+            attach_prep(db, course.course_id, lecture.id)
             notify(db, course_members(db, course.course_id), course.course_id, "new_session",
                    "New lecture started", "A live lecture is now available in your course", "session", lecture.id)
         result = {"session_id": lecture.id, "course_id": course.course_id, "already_active": already_active}
-    for lecture_id in old:
+    for lecture_id in deleted:
         media.remove(lecture_id)
+    for lecture_id in deleted + ended:
         hub.publish(lecture_id)
-    if public and not already_active:  # visitors cannot upload, so the sample slides are ready at once
-        count = media.save_deck(result["session_id"], "demo.pdf", sandbox.SAMPLE_SLIDES.read_bytes())
-        db.query(models.Session).filter_by(id=result["session_id"]).update(
-            {"slide_count": count, "slide": 1, "max_slide": 1})
-        db.commit()
+    if public:
+        add_sample_slides(db, result["session_id"])
     return result
 
 

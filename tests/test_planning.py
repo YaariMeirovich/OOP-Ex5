@@ -7,7 +7,7 @@ import pytest
 from conftest import COURSE, LECTURER, STUDENT, STUDENT2
 from sqlalchemy import event
 
-from backend.classroom import media
+from backend.classroom import attendance, media
 from backend.core import database, models
 from backend.courses import planning
 
@@ -162,13 +162,13 @@ def test_a_lecture_takes_the_open_prep(lecturer, student, student2, student3, db
     for client in (student, student2, student3):
         client.post(PREP + "/answer", json={"prep_id": prep["id"], "needs": [0]})
     session_id = ended(db)
-    planning.attach_prep(db, COURSE, session_id)
+    attendance.attach_prep(db, COURSE, session_id)
     db.commit()
     assert lecturer.get(NEXT).json()["prep"] is None and student.get(STEPS).json()["prep"] is None
     live = lecturer.get(f"/api/sessions/{session_id}/plan").json()
     assert live["prep"]["topics"] == [{"text": "a", "needs": 3}]
     assert by_kind(lecturer)["prep"]["evidence"] == {"type": "prep", "needs": 3, "answered": 3}
-    planning.attach_prep(db, COURSE, session_id)  # nothing open: no error
+    attendance.attach_prep(db, COURSE, session_id)  # nothing open: no error
 
 
 # ---- Suggestions ----

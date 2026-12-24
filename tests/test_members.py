@@ -5,8 +5,8 @@ import sys
 
 import pytest
 
-from backend.accounts import auth, invites, members, sync
-from backend.core import models
+from backend.accounts import auth, members, sync
+from backend.core import invites, models
 from conftest import COURSE, LECTURER, OUTSIDER, ROOT, STUDENT, STUDENT2
 
 KEY = "sync-key-for-tests-only-0123456789abcdef"

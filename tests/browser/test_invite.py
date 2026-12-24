@@ -48,6 +48,12 @@ def visitor(chromium, request):
     assert not problems
 
 
+def try_account(page, account):
+    page.click("#try-other summary")
+    page.select_option("#try-account", account)
+    page.click("#try-enter")
+
+
 def enter(page, account, code):
     page.select_option("#invite-account", account)
     page.fill("#invite-code", code)
@@ -90,7 +96,7 @@ def test_visitor_picks_a_test_learner_and_enters_without_a_code(visitor, open_si
     expect(page.locator("#invite-toggle")).to_be_hidden()  # nobody needs a code
     expect(page.locator("#signup-note")).to_be_visible()
     page.click(".login-lang")
-    expect(page.locator("#try-enter")).to_have_text("כניסה")
+    expect(page.locator("#try-student strong")).to_have_text("כניסה כסטודנט")
     expect(page.locator("#signup-note")).to_contain_text("סטודנטים חדשים")
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
     if os.getenv("SHOTS"):
@@ -104,8 +110,7 @@ def test_visitor_picks_a_test_learner_and_enters_without_a_code(visitor, open_si
     page.fill("#email-input", "someone@place.example")
     page.click("#otp-request")
     expect(page.locator("#signup-name")).to_be_visible()
-    page.select_option("#try-account", "learner1")
-    page.click("#try-enter")
+    page.click("#try-student")
     expect(page.locator("#badge-name")).to_have_text("Test Learner 1")
     expect(page.locator("#signup-name-box")).to_be_hidden()
     expect(page.locator(".course-card")).to_have_count(1)
@@ -115,15 +120,36 @@ def test_visitor_picks_a_test_learner_and_enters_without_a_code(visitor, open_si
 
 def test_public_lecturer_and_student_meet_in_a_lecture(visitor, open_site):
     teacher, learner = visitor(), visitor(phone=True)
-    teacher.select_option("#try-account", "instructor")
-    teacher.click("#try-enter")
+    teacher.click("#try-lecturer")
     expect(teacher.locator(".public-note").first).to_be_visible()
     expect(teacher.locator("#lecturer-course-actions")).to_be_hidden()
     teacher.click(".course-card .course-title")
     teacher.click("button:has-text('Start new lecture')")
     expect(teacher.locator("#live-checkin-count")).to_be_visible()
     learner.click(".login-lang")
-    learner.select_option("#try-account", "learner2")
-    learner.click("#try-enter")
+    try_account(learner, "learner2")
     learner.click(".course-card.is-live .course-card-footer > span:first-child")
     expect(learner.locator("img[src*='/slides/1']").first).to_be_visible()  # the sample slides are there at once
+
+
+def test_another_account_in_a_second_tab_stops_the_first(open_site, visitor):
+    """Otherwise the first tab still shows the lecturer, but writes in the name of the student."""
+    first = visitor()
+    first.click("#try-lecturer")
+    first.wait_for_selector("#dashboard-section:not(.hidden)")
+    second = first.context.new_page()
+    second.goto(open_site.url)
+    second.wait_for_selector("#dashboard-section:not(.hidden)")
+    assert first.is_hidden("#account-changed")  # the same account in two tabs is fine
+    second.evaluate("""() => fetch('/api/auth/invite', {method: 'POST', body: JSON.stringify({account: 'learner1'}),
+                                headers: {'Content-Type': 'application/json'}})""")
+    second.reload()
+    first.wait_for_selector("#account-changed:not(.hidden)")
+    first.click("#account-reload")
+    expect(first.locator("#badge-name")).to_have_text("Test Learner 1")
+
+
+def test_without_a_mail_service_only_the_working_ways_in_are_shown(visitor):
+    page = visitor()
+    page.wait_for_selector("#invite-box:not(.hidden)")
+    assert page.is_hidden("#email-input")

@@ -9,9 +9,9 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
-from backend.accounts import auth, invites, sync
-from backend.classroom import attendance, count, discussion, hub, live, media
-from backend.core import config, database, theme
+from backend.accounts import auth, sync
+from backend.core import config, database, hub, invites, theme
+from backend.classroom import attendance, count, discussion, live, media
 from backend.core import models  # noqa: F401  (registers the tables)
 from backend.courses import courses, planning
 from backend.homework import assignments
@@ -102,4 +102,14 @@ def page(name: str):
 app.add_api_route("/", page("index.html"), include_in_schema=False)
 app.add_api_route("/projector", page("projector.html"), include_in_schema=False)
 app.add_api_route("/mobile-photo", page("mobile-photo.html"), include_in_schema=False)
-app.mount("/static", StaticFiles(directory=config.FRONTEND), name="static")
+
+
+class Assets(StaticFiles):
+    """The browser asks every time whether a file changed (usually 304), so a new version is never mixed with an old one."""
+    async def get_response(self, path, scope):
+        response = await super().get_response(path, scope)
+        response.headers["Cache-Control"] = "no-cache"
+        return response
+
+
+app.mount("/static", Assets(directory=config.FRONTEND), name="static")

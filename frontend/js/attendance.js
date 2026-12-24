@@ -37,7 +37,7 @@ async function endLecture() {
     const result = await api(`/api/sessions/${id}/close`, {method: 'POST', json: {approve_mismatch: missing !== null}});
     if (id !== currentSessionId) return;
     goBackToCourse();  // after ending, the lecturer lands back on the course page
-    showToast(`Lecture finished · ${result.checked_in_count} check-ins · ${result.headcount ?? 'no'} people counted`);
+    showToast(`Lecture finished · Checked in: ${result.checked_in_count} · Headcount: ${result.headcount ?? '—'}`);
   } catch (error) {
     // Somebody checked in while the question was open: nothing was ended, and the page shows the new numbers.
     showToast(END_WITHOUT[error.code] ? 'A student just checked in. Look at the attendance, then end the lecture again.' : error.message, true);
@@ -111,7 +111,7 @@ async function resetAttendanceFlow(round) {
 function updateQrToggleUI() {
   const button = byId('qr-toggle-button');
   if (!button) return;
-  button.textContent = qrIsEnabled ? '■ End attendance' : '▶ Reopen check-ins';
+  button.textContent = qrIsEnabled ? 'End check-in' : 'Reopen check-ins';
   button.setAttribute('aria-pressed',String(!qrIsEnabled));
   byId('live-qr-img').classList.toggle('hidden', !qrIsEnabled);
   if (!qrIsEnabled) {
@@ -229,7 +229,7 @@ function renderCheckinList(students) {
     name.dir = 'auto';
     name.textContent = '✓  ' + (student.name || student.email);
     const time = document.createElement('small');
-    time.textContent = student.time ? new Date(student.time).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}) : '';
+    time.textContent = student.time ? new Date(student.time).toLocaleTimeString(SC_I18N.lang === 'he' ? 'he-IL' : 'en-GB', {hour:'2-digit',minute:'2-digit'}) : '';
     row.append(name, time);
     list.appendChild(row);
   });
@@ -262,7 +262,7 @@ function applyAttendanceStage(state) {
 }
 
 async function reopenCheckins() {
-  if (!confirm('Reopen check-ins? Students will be able to scan again until you end attendance.')) return;
+  if (!confirm('Reopen check-ins? Students will be able to scan again until you end check-in.')) return;
   if (!qrIsEnabled) await toggleAttendanceQr();
 }
 

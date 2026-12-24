@@ -12,12 +12,10 @@ from sqlalchemy import or_
 from sqlalchemy.orm import joinedload
 
 from backend.accounts import auth
-from backend.classroom import hub
-from backend.core import models
-from backend.core.common import (MIN_GROUP, lecture_for_lecturer, lecture_for_member, lecturer_course, member_course,
-                    require)
+from backend.core import hub, models
+from backend.core.common import (iso, lecture_for_lecturer, lecture_for_member, lecturer_course, member_course,
+                                 MIN_GROUP, refuse, require, write_lock)
 from backend.classroom.discussion import find_poll, poll_open
-from backend.courses.courses import iso, refuse, write_lock
 
 router = APIRouter(prefix="/api", tags=["study"])
 MAX_NOTE = 4000

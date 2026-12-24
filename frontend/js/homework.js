@@ -25,9 +25,8 @@ async function loadAssignmentsForCourse() {
           mine.revision ? 'Revision requested' : !mine.graded && (mine.grade != null ? 'New version waiting' : 'Waiting for grade')]
           .filter(Boolean).join(' · ');
         item.querySelector('.course-assignment-due').after(chip);
-        item.addEventListener('click', () => mine ? openAssignmentView(assignment.id, assignment.title)
-          : openSubmitPopup({id: assignment.id, title: assignment.title, due_date: assignment.due_date, submitted: false}));
-      } else item.addEventListener('click', () => openAssignmentView(assignment.id, assignment.title));
+      }
+      item.addEventListener('click', () => openAssignmentView(assignment.id, assignment.title));
       container.appendChild(item);
     });
   } catch (error) {
@@ -35,6 +34,8 @@ async function loadAssignmentsForCourse() {
     container.innerHTML = '<div class="course-empty">Unable to load assignments.</div>';
   }
 }
+
+function today() { return new Date().toLocaleDateString('en-CA'); }  // YYYY-MM-DD, like the date field
 
 function openCreateAssignmentUI(force = null) {
   const panel = byId('assignment-studio');
@@ -64,6 +65,7 @@ async function createCourseAssignment(event) {
     status.textContent = 'Enter a title, due date, and either instructions or an assignment document.';
     return;
   }
+  if (dueDate < today() && !confirm('This due date has passed, so every submission will be late. Publish anyway?')) return;
   const body = new FormData();
   body.append('title',title);
   body.append('description',description);
@@ -463,13 +465,14 @@ async function submitAssignment() {
 async function loadAssignmentFeedbackForum() {
   const id=currentAssignmentId;
   byId('feedback-forum-help').textContent = currentUser.role==='lecturer'
-    ? 'Students see the feedback on a submission here, without names or grades, only after you approve its grade.'
-    : "Feedback on classmates' submissions, without names or grades. Each one appears after the lecturer approves its grade.";
+    ? 'Students see the AI feedback on a submission here, without names or grades, only after you approve its grade. What you write to a student stays private.'
+    : "AI feedback on classmates' submissions, without names or grades. Each one appears after the lecturer approves its grade.";
   const list=byId('assignment-feedback-list');
   try {
     const items=await api(`/api/assignments/${id}/feedback`);
     if (id!==currentAssignmentId) return;
     list.replaceChildren();
+    byId('shared-feedback').classList.toggle('needs-ai', !items.length);  // only AI feedback is shared
     if (!items.length) {list.innerHTML='<div class="course-empty">No shared feedback yet.</div>';return;}
     items.forEach(item=>{
       const node=document.createElement('div');node.className='feedback-item';
@@ -519,7 +522,7 @@ async function loadAssignmentSubmissions() {
     insights.appendChild(note);
     const aiButton=document.createElement('button');
     aiButton.className='btn btn-quiet btn-sm';aiButton.type='button';
-    aiButton.style.marginTop='12px';aiButton.textContent='✧ Generate AI comparative report';
+    aiButton.style.marginTop='12px';aiButton.textContent='✧ Generate AI comparative report';aiButton.classList.add('needs-ai');
     aiButton.onclick=()=>runAiComparison(aiButton);
     insights.appendChild(aiButton);
     if (comparison.ai_comparison_report) {
@@ -558,7 +561,7 @@ async function loadAssignmentSubmissions() {
       header.append(face,who,chip,score);card.append(header);
       let parsed=null;
       try{parsed=sub.llm_review?JSON.parse(sub.llm_review):null;}catch(e){parsed={review:sub.llm_review};}
-      const review=document.createElement('p');review.className='sub-review';
+      const review=document.createElement('p');review.className=sub.ai_status==='pending_configuration'?'sub-review needs-ai':'sub-review';
       if (parsed) review.setAttribute('data-no-translate','');
       review.textContent=(parsed&&parsed.review)||sub.ai_error||'No AI review yet.';
       card.append(review);
@@ -576,7 +579,7 @@ async function loadAssignmentSubmissions() {
       }
       if (sub.ai_status!=='reviewed' && !sub.final_grade_approved) {
         const rerun=document.createElement('button');rerun.type='button';rerun.className='btn btn-quiet btn-sm';
-        rerun.textContent='↻ Re-run AI review';rerun.style.marginBottom='8px';
+        rerun.classList.add('needs-ai');rerun.textContent='↻ Re-run AI review';rerun.style.marginBottom='8px';
         rerun.onclick=()=>rerunSubmissionReview(sub.id,rerun);
         card.append(rerun);
       }

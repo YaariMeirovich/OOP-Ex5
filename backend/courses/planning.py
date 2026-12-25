@@ -21,6 +21,7 @@ from backend.core.common import (course_members, lecture_for_lecturer, lecture_t
                                  limited_text, member_course, MIN_GROUP, notify, refuse, require,
                                  require_student, write_lock)
 from backend.classroom.attendance import open_prep
+from backend.classroom.shared_topics import covered_places, place_of, SHARED_PREPS, shared_preps, topic_key
 from backend.learning import resume
 from backend.classroom.discussion import check_view, checked_polls, OPEN, question_status
 
@@ -31,7 +32,6 @@ MAX_SUGGESTIONS = 12
 DONE_SHOWN = 10
 SLIDE_LABEL_LENGTH = 70  # characters of a slide's first line in the name of a topic
 MISSED_SHOWN = 2  # practice questions answered wrong, as separate next steps
-EXPLAINED_SHOWN = 3  # topics that came back, on the page of a student
 WEAK = 0.7  # a concept question is suggested again when fewer than 70% were correct
 FEW = {"few": True}
 
@@ -48,7 +48,7 @@ class PrepAnswer(BaseModel):
 
 
 class NewPlanItem(BaseModel):
-    kind: Literal["question", "poll", "lost", "prep", "practice", "own"]
+    kind: Literal["question", "poll", "lost", "asked", "prep", "practice", "own"]
     source_id: str | None = Field(None, max_length=40)
     label: limited_text(200)
 
@@ -183,7 +183,7 @@ def closed_concept():
                 or_(models.Poll.is_active.is_(False), models.Session.is_active.is_(False)))
 
 
-INTERNAL = ("strength", "at", "plan_item_id")  # parts of a candidate that are never sent
+INTERNAL = ("strength", "at", "plan_item_id", "again")  # parts of a candidate that are never sent
 
 
 def candidate(kind, source_id, lecture, slide, label, strength, at=None, plan_item_id=None, **evidence) -> dict:
@@ -205,16 +205,11 @@ def slide_label(lecture, slide: int, texts: list[str]) -> str:
     return f"Slide {slide}: {first if len(first) <= SLIDE_LABEL_LENGTH else first[:SLIDE_LABEL_LENGTH].rstrip() + '…'}"
 
 
-def topic_key(label: str) -> str:
-    """The same topic in the plan and in a preparation, where a topic has up to 120 characters."""
-    return " ".join(label.casefold().split())[:120].rstrip()
-
-
 def in_plan(found: dict, items) -> bool:
     """Is this topic in the plan already, open or covered? Only newer evidence brings a covered topic back."""
     for item in items:
         if (item.kind, item.source_id) == (found["kind"], found["source_id"]):
-            return True
+            return not found.get("again")
         if found["plan_item_id"] == item.id or topic_key(found["label"]) == topic_key(item.label):
             if not (item.done and item.covered_at and found["at"] and found["at"] > item.covered_at):
                 return True
@@ -300,13 +295,54 @@ def find_evidence(db, course, recent=(), wanted=()) -> dict:
     return {(item["kind"], item["source_id"]): item for item in found}
 
 
+# ---- Slides that students asked to go over again ----
+def add_requests(db, course_id: str, found: dict, items) -> dict:
+    """Adds the number of requests to the evidence of their slide. Fewer than MIN_GROUP leave no trace at all.
+
+    One slide has one row: the open topic of the plan, otherwise a suggestion that is there already, otherwise a new one.
+    Like the preparation, requests of students who were removed later still count, so a removal reveals nothing."""
+    covered, asked = covered_places(items), {}
+    for session_id, slide, at in (db.query(models.SlideRequest.session_id, models.SlideRequest.slide, models.SlideRequest.created_at)
+                                  .join(models.Session).filter(models.Session.course_id == course_id)):
+        if (session_id, slide) not in covered or at > covered[session_id, slide]:
+            asked.setdefault((session_id, slide), []).append(at)
+    asked = {place: times for place, times in asked.items() if len(times) >= MIN_GROUP}
+    if not asked:
+        return found
+    lectures = {row.id: row for row in db.query(models.Session).filter(models.Session.id.in_({place[0] for place in asked}))}
+    texts = {}  # one file per lecture
+    for (session_id, slide), times in sorted(asked.items()):
+        lecture, source = lectures[session_id], f"{session_id}:{slide}"
+        waiting = [item for item in items if not item.done and place_of(item) == (session_id, slide)]
+        host = next((found[item.kind, item.source_id] for item in waiting if (item.kind, item.source_id) in found), None)
+        if not host and not waiting and slide:
+            rows = [item for item in found.values() if (item["session_id"], item["slide"]) == (session_id, slide)
+                    and item["strength"] is not None]
+            host = next((row for kind in ("lost", "poll", "practice")
+                         for row in sorted(rows, key=lambda item: item["strength"], reverse=True)
+                         if row["kind"] == kind and (kind == "lost" or not in_plan(row, items))), None)
+        if not host:
+            if slide and session_id not in texts:
+                texts[session_id] = media.slide_names(session_id)
+            label = slide_label(lecture, slide, texts[session_id]) if slide else lecture_title(lecture)
+            host = found["asked", source] = candidate("asked", source, lecture, slide or None, label, 0)
+        host["evidence"]["asked"], host["at"] = len(times), max(times)
+        host["again"] = host["kind"] in ("lost", "asked") and any(
+            item.done and (item.kind, item.source_id) == (host["kind"], host["source_id"]) for item in items)
+    return found
+
+
 def suggestions(found: dict, recent, items) -> list[dict]:
-    """The strongest of each kind in turn. The kinds are not comparable, so there is no common score."""
+    """The strongest of each kind in turn. The kinds are not comparable, so there is no common score.
+
+    Slides that students asked for come first in every turn, the most requests on top."""
     groups = []
-    for kind in ("question", "poll", "lost", "prep", "practice"):
-        strong = [item for item in found.values() if item["kind"] == kind and item["strength"] is not None
+    for kind in ("asked", "question", "poll", "lost", "prep", "practice"):
+        strong = [item for item in found.values() if ("asked" if "asked" in item["evidence"] else item["kind"]) == kind
+                  and item["strength"] is not None
                   and (item["session_id"] in recent or kind == "prep") and not in_plan(item, items)]
-        groups.append(sorted(strong, key=lambda item: (item["strength"], item["session_id"] or 0), reverse=True))
+        groups.append(sorted(strong, key=lambda item: (item["evidence"].get("asked", 0), item["strength"], item["session_id"] or 0),
+                             reverse=True))
     mixed = [item for item in chain.from_iterable(zip_longest(*groups)) if item]
     return [{key: value for key, value in item.items() if key not in INTERNAL} for item in mixed[:MAX_SUGGESTIONS]]
 
@@ -354,6 +390,7 @@ def next_class(course_id: str, user: auth.CurrentUser, db: auth.Db):
     shown = ([item for item in reversed(items) if not item.done]
              + [item for item in items if item.done][:DONE_SHOWN])
     found = find_evidence(db, course, recent, {(item.kind, item.source_id) for item in shown})
+    add_requests(db, course_id, found, items)
     prep = open_prep(db, course_id)
     return {"prep": prep and prep_totals(prep), "plan": plan_view(db, shown, found),
             "suggestions": suggestions(found, recent, items), "promises": promises.views(db, course, user, only_open=True),
@@ -368,11 +405,12 @@ def bring_back(db, lecture: models.Session, slide: int, user) -> int:
     source = f"{lecture.id}:{slide}"
     found = find_evidence(db, lecture.course, wanted=[("lost", source)]).get(("lost", source))
     require(found, 404, "This topic is no longer available")
-    items = db.query(models.PlanItem).filter_by(course_id=lecture.course_id, kind="lost").all()
+    items = db.query(models.PlanItem).filter(models.PlanItem.course_id == lecture.course_id,
+                                             models.PlanItem.kind.in_(("lost", "asked"))).all()
     old = (next((item for item in items if item.source_id == source), None)
            or next((item for item in items if not item.done and topic_key(item.label) == topic_key(found["label"])), None))
     if old:
-        old.done, old.covered_at = False, None
+        old.done, old.covered_at, old.kind = False, None, "lost"
         old.source_id, old.session_id, old.slide = source, lecture.id, slide
         return old.id
     sandbox.check_room(db, user, models.PlanItem, course_id=lecture.course_id)
@@ -407,10 +445,15 @@ def add_to_plan(course_id: str, body: NewPlanItem, user: auth.CurrentUser, db: a
         if body.kind == "own":
             require(body.source_id is None, 400, "Your own topic has no source")
         else:
-            source = find_evidence(db, course, wanted=[(body.kind, body.source_id)]).get((body.kind, body.source_id))
+            found = find_evidence(db, course, wanted=[(body.kind, body.source_id)])
+            items = db.query(models.PlanItem).filter_by(course_id=course_id).all()
+            source = add_requests(db, course_id, found, items).get((body.kind, body.source_id))
             require(source, 404, "This topic is no longer available")
             old = db.query(models.PlanItem).filter_by(
                 course_id=course_id, kind=body.kind, source_id=body.source_id).first()
+            if old and source and source.get("again"):  # covered, and then enough students asked once more
+                old.done, old.covered_at = False, None
+                return {"id": old.id, "already": False}
             if old:  # a double click
                 return {"id": old.id, "already": True}
             item.source_id, item.session_id, item.slide = body.source_id, source["session_id"], source["slide"]
@@ -456,6 +499,7 @@ def lecture_plan(session_id: int, user: auth.CurrentUser, db: auth.Db):
     items = (db.query(models.PlanItem).filter_by(course_id=lecture.course_id, done=False)
              .order_by(models.PlanItem.id).all())
     found = find_evidence(db, lecture.course, wanted={(item.kind, item.source_id) for item in items})
+    add_requests(db, lecture.course_id, found, db.query(models.PlanItem).filter_by(course_id=lecture.course_id).all())
     prep = db.query(models.Prep).filter_by(session_id=session_id).order_by(models.Prep.id.desc()).first()
     return {"plan": plan_view(db, items, found), "prep": prep and prep_totals(prep),
             "promises": promises.views(db, lecture.course, user, only_open=True)}
@@ -469,16 +513,14 @@ def step(kind, title, detail, target_type, target_id=None, **extra) -> dict:
 
 def explained_topics(db, course_id: str) -> list[dict]:
     """Topics from a preparation that the lecturer marked as covered after it. Other topics of the plan stay private."""
-    shared = (db.query(models.Prep, models.Session).join(models.Session, models.Prep.session_id == models.Session.id)
-              .filter(models.Prep.course_id == course_id).order_by(models.Prep.id.desc()).limit(EXPLAINED_SHOWN).all())
     covered = db.query(models.PlanItem).filter_by(course_id=course_id, done=True).all()
     found = []
-    for prep, lecture in shared:
+    for prep, lecture in shared_preps(db, course_id):
         for text in prep.topics:
             if any(topic_key(item.label) == topic_key(text) and item.covered_at and item.covered_at >= lecture.started_at
                    for item in covered):
                 found.append({"topic": text, "session_id": lecture.id, "lecture_title": lecture_title(lecture)})
-    return found[:EXPLAINED_SHOWN]
+    return found[:SHARED_PREPS]
 
 
 def still_waiting(db, course_id: str, email: str) -> list[dict]:

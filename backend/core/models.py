@@ -147,6 +147,7 @@ class Session(Base):
     exceptions = children("AttendanceException", "session")
     visits = children("LectureVisit", "session")
     looks = children("SlideLook", "session")
+    requests = children("SlideRequest", "session")
     parts = children("ClassPart", "session")
 
 
@@ -440,6 +441,21 @@ class SlideLook(Base):
     session = relationship("Session", back_populates="looks")
 
 
+class SlideRequest(Base):
+    """A student asked to go over a slide in class. The lecturer sees a number from 3 requests up, never who asked.
+
+    Why the slide was not clear is not known here."""
+    __tablename__ = "slide_requests"
+    __table_args__ = (UniqueConstraint("session_id", "student_email", "slide"),)
+    id = Column(Integer, primary_key=True)
+    session_id = Column(Integer, ForeignKey("sessions.id"), nullable=False)
+    student_email = Column(String(254), nullable=False, index=True)
+    slide = Column(Integer, nullable=False)       # 0 = the lecture itself
+    created_at = Column(DateTime, nullable=False, default=utcnow)  # a topic that was covered later answers the request
+
+    session = relationship("Session", back_populates="requests")
+
+
 class QuestionRetry(Base):
     """A class question tried again alone, without the approval of the lecturer. Never counted in any class total."""
     __tablename__ = "question_retries"
@@ -462,7 +478,7 @@ class PlanItem(Base):
                       {"sqlite_autoincrement": True})  # an open editor must never reach a newer topic
     id = Column(Integer, primary_key=True)
     course_id = Column(String(40), ForeignKey("courses.course_id"), nullable=False)
-    kind = Column(String(10), nullable=False)     # question, poll, lost, prep, practice or own
+    kind = Column(String(10), nullable=False)     # question, poll, lost, asked, prep, practice or own
     source_id = Column(String(40))                # None for the lecturer's own item
     session_id = Column(Integer, ForeignKey("sessions.id", ondelete="SET NULL"))
     slide = Column(Integer)

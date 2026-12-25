@@ -36,6 +36,7 @@ BODIES = {
     "/promises/{promise_id}/answer": {"text": "x"}, "/promises": {"text": "x"}, "/promise": {"on": True}, "/wait": {"on": True},
     "PUT /api/courses/{course_id}/prep": {"goal": "x"}, "/prep/answer": {"prep_id": 1, "needs": []},
     "PUT /api/sessions/{session_id}/another-look/{slide}": {"action": "clear", "version": "x"},
+    "PUT /api/sessions/{session_id}/another-look/{slide}/ask": {},
     "PUT /api/sessions/{session_id}/notes/{slide}": {"text": "x"}, "/answer": {"option": 0},
     "PATCH /api/polls/{poll_id}/practice": {"in_practice": False},
     "/plan": {"kind": "own", "label": "x"}, "PATCH /api/plan/": {"done": True},

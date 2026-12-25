@@ -3,7 +3,8 @@
 The reasons are votes, bookmarks and practice that the database already has, so lectures from before this list appear too.
 "I'm lost" is not a reason here: the server never learns which student pressed it. The phone keeps that mark and adds it
 to the list by itself (frontend/js/another-look.js). Everything here is private: no route shows it, or a total of it,
-to the lecturer.
+to the lecturer. The one exception is what the student sends on purpose: "Ask to go over it in class". The plan of the
+lecturer counts these requests from 3 up (planning.add_requests), and why the student asked is never saved.
 """
 from collections import defaultdict
 from typing import Literal
@@ -14,6 +15,7 @@ from pydantic import BaseModel
 from backend.accounts import auth
 from backend.classroom import media
 from backend.classroom.discussion import find_poll, poll_open, short_hash
+from backend.classroom.shared_topics import covered_places, shown_places
 from backend.core import models
 from backend.core.common import (lecture_for_member, lecture_title, member_course, refuse, require, require_student,
                                  write_lock)
@@ -88,6 +90,11 @@ def another_look(course_id: str, user: auth.CurrentUser, db: auth.Db):
     tries = {table: {row.poll_id: row for row in db.query(table).filter(
         table.poll_id.in_([poll.id for poll in polls]), table.student_email == user.email)}
         for table in (models.PracticeAttempt, models.QuestionRetry)}
+    planned, covered = shown_places(db, course_id)
+    # A request stays in the list until it is taken back or the student can see that the class went back to the slide.
+    requests = {(row.session_id, row.slide) for row in db.query(models.SlideRequest).filter(
+        models.SlideRequest.session_id.in_(ids), models.SlideRequest.student_email == user.email)
+        if (row.session_id, row.slide) not in covered or row.created_at > covered[row.session_id, row.slide]}
     asked, listed = defaultdict(list), defaultdict(list)
     for poll in polls:
         asked[poll.session_id].append(poll)
@@ -98,11 +105,18 @@ def another_look(course_id: str, user: auth.CurrentUser, db: auth.Db):
             here = [poll for poll in asked[session_id] if (poll.slide or 0) == slide]
             listed[session_id].append({"slide": slide, "reasons": sorted(set(fresh.values())),
                                        "questions": asked_again(fresh, here), "version": version_of(keys, look)})
-    return {"had_items": bool(why), "live": [lecture.id for lecture in everything if lecture.is_active],
+    return {"had_items": bool(why or requests), "live": [lecture.id for lecture in everything if lecture.is_active],
             "lectures": [{"session_id": lecture.id, "title": lecture_title(lecture), "slide_count": lecture.slide_count,
                           "names": names(lecture) if index < NAMED_LECTURES else [], "items": listed[lecture.id],
+                          # For all slides, because the phone adds slides of its own.
+                          "requests": slides_in(requests, lecture), "planned": slides_in(planned, lecture),
+                          "covered": slides_in(covered, lecture),
                           "questions": [question_view(poll, tries) for poll in asked[lecture.id]]}
                          for index, lecture in enumerate(lectures)]}
+
+
+def slides_in(places, lecture: models.Session) -> list[int]:
+    return sorted(slide for session_id, slide in places if session_id == lecture.id)
 
 
 def names(lecture: models.Session) -> list[str]:
@@ -122,14 +136,46 @@ def question_view(poll: models.Poll, tries: dict) -> dict:
 
 
 # ---- What the student decides ----
+def finished_slide(db, session_id: int, slide: int, user) -> models.Session:
+    lecture = lecture_for_member(db, session_id, user)
+    require_student(user)
+    require(0 <= slide <= lecture.slide_count, 404, "This lecture has no such slide")
+    if lecture.is_active:
+        refuse(409, "NOT_ENDED", "The lecture is still running")
+    return lecture
+
+
+def my_request(db, session_id: int, slide: int, user):
+    return db.query(models.SlideRequest).filter_by(session_id=session_id, slide=slide, student_email=user.email)
+
+
+@router.put("/sessions/{session_id}/another-look/{slide}/ask")
+def ask_in_class(session_id: int, slide: int, user: auth.CurrentUser, db: auth.Db):
+    """Any slide of a finished lecture. The server cannot check the reason, because it may be known only to the phone."""
+    with write_lock(db):
+        lecture = finished_slide(db, session_id, slide, user)
+        mine = my_request(db, session_id, slide, user).first()
+        if not mine:
+            db.add(models.SlideRequest(session_id=session_id, slide=slide, student_email=user.email))
+        else:  # the class went back to it after the first request, so this is a new one. Nobody is told that.
+            items = db.query(models.PlanItem).filter_by(course_id=lecture.course_id, done=True).all()
+            if covered_places(items).get((session_id, slide), mine.created_at) > mine.created_at:
+                mine.created_at = models.utcnow()
+    return {"asked": True}
+
+
+@router.delete("/sessions/{session_id}/another-look/{slide}/ask")
+def take_back(session_id: int, slide: int, user: auth.CurrentUser, db: auth.Db):
+    with write_lock(db):
+        finished_slide(db, session_id, slide, user)
+        my_request(db, session_id, slide, user).delete()
+    return {"asked": False}
+
+
 @router.put("/sessions/{session_id}/another-look/{slide}")
 def decide(session_id: int, slide: int, body: Decision, user: auth.CurrentUser, db: auth.Db):
     with write_lock(db):
-        lecture = lecture_for_member(db, session_id, user)
-        require_student(user)
-        require(0 <= slide <= lecture.slide_count, 404, "This lecture has no such slide")
-        if lecture.is_active:
-            refuse(409, "NOT_ENDED", "The lecture is still running")
+        finished_slide(db, session_id, slide, user)
         why = reasons(db, questions_of(db, [session_id]), [session_id], user.email)[session_id, slide]
         look = db.query(models.SlideLook).filter_by(session_id=session_id, student_email=user.email, slide=slide).first()
         if not why or body.version != version_of(why, look):
@@ -141,6 +187,7 @@ def decide(session_id: int, slide: int, body: Decision, user: auth.CurrentUser, 
         look.version += 1
         if body.action == "clear":
             look.before, look.cleared = look.cleared, sorted(why)
+            my_request(db, session_id, slide, user).delete()  # Undo does not send it again: only the student asks
         elif body.action == "undo":
             look.cleared = look.before
         else:

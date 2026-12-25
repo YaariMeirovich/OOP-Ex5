@@ -32,6 +32,12 @@ Object.assign((window.SC_HE = window.SC_HE || {}), {
   'Sent, but this browser did not save the slide for later.': 'נשלח, אבל הדפדפן לא שמר את השקופית להמשך.',
   'Remove the mark': 'הסרת הסימון', 'The mark was removed from this phone.': 'הסימון הוסר מהטלפון הזה.',
   'The mark was removed from this device.': 'הסימון הוסר מהמכשיר הזה.',
+  // ---- ask to go over it in class
+  'Ask to go over it in class': 'לבקש לחזור לזה בשיעור', 'You asked to go over it in class': 'ביקשתם לחזור לזה בשיעור',
+  'Your lecturer sees only a number, and only from 3 students. No names.': 'המרצה רואה רק מספר, ורק כשיש לפחות 3 סטודנטים. בלי שמות.',
+  'Take it back': 'ביטול הבקשה', 'Your request was taken back': 'הבקשה בוטלה',
+  'Planned for the next class': 'מתוכנן לשיעור הבא', 'The class went back to this': 'הכיתה חזרה לזה',
+  '1 slide planned for the next class': 'שקופית אחת מתוכננת לשיעור הבא', '1 topic planned for the next class': 'נושא אחד מתוכנן לשיעור הבא',
   // ---- on the page of a finished lecture
   'From this lecture:': 'מההרצאה הזאת:', 'See them': 'לרשימה',
   // ---- server messages
@@ -42,6 +48,8 @@ Object.assign((window.SC_HE = window.SC_HE || {}), {
 (window.SC_HE_PATTERNS = window.SC_HE_PATTERNS || []).push(
   [/^(\d+) slides to revisit$/, '$1 שקופיות לחזרה'],
   [/^(\d+) topics to revisit$/, '$1 נושאים לחזרה'],
+  [/^(\d+) slides planned for the next class$/, '$1 שקופיות מתוכננות לשיעור הבא'],
+  [/^(\d+) topics planned for the next class$/, '$1 נושאים מתוכננים לשיעור הבא'],
   [/^(\d+) slides$/, '$1 שקופיות'],
   [/^(\d+) topics$/, '$1 נושאים']
 );

@@ -48,7 +48,7 @@ Object.assign((window.SC_HE = window.SC_HE || {}), {
   'Only the latest topics are drawn here. The whole plan is below.': 'כאן מצוירים רק הנושאים האחרונים. התוכנית המלאה מופיעה למטה.',
   'Remove from plan': 'הסרה מהתוכנית', 'Covered': 'נלמד', 'Topics to cover': 'נושאים ללמד', 'What students prepared': 'מה הסטודנטים הכינו',
   'Ask a concept question': 'לשאול שאלת הבנה', 'Back to the topic': 'חזרה לנושא', 'This topic is already covered': 'הנושא הזה כבר נלמד',
-  'Question': 'שאלה', 'Lost students': 'סטודנטים שלא הבינו', 'Preparation': 'הכנה', 'Practice': 'תרגול', 'My topic': 'נושא שלי',
+  'Question': 'שאלה', 'Lost students': 'סטודנטים שלא הבינו', 'Requests from students': 'בקשות של סטודנטים', 'Preparation': 'הכנה', 'Practice': 'תרגול', 'My topic': 'נושא שלי',
   'Fewer than 3 students, so numbers are hidden': 'פחות מ-3 סטודנטים, ולכן המספרים מוסתרים', '1 more student asked this': 'עוד סטודנט אחד שאל את זה',
   'Different questions and possibly different voters.': 'שאלות שונות, ואולי גם מצביעים שונים.',
   // ---- answers of the server
@@ -79,6 +79,9 @@ Object.assign((window.SC_HE = window.SC_HE || {}), {
   [/^(\d+) more students asked this$/, 'עוד $1 סטודנטים שאלו את זה'],
   [/^(\d+) of (\d+) correct in class$/, '$1 מתוך $2 ענו נכון בכיתה'],
   [/^(\d+) voted twice: (\d+) correct, then (\d+)$/, '$1 הצביעו פעמיים: $2 ענו נכון, ואז $3'],
+  [/^(\d+) students asked to go over it again$/, '$1 סטודנטים ביקשו לחזור לזה'],
+  [/^(\d+) students asked to go over the slide again$/, '$1 סטודנטים ביקשו לחזור לשקופית'],
+  [/^Earlier: (\d+) students asked to go over it again$/, 'קודם: $1 סטודנטים ביקשו לחזור לזה'],
   [/^Up to (\d+) students were lost at the same time$/, 'עד $1 סטודנטים לא הבינו באותו רגע'],
   [/^(\d+) of (\d+) correct on the first try$/, '$1 מתוך $2 ענו נכון בניסיון הראשון'],
   [/^Earlier: (\d+) of (\d+) correct in class$/, 'קודם: $1 מתוך $2 ענו נכון בכיתה'],

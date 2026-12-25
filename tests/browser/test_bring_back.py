@@ -1,0 +1,108 @@
+"""Ask to go over it in class, in real browsers: the student's list, the lecturer's suggestion, the plan, and back."""
+import pytest
+
+from tests.browser.conftest import COURSE, sideways
+from tests.browser.test_another_look import course, end, FOCUSED, PANEL, ROW, said
+
+STUDENTS = ("student@example.com", "student2@example.com", "student3@example.com")
+ASK, HE = ".al-ask .btn", {
+    "ask": "לבקש לחזור לזה בשיעור", "note": "המרצה רואה רק מספר, ורק כשיש לפחות 3 סטודנטים. בלי שמות.",
+    "asked": "ביקשתם לחזור לזה בשיעור", "back": "ביטול הבקשה", "planned": "מתוכנן לשיעור הבא"}
+
+
+def open_list(page):
+    course(page)
+    if page.get_attribute(PANEL, "aria-expanded") == "false":
+        page.click(PANEL)
+    page.wait_for_selector(ROW)
+
+
+def not_yet(page):
+    page.click(ROW)
+    page.locator(".al-choice .btn").nth(1).click()
+    page.wait_for_selector(ASK)
+
+
+def test_from_the_third_request_to_the_plan_and_back(people, api, classroom):
+    classroom.slides(3)
+    phone = people(STUDENTS[0], phone=True, hebrew=True)
+    phone.set_viewport_size({"width": 360, "height": 740})
+    api(phone, "PUT", f"/api/sessions/{classroom.id}/notes/2", {"text": "", "bookmark": True, "version": 0})
+    end(api, classroom)
+    path = f"/api/sessions/{classroom.id}/another-look/2/ask"
+    api(people(STUDENTS[1]), "PUT", path)
+    sent = []
+    phone.on("request", lambda request: sent.append(request.url) if request.url.endswith("/ask") else None)
+    open_list(phone)
+    assert phone.locator(".al-ask").count() == 0
+    not_yet(phone)
+    assert phone.inner_text(ASK) == HE["ask"] and HE["note"] in phone.inner_text(".al-ask") and sent == []
+    assert phone.locator(ASK).bounding_box()["height"] >= 44 and sideways(phone) == 0
+    phone.keyboard.press("Tab")  # the focus was on the row
+    assert phone.evaluate(FOCUSED).startswith("ask:")
+    phone.keyboard.press("Enter")
+    phone.wait_for_selector(f".al-ask:has-text('{HE['asked']}')")
+    said(phone, HE["asked"])
+    assert len(sent) == 1 and phone.inner_text(".al-ask button") == HE["back"] and phone.evaluate(FOCUSED).startswith("ask:")
+    assert not any(digit in phone.inner_text(".al-ask") for digit in "0123456789")  # nothing about the others
+
+    lecturer = classroom.lecturer
+    lecturer.evaluate("SC_I18N.toggle()")
+    course(lecturer)
+    assert lecturer.locator(".pl-suggestions").count() == 0  # two students: not even a hint
+    api(people(STUDENTS[2]), "PUT", path)
+    course(lecturer)
+    row = lecturer.locator(".pl-suggestions li")
+    row.wait_for()
+    assert "3 סטודנטים ביקשו לחזור לזה" in row.inner_text() and "בקשות של סטודנטים" in row.inner_text()
+    row.locator("button").click()
+    lecturer.wait_for_selector(".pl-plan li")
+    open_list(phone)
+    assert HE["planned"] not in phone.inner_text("#course-view-section")  # the plan is private until it is shared
+    lecturer.click(".pl-class .btn-marker")
+    lecturer.click(".pl-form button[type=submit]")
+    lecturer.wait_for_selector(".pl-totals")
+    open_list(phone)
+    assert HE["planned"] in phone.inner_text(".al-ask") and HE["planned"] in phone.inner_text("[data-key=practiceagain]")
+    assert sideways(phone) == 0
+
+
+@pytest.mark.parametrize("hebrew", [False, True], ids=["en", "he"])
+def test_a_request_is_taken_back_by_its_button_and_by_clear_now(people, api, classroom, hebrew):
+    classroom.slides(3)
+    phone = people(STUDENTS[0], phone=True, hebrew=hebrew)
+    end(api, classroom)
+    data = f"/api/courses/{COURSE}/another-look"
+    requests = lambda: api(phone, "GET", data)["lectures"][0]["requests"]  # noqa: E731
+    phone.evaluate("([session, course]) => SCAgain.remember({session, course, title: '', slide: 2})", [classroom.id, COURSE])
+    open_list(phone)
+    not_yet(phone)
+    phone.click(ASK)
+    phone.wait_for_selector(".al-ask .al-mark")
+    assert requests() == [2]
+    phone.click(".al-ask .sc-text-btn")
+    phone.wait_for_selector(ASK)
+    said(phone, "הבקשה בוטלה" if hebrew else "Your request was taken back")
+    assert requests() == []
+    phone.click(ASK)
+    phone.wait_for_selector(".al-ask .al-mark")
+    phone.click(ROW)
+    phone.locator(".al-choice .btn").first.click()
+    phone.wait_for_selector(".al-cleared")
+    assert ("הבקשה בוטלה" if hebrew else "Your request was taken back") in phone.inner_text(".al-cleared")
+    assert requests() == []
+    phone.locator(".al-cleared .btn").click()
+    phone.wait_for_selector(ROW)
+    assert requests() == []  # Undo never asks by itself
+
+
+def test_a_request_stays_in_the_list_after_the_mark_of_the_phone_is_gone(people, api, classroom):
+    classroom.slides(3)
+    phone = people(STUDENTS[0], phone=True)
+    end(api, classroom)
+    api(phone, "PUT", f"/api/sessions/{classroom.id}/another-look/3/ask")
+    open_list(phone)
+    assert "You asked to go over it in class" in phone.inner_text(".al-item") and "lost" not in phone.inner_text(".al-item")
+    phone.click(".al-ask .sc-text-btn")
+    phone.wait_for_selector(".al-done")
+    assert phone.evaluate(FOCUSED) == "study-again"

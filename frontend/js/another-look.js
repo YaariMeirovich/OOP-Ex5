@@ -1,6 +1,7 @@
 /* "Worth another look": the slides that were not clear to this student, on the course page above the practice questions.
    The server knows wrong votes, bookmarks and open practice (backend/learning/another_look.py). "I'm lost" is known only to
-   this device: the mark is kept in localStorage, joins the list here, and is never sent or named to the server. */
+   this device: the mark is kept in localStorage, joins the list here, and is never sent or named to the server.
+   "Ask to go over it in class" is a separate button. It sends the slide, never why the slide is in the list. */
 window.SCAgain = (() => {
   const el = makeNode, SHOWN = 3;
   const PREFIX = 'sc-lost:', MAX_LECTURES = 40, MAX_SLIDES = 200, LONG_AGO = 6 * 60 * 60 * 1000;
@@ -69,7 +70,7 @@ window.SCAgain = (() => {
     const data = known.get(course.id), mine = marks(course.id), {cleared, solved} = seen();
     const list = data ? data.lectures : mine.filter(entry => course.failed || entry.ended || Date.now() - entry.at > LONG_AGO)
       .sort((a, b) => b.session - a.session)
-      .map(entry => ({session_id: entry.session, title: entry.title || `Lecture #${entry.session}`, slide_count: 0, names: [], items: [], questions: []}));
+      .map(entry => ({session_id: entry.session, title: entry.title || `Lecture #${entry.session}`, slide_count: 0, names: [], items: [], questions: [], requests: [], planned: [], covered: []}));
     return list.map(lecture => {
       const {session_id: session, title} = lecture, rows = new Map();
       const add = (slide, values) => {
@@ -82,10 +83,15 @@ window.SCAgain = (() => {
         const last = lecture.questions.filter(question => question.slide === slide).slice(-1);
         add(slide, {reasons: ['lost'], lost: true, ...(rows.has(slide) ? {} : {questions: last})});
       }
+      // A request stays in sight also when nothing else lists the slide any more, so it can always be taken back.
+      for (const slide of lecture.requests) if (!rows.has(slide) && !(cleared?.session === session && cleared.slide === slide))
+        add(slide, {reasons: [], questions: lecture.questions.filter(question => question.slide === slide).slice(-1)});
       // A practice question that was just solved here leaves the server's list. The answer stays until the student goes on.
       if (solved?.session === session && !rows.has(solved.slide)) rows.set(solved.slide, {...solved, gone: true, version: null, reasons: [],
         questions: lecture.questions.filter(question => solved.questions.some(old => old.poll_id === question.poll_id))});
       if (cleared?.session === session && !rows.has(cleared.slide)) rows.set(cleared.slide, {...cleared, cleared: true});
+      rows.forEach(row => Object.assign(row, {asked: lecture.requests.includes(row.slide),
+        planned: lecture.planned.includes(row.slide), covered: lecture.covered.includes(row.slide)}));
       return {session, title, rows: [...rows.values()].sort((a, b) => a.slide - b.slide)};
     }).filter(lecture => lecture.rows.length);
   }
@@ -97,6 +103,11 @@ window.SCAgain = (() => {
   const step = id => {  // the line of "Your next steps"
     const rows = course?.id === id ? waiting() : [];
     return rows.length ? `${amount(rows)} to revisit` : null;
+  };
+
+  const planned = id => {  // only what the lecturer shared in the preparation
+    const rows = course?.id === id ? waiting() : [], some = rows.filter(row => row.planned);
+    return !some.length ? null : some.length === rows.length ? 'Planned for the next class' : `${amount(some)} planned for the next class`;
   };
 
   async function load() {
@@ -207,6 +218,7 @@ window.SCAgain = (() => {
   function clearedRow(row) {
     const item = el('li', 'al-item al-cleared'), text = el('span', 'al-what');
     text.append(place(row), el('span', 'al-mark', 'Marked as clear'));
+    if (row.tookBack) text.append(el('span', 'al-why', 'Your request was taken back'));
     item.append(text, button('btn btn-quiet', 'Undo', `undo:${row.key}`, () => undo(row)));
     return item;
   }
@@ -229,7 +241,43 @@ window.SCAgain = (() => {
     toggle.setAttribute('aria-expanded', String(isOpen));
     item.append(toggle);
     if (isOpen) { toggle.setAttribute('aria-controls', 'al-open'); item.append(details(row)); }
+    item.append(...inClass(row));
     return item;
+  }
+
+  /* ---- Ask to go over it in class: only this button sends it, after "Not yet" ---- */
+  function inClass(row) {
+    const box = el('div', 'al-ask');
+    const state = row.planned ? 'Planned for the next class' : row.covered && !row.asked ? 'The class went back to this' : null;
+    if (row.asked) box.append(el('span', 'al-mark', 'You asked to go over it in class'));
+    if (state) box.append(el('span', 'al-state', state));
+    if (row.asked) box.append(button('sc-text-btn', 'Take it back', `ask:${row.key}`, () => request(row, false)));
+    else if (seen().noted === row.key && !row.planned && known.has(course.id)) {
+      const ask = button('btn btn-quiet btn-sm', 'Ask to go over it in class', `ask:${row.key}`, () => request(row, true));
+      const note = el('p', 'sc-hint', 'Your lecturer sees only a number, and only from 3 students. No names.');
+      note.id = 'al-ask-note';
+      ask.setAttribute('aria-describedby', note.id);
+      box.append(ask, note);
+    }
+    return box.childNodes.length ? [box] : [];
+  }
+  const askPath = row => `/api/sessions/${row.session}/another-look/${row.slide}/ask`;
+  function patchRequest(id, row, on) {
+    const lecture = known.get(id)?.lectures.find(item => item.session_id === row.session);
+    if (lecture) lecture.requests = [...lecture.requests.filter(slide => slide !== row.slide), ...(on ? [row.slide] : [])];
+  }
+  function request(row, on) {
+    return busy(row, async () => {
+      const asked = course;
+      await api(askPath(row), {method: on ? 'PUT' : 'DELETE'});
+      patchRequest(asked.id, row, on);
+      if (!on) store(hadKey(asked.id), {email: me()});  // the list stays when this was its last slide
+      if (asked !== course) return;
+      seen().noted = on ? null : row.key;
+      draw();
+      say(on ? 'You asked to go over it in class' : 'Your request was taken back');
+      focus(find(`ask:${row.key}`) || find(row.key) || course.panel.toggle);
+    });
   }
 
   function details(row) {
@@ -344,6 +392,12 @@ window.SCAgain = (() => {
       }
       // A slide that only this device knows is decided here. A request would tell the server that somebody was lost on it.
       const {version} = row.version ? await put(row, action) : {version: null};
+      const tookBack = action === 'clear' && row.asked;
+      if (tookBack) {  // with a version the server did it together with "Clear now"
+        if (!row.version) await api(askPath(row), {method: 'DELETE'});
+        patchRequest(asked.id, row, false);
+        store(hadKey(asked.id), {email: me()});
+      }
       if (action === 'clear' && row.lost) { unmark(row); store(hadKey(asked.id), {email: me()}); }
       if (asked !== course) return;
       Object.assign(mine, {open: null, noted: null});
@@ -356,10 +410,10 @@ window.SCAgain = (() => {
       }
       if (row.version) patch(row, null);
       mine.solved = null;
-      mine.cleared = row.gone ? null : {...row, version};
+      mine.cleared = row.gone || !(row.version || row.lost) ? null : {...row, version, tookBack};
       draw();
       const left = new Set(waiting().map(item => item.key));
-      say('Marked as clear', ...(left.size ? [] : [' ', DONE]));
+      say('Marked as clear', ...(tookBack ? ['. ', 'Your request was taken back'] : []), ...(left.size ? [] : [' ', DONE]));
       const next = order.slice(order.indexOf(row.key) + 1).find(key => left.has(key));
       focus((next && find(next)) || course.panel.toggle);
     });
@@ -386,8 +440,8 @@ window.SCAgain = (() => {
     const data = await api(`/api/courses/${encodeURIComponent(id)}/another-look`), lecture = data.lectures.find(item => item.session_id === session);
     if (!lecture) return null;
     known.set(id, data);
-    const slides = new Set([...lecture.items.map(item => item.slide), ...(marks(id).find(entry => entry.session === session)?.slides || [])]);
+    const slides = new Set([...lecture.items.map(item => item.slide), ...lecture.requests, ...(marks(id).find(entry => entry.session === session)?.slides || [])]);
     return slides.size ? amount([...slides].map(slide => ({slide}))) : null;
   }
-  return {open, close, load, amountIn, step, remember, unmark, forget, here};
+  return {open, close, load, amountIn, step, planned, remember, unmark, forget, here};
 })();

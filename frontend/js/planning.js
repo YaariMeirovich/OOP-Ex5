@@ -102,11 +102,12 @@
   /* ---- Student: next steps ---- */
   // "3 slides to revisit" says more than "Practice questions" and takes its place. During a live lecture the class comes first.
   let revisit = null;  // the words of this row on the page now
+  const revisitWords = () => (course ? [SCAgain.step(course.courseId), SCAgain.planned(course.courseId)].join('|') : '');
   function withRevisit(steps) {
     const text = steps.some(step => step.kind === 'live') ? null : SCAgain.step(course.courseId);
-    revisit = text;
+    revisit = revisitWords();
     if (!text) return steps;
-    const row = {kind: 'practice', title: text, detail: 'Worth another look', target_type: 'again', target_id: 'again'};
+    const row = {kind: 'practice', title: text, detail: SCAgain.planned(course.courseId) || 'Worth another look', target_type: 'again', target_id: 'again'};
     const at = steps.findIndex(step => step.kind === 'practice'), last = steps.findIndex(step => step.kind === 'waiting');
     const place = at >= 0 ? at : last >= 0 ? last : steps.length;
     return [...steps.slice(0, place), row, ...steps.slice(at >= 0 ? place + 1 : place)];
@@ -364,11 +365,17 @@
     return form;
   }
 
+  // Sent on purpose after class, from 3 students up. A row that is named after a question says that the whole slide is meant.
+  function askedText({type, asked}) {
+    if (!asked) return '';
+    return type === 'poll' || type === 'practice' ? `${asked} students asked to go over the slide again` : `${asked} students asked to go over it again`;
+  }
   /* Every number with its base. Kinds of evidence are not mixed into one score. */
   function evidenceText(evidence) {
     if (!evidence) return '';
-    if (evidence.few) return 'Fewer than 3 students, so numbers are hidden';
-    const parts = [];
+    const asked = askedText(evidence);
+    if (evidence.few) return asked || 'Fewer than 3 students, so numbers are hidden';
+    const parts = asked ? [asked] : [];
     if (evidence.type === 'question') {
       parts.push(STATUS_NAMES[evidence.status]);
       if (evidence.me_too) parts.push(evidence.me_too === 1 ? '1 more student asked this' : `${evidence.me_too} more students asked this`);
@@ -386,13 +393,14 @@
   // Why the topic came into the plan, above the new result. Kinds of evidence keep their own words.
   function beforeText(evidence) {
     if (!evidence) return '';
+    if (evidence.type === 'asked') return evidenceText(evidence);
     if (evidence.few) return 'fewer than 3 students';
     if (evidence.type === 'question') return evidence.me_too ? `${evidence.me_too + 1} students asked this` : 'a student asked this';
     if (evidence.type === 'lost') return `up to ${evidence.peak} students lost at once`;
     if (evidence.type === 'poll') return `${evidence.correct} of ${evidence.voters} correct in class`;
     return evidenceText(evidence);
   }
-  const KIND_NAMES = {question: 'Question', poll: 'Concept question', lost: 'Lost students', prep: 'Preparation', practice: 'Practice', own: 'My topic'};
+  const KIND_NAMES = {question: 'Question', poll: 'Concept question', lost: 'Lost students', asked: 'Requests from students', prep: 'Preparation', practice: 'Practice', own: 'My topic'};
   function topicText(item) {
     const text = el('div', 'pl-topic-text');
     const meta = el('small');
@@ -617,7 +625,7 @@
   document.addEventListener('sc:state', ({detail: {state, prev}}) => { if (lecture && prev && prev.forum_rev !== state.forum_rev) loadLecturePlan(); });
   document.addEventListener('sc:practice-changed', load);
   document.addEventListener('sc:again-changed', () => {
-    if (course?.role === 'student' && data && revisit !== SCAgain.step(course.courseId)) draw();
+    if (course?.role === 'student' && data && revisit !== revisitWords()) draw();
   });
   // Said once at the end of the lecture, while the class is still there.
   window.SCPlan = {promisedToday: () => (lecture?.promises || []).filter(item => item.session_id === lecture.sessionId).length};

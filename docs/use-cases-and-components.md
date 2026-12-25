@@ -198,7 +198,7 @@ flowchart LR
 2. **Continue from slide 7** opens this slide. A new answer opens the question itself, and practice opens the question that is left.
 3. A student who missed the lecture starts from slide 1 and sees the parts of the class.
 4. During class, a phone that lost the connection shows which slides were missed.
-5. **Worth another look** lists the slides that were not clear. The student opens the slide, tries its question again, and presses **Clear now** or **Not yet**.
+5. **Worth another look** lists the slides that were not clear. The student opens the slide, tries its question again, and presses **Clear now** or **Not yet**. After **Not yet** the student can ask to go over the slide in class. The lecturer sees a number in the suggestions, from 3 students up.
 
 ## 4. Main software components
 

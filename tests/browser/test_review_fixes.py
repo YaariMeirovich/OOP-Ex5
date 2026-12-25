@@ -171,3 +171,60 @@ def test_a_student_is_removed_by_a_named_button(people, api, classroom):
     page.locator(".roster-remove").first.click()
     agree(page)
     page.wait_for_function("count => document.querySelectorAll('.roster-row').length === count", arg=len(names) - 1)
+
+
+def test_a_clicker_moves_the_slides_on_the_page_of_the_lecturer(people, classroom):
+    lecturer, student = classroom.lecturer, people("student@example.com")
+    classroom.slides(3)
+    open_lecture(lecturer, classroom.id)
+    lecturer.wait_for_selector(".ls-board img")
+    for key, slide in (("PageDown", 2), ("PageDown", 3), ("PageDown", 3), ("PageUp", 2)):
+        lecturer.keyboard.press(key)
+        lecturer.wait_for_function("slide => SCLive.view().slide === slide", arg=slide)
+    lecturer.click("#tab-forum")
+    if lecturer.is_visible("#session-forum-input"):
+        lecturer.focus("#session-forum-input")
+        lecturer.keyboard.press("PageDown")
+        assert lecturer.evaluate("SCLive.view().slide") == 2  # somebody is writing
+    # After class the keys scroll the page again.
+    assert lecturer.request.post(lecturer.url.split("#")[0].rstrip("/") + f"/api/sessions/{classroom.id}/close", data={"approve_mismatch": True}).ok
+    open_lecture(student, classroom.id)
+    student.wait_for_selector(".ls-board img")
+    before = student.evaluate("SCLive.view().slide")
+    student.keyboard.press("PageDown")
+    student.wait_for_timeout(300)
+    assert student.evaluate("SCLive.view().slide") == before
+
+
+def test_a_note_does_not_move_the_slide_buttons(people, api, classroom):
+    lecturer, student = classroom.lecturer, people("student@example.com")
+    lecturer.set_viewport_size({"width": 1366, "height": 768})
+    classroom.slides(3)
+    open_lecture(lecturer, classroom.id)
+    lecturer.wait_for_function("document.querySelector('.ls-board img')?.naturalWidth > 0")
+    lecturer.wait_for_timeout(600)
+    before = lecturer.locator(".ls-nav").bounding_box()
+    api(student, "POST", f"/api/sessions/{classroom.id}/lost", {"lost": True, "slide": 1, "note": "Why?"})
+    lecturer.wait_for_selector(".ls-notes li")
+    assert lecturer.locator(".ls-nav").bounding_box() == before
+
+
+def test_hebrew_words_for_the_buttons_of_the_lecturer(people):
+    page = people("lecturer@example.com", hebrew=True)
+    said = page.evaluate("['Approve anyway', 'Approve Noa', 'Delete מחסנית', 'Delete Lecture #3', 'Delete lecture', 'Delete lecture #3?\\n\\nIts slides, attendance, questions, polls and summary will be removed. This cannot be undone.'].map(SC_I18N.t)")
+    assert said[:5] == ["אישור בכל זאת", "אישור: Noa", "מחיקת מחסנית", "מחיקת הרצאה 3", "מחיקת הרצאה"] and said[5].startswith("למחוק את הרצאה 3?")
+
+
+def test_a_notification_that_starts_in_english_reads_from_the_right(people, api, classroom):
+    student = people("student@example.com")
+    api(student, "POST", f"/api/sessions/{classroom.id}/forum", {"message": "מה קורה אם עושים pop למחסנית ריקה?"})
+    lecturer = classroom.lecturer
+    lecturer.evaluate("SC_I18N.toggle()")
+    lecturer.click("#notification-button")
+    message = lecturer.locator(".notice-entry span", has_text="pop")
+    message.wait_for()
+    # The name stands first, at the right end of the line, and not at its left.
+    left = """node => { const text = node.firstChild, at = i => { const r = document.createRange(); r.setStart(text, i); r.setEnd(text, i + 1); return r.getBoundingClientRect().left; };
+        return [at(0), at(text.length - 1)]; }"""
+    first, last = message.evaluate(left)
+    assert first > last

@@ -272,6 +272,8 @@ html:has(.ls-vote-bar:not(.hidden)) #app-toast { bottom: 92px; }
   .live-connection:not(.lost) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   #session-view-section > #live-stage { grid-column: 1; grid-row: 2 / -1; align-self: start; }
   #session-view-section > #live-stage { position: sticky; top: var(--bar); height: calc(100vh - var(--bar)); }
+  /* The wall has a fixed height, and a note of a student makes the slide smaller. The buttons stand above it, so they never move. */
+  .lecture-head.live ~ .live-stage .ls-body:not(.ls-student) .ls-nav { order: 0; margin: 0 0 14px; }
   .lecture-head.live ~ .live-stage .ls-board:has(img) { container-type: size; }
   .lecture-head.live ~ .live-stage .ls-board img { max-height: 100cqh; }
 

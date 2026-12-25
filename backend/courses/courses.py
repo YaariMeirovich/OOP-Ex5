@@ -299,8 +299,10 @@ def mark_all_read(user: auth.CurrentUser, db: auth.Db):
 
 @router.post("/api/notifications/read-course")
 def mark_course_read(body: CourseRef, user: auth.CurrentUser, db: auth.Db):
+    """Opening a course reads its news, except a new grade: that one waits until its assignment is opened."""
     member_course(db, body.course_id, user)
-    return mark_read(db, unread(db, user).filter_by(course_id=body.course_id))
+    return mark_read(db, unread(db, user).filter_by(course_id=body.course_id).filter(
+        models.Notification.kind.notin_(("grade_approved", "revision_requested"))))
 
 
 @router.post("/api/notifications/{notification_id}/read")

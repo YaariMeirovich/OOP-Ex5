@@ -81,7 +81,7 @@
   function drawLecturer(state) {
     const box = byId('attendance-exceptions'), {entries, can_add, call_number} = state.exceptions;
     if (openFor !== state.session_id) { openFor = state.session_id; open = false; }
-    box.classList.remove('hidden');
+    box.classList.toggle('hidden', !entries.length && !can_add.length && !call_number);  // nobody was added and nobody is left to add
     last = state;
     const signature = JSON.stringify([state.session_id, state.is_active, state.attendance_approved, state.exceptions]);
     if (box.dataset.signature === signature) return;
@@ -116,6 +116,10 @@
     box.replaceChildren(card);
     if (focus) (box.querySelector(`[data-key="${CSS.escape(focus)}"]`) || summary).focus({preventScroll: true});
   }
+  // Everybody who is on the list without a scan, by the reason: "1 arrived late", "2 without a phone".
+  const byHand = state => state.exceptions.entries.filter(row => row.status === 'accepted' && !row.scanned);
+  const byHandText = state => [['late', 'arrived late'], ['no_phone', 'without a phone'], ['home', 'from home']]
+    .map(([kind, text]) => [byHand(state).filter(row => row.kind === kind).length, text]).filter(([count]) => count).map(([count, text]) => `${count} ${text}`);
   const isWaiting = row => row.status === 'waiting' && !row.scanned;
   const keyed = (button, key) => { button.dataset.key = key; return button; };
   function entryRow(row) {
@@ -155,7 +159,7 @@
     return form;
   }
 
-  window.SCExceptions = {drawStudent, drawLecturer, waiting: state => state.exceptions.entries.filter(isWaiting).length};
+  window.SCExceptions = {drawStudent, drawLecturer, byHand, byHandText, waiting: state => state.exceptions.entries.filter(isWaiting).length};
   document.addEventListener('sc:lecture', ({detail}) => {
     byId('my-attendance').classList.add('hidden');
     byId('attendance-exceptions').classList.add('hidden');

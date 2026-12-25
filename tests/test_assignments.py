@@ -3,6 +3,7 @@ import io
 import json
 import re
 import zipfile
+from pathlib import Path
 
 import openpyxl
 import pytest
@@ -757,3 +758,10 @@ def test_the_home_page_lists_the_assignments_of_all_my_courses(student, lecturer
     assert (row["title"], row["due_date"], row["course_id"], row["my_submission"]) == ("Ex1", "2026-12-31", COURSE, None)
     assert lecturer.get("/api/assignments").json()[0]["progress"]["submitted"] == 0
     assert outsider.get("/api/assignments").json() == []
+
+
+def test_the_page_offers_every_file_type_that_the_server_takes():
+    """The page refuses another file when it is chosen, by the list on the file field."""
+    page = (Path(__file__).parents[1] / "frontend" / "index.html").read_text(encoding="utf-8")
+    offered = re.search(r'id="student-file-upload"[^>]* accept="([^"]+)"', page)[1]
+    assert set(offered.split(",")) == uploads.ALLOWED_FILES

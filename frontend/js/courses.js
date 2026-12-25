@@ -168,9 +168,11 @@ async function answerJoinRequest(request, approve, row) {
 
 // Many addresses at once, in any form they are pasted. Whoever has no account yet joins when they first sign in.
 const EMAILS = /[^\s,;<>()"]+@[^\s,;<>()"]+/g;
-// What was meant as an email and is not one: a line without any, and half an address like "dana@".
+// What was meant as an email and is not one: a line without any, half an address like "dana@", and one without the @
+// ("noa.example.com"). A name beside a good address is not a mistake.
+const NO_AT = /^[\w+-]+(\.[\w-]+)*\.([a-z]{2}|com|net|org|edu|gov)$/;
 const notEmails = text => text.split('\n').flatMap(line => (line.match(EMAILS)
-  ? line.replace(EMAILS, ' ').split(/[\s,;]+/).filter(word => word.includes('@')) : [line.trim()])).filter(Boolean);
+  ? line.replace(EMAILS, ' ').split(/[\s,;]+/).filter(word => word.includes('@') || NO_AT.test(word)) : [line.trim()])).filter(Boolean);
 // Why an email was not added, by the reason that the server gives.
 const NOT_ADDED = {
   not_an_email: 'this is not a full email address',
@@ -195,8 +197,8 @@ function addStudents() {
       const done = added.length + waiting.length, refused = [...wrong, ...byServer];
       if (refused.length) {  // the window stays open, with only the emails that need a correction
         byId('ask-lines').value = refused.map(({email}) => email).join('\n');
-        throw new Error([done ? (done === 1 ? '1 student was added.' : `${done} students were added.`) : '',
-          ...refused.map(({email, reason}) => `\u2066${email}\u2069: ${SC_I18N.t(NOT_ADDED[reason])}`)].filter(Boolean).map(line => SC_I18N.t(line)).join('\n'));
+        byId('ask-done').textContent = !done ? '' : done === 1 ? '✓ 1 student was added.' : `✓ ${done} students were added.`;
+        throw new Error(refused.map(({email, reason}) => `\u2066${email}\u2069: ${SC_I18N.t(NOT_ADDED[reason])}`).join('\n'));
       }
       showToast(!done ? 'They are already in the course' : done === 1 ? '✓ 1 student added' : `✓ ${done} students added`);
       if (already.length) console.info('Already in the course:', already.length);

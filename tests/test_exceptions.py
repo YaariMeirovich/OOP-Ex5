@@ -233,3 +233,21 @@ def test_opening_check_in_again_needs_a_new_count(lecturer, student, student2, l
 def test_many_wrong_codes_stop(student, lecture):
     codes = [student.post("/api/attendance/scan", json={"session_id": lecture, "qr_code": "QR-00000000"}).status_code for _ in range(21)]
     assert codes == [400] * 20 + [429]
+
+
+@pytest.mark.parametrize("over", [False, True])
+def test_a_student_who_joined_after_the_approval_can_be_added(lecturer, student, lecture, over):
+    scan(student, lecture)
+    post(lecturer, lecture, "headcount", people=1)
+    post(lecturer, lecture, "close" if over else "approve", approve_mismatch=False)
+    late = "outsider@example.com"
+    assert add(lecturer, lecture, late, "late").status_code == 404
+    lecturer.post(f"/api/courses/{COURSE}/students", json={"emails": [late]})
+    assert late in [email for email, _ in state(lecturer, lecture)["exceptions"]["can_add"]]
+    assert late not in rows(lecturer, lecture)  # joining later is not an absence
+    assert add(lecturer, lecture, late, "late").status_code == 200
+    row = rows(lecturer, lecture)[late]
+    assert row[3:5] == ("Present", "Room") and row[5].endswith("after approval")
+    [entry] = entries(lecturer, lecture)
+    lecturer.delete(f"/api/sessions/{lecture}/exceptions/{entry['id']}")
+    assert late not in rows(lecturer, lecture) and state(lecturer, lecture)["student_count"] == details(lecturer, lecture)["Students in the course"]

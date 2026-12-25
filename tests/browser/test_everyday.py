@@ -178,5 +178,6 @@ def test_an_email_that_was_not_added_is_shown_with_the_reason(people):
     error = lecturer.locator("#ask-error")
     expect(error).to_contain_text("wrong-address")
     text = error.inner_text()
-    assert "זו לא כתובת מייל מלאה" in text and "זה חשבון של מרצה" in text and "סטודנט אחד נוסף" in text
+    assert "זו לא כתובת מייל מלאה" in text and "זה חשבון של מרצה" in text and "נוסף" not in text
+    assert "סטודנט אחד נוסף" in lecturer.inner_text("#ask-done")  # good news is not red
     assert lecturer.input_value("#ask-lines").split() == ["wrong-address", "lecturer2@example.com"]  # only what is left to fix

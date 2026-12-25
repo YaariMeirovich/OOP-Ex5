@@ -410,9 +410,14 @@ function refreshVoteBar() {
     Object.assign(voteSight, {options, visible: false});
     if (options) voteObserver.observe(options);
   }
-  const text = poll?.slide ? `Vote about slide ${poll.slide}` : 'A poll is open', label = byId('vote-bar').querySelector('span');
-  if (poll && label.dataset.text !== text) { label.dataset.text = text; label.textContent = text; }
-  byId('vote-bar').classList.toggle('hidden', !poll || voteSight.visible);
+  const text = poll?.slide ? `Vote about slide ${poll.slide}` : 'A poll is open';
+  const full = Boolean(document.fullscreenElement || document.querySelector('.ls-main.is-full')), strip = document.querySelector('.ls-full-vote');
+  for (const [bar, shown] of [[byId('vote-bar'), !voteSight.visible], [strip, full]]) {
+    if (!bar) continue;
+    const label = bar.querySelector('span');
+    bar.classList.toggle('hidden', !poll || !shown);
+    if (poll && shown && label.dataset.text !== text) { label.dataset.text = text; label.textContent = text; }
+  }
 }
 
 function goToOpenPoll() {

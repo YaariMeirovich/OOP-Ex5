@@ -2,6 +2,14 @@
    and its polls on the screen of the live lecture, where each one waits until it is opened. */
 const SCDrafts = (function () {
   const body = byId('draft-body'), list = byId('drafts-list');
+  // A poll that is being written stays in this tab until it is saved or cancelled, whatever page is opened meanwhile.
+  const typed = {
+    name: (id, poll) => `smartclass-poll:${id}:${poll}`,
+    get(id, poll) { try { return JSON.parse(sessionStorage.getItem(this.name(id, poll))); } catch (e) { return null; } },
+    set(id, poll, words) { try { if (words) sessionStorage.setItem(this.name(id, poll), JSON.stringify(words)); else sessionStorage.removeItem(this.name(id, poll)); } catch (e) {} },
+    all: polls => ['new', ...polls.map(poll => poll.id)],
+    first: ({id, polls}) => typed.all(polls).find(poll => typed.get(id, poll)) ?? null
+  };
   let draft = null, course = null, editing = null;  // editing: the number of a poll, 'new' or null
   const staff = () => currentUser?.role === 'lecturer';
   const onScreen = id => draft?.id === id && !byId('draft-view-section').classList.contains('hidden');
@@ -53,7 +61,7 @@ const SCDrafts = (function () {
   function show(fresh) {
     hideAllSections();
     draft = fresh;
-    editing = null;
+    editing = typed.first(draft);
     currentCourseId = draft.course_id;
     currentCourseTitle = draft.course_title;
     currentSessionId = currentAssignmentId = null;
@@ -86,16 +94,22 @@ const SCDrafts = (function () {
     });
   }
   async function remove() {
-    const {id} = draft;
+    const {id, polls} = draft;
     if (!await sure('Delete this lecture? Its slides and polls will be deleted. Students never saw it.', 'Delete', {danger: true})) return;
     try {
       await api(`/api/drafts/${id}`, {method: 'DELETE'});
+      typed.all(polls).forEach(poll => typed.set(id, poll, null));
       showToast('Lecture deleted');
       if (onScreen(id)) goBackToCourse();
     } catch (error) { showToast(error.message, true); }
   }
   async function start() {
-    const {id} = draft, button = byId('btn-start-draft');
+    const {id} = draft, button = byId('btn-start-draft'), unsaved = typed.first(draft);
+    if (unsaved !== null) {  // the page of the preparation closes for good, so the poll is finished first
+      editing = unsaved;
+      redrawPolls('.draft-poll-form input');
+      return showToast('A poll is not saved yet. Save it or cancel it, and then start the lecture.', true);
+    }
     if (!await sure('Start the lecture now? It opens on the screens of the students, and check-in begins.', 'Start the lecture')) return;
     button.disabled = true;
     try {
@@ -182,6 +196,7 @@ const SCDrafts = (function () {
     if (!await sure('Remove this poll?', 'Remove', {danger: true})) return;
     try {
       await api(`/api/draft-polls/${poll.id}`, {method: 'DELETE'});
+      typed.set(id, poll.id, null);
       if (!onScreen(id)) return;
       draft.polls = draft.polls.filter(other => other.id !== poll.id);
       redrawPolls('.panel-top button');
@@ -189,9 +204,11 @@ const SCDrafts = (function () {
   }
 
   function pollForm(poll = null) {
-    const {id} = draft, form = makeNode('form', 'sc-compose-card draft-poll-form'), options = makeNode('div', 'poll-options-list');
+    const {id} = draft, key = poll?.id ?? 'new', kept = typed.get(id, key), form = makeNode('form', 'sc-compose-card draft-poll-form'), options = makeNode('div', 'poll-options-list');
     const label = (text, field, key) => { const node = makeNode('label', 'field-label', text); field.id = node.htmlFor = `draft-poll-${key}`; return node; };
-    const question = Object.assign(makeNode('input', 'field-control'), {dir: 'auto', maxLength: 300, required: true, value: poll?.question || ''});
+    const before = {question: poll?.question || '', kind: poll ? kindOf(poll) : 'one', options: poll?.options || [], correct: poll?.options[poll.correct_option] || ''};
+    const words = kept || before;
+    const question = Object.assign(makeNode('input', 'field-control'), {dir: 'auto', maxLength: 300, required: true, value: words.question});
     const kind = makeNode('select', 'field-control'), correct = makeNode('select', 'field-control'), correctBox = makeNode('div');
     const choice = (value, text, own) => Object.assign(own ? userText('option', '', text) : makeNode('option', '', text), {value});
     const values = () => [...options.querySelectorAll('input')].map(input => input.value.trim()).filter(Boolean);
@@ -205,7 +222,7 @@ const SCDrafts = (function () {
     const addOption = (value = '') => {
       if (options.children.length >= MAX_POLL_OPTIONS) return;
       const row = makeNode('div', 'poll-option-row'), input = Object.assign(makeNode('input', 'field-control'), {maxLength: 100, dir: 'auto', value});
-      const drop = makeButton('', '×', () => { if (options.children.length > 2) row.remove(); else input.value = ''; refresh(); });
+      const drop = makeButton('', '×', () => { if (options.children.length > 2) row.remove(); else input.value = ''; refresh(); keep(); });
       drop.title = 'Remove option';
       drop.setAttribute('aria-label', 'Remove option');
       input.addEventListener('input', () => { if (input.value.trim() && row === options.lastElementChild) addOption(); refresh(); });  // always one empty field at the end
@@ -214,17 +231,24 @@ const SCDrafts = (function () {
       refresh();
     };
     kind.append(...KINDS.map(([value, text]) => choice(value, text)));
-    kind.value = poll ? kindOf(poll) : 'one';
+    kind.value = words.kind;
     kind.addEventListener('change', refresh);
-    [...(poll?.options || []), ...(poll ? [''] : ['', ''])].forEach(addOption);
-    if (poll?.correct_option != null) correct.value = poll.options[poll.correct_option];
+    [...words.options, ...(words.options.length ? [''] : ['', ''])].forEach(addOption);
+    correct.value = words.correct;
     correctBox.append(label('Correct answer (optional)', correct, 'correct'), correct);
 
     const save = Object.assign(makeNode('button', 'btn btn-ink', 'Save the poll'), {type: 'submit'}), feedback = makeNode('p', 'sc-feedback ls-error');
     feedback.setAttribute('aria-live', 'polite');
     const row = makeNode('div', 'session-form-row');
-    row.append(save, makeButton('btn btn-quiet', 'Cancel', () => { editing = null; redrawPolls('.panel-top button'); }));
+    row.append(save, makeButton('btn btn-quiet', 'Cancel', () => { typed.set(id, key, null); editing = null; redrawPolls('.panel-top button'); }));
     form.append(label('Poll question', question, 'question'), question, makeNode('p', 'field-label', 'Options'), options, label('How do they answer?', kind, 'kind'), kind, correctBox, row, feedback);
+    const keep = () => {
+      const now = {question: question.value, kind: kind.value, options: values(), correct: correct.value};
+      typed.set(id, key, JSON.stringify(now) === JSON.stringify(before) ? null : now);
+    };
+    form.addEventListener('input', keep);
+    form.addEventListener('change', keep);
+    if (kept) feedback.textContent = 'This poll is not saved yet.';
     form.addEventListener('submit', async event => {
       event.preventDefault();
       const texts = values(), concept = kind.value === 'concept';
@@ -235,6 +259,7 @@ const SCDrafts = (function () {
       save.disabled = true;
       try {
         const saved = await api(poll ? `/api/draft-polls/${poll.id}` : `/api/drafts/${id}/polls`, {method: poll ? 'PUT' : 'POST', json});
+        typed.set(id, key, null);
         if (!onScreen(id)) return;
         draft.polls = poll ? draft.polls.map(other => (other.id === poll.id ? saved : other)) : [...draft.polls, saved];
         editing = null;

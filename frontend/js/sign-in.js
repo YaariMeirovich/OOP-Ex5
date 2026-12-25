@@ -280,7 +280,7 @@ async function logout() {
   try { await api('/api/auth/logout', {method: 'POST'}); }
   catch (error) { return showToast('Could not sign out. Check your connection and try again.', true); }
   showSignIn();
-  try { sessionStorage.removeItem(DRAFT); } catch (e) {}  // the question somebody was writing
+  try { [DRAFT, PRACTICE_DRAFTS].forEach(name => sessionStorage.removeItem(name)); } catch (e) {}  // the question and the answers somebody was writing
   forgetSummaryDrafts();
   byId('email-input').value = '';
 }

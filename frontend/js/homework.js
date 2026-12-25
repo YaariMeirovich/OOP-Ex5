@@ -323,7 +323,7 @@ function displayMySubmission(data) {
     wait.classList.toggle('problem', unreadable);
     box.appendChild(wait);
     if (!previous) return;
-    box.appendChild(gradeCard(previous.grade, 'Current grade, from your previous version', previous.file_url), ...lecturerWords(previous));
+    box.append(gradeCard(previous.grade, 'Current grade, from your previous version', previous.file_url), ...lecturerWords(previous));
     if (previous.revision) box.append(reviewTitle('Your answer to the revision request'), answeredChecklist(previous.revision));
     const review = parseReview(previous.review);
     if (review) {
@@ -335,6 +335,11 @@ function displayMySubmission(data) {
   }
   box.append(gradeCard(data.llm_grade, 'Final grade, approved by your lecturer', data.file_url), ...lecturerWords(data));
   if (previous) box.appendChild(el('p', 'my-earlier', `Grade of your previous version: ${previous.grade}`));
+  if (previous?.feedback) {
+    const old = el('details', 'my-previous');
+    old.append(el('summary', '', 'Feedback on your previous version'), ...lecturerWords(previous));
+    box.appendChild(old);
+  }
   if (data.revision) {
     const card = el('section', 'revision-card'), list = el('ul', 'revision-list');
     card.append(reviewTitle('Your lecturer asks for a revision'));
@@ -411,7 +416,7 @@ async function loadMyAssignmentSubmission() {
     if (currentAssignmentId!==id) return;
     mySubmission = {assignmentId: id, ...data};
     showDueDates();
-    if (data.submitted) displayMySubmission(data);
+    if (data.submitted) { displayMySubmission(data); if (data.final_grade_approved) markGradeRead(id); }
     else { byId('student-not-submitted').classList.remove('hidden'); if (currentAssignmentMeta) currentAssignmentMeta.submitted = false; }
   } catch(e) {console.warn('My submission:',e);}
 }
@@ -485,13 +490,19 @@ function closeSubmitPopup() {
   closeDialog('submit-assignment-overlay');
 }
 
+function submitProblem(text) { createProgress(byId('submit-progress')).fail(`✕ ${text}`); }
+
+// The list of types stands on the file field. A file that was dropped or pasted does not pass through it, so it is checked here.
 function addPendingFiles(list) {
+  const types = byId('student-file-upload').accept.split(','), refused = [];
   for (const f of Array.from(list || [])) {
+    if (!types.includes(/\.[^.]*$/.exec(f.name)?.[0].toLowerCase())) { refused.push(f.name); continue; }
     if (pendingFiles.some(p => p.name === f.name && p.size === f.size)) continue;
     if (pendingFiles.length >= MAX_SUBMIT_FILES) { showToast(`Up to ${MAX_SUBMIT_FILES} files per submission.`, true); break; }
     pendingFiles.push(f);
   }
   if (pendingFiles.length && !byId('submit-assignment-button').disabled) byId('submit-progress').classList.add('hidden');  // "Add at least one file" is no longer true
+  if (refused.length && !byId('submit-assignment-button').disabled) submitProblem(`Unsupported file type: ${refused.join(', ')}. Use PDF, DOCX, ZIP, a picture, text or source code`);
   renderPendingFiles();
 }
 
@@ -520,12 +531,11 @@ function renderPendingFiles() {
 
 async function submitAssignment() {
   const holder = byId('submit-progress');
-  const fail = (msg) => { createProgress(holder).fail('✕ ' + msg); };
   const m = currentAssignmentMeta || {id: currentAssignmentId};
   const keepsGrade = gradeStays(mySubmission && mySubmission.assignmentId === m.id ? mySubmission : null);
-  if (!pendingFiles.length) return fail('Add at least one file (click the box above).');
+  if (!pendingFiles.length) return submitProblem('Add at least one file (click the box above).');
   const total = pendingFiles.reduce((n, f) => n + f.size, 0);
-  if (total > MAX_SUBMIT_BYTES) return fail(`Your files are ${(total / 1048576).toFixed(1)} MB together. The limit is 50 MB, so leave out videos and data files and keep the code.`);
+  if (total > MAX_SUBMIT_BYTES) return submitProblem(`Your files are ${(total / 1048576).toFixed(1)} MB together. The limit is 50 MB, so leave out videos and data files and keep the code.`);
   const body = new FormData();
   pendingFiles.forEach(f => body.append('files', f));
   body.append('checklist', byId('submit-revision').dataset.seen || '[]');
@@ -543,7 +553,7 @@ async function submitAssignment() {
       holder.firstChild.setAttribute('role', 'status');
       return;
     }
-    if (!ok) throw Error(data.detail);
+    if (!ok) return;  // the reason is already on the screen, beside the button
     btn.disabled = false;
     closeSubmitPopup();
     byId('submit-revision').dataset.owner = '';

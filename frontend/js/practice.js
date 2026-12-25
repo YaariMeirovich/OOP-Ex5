@@ -1,5 +1,6 @@
 /* The practice area of a course, for students: one question at a time, and each kind of question has its own way to answer it.
    A kind is one class below, like the classes of the server (core/models/practice.py). The rest of the file treats them all the same. */
+const PRACTICE_DRAFTS = 'smartclass-practice';
 (function () {
   const box = byId('practice'), body = makeNode('div', 'pr-body');
   const heading = makeNode('h2', '', 'Practice zone'), add = makeButton('btn btn-quiet btn-sm hidden', 'New questions', () => { creating = !creating; draw(); });
@@ -11,10 +12,28 @@
   const RESULTS = {right: '✓ Right', partly: 'Partly right', wrong: 'Not yet'};
   let data = null, course = null, current = null, creating = false, busy = false, again = null;
   const drafts = new Map(), pictures = new Map();  // answers that were typed or chosen, and not sent
+  let owner = null;                                // whose answers these are
+  // Typed answers survive a reload of this tab, like the question in discussion.js.
+  function openDrafts() {
+    if (owner === currentUser.email) return;
+    owner = currentUser.email;
+    course = null;
+    drafts.clear(); pictures.clear();
+    try {
+      const saved = JSON.parse(sessionStorage.getItem(PRACTICE_DRAFTS));
+      if (saved?.who === owner) saved.answers.forEach(([id, text]) => drafts.set(id, text));
+    } catch { /* private mode */ }
+    keepDrafts();
+  }
+  function keepDrafts() {
+    const answers = [...drafts].filter(([, text]) => text.trim());
+    try { if (answers.length) sessionStorage.setItem(PRACTICE_DRAFTS, JSON.stringify({who: owner, answers})); else sessionStorage.removeItem(PRACTICE_DRAFTS); } catch { /* private mode */ }
+  }
   const path = () => `/api/courses/${encodeURIComponent(course)}/practice`;
 
   async function load() {
     if (!currentCourseId || currentUser?.role !== 'student') return;
+    openDrafts();
     if (course !== currentCourseId) { course = currentCourseId; data = null; current = null; creating = false; again = null; body.replaceChildren(); }
     const wanted = course;
     try {
@@ -32,7 +51,11 @@
     const list = data.questions;
     add.classList.toggle('hidden', !data.can_create || !data.sources.length);
     add.setAttribute('aria-expanded', String(creating));
-    if (!list.some(question => question.id === current)) current = (list.find(question => !solved(question)) || list[0])?.id ?? null;
+    if (!list.some(question => question.id === current)) {
+      const started = list.find(question => drafts.get(question.id)?.trim());
+      current = (started || list.find(question => !solved(question)) || list[0])?.id ?? null;
+      if (started?.answer) again = current;
+    }
     const parts = [];
     if (creating) parts.push(newForm());
     else if (data.stuck.length) parts.push(stuckBox());
@@ -164,6 +187,7 @@
     data.questions = data.questions.map(question => (question.id === fresh.id ? fresh : question));
     again = null;
     drafts.delete(fresh.id);
+    keepDrafts();
     pictures.delete(fresh.id);
     draw();
     focusIfLost(body.querySelector('.pr-result'));
@@ -184,7 +208,7 @@
       const form = makeNode('form', 'pr-answer'), field = makeNode('textarea', this.fieldClass);
       Object.assign(field, {maxLength: 8000, rows: this.rows, value: drafts.get(question.id) ?? question.answer?.text ?? ''});
       field.setAttribute('aria-label', 'Your answer');
-      field.addEventListener('input', () => { drafts.set(question.id, field.value); missing.textContent = ''; });
+      field.addEventListener('input', () => { drafts.set(question.id, field.value); keepDrafts(); missing.textContent = ''; });
       const missing = makeNode('p', 'pr-missing'), check = makeNode('button', 'btn btn-ink', data.can_create ? 'Check my answer' : 'Compare with the solution');
       missing.setAttribute('role', 'alert');
       check.type = 'submit';

@@ -81,12 +81,28 @@ async function callToLecture(note) {
   try {
     const {is_active, course_title} = await api(`/api/sessions/${note.target_id}/status`);
     if (!is_active || currentUser?.email !== user) return;
-    if ((busy || turn !== turns) && !await sure(`The lecture in "${course_title}" has started. Enter now?`, 'Enter the lecture')) return;
+    if ((busy || turn !== turns) && !await askToEnter(note.target_id, course_title)) return;
     if (currentSessionId === note.target_id) return;  // already there in another way
     api(`/api/notifications/${note.id}/read`, {method: 'POST'}).then(loadNotifications).catch(() => {});
     await openLecture(note.target_id);
     showToast('The lecture has started');
   } catch (error) { showToast(note.title); }
+}
+
+// The question leaves the screen when the lecture is over before it was answered.
+async function askToEnter(sessionId, courseTitle) {
+  const answer = sure(`The lecture in "${courseTitle}" has started. Enter now?`, 'Enter the lecture', {uninvited: true}), mine = answerSure;
+  const watch = setInterval(async () => {
+    const over = await api(`/api/sessions/${sessionId}/status`).then(({is_active}) => !is_active, error => error.status === 404);
+    if (over && answerSure === mine) { mine(false); showToast('This lecture has already ended.'); }
+  }, 5000);
+  try { return await answer; } finally { clearInterval(watch); }
+}
+
+// A new grade stays unread until its assignment is on the screen: opening the course is not enough.
+function markGradeRead(assignmentId) {
+  const unread = notificationState.items.filter(note => !note.read && ['grade_approved', 'revision_requested'].includes(note.kind) && note.target_id === assignmentId);
+  if (unread.length) Promise.all(unread.map(note => api(`/api/notifications/${note.id}/read`, {method: 'POST'}))).then(loadNotifications).catch(error => console.warn(error));
 }
 
 async function markCourseNotificationsRead(courseId) {

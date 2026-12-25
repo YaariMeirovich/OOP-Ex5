@@ -19,7 +19,7 @@ document.addEventListener('keydown', event => {
   const items = [...dialog.querySelectorAll('button, input, textarea, select, a[href]')].filter(el => !el.disabled && el.offsetParent);
   if (!items.length) return;
   const first = items[0], last = items[items.length - 1], inside = dialog.contains(document.activeElement);
-  if (event.shiftKey ? (!inside || document.activeElement === first) : (!inside || document.activeElement === last)) {
+  if (event.shiftKey ? (!inside || document.activeElement === first || document.activeElement.id === 'sure-dialog') : (!inside || document.activeElement === last)) {
     event.preventDefault();
     (event.shiftKey ? last : first).focus();
   }
@@ -27,10 +27,11 @@ document.addEventListener('keydown', event => {
 
 /* A yes or no question, in a window of the page: if (await sure('Remove this question?', 'Remove')) …
    The first question of the text is the title, and what follows it stands below. A button that deletes is red,
-   and then the keyboard starts at "Cancel". Closing the window in any way is a no. */
+   and then the keyboard starts at "Cancel". Closing the window in any way is a no.
+   uninvited: the question comes by itself, maybe while somebody types, so no button has the focus and no key answers it. */
 const QUESTION = /^((?:"[^"]*"|״[^״]*״|[^"״?])*\?)\s*([^]*)$/;
 let answerSure = null;
-function sure(text, yes, {danger = false} = {}) {
+function sure(text, yes, {danger = false, uninvited = false} = {}) {
   answerSure?.(false);
   const said = SC_I18N.t(text), [, title, rest] = QUESTION.exec(said) || [];
   const short = title && title.length <= 90;
@@ -40,7 +41,7 @@ function sure(text, yes, {danger = false} = {}) {
   byId('sure-yes').classList.toggle('is-danger', danger);
   return new Promise(resolve => {
     answerSure = answer => { answerSure = null; closeDialog('sure-overlay'); resolve(answer); };
-    openDialog('sure-overlay', danger ? 'sure-no' : 'sure-yes');
+    openDialog('sure-overlay', uninvited ? 'sure-dialog' : danger ? 'sure-no' : 'sure-yes');
   });
 }
 
@@ -61,7 +62,7 @@ function ask({title, label, submit, note = '', value = '', maxLength = 5000, man
   byId('ask-title').textContent = title;
   byId('ask-label').textContent = label;
   byId('ask-submit').textContent = submit;
-  byId('ask-error').textContent = '';
+  byId('ask-error').textContent = byId('ask-done').textContent = '';
   Object.assign(input, {maxLength, value});
   byId('ask-choices').classList.toggle('hidden', !choices.length);
   byId('ask-choices').replaceChildren(...choices.map(([name, email]) => {
@@ -79,7 +80,7 @@ byId('ask-form').addEventListener('submit', async event => {
   const save = askSave, value = byId(askInput).value.trim(), button = byId('ask-submit');
   if (!save || !value || button.disabled) return;
   button.disabled = true;
-  byId('ask-error').textContent = '';
+  byId('ask-error').textContent = byId('ask-done').textContent = '';
   try {
     await save(value);
     if (askSave === save) closeAsk();

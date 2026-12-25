@@ -57,10 +57,12 @@ function liveSocket(path, {onMessage, onConnection, onStop}) {
 }
 
 /* Which way a key moves the slides: 1 next, -1 previous, 0 not ours. "Next" is on the left in Hebrew,
-   so the left arrow means next there: an arrow key always does what the button on its side does. */
-function slideStep(event) {
+   so the left arrow means next there: an arrow key always does what the button on its side does.
+   A clicker sends Page Down and Page Up. They move the slides only where a lecturer presents, and scroll everywhere else. */
+function slideStep(event, clicker = false) {
   if (event.defaultPrevented || event.ctrlKey || event.altKey || event.metaKey || event.shiftKey) return 0;
   if (event.target.closest?.('input, textarea, select, [contenteditable]')) return 0;
+  if (clicker && (event.key === 'PageDown' || event.key === 'PageUp')) return event.key === 'PageDown' ? 1 : -1;
   const forward = document.documentElement.dir === 'rtl' ? 'ArrowLeft' : 'ArrowRight';
   if (event.key === forward) return 1;
   return event.key === 'ArrowLeft' || event.key === 'ArrowRight' ? -1 : 0;
@@ -135,7 +137,11 @@ window.SCLive = (() => {
   const classSlide = () => mover.wanted || state.slide;
   const slideNow = () => !state?.slide_count ? 0
     : state.is_active ? classSlide() : Math.min(browsing || 1, state.slide_count);
-  const writingNote = () => Boolean(document.activeElement?.closest('.ls-note')?.elements.note.value.trim());
+  // A note that is being written, or that was written and not sent.
+  function writingNote() {
+    const field = parts.note.elements.note, words = field.value.trim();
+    return Boolean(words) && (document.activeElement === field || words !== (marks.get(parts.noteSlide) || ''));
+  }
 
   function open(sessionId) {
     close();
@@ -247,7 +253,7 @@ window.SCLive = (() => {
     const slide = slideNow(), lost = marks.has(slide), note = marks.get(slide) || '';
     parts.pulse.classList.toggle('on', lost);  // the words of the button say it, so no second state is read aloud
     parts.pulse.textContent = lost ? 'I understand now' : "I'm lost";
-    // The class moves on, and a note that is being written stays with the slide it is about.
+    // The class moves on, and a note that was not sent stays with the slide it is about.
     const held = writingNote() ? parts.noteSlide : slide, late = held !== slide;
     parts.noteSlide = held;
     parts.note.classList.toggle('hidden', !lost && !late);
@@ -291,6 +297,7 @@ window.SCLive = (() => {
       if (!staff()) nav.append(fullButton(main));
       // The lecturer moves the slides all the time, so on a laptop the buttons stand above the slide, always in sight.
       main.append(...(live && staff() ? [nav, board] : [board, nav]));
+      if (live && !staff()) main.append(voteStrip());
       body.appendChild(main);
     } else if (staff()) body.appendChild(uploadBox(live));
 
@@ -334,6 +341,7 @@ window.SCLive = (() => {
       if (field.value.trim()) sendMark(true, field.value.trim(), parts.noteSlide);
       else field.focus();
     });
+    field.addEventListener('blur', () => { if (state?.is_active && !field.value.trim()) draw(); });  // deleted: it does not hold its slide any more
     return form;
   }
 
@@ -345,7 +353,7 @@ window.SCLive = (() => {
       if (main.classList.contains('is-full')) return over(false);
       try { await main.requestFullscreen(); } catch (error) { over(true); }
     });
-    const say = full => { button.textContent = full ? 'Exit full screen' : 'Full screen'; };
+    const say = full => { button.textContent = full ? 'Exit full screen' : 'Full screen'; refreshVoteBar(); };
     const over = on => {
       main.classList.toggle('is-full', on);
       main.popover = on ? 'manual' : null;  // above everything else on the page, whatever is around the slide
@@ -356,6 +364,17 @@ window.SCLive = (() => {
     main.addEventListener('fullscreenchange', () => say(Boolean(document.fullscreenElement)));
     main.leaveFull = () => over(false);
     return button;
+  }
+  // The bar "A poll is open" is outside the slide, so the whole screen has its own (refreshVoteBar in discussion.js).
+  function voteStrip() {
+    const strip = makeNode('div', 'ls-vote-bar ls-full-vote hidden'), text = makeNode('span');
+    text.setAttribute('role', 'status');
+    strip.append(text, makeButton('btn btn-marker btn-sm', 'Vote now', async () => {
+      if (document.fullscreenElement) await document.exitFullscreen();
+      leaveFull();
+      goToOpenPoll();
+    }));
+    return strip;
   }
   const leaveFull = () => { document.querySelector('.ls-main.is-full')?.leaveFull(); document.body.classList.remove('slide-over'); };
   document.addEventListener('keydown', event => { if (event.key === 'Escape') leaveFull(); });
@@ -468,7 +487,7 @@ window.SCLive = (() => {
       const mark = await api(`/api/sessions/${session}/lost`, {method: 'POST', json: {lost, slide, ...(note === undefined ? {} : {note})}});
       if (id !== session) return;
       setMark(mark);
-      if (note) document.activeElement?.closest('.ls-note') && document.activeElement.blur();
+      if (note) { parts.note.elements.note.value = mark.note || ''; document.activeElement?.closest('.ls-note') && document.activeElement.blur(); }
       draw();
     } catch (error) { showToast(error.message, true); }
     finally { sending = false; }
@@ -483,7 +502,7 @@ window.SCLive = (() => {
 
   document.addEventListener('keydown', event => {
     if (!state || !parts?.back || document.querySelector('.join-overlay:not(.hidden)')) return;
-    const by = slideStep(event);
+    const by = slideStep(event, state.is_active);  // in class only the lecturer has these buttons
     if (by) { event.preventDefault(); step(by); }
   });
 

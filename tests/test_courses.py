@@ -4,6 +4,7 @@ import pytest
 from backend.accounts import auth
 from backend.classroom import media
 from backend.core import models
+from backend.core.database import SessionLocal
 from backend.courses import courses
 from backend.homework import assignments
 from conftest import COURSE, LECTURER, OTHER_LECTURER, OUTSIDER, STUDENT, STUDENT2
@@ -253,3 +254,12 @@ def test_a_student_sees_only_their_own_waiting_requests(outsider, student, lectu
     outsider.post("/api/courses/join", json={"course_id": COURSE})
     assert outsider.get("/api/join-requests").json() == [COURSE]
     assert student.get("/api/join-requests").json() == [] == lecturer.get("/api/join-requests").json()
+
+
+def test_a_new_grade_is_not_read_by_opening_the_course(student, lecture):
+    with SessionLocal() as db:
+        for kind in ("grade_approved", "new_assignment"):
+            db.add(models.Notification(recipient_email=STUDENT, course_id=COURSE, kind=kind, title=kind, message="x", target_type="assignment", target_id=1))
+        db.commit()
+    assert student.post("/api/notifications/read-course", json={"course_id": COURSE}).json()["updated"] == 2
+    assert [n["kind"] for n in notifications(student)["items"] if not n["read"]] == ["grade_approved"]

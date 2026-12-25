@@ -33,7 +33,8 @@ function scanAgain(method) {
 
 function checkinErrorCard(error, method) {
   switch (error.code) {
-    case 'QR_EXPIRED':
+    case 'QR_EXPIRED':  // also what the server says about a wrong digit
+      if (method === 'typed') return {title: 'That code did not work', text: 'Check the digits. If they are right, the code on the board has already changed, so type the new one.', label: 'Type the code', action: 'type'};
       return {title: 'That code is not valid now', text: 'The code on the board changes every 10 seconds, so use the one showing now.', ...scanAgain(method)};
     case 'CLOSED':
       return {title: 'Check-in is closed', text: 'Ask your lecturer to reopen it before you leave the room.', label: 'Check again', action: 'refresh'};

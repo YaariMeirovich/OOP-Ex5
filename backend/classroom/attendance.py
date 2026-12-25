@@ -199,6 +199,8 @@ def live_state(session_id: int, user: auth.CurrentUser, db: auth.Db):
     approved = lecture.approved_at is not None
     # After the approval these are the students of the report, whoever joined or left later.
     people = dict(lecture.class_list.people) if lecture.class_list else enrolled_now(db, lecture.course_id)
+    # Whoever joined after the approval was not absent, but the lecturer can still add them by hand.
+    can_come = {**enrolled_now(db, lecture.course_id), **people}
     photo = None
     if lecture.photo_counts:
         photo = {**count.summarize(lecture.photo_counts), "counted_at": iso(lecture.photo_counted_at)}
@@ -209,7 +211,7 @@ def live_state(session_id: int, user: auth.CurrentUser, db: auth.Db):
                          for r in records],
             "photo": photo, "headcount": lecture.headcount,
             "crosscheck": room_check(db, lecture).as_dict(),
-            "exceptions": exceptions.lecturer_view(lecture, people, {r.student_email: r.timestamp for r in records}),
+            "exceptions": exceptions.lecturer_view(lecture, can_come, {r.student_email: r.timestamp for r in records}),
             "attendance_approved": approved, "approved_at": iso(lecture.approved_at),
             "approved_with_discrepancy": lecture.approved_with_discrepancy, "report_ready": approved,
             "class_list_saved": lecture.class_list is not None}

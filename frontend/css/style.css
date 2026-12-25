@@ -679,7 +679,7 @@ html[dir="rtl"] .notice-entry.unread { box-shadow: inset -3px 0 var(--marker); }
 html[dir="rtl"] :is(#current-course-title, #course-description-text, #assignment-view-title, #assignment-instructions, #assignment-rubric-text,
   .course-title, .course-assignment-title, .poll-card > strong, .sc-poll-option > span:first-child, .sc-poll-comment span,
   .forum-post > p, .forum-post > strong, .forum-reply, .feedback-item p, .my-review-text, .my-review-cols li, .my-criteria td,
-  .roster-name, .sc-checkin-row, .side-link span, #session-course-name, .notice-entry span) { unicode-bidi: plaintext; }
+  .roster-name, .sc-checkin-row, .side-link span, #session-course-name) { unicode-bidi: plaintext; }
 
 /* rename in place */
 .title-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }

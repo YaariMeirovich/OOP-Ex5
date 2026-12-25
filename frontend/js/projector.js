@@ -158,11 +158,11 @@ byId('pj-switch').addEventListener('click', () => {
   projector.showPoll = main === 'slide';
   drawProjector();
 });
-// A lecturer with a clicker usually has this window in front. Clickers send Page Down and Page Up.
+// A lecturer with a clicker usually has this window in front.
 document.addEventListener('keydown', event => {
   const state = projector.state;
   if (!state?.is_active || !state.slide_count) return;
-  const by = event.key === 'PageDown' ? 1 : event.key === 'PageUp' ? -1 : slideStep(event);
+  const by = slideStep(event, true);
   if (!by) return;
   event.preventDefault();
   // The class is busy with a vote: a press on the clicker must not move a slide that nobody sees.

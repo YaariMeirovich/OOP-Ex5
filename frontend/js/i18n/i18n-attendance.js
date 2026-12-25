@@ -7,6 +7,8 @@ Object.assign((window.SC_HE = window.SC_HE || {}), {
   "Type the new code": "הקלידו את הקוד החדש",
   "Choose a new picture": "בחרו תמונה חדשה",
   "That code is not valid now": "הקוד כבר לא בתוקף",
+  "That code did not work": "הקוד לא התקבל",
+  "Check the digits. If they are right, the code on the board has already changed, so type the new one.": "בדקו את הספרות. אם הן נכונות, הקוד על הלוח כבר התחלף, אז הקלידו את החדש.",
   "The code on the board changes every 10 seconds, so use the one showing now.": "הקוד מתחלף כל 10 שניות. השתמשו בקוד שמוצג עכשיו.",
   "Check-in is closed": "רישום הנוכחות סגור",
   "Ask your lecturer to reopen it before you leave the room.": "בקשו מהמרצה לפתוח אותו שוב.",
@@ -165,7 +167,8 @@ Object.assign((window.SC_HE = window.SC_HE || {}), {
   "The same room from up to three angles. One photo is enough. The estimate appears on the lecturer's screen.": "צלמו את אותה כיתה מזווית אחת, שתיים או שלוש. תמונה אחת מספיקה. ההערכה מופיעה במסך המרצה.",
   "The estimate is on the lecturer's screen.": "ההערכה מופיעה במסך המרצה.",
   "Sent. The photos disagree": "נשלח. התמונות נותנות מספרים שונים",
-  "This photo cannot be used": "אי אפשר להשתמש בתמונה הזאת"
+  "This photo cannot be used": "אי אפשר להשתמש בתמונה הזאת",
+  "Approve anyway": "אישור בכל זאת"
 });
 (window.SC_HE_PATTERNS = window.SC_HE_PATTERNS || []).push(
   [/^(?:(\d+) present )?of (\d+) students? in the course$/, (m, came, all) =>
@@ -182,6 +185,8 @@ Object.assign((window.SC_HE = window.SC_HE || {}), {
   [/^The photos show (\d+-\d+)\. Save (\d+) anyway\?$/, (m, range, n) => `בתמונות נראים ${range}. לשמור ${n} בכל זאת?`],
   [/^(\d+) wait for you$/, (m, n) => `${n} בקשות מחכות לכם`],
   [/^Accept all (\d+)$/, (m, n) => `אישור כל ה-${n}`],
+  [/^(\d+) arrived late$/, (m, n) => (n === '1' ? 'אחד הגיע באיחור' : `${n} הגיעו באיחור`)],
+  [/^(\d+) from home$/, (m, n) => (n === '1' ? 'אחד מהבית' : `${n} מהבית`)],
   [/^(\d+) without a phone$/, (m, n) => (n === '1' ? 'סטודנט אחד בלי טלפון' : `${n} בלי טלפון`)],
   [/^This includes (\d+) students without a phone\.$/, (m, n) => `כולל ${n} סטודנטים בלי טלפון.`],
   [/^(\d+) requests from home still wait\. You can decide after the lecture too\.$/, (m, n) => `${n} בקשות מהבית עדיין מחכות. אפשר להחליט גם אחרי ההרצאה.`],

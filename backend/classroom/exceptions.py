@@ -93,7 +93,7 @@ def receipt(db, lecture, email: str) -> dict:
 
 
 def lecturer_view(lecture, people: dict[str, str], came: dict) -> dict:
-    """people = the students this lecture is about, came = the time of every check-in. Who is in neither can be added."""
+    """people = the students of the lecture and whoever joined the course later, came = the time of every check-in. Who is in neither can be added."""
     rows = sorted(lecture.exceptions, key=lambda row: row.id)
     known = set(came) | {row.student_email for row in rows if row.status != "declined"}
     return {"call_number": call_number(lecture) if lecture.is_active else None,
@@ -139,9 +139,8 @@ def add_exception(session_id: int, body: Addition, user: auth.CurrentUser, db: a
     email = body.email.strip().lower()
     with write_lock(db):
         lecture = lecture_for_lecturer(db, session_id, user)
-        if lecture.class_list:
-            name = dict(lecture.class_list.people).get(email)
-        else:
+        name = dict(lecture.class_list.people).get(email) if lecture.class_list else None
+        if not name:  # also somebody who joined the course after the approval
             enrolled = db.query(models.StudentCourse).filter_by(course_id=lecture.course_id, student_email=email).first()
             person = db.query(models.User).filter_by(email=email).first()
             name = enrolled and (person.name if person else email)

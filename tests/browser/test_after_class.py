@@ -118,7 +118,39 @@ def test_present_is_said_only_when_the_check_ins_are_everybody(people, api, clas
     assert "אחד נכח מתוך 3 סטודנטים בקורס" in lecturer.inner_text("#summary-count-text")
     lecturer.evaluate("SC_I18N.toggle()")
     api(lecturer, "POST", f"/api/sessions/{classroom.id}/exceptions", {"email": "student2@example.com", "kind": "late"})
-    lecturer.wait_for_selector("#summary-count-text:has-text('1 checked in')")  # two are present now
+    lecturer.wait_for_selector("#summary-count-text:has-text('2 present of 3 students in the course · 1 checked in · 1 arrived late')")
+    assert "2 נכחו מתוך 3 סטודנטים בקורס · אחד נרשם · אחד הגיע באיחור" in in_hebrew(lecturer, "#summary-count-text")
+    api(lecturer, "POST", f"/api/sessions/{classroom.id}/close", {"approve_mismatch": False})
+    lecturer.wait_for_selector("#tab-attendance .tab-figure:text-is('2')", state="attached")
+    api(lecturer, "POST", f"/api/sessions/{classroom.id}/exceptions", {"email": "student3@example.com", "kind": "no_phone"})
+    lecturer.evaluate("loadLecturerLiveState()")
+    lecturer.wait_for_selector("#tab-attendance .tab-figure:text-is('3')", state="attached")
+    lecturer.click("#tab-attendance")
+    assert lecturer.locator("#attendance-seats i.on").count() == 3
+
+
+def in_hebrew(page, selector):
+    page.evaluate("SC_I18N.toggle()")
+    text = page.inner_text(selector)
+    page.evaluate("SC_I18N.toggle()")
+    return text
+
+
+def test_nobody_to_add_after_class_shows_no_empty_box(people, api, classroom):
+    lecturer = classroom.lecturer
+    check_in(api, lecturer, classroom.id, *(people(f"student{n}@example.com") for n in ("", 2, 3)))
+    api(lecturer, "POST", f"/api/sessions/{classroom.id}/close", {"approve_mismatch": True})
+    open_lecture(lecturer, classroom.id)
+    lecturer.click("#tab-attendance")
+    lecturer.wait_for_selector("#summary-count-text:has-text('3 present')")
+    assert lecturer.is_hidden("#attendance-exceptions")
+    # Somebody joins the course later: there is a person to add again.
+    api(lecturer, "POST", f"/api/courses/{COURSE}/students", {"emails": ["extra1@example.com"]})
+    lecturer.evaluate("loadLecturerLiveState()")
+    lecturer.click("#attendance-exceptions summary")
+    lecturer.select_option("#attendance-exceptions select >> nth=0", "extra1@example.com")
+    lecturer.click("#attendance-exceptions .ax-add button")
+    lecturer.wait_for_selector("#summary-count-text:has-text('4 present · 3 checked in · 1 arrived late')")
 
 
 def test_a_message_never_covers_the_vote(people, api, classroom):

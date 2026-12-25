@@ -96,3 +96,33 @@ def test_a_prepared_poll_is_changed_and_removed(people):
     agree(lecturer)
     lecturer.wait_for_selector("#course-view-section:not(.hidden)")
     assert lecturer.is_hidden("#drafts")
+
+
+def test_a_poll_that_was_not_saved_is_never_lost(people):
+    lecturer = people("lecturer@example.com")
+    prepare(lecturer)
+    write_poll(lecturer, "What is on top?", ["A", "B"])
+    lecturer.click(".draft-polls .panel-top button")
+    lecturer.fill("#draft-poll-question", "Half a poll")
+    lecturer.fill(".draft-poll-form .poll-option-row input >> nth=0", "First")
+    lecturer.select_option("#draft-poll-kind", "concept")
+
+    def still_there():
+        expect(lecturer.locator(".draft-poll-form .sc-feedback")).to_have_text("This poll is not saved yet.")
+        expect(lecturer.locator("#draft-poll-question")).to_have_value("Half a poll")
+        assert lecturer.input_value(".draft-poll-form .poll-option-row input >> nth=0") == "First"
+        assert lecturer.input_value("#draft-poll-kind") == "concept"
+    lecturer.click("#draft-view-section .crumb")
+    lecturer.click("#drafts-list .course-assignment-tile")
+    still_there()
+    lecturer.reload()
+    still_there()
+    lecturer.click(".draft-poll .row-edit")  # another poll opens in its place
+    expect(lecturer.locator("#draft-poll-question")).to_have_value("What is on top?")
+    lecturer.click("#btn-start-draft")
+    still_there()  # and the lecture does not start without it
+    assert lecturer.is_hidden("#sure-overlay") and "not saved yet" in lecturer.inner_text("#app-toast")
+    lecturer.click(".draft-poll-form .btn-quiet")
+    lecturer.click("#btn-start-draft")
+    agree(lecturer)
+    lecturer.wait_for_selector("#session-header.live")

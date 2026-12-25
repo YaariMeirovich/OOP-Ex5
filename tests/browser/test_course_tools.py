@@ -203,6 +203,17 @@ def test_students_join_by_email(people, api):
     student = people("extra1@example.com", phone=True)
     student.wait_for_selector(".course-card >> nth=1")
     assert COURSE in str(api(student, "GET", "/api/courses"))
+    # A bad address is always said, also beside a good one. A name is not a bad address.
+    lecturer.click("#btn-add-student")
+    lecturer.fill("#ask-lines", "noa.example.com, new1@example.com\nNoa Levi, new2@example.com\nnoa.levi <new3@example.com>")
+    lecturer.click("#ask-submit")
+    lecturer.wait_for_selector("#ask-error:has-text('noa.example.com')")
+    assert lecturer.input_value("#ask-lines") == "noa.example.com" and "added" not in lecturer.inner_text("#ask-error")
+    assert lecturer.inner_text("#ask-done") == "✓ 3 students were added."
+    colours = lecturer.evaluate("['#ask-done', '#ask-error'].map(id => getComputedStyle(document.querySelector(id)).color)")
+    assert colours[0] != colours[1]
+    lecturer.evaluate("SC_I18N.toggle()")
+    assert lecturer.inner_text("#ask-done") == "✓ 3 סטודנטים נוספו."
 
 
 def test_the_course_shows_one_part_at_a_time_and_keeps_the_place(people, classroom):

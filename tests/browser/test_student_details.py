@@ -1,0 +1,233 @@
+"""Small faults that people found while they studied with the site as students."""
+import re
+from datetime import date, timedelta
+
+import pytest
+from playwright.sync_api import expect
+
+from .conftest import COURSE, open_checkin, open_lecture
+from .test_course_link import start
+from .test_course_tools import open_tab, questions  # noqa: F401 (a fixture)
+
+STUDENT = "student@example.com"
+CONTRAST = """button => {
+  const canvas = document.createElement('canvas').getContext('2d', {willReadFrequently: true});
+  const seen = (...colors) => { canvas.fillStyle = '#fff'; canvas.fillRect(0, 0, 1, 1);
+    colors.forEach(color => { canvas.fillStyle = color; canvas.fillRect(0, 0, 1, 1); });
+    const [r, g, b] = [...canvas.getImageData(0, 0, 1, 1).data].map(v => (v /= 255) <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4);
+    return .2126 * r + .7152 * g + .0722 * b; };
+  const under = [];  // a button without a colour of its own shows what is behind it
+  for (let node = button; node; node = node.parentElement) under.unshift(getComputedStyle(node).backgroundColor);
+  const [a, b] = [seen(...under), seen(...under, getComputedStyle(button).color)].sort((a, b) => b - a);
+  return (a + .05) / (b + .05);
+}"""
+
+
+@pytest.fixture
+def homework(people, server):
+    lecturer = people("lecturer@example.com")
+    made = lecturer.request.post(f"{server.url}/api/courses/{COURSE}/assignments", multipart={
+        "title": "Recursion exercise", "description": "Solve it", "due_date": str(date.today() + timedelta(days=9))})
+    return lecturer, made.json()["assignment_id"]
+
+
+def hand_in(page, server, assignment, *files):
+    answer = page.request.post(f"{server.url}/api/assignments/{assignment}/submissions", multipart={
+        "files": files[0]} if len(files) == 1 else {f"file{'s' * (n == 0)}": file for n, file in enumerate(files)})
+    assert answer.ok, answer.text()
+
+
+def code(name="stack.py"):
+    return {"name": name, "mimeType": "text/plain", "buffer": b"stack = []"}
+
+
+@pytest.mark.parametrize("layer", [False, True], ids=["browser", "iphone"])
+def test_a_poll_calls_also_in_full_screen(people, api, classroom, layer):
+    classroom.slides(3)
+    student = people(STUDENT, phone=layer, hebrew=True)
+    if layer:
+        student.evaluate("() => { Element.prototype.requestFullscreen = () => Promise.reject(new Error('not on an iPhone')); }")
+    open_lecture(student, classroom.id)
+    student.click(".ls-full")
+    strip = student.locator(".ls-full-vote")
+    student.wait_for_function("document.querySelector('.ls-main').matches(':fullscreen, .is-full')")
+    expect(strip).to_be_hidden()
+    api(classroom.lecturer, "POST", f"/api/sessions/{classroom.id}/polls", {
+        "question": "Which end?", "options": ["Top", "Bottom"], "duration_seconds": None, "is_active": True})
+    expect(strip).to_be_visible()
+    assert strip.locator("span").evaluate(CONTRAST) >= 4.5
+    box, size = strip.bounding_box(), student.viewport_size
+    assert box["x"] >= 0 and box["x"] + box["width"] <= size["width"] and box["y"] + box["height"] <= size["height"]
+    strip.locator("button").click()
+    student.wait_for_function("!document.querySelector('.ls-main').matches(':fullscreen, .is-full')")
+    expect(strip).to_be_hidden()
+    expect(student.locator("button.sc-poll-option").first).to_be_in_viewport()
+    student.locator("button.sc-poll-option").first.click()
+    student.wait_for_function("!pollWaitingForMe()")
+    student.click(".ls-full")  # nothing waits any more
+    student.wait_for_timeout(300)
+    expect(strip).to_be_hidden()
+
+
+def test_the_buttons_on_the_slide_can_be_read_under_the_pointer(people, classroom):
+    classroom.slides(3)
+    student = people(STUDENT)
+    open_lecture(student, classroom.id)
+    student.add_style_tag(content="* { transition: none !important; }")
+    buttons = [".ls-full", ".ls-pulse", ".ls-ask"]
+    for full in (False, True):
+        if full:
+            student.click(".ls-full")
+            student.wait_for_function("document.fullscreenElement")
+            buttons = [".ls-full"]
+        for button in buttons:
+            student.hover(button)
+            assert student.locator(button).evaluate(CONTRAST) >= 4.5, button
+
+
+def test_a_student_without_a_course_and_lectures_reads_hebrew(people, api):
+    lecturer = people("lecturer2@example.com")
+    course = api(lecturer, "POST", "/api/courses", {"title": "Empty"})["course_id"]
+    page = people(STUDENT, hebrew=True)
+    lines = page.evaluate("""() => ['Open the link that your lecturer sent, or paste it in “Join a course”.',
+        'No lectures yet. They appear here when they end.', 'Submitted file: 2 files: queue.py, notebook.png'].map(SC_I18N.t)""")
+    assert course and lines[2] == "הוגשו 2 קבצים: queue.py, notebook.png"
+    assert not any(re.search("[a-z]{3}", line) for line in lines[:2]), lines
+
+
+def test_the_words_of_the_lecturer_stay_with_the_old_grade(people, api, server, homework):
+    lecturer, assignment = homework
+    student = people(STUDENT)
+    hand_in(student, server, assignment, code())
+    sent = api(lecturer, "GET", f"/api/assignments/{assignment}/submissions")[0]
+    api(lecturer, "POST", f"/api/submissions/{sent['id']}/grade", {
+        "grade": 81, "approved": True, "version": sent["version"], "feedback": "Look at the empty stack."})
+    student.evaluate("id => openAssignmentView(id, 'Recursion exercise')", assignment)
+    expect(student.locator(".lecturer-words")).to_have_text("Look at the empty stack.")
+    student.click("#open-submit-popup")
+    student.set_input_files("#student-file-upload", code("stack2.py"))
+    student.click("#submit-assignment-button")
+    student.wait_for_selector(".my-waiting")
+    expect(student.locator(".my-grade")).to_contain_text("81")
+    expect(student.locator(".lecturer-words")).to_have_text("Look at the empty stack.")
+    # Graded again without new words: the old words are still beside the old grade.
+    sent = api(lecturer, "GET", f"/api/assignments/{assignment}/submissions")[0]
+    api(lecturer, "POST", f"/api/submissions/{sent['id']}/grade", {"grade": 90, "approved": True, "version": sent["version"]})
+    student.evaluate("loadMyAssignmentSubmission()")
+    expect(student.locator(".my-grade")).to_contain_text("90")
+    expect(student.locator("#student-feedback-box")).to_contain_text("Look at the empty stack.")
+
+
+def test_a_practice_answer_survives_a_reload_for_its_owner_only(people, questions):  # noqa: F811
+    phone = people(STUDENT, phone=True)
+    open_tab(phone, "practice")
+    phone.click(".pr-step >> nth=2")
+    phone.fill(".pr-answer textarea", "First come, first served")
+    phone.reload()
+    phone.wait_for_selector("#course-view-section:not(.hidden)")
+    open_tab(phone, "practice")
+    expect(phone.locator(".pr-answer textarea")).to_have_value("First come, first served")
+    phone.click(".pr-answer button[type=submit]")  # sent: nothing is kept
+    phone.wait_for_selector(".pr-result")
+    assert "First come" not in phone.evaluate("JSON.stringify(sessionStorage)")
+    phone.click(".pr-step >> nth=1")
+    phone.fill(".pr-answer textarea", "mine = 1")
+    phone.evaluate("logout()")
+    phone.wait_for_selector("#login-section:not(.hidden)")
+    assert "mine" not in phone.evaluate("JSON.stringify(sessionStorage)")
+    phone.evaluate("""async () => { const json = {email: 'student2@example.com'}, {demo_code: code} = await api('/api/auth/request-otp', {method: 'POST', json});
+        await api('/api/auth/verify-otp', {method: 'POST', json: {...json, code}}); enterApp(await api('/api/auth/me'), true); }""")
+    open_tab(phone, "practice")
+    phone.click(".pr-step >> nth=1")
+    expect(phone.locator(".pr-answer textarea")).to_have_value("")
+
+
+def test_a_note_that_was_not_sent_waits_beside_its_own_slide(people, api, classroom):
+    lecturer, student = classroom.lecturer, people(STUDENT)
+    classroom.slides()
+    open_lecture(student, classroom.id)
+    student.click(".ls-pulse")
+    student.fill(".ls-note input", "What does pop return?")
+    student.click("#session-forum-input")
+    api(lecturer, "POST", f"/api/sessions/{classroom.id}/slide", {"slide": 2})
+    student.wait_for_function("SCLive.view().slide === 2")
+    expect(student.locator(".ls-note input")).to_have_value("What does pop return?")
+    expect(student.locator(".ls-pulse-note")).to_have_text("Your note is about slide 1.")
+    student.click(".ls-note button")
+    expect(student.locator(".ls-note")).to_be_hidden()
+    mine = {mark["slide"]: mark["note"] for mark in api(student, "GET", f"/api/sessions/{classroom.id}/unclear")["mine"]}
+    assert mine == {1: "What does pop return?"}
+    # A note that is deleted instead does not hold the slide.
+    student.click(".ls-pulse")
+    student.fill(".ls-note input", "Never mind")
+    api(lecturer, "POST", f"/api/sessions/{classroom.id}/slide", {"slide": 3})
+    expect(student.locator(".ls-pulse-note")).to_have_text("Your note is about slide 2.")
+    student.fill(".ls-note input", "")
+    student.click("#session-forum-input")
+    expect(student.locator(".ls-note")).to_be_hidden()
+
+
+def test_the_call_to_a_lecture_is_not_answered_by_typing(people, api):
+    lecturer, student = people("lecturer@example.com"), people(STUDENT)
+    open_tab(student, "practice")
+    student.evaluate("""() => { const field = document.createElement('textarea'); field.id = 'words'; document.querySelector('#practice').append(field); field.focus(); }""")
+    student.wait_for_function("notificationInitialized")
+    student.keyboard.type("Last in")
+    lecture = start(lecturer, api)
+    expect(student.locator("#sure-title")).to_contain_text("has started", timeout=9000)
+    student.keyboard.type(" first out ")
+    student.keyboard.press("Enter")
+    student.wait_for_timeout(300)
+    expect(student.locator("#sure-overlay")).to_be_visible()
+    student.keyboard.press("Tab")
+    assert student.evaluate("document.activeElement.id") == "sure-no"
+    student.keyboard.press("Tab")
+    assert student.evaluate("document.activeElement.id") == "sure-yes"
+    # The lecture ended without this student: the question goes away, and the words are where they were.
+    api(lecturer, "POST", f"/api/sessions/{lecture}/close", {"approve_mismatch": True})
+    expect(student.locator("#sure-overlay")).to_be_hidden(timeout=9000)
+    assert student.evaluate("[document.activeElement.id, document.activeElement.value]") == ["words", "Last in"]
+
+
+def test_a_file_that_cannot_be_read_is_refused_at_once(people, homework):
+    student = people(STUDENT, hebrew=True)
+    student.evaluate("id => openAssignmentView(id)", homework[1])
+    student.click("#open-submit-popup")
+    student.set_input_files("#student-file-upload", [code("bad.exe"), code("good.py")])
+    expect(student.locator("#pending-files-list li")).to_have_count(1)
+    expect(student.locator("#submit-progress .failed")).to_contain_text("סוג קובץ לא נתמך: bad.exe")
+    assert student.locator("#app-toast.show").count() == 0
+    student.set_input_files("#student-file-upload", code("other.py"))
+    expect(student.locator("#submit-progress")).to_be_hidden()
+    # What only the server can see is also said once.
+    student.set_input_files("#student-file-upload", {"name": "empty.py", "mimeType": "text/plain", "buffer": b""})
+    student.click("#submit-assignment-button")
+    expect(student.locator("#submit-progress .failed")).to_be_visible()
+    assert student.locator("#app-toast.show").count() == 0
+
+
+def test_a_new_grade_stays_on_the_bell_until_it_is_opened(people, api, server, homework):
+    lecturer, assignment = homework
+    student = people(STUDENT)
+    hand_in(student, server, assignment, code())
+    api(student, "POST", "/api/notifications/read-all")
+    sent = api(lecturer, "GET", f"/api/assignments/{assignment}/submissions")[0]
+    api(lecturer, "POST", f"/api/submissions/{sent['id']}/grade", {"grade": 81, "approved": True, "version": sent["version"]})
+    student.evaluate("id => openCourseView(id)", COURSE)
+    student.reload()
+    student.wait_for_selector("#course-view-section:not(.hidden)")
+    student.wait_for_timeout(1000)
+    expect(student.locator("#notification-count")).to_have_text("1")
+    student.click("#course-tabs [data-go=work]")
+    student.click(".course-assignment-tile:visible")
+    student.wait_for_selector(".my-grade")
+    expect(student.locator("#notification-count")).to_be_hidden(timeout=9000)
+
+
+@pytest.mark.parametrize("hebrew", [False, True], ids=["en", "he"])
+def test_a_mistyped_code_says_to_check_the_digits(people, classroom, hebrew):
+    student = people(STUDENT, phone=True, hebrew=hebrew)
+    open_checkin(student, classroom.id)
+    student.fill("#scan-qr-token", "12345678")
+    student.keyboard.press("Enter")
+    expect(student.locator("#checkin-result .problem")).to_contain_text("בדקו את הספרות" if hebrew else "Check the digits")

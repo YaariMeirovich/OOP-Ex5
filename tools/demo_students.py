@@ -42,14 +42,17 @@ class Student:
         self.headers = {"Cookie": cookie_of(email)}
 
     def once(self, thing: tuple, method: str, path: str, body=dict):
-        """Does each thing one time, a moment later. A refusal means that the class went on meanwhile."""
+        """Does each thing one time, a moment later. After a refusal, for example because the slide changed, it may try again."""
         if thing in self.done:
             return
         self.done.add(thing)
 
         async def act():
             await asyncio.sleep(1 + self.order * STEP)
-            await self.http.request(method, f"/api{path}", json=body() or None)
+            try:
+                (await self.http.request(method, f"/api{path}", json=body() or None)).raise_for_status()
+            except httpx.HTTPError:
+                self.done.discard(thing)
         task = asyncio.ensure_future(act())
         self.tasks.add(task)  # asyncio keeps no strong reference
         task.add_done_callback(lambda finished: (self.tasks.discard(finished), finished.exception()))
@@ -85,12 +88,13 @@ class Student:
         async with httpx.AsyncClient(base_url=self.address, headers=self.headers, timeout=10) as self.http:
             while True:
                 try:
-                    lectures = (await self.http.get(f"/api/courses/{course}/sessions")).json()
+                    answer = await self.http.get(f"/api/courses/{course}/sessions")
+                    lectures = answer.raise_for_status().json()
                     live = next((lecture["id"] for lecture in lectures if lecture["is_active"]), None)
                     if live:
                         await self.follow(live)
                 except (httpx.HTTPError, OSError, websockets.WebSocketException):
-                    pass  # the server starts or stops: try again
+                    pass  # the server starts or stops, or the lecturer removed this student: try again
                 await asyncio.sleep(1.5)
 
 

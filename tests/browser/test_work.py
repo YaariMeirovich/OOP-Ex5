@@ -50,6 +50,7 @@ def test_homework_revision(people, api, server, hebrew):
     open_homework(student)
     student.wait_for_selector(".revision-card:has-text('Add a pop method')")
     assert student.inner_text(".lecturer-words") == "Good start.\nLook at pop again."
+    student.wait_for_selector("#assignment-due:has-text('2030')")  # the details arrive after the feedback on a slow computer
     assert ("9.4.2030" if hebrew else "2030-04-09") in student.inner_text("#assignment-due")
     assert ("1.3.2030" if hebrew else "2030-03-01") in student.inner_text("#assignment-original-due")
     student.click("#open-submit-popup")

@@ -197,6 +197,8 @@ def test_open_poll_calls_for_a_vote(people, api, classroom, hebrew):
     student.wait_for_selector("#vote-bar:not(.hidden)")
     api(classroom.lecturer, "POST", f"/api/polls/{poll_id}/close")
     student.wait_for_selector("#vote-bar.hidden", state="attached")
+    student.wait_for_function("window.pollChanges >= 2")
+    student.wait_for_timeout(200)
     assert student.evaluate("window.pollChanges") == 2
     assert student.locator(".sc-comment-compose").is_visible()
 

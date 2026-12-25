@@ -388,7 +388,8 @@ html:has(.ls-vote-bar:not(.hidden)) #app-toast { bottom: 92px; }
   #session-view-section .title-row h1 { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding-block: 3px; }
   #session-view-section .crumb { flex: 0 1 auto; max-width: 30%; }
   .lecture-status-line, .live-connection { flex: none; }
-  .lecture-head:not(.live) .lecture-status-line { flex: 0 1 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .lecture-head:not(.live) .title-row { flex: 0 1 auto; }
+  .lecture-head:not(.live) .lecture-status-line { flex: 0 1000 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .lecture-head .page-actions { flex: none; flex-wrap: nowrap; }
   .lecture-head .page-actions .btn { min-height: 42px; }
   .live-connection:not(.lost) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }

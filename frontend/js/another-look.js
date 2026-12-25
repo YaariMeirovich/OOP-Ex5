@@ -291,6 +291,7 @@ window.SCAgain = (() => {
       const asked = course;
       await api(askPath(row), {method: on ? 'PUT' : 'DELETE'});
       patchRequest(asked.id, row, on);
+      if (on) store(NOT_YET(), {email: me(), rows: notYet().filter(key => key !== row.key)});  // after the next class the page may ask again
       if (!on) store(hadKey(asked.id), {email: me()});  // the list stays when this was its last slide
       if (asked !== course) return;
       seen().noted = on ? null : row.key;

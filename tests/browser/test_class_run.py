@@ -198,3 +198,68 @@ def test_two_tabs_of_one_student_show_the_same_marks(people, api, classroom):
     second.wait_for_selector(".ls-pulse.on")
     second.click(".ls-pulse")
     first.wait_for_selector(".ls-pulse:not(.on)")
+
+
+def empty_plan(api, classroom, *parts):
+    """A new lecture whose plan holds only these parts."""
+    lecturer = classroom.lecturer
+    api(lecturer, "POST", f"/api/sessions/{classroom.id}/close", {})
+    for part in api(lecturer, "GET", f"/api/courses/{COURSE}/next-class")["parts"]:
+        api(lecturer, "DELETE", f"/api/parts/{part['id']}")
+    for part in parts:
+        api(lecturer, "POST", f"/api/courses/{COURSE}/parts", {"minutes": 5, **part})
+    lecture = api(lecturer, "POST", "/api/sessions/start", {"course_id": COURSE})["session_id"]
+    open_lecture(lecturer, lecture)
+    lecturer.wait_for_selector("[data-key=start]")
+    return lecturer, lecture
+
+
+def test_a_quick_start_after_another_button_counts(api, classroom):
+    """Start, +2 minutes and Start within a second are three meant presses, by mouse and by keyboard."""
+    lecturer, _ = empty_plan(api, classroom, {"kind": "task", "title": "First task"}, {"kind": "task", "title": "Second task"},
+                             {"kind": "task", "title": "Third task"})
+    quick = """async detail => {
+        const press = key => { const node = document.querySelector(`#class-run [data-key=${key}]`);
+            node.dispatchEvent(new MouseEvent('click', {bubbles: true, detail, clientX: detail && 900, clientY: detail && 400})); };
+        const seen = title => new Promise(done => { const look = () => document.querySelector('.rn-now')?.innerText.includes(title) ? done() : setTimeout(look, 5); look(); });
+        const next = document.querySelector('.rn-next strong').textContent;
+        press('start'); await seen(next); press('more'); press('start');
+    }"""
+    lecturer.evaluate(quick, 1)
+    lecturer.wait_for_selector(".rn-now:has-text('Second task')")
+    lecturer.wait_for_timeout(800)
+    lecturer.click("[data-key=start]")
+    lecturer.wait_for_selector(".rn-now:has-text('Third task')")
+
+
+def test_a_vote_that_arrives_during_a_press_of_the_space_bar_does_not_lose_it(people, api, classroom):
+    lecturer, lecture = empty_plan(api, classroom, {"kind": "question", "title": "First out?", "options": ["Old", "New"], "correct_option": 0},
+                                   {"kind": "talk", "title": "The next topic"})
+    student = people("student@example.com", phone=True)
+    lecturer.click("[data-key=start]")
+    lecturer.wait_for_selector(".rn-votes:has-text('0 voted')")
+    poll = api(lecturer, "GET", f"/api/sessions/{lecture}/polls")[0]["poll_id"]
+    lecturer.wait_for_timeout(800)
+    lecturer.focus("[data-key=start]")
+    lecturer.keyboard.down(" ")
+    api(student, "POST", f"/api/polls/{poll}/vote", {"option": 1, "round": 1, "chosen": True})
+    lecturer.wait_for_selector(".rn-votes:has-text('1 voted')")
+    lecturer.keyboard.up(" ")
+    lecturer.wait_for_selector(".rn-now:has-text('The next topic')")
+
+
+def test_a_hebrew_question_that_starts_with_code_is_read_from_the_right(people, api, classroom):
+    words = "pop אחרי push A, push B, push C. מה חוזר?"
+    lecturer, lecture = empty_plan(api, classroom, {"kind": "task", "title": words})
+    phone = people("student@example.com", phone=True, hebrew=True)
+    open_lecture(phone, lecture)
+    lecturer.click("[data-key=start]")
+    phone.wait_for_selector(".rn-task strong")
+    for page, place in ((phone, ".rn-task strong"), (lecturer, ".rn-now strong")):
+        assert page.locator(place).text_content() == f"\u200f{words}"
+    field = phone.locator("#session-forum-input")
+    field.fill(words)
+    assert field.evaluate("node => getComputedStyle(node).direction") == "rtl"
+    assert field.input_value() == words  # what is sent has no invisible mark
+    field.fill("Why does pop return C?")
+    assert field.evaluate("node => getComputedStyle(node).direction") == "ltr"

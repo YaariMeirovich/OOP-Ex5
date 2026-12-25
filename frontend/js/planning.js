@@ -241,7 +241,7 @@
     if (wanted) {  // the topics are further down, so the page says at the top that students wait for an answer
       const note = el('p', 'pl-asked');
       const only = wanted === 1 && data.suggestions.find(item => item.evidence?.asked);
-      if (only) note.append(el('span', '', `${only.evidence.asked} students asked to go over it again`), ' ', userText('strong', '', shownLabel(only.label)), ' ');
+      if (only) note.append(userText('strong', '', shownLabel(only.label)), ' ', el('span', '', `${only.evidence.asked} students asked to go over it again`), ' ');
       else note.append(el('span', '', `Students asked to go over ${wanted} topics again`), ' ');
       note.append(
         button('btn btn-quiet btn-sm', 'See the topics', 'asked', () => {
@@ -576,7 +576,7 @@
     const card = el('details', 'pl-live'), summary = el('summary');
     card.open = Boolean(lecture.open); summary.dataset.key = 'plan';
     card.addEventListener('toggle', () => { if (lecture) lecture.open = card.open; });
-    summary.append(el('span', 'pl-live-title', 'Topics to cover'), el('span', 'count-chip', ''));
+    summary.append(el('span', 'pl-live-title', 'Topics to go back to'), el('span', 'count-chip', ''));
     const count = () => { summary.lastChild.textContent = `${plan.filter(item => item.done).length} of ${plan.length} covered`; };
     if (plan.length) count(); else summary.lastChild.remove();
     if (promises.length) summary.append(el('span', 'count-chip', promises.length === 1 ? '1 follow-up question' : `${promises.length} follow-up questions`));
@@ -661,7 +661,7 @@
     const item = lecture?.plan?.find(topic => topic.id === id);
     if (item) { item.done = true; drawLecturePlan(); announcePage('sc:plan'); }
   }
-  window.SCPlan = {openTopic, covered, promisedToday: () => (lecture?.promises || []).filter(item => item.session_id === lecture.sessionId).length};
+  window.SCPlan = {openTopic, shownLabel, covered, promisedToday: () => (lecture?.promises || []).filter(item => item.session_id === lecture.sessionId).length};
   window.addEventListener('focus', load);
   window.addEventListener('focus', () => { if (lecture) loadLecturePlan(); });  // another tab may have covered a topic
   // The history list is drawn separately and may arrive after the marks.

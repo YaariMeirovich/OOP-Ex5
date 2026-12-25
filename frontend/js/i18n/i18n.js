@@ -62,7 +62,7 @@
     'No summary yet': 'אין סיכום עדיין', 'Summary available': 'יש סיכום', 'Finished': 'הסתיימה', 'Live': 'עכשיו', 'live': 'עכשיו', 'Open it for attendance, polls and questions': 'כניסה לנוכחות, סקרים ושאלות',
     'Add': 'הוספה', 'New': 'חדשה', 'Remove from course': 'הסרה מהקורס', 'Institutional email of the student to add:': 'המייל המוסדי של הסטודנט שרוצים להוסיף:',
     'Loading assignments…': 'טוענים מטלות…', 'No assignments have been posted yet.': 'עדיין לא פורסמו מטלות.',
-    'Unable to load assignments.': 'לא ניתן לטעון מטלות.', 'Not submitted': 'לא הוגש', 'Submitted': 'הוגש',
+    'Unable to load assignments.': 'לא ניתן לטעון מטלות.', 'Not submitted': 'לא הוגש', 'Submitted': 'הוגש', 'Submissions': 'הגשות',
     // ---- create / edit assignment
     'Assignment studio': 'יצירת מטלה', 'Publish a new assignment': 'פרסום מטלה חדשה', 'Upload the assignment brief and describe what students must deliver.':
       'העלו את קובץ המטלה ותארו מה הסטודנטים צריכים להגיש.', 'AI reviews will use these requirements.': 'סקירות ה-AI יתבססו על הדרישות האלה.',
@@ -106,7 +106,7 @@
     '✓ AI comparison generated for the lecturer': '✓ דוח ההשוואה מוכן', 'AI report': 'דוח AI', 'Outdated AI report — regenerate after new submissions': 'הדוח לא עדכני. צרו אותו מחדש אחרי ההגשות החדשות',
     // ---- lecture page
     'Lecture': 'הרצאה', 'Lecture #': 'הרצאה\u00a0', 'Attendance': 'נוכחות',
-    'Completed lecture · Questions and summary remain available': 'הרצאה שהסתיימה · השאלות והסיכום נשארים זמינים',
+    'Lecture ended · Questions and summary stay here': 'הרצאה שהסתיימה · השאלות והסיכום נשארים זמינים',
     'Step 1: Attendance QR': 'שלב 1: QR לנוכחות',
     'Check-ins locked': 'הרישום נעול', 'Paused': 'מושהה',
     'Next QR rotation': 'ה-QR הבא בעוד',
@@ -195,7 +195,7 @@
     "The camera needs HTTPS or localhost. Choose a photo file instead.": "המצלמה דורשת HTTPS או localhost. בחרו קובץ תמונה במקום.",
     "No camera was found on this computer. Choose a photo file instead.": "לא נמצאה מצלמה במחשב. בחרו קובץ תמונה במקום.",
     "Could not capture the photo. Try again.": "לא הצלחנו לצלם. נסו שוב.",
-    "Scan this code to open the upload page on the phone.": "סרקו את הקוד כדי לפתוח את דף ההעלאה בטלפון.",
+    "Scan this code to open the upload page on the phone.": "סרקו את הקוד כדי לפתוח את עמוד ההעלאה בטלפון.",
     "QR check-ins": "רישומי QR",
     "No questions yet": "עדיין אין שאלות",
     "Ask the first one above. Everyone in the course can answer.": "שאלו את הראשונה למעלה. כל מי שבקורס יכול לענות.",
@@ -339,7 +339,7 @@
     'Gemini API key is not configured. Add GEMINI_API_KEY to the server\'s environment variables, or write the summary yourself': 'מפתח Gemini לא מוגדר בשרת. הוסיפו GEMINI_API_KEY למשתני הסביבה, או כתבו את הסיכום בעצמכם',
     'Please upload MP4, WebM, MOV, MPEG, AVI, WMV or 3GP video': 'העלו סרטון בפורמט MP4, WebM, MOV, MPEG, AVI, WMV או 3GP', 'The video file is empty': 'קובץ הווידאו ריק', 'The summary is not available yet': 'הסיכום עדיין לא זמין',
     'Not shared yet': 'עדיין לא שותף',
-    'Text-token overlap is a limited lexical indicator, not proof of copying or plagiarism. Interpret manually alongside the assignment brief.': 'חפיפת מילים היא אינדיקציה מוגבלת, לא הוכחה להעתקה. בדקו ידנית מול הנחיות המטלה.',
+    'Text-token overlap is a limited lexical indicator, not proof of copying or plagiarism. Interpret manually alongside the assignment brief.': 'חפיפת מילים היא סימן חלקי בלבד, לא הוכחה להעתקה. בדקו ידנית מול הנחיות המטלה.',
     'New class forum question': 'שאלה חדשה מסטודנט', 'New forum reply': 'תגובה חדשה בפורום', 'An answer is still unclear': 'תשובה שעדיין לא ברורה',
     // ---- symbols that point in reading direction
     '→': '←', '←': '→',

@@ -61,6 +61,8 @@
         list.append(item);
       });
       side.append(list);
+      const more = then.rows.length - 3;
+      if (more > 0) side.append(el('p', 'hero-more', more === 1 ? 'and 1 more in the course' : `and ${more} more in the course`));
       hero.append(side);
     }
     hero.classList.remove('hidden');
@@ -70,10 +72,11 @@
   const ours = text => /^(Lecture #\d+|Practice questions|Prepare for the next class|Break)$/.test(text);
 
   function forLecturer(course, data, open) {
-    const parts = data?.parts || [], waiting = (data?.plan || []).filter(item => !item.done);
+    const planned = data?.parts || [], parts = planned.some(part => part.kind !== 'break') ? planned : [],  // a break alone is not a plan
+       waiting = (data?.plan || []).filter(item => !item.done);
     const rows = [
       ...parts.map(part => ({kind: part.kind, label: part.title, own: ours(part.title), about: minutes(part.minutes), go: open})),
-      ...waiting.map(item => ({kind: 'topic', label: item.label, own: ours(item.label), about: 'Waits for the next class', go: open}))];
+      ...waiting.map(item => ({kind: 'topic', label: SCPlan.shownLabel(item.label), own: ours(item.label), about: 'Waits for the next class', go: open}))];
     const then = {title: parts.length ? 'The parts of the class' : 'Topics for the next class', rows};
     if (course.live) return {then, now: {...lectureName(course.live), title: 'Your lecture is running', button: 'Return to the lecture', go: () => openLiveLecture(course.live)}};
     if (!parts.length) return {then, now: {title: 'The next class is empty', text: 'Write its parts now, and one button runs them in class.', button: 'Plan the next class', go: open}};

@@ -141,6 +141,7 @@ def test_after_the_class_went_back_to_it_the_student_says_if_it_is_clear(people,
     phone.wait_for_selector(ASK)
     assert phone.evaluate(FOCUSED).startswith("ask:")
     phone.reload()  # the answer is kept: the page does not ask the same question again
+    phone.wait_for_selector("#course-view-section:not(.hidden)")
     open_list(phone)
     assert phone.locator(".al-clear-now").count() == 0 and phone.locator(ROW).count() == 1
     phone.click(ROW)

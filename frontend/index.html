@@ -538,7 +538,7 @@ Documentation: 15%"></textarea><span class="hint"><span class="needs-ai">The rub
           <div class="panel-head"><div><h3>Questions</h3><p class="session-helper">Questions and answers stay available after the lecture.</p></div><button class="btn btn-quiet btn-sm future-hidden" type="button" onclick="loadSessionForum()">↻ Refresh</button></div>
           <form class="forum-composer" onsubmit="event.preventDefault();postSessionForumMessage()">
             <span class="avatar" id="forum-me-avatar" aria-hidden="true"></span>
-            <textarea id="session-forum-input" class="field-control" rows="2" maxlength="3000" placeholder="Write your question…" onkeydown="if(event.key==='Enter'&&(event.ctrlKey||event.metaKey)){event.preventDefault();postSessionForumMessage();}"></textarea>
+            <textarea id="session-forum-input" dir="auto" class="field-control" rows="2" maxlength="3000" placeholder="Write your question…" onkeydown="if(event.key==='Enter'&&(event.ctrlKey||event.metaKey)){event.preventDefault();postSessionForumMessage();}"></textarea>
             <label id="forum-about" class="fq-about hidden"><span>This question is</span><select id="forum-slide" class="field-control" onchange="forum.slidePicked = true"></select></label>
             <button class="btn btn-ink" type="submit">Send question</button>
           </form>
@@ -570,7 +570,7 @@ Documentation: 15%"></textarea><span class="hint"><span class="needs-ai">The rub
         </section>
         <section class="session-extra-card session-extra-wide" data-panel="summary" role="tabpanel">
           <h3>Lecture summary</h3>
-          <p class="session-helper">The summary saved for this lecture. <span class="needs-ai">The lecturer can write it or generate it from the recording.</span></p>
+          <p class="session-helper"><span id="summary-saved" class="hidden">The summary saved for this lecture.</span> <span class="needs-ai">The lecturer can write it or generate it from the recording.</span></p>
           <article id="ai-summary-text" class="sc-summary-body">Loading summary…</article>
           <section id="transcript-summary-box" class="summary-source hidden" aria-labelledby="transcript-summary-title">
             <h4 id="transcript-summary-title">From the Zoom transcript</h4>

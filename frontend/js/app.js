@@ -778,7 +778,7 @@ function openSessionView(sessionId, isActive) {
   byId('lecturer-active-tools').dataset.stage = '';
   byId('session-status-text').textContent = isActive
     ? '● Live now'
-    : 'Completed lecture · Questions and summary remain available';
+    : 'Lecture ended · Questions and summary stay here';
   showConnection(null);
   if (isActive && currentUser.role === 'lecturer') {
     qrIsEnabled = true;

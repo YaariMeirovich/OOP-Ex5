@@ -24,6 +24,7 @@ html[dir="rtl"] .hero-now::after { background-position: bottom left; }
 .hero-now p + .btn, .hero-now h2 + .btn { translate: 0 8px; }
 .hero-now :focus-visible { outline-color: #fff; border-radius: var(--press); }
 .hero-then h2 { margin: 4px 0 8px; font-size: 24px; }
+.hero-more { margin: 10px 0 0; color: inherit; font-size: 15px; }
 .hero-then ul { margin: 0; padding: 0; list-style: none; }
 .hero-row { display: grid; grid-template-columns: 48px minmax(0, 1fr); gap: 16px; align-items: center; width: 100%; padding: 13px 8px; margin-inline: -8px; border: 0; border-radius: var(--press); background: none; text-align: start; }
 .hero-row:hover { background: var(--mist-2); }

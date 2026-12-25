@@ -85,7 +85,7 @@ HE = SimpleNamespace(
     next_question="push 5, push 7, pop, push 2, pop. מה נמצא למעלה עכשיו?",
     next_options=["2", "5", "כלום, המחסנית ריקה"],
     homework_title="מטלה לדוגמה (מומצאת): מחסנית",
-    homework_text="כתבו מחסנית עם הפעולות push ו-pop, וגם peek. אסור שמחסנית ריקה תגרום לקריסה.\nהמטלה והתשובות הומצאו לצורך ההדגמה.",
+    homework_text="כתבו מחסנית עם הפעולות push, pop ו-peek. אסור שמחסנית ריקה תגרום לקריסה.\nהמטלה והתשובות הומצאו לצורך ההדגמה.",
     homework_files=(STACK, BETTER_STACK.format(empty="המחסנית ריקה"), LINKED_STACK.format(empty="אין מה לשלוף")),
     feedback_first="הפעולה push עובדת. בדקו שוב מה קורה במחסנית ריקה.",
     feedback_better="שתי הנקודות תוקנו.",

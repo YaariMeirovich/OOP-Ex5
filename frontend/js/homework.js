@@ -521,7 +521,7 @@ async function loadAssignmentSubmissions() {
     const insights=document.createElement('div');insights.className='comparison-panel';
     const approvedCount=submissions.filter(x=>x.final_grade_approved).length;
     const stats=document.createElement('div');stats.className='cmp-stats';
-    [[comparison.total_submissions,'Submitted'],[comparison.reviewed,'AI-reviewed'],[approvedCount,'Grades approved'],
+    [[comparison.total_submissions,'Submissions'],[comparison.reviewed,'AI-reviewed'],[approvedCount,'Grades approved'],
      [comparison.average_recommended_grade??'—','Average AI grade']]
      .filter(([,label])=>serverFeatures.gemini||comparison.reviewed||!label.includes('AI')).forEach(([n,label])=>{
       const cell=document.createElement('div');const b=document.createElement('strong');b.textContent=n;

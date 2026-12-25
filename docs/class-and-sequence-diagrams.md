@@ -679,6 +679,7 @@ sequenceDiagram
     S->>D: Second vote
     L->>D: Close
     D-->>S: Both votes and the correct answer
+    Note over L: Without voters, or with "Finish without a second vote", the question closes after the first vote
     alt Clear now
         L->>C: decide(clear)
         C->>P: Take the topic of this slide off the plan, if it waited there

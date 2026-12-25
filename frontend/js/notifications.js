@@ -62,7 +62,7 @@ async function loadNotifications() {
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'notice-entry' + (!note.read ? ' unread' : '');
-      const title = document.createElement('strong'); title.dir = 'auto'; title.textContent = note.title;
+      const title = document.createElement('strong'); title.dir = 'auto'; title.textContent = readingOrder(note.title);
       const message = document.createElement('span'); message.dir = /[א-ת]/.test(note.message) ? 'rtl' : 'auto'; message.textContent = note.message;
       const meta = document.createElement('small'); meta.textContent = `${note.course_id} · ${formatNoticeTime(note.created_at)}`;
       btn.append(title,message,meta);

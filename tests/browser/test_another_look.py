@@ -244,9 +244,9 @@ def test_the_marks_of_the_phone_stay_when_the_server_does_not_answer(people, api
     press(phone, "עכשיו הבנתי" if hebrew else "I understand now")
     phone.wait_for_function(f"({MARKS})().join() === '1'")  # the server accepted it before the class moves on
     ask(api, classroom.lecturer, classroom.id, 2, phone)
+    phone.route("**/another-look", lambda route: route.abort())  # before the lecture ends, because the page may load the list at once
     end(api, classroom)
     phone.wait_for_selector("#session-header:not(.live)")
-    phone.route("**/another-look", lambda route: route.abort())
     course(phone)
     phone.click(PANEL)
     failed = "לא הצלחנו לטעון את כל הרשימה." if hebrew else "We could not load the whole list."

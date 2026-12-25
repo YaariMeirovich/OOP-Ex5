@@ -17,7 +17,7 @@ Object.assign((window.SC_HE = window.SC_HE || {}), {
   "The next class is empty": "השיעור הבא עוד ריק",
   "Write its parts now, and one button runs them in class.": "כתבו עכשיו את החלקים, ובשיעור כפתור אחד יפעיל אותם.",
   "Plan the next class": "לתכנן את השיעור הבא",
-  "Open the plan": "לפתוח את התוכנית",
+  "Open the plan": "פתיחת התוכנית", "and 1 more in the course": "ועוד אחד בקורס",
   "Open the course": "לפתוח את הקורס",
   "Then": "אחר כך",
   "Topics for the next class": "נושאים לשיעור הבא",
@@ -25,6 +25,7 @@ Object.assign((window.SC_HE = window.SC_HE || {}), {
   "The next class is planned": "השיעור הבא מתוכנן"
 });
 (window.SC_HE_PATTERNS = window.SC_HE_PATTERNS || []).push(
+  [/^and (\d+) more in the course$/, 'ועוד $1 בקורס'],
   [/^(\d+) parts, (\d+) minutes$/, (m, a, b) => `${a} חלקים, ${b} דקות`],
   [/^1 part, (\d+) minutes?$/, (m, a) => (a === '1' ? 'חלק אחד, דקה אחת' : `חלק אחד, ${a} דקות`)],
   [/^Continue from slide (\d+)$/, (m, n) => `להמשיך משקופית ${n}`]

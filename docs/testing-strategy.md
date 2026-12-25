@@ -113,6 +113,9 @@ python manage.py load-test
 | A topic could be marked as covered only while the lecture was open, although the last part often ends with it | Code review | `test_the_last_topic_can_be_covered_after_the_lecture_ended` |
 | A vote from another phone was missing on a phone that had lost the connection | Code review | `test_a_vote_from_another_phone_is_shown_after_the_connection_returns` |
 | "Is it clear now?" was asked again after every reload, although the student had answered "Not yet" | Code review | `test_after_the_class_went_back_to_it_the_student_says_if_it_is_clear` |
+| "Start" soon after "+2 minutes" was taken for a double click and did nothing | A browser test that failed once, then code review | `test_a_quick_start_after_another_button_counts` |
+| A vote that arrived while the space bar was down made the press on "Start" disappear | Code review | `test_a_vote_that_arrives_during_a_press_of_the_space_bar_does_not_lose_it` |
+| A Hebrew question that started with code was laid out from the left, also on the projector | Simulated users | `test_a_hebrew_question_that_starts_with_code_is_read_from_the_right` |
 
 ## Review by simulated users
 AI agents played students, lecturers, a QA engineer and a strict grader, and used the running pages. **They are not people, and there is no verified rubric of Ex5, so the scores are simulated and not a grade.** They helped to find defects. Every serious defect has a test in the table above.

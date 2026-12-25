@@ -24,12 +24,14 @@ It continues our Ex2 project, [SmartClass](https://github.com/YairCohen3/OOP-Ex2
 .venv\Scripts\python manage.py demo --with-students
 ```
 
+On macOS and Linux: `.venv/bin/python manage.py demo --with-students`.
+
 1. Press **Enter as a lecturer**, open the course and press **Start new lecture**. The three students check in.
 2. Upload [examples/demo.pdf](examples/demo.pdf), a short lesson about a stack ([in Hebrew](examples/demo-he.pdf)), and move to slide 2. "I'm lost" grows to 3.
 3. Press **Check this slide**. Write a question, for example "push A, push B, pop. What is on top now?" with the answers "B" and "A", mark "A" as correct and press **Open voting**. One of three is right.
-4. Follow the main button: close the vote and explain, open the second vote, close it. The two votes stand side by side.
-5. Choose **Clear now**, and then **End lecture**. The students still ask to go over the slide, so the course page says "3 students asked to go over it again". **See the topics** leads to it.
-6. In a private window press **Enter as a student** and open the course. **Worth another look** lists slide 2 for this student only, with the request that was sent.
+4. Press **Close voting** and explain the answer. Press **Vote again**, wait for three votes, and press **Close voting**. The two votes stand side by side.
+5. Choose **Clear now**. Press **End lecture** and confirm: the parts that were not reached move to the next class. Then press **Plan the next class**. The students still want to go over the slide, so the page says "3 students asked to go over it again". **See the topics** leads to it.
+6. In a private window press **Enter as a student** and open the course. Open the panel **Worth another look**: the newest lecture is first, with slide 2 and the request that was sent. Only this student sees the list.
 
 The invented students always vote better the second time. They show how the page works and prove nothing about learning. With real people, everyone needs a separate browser or a [real phone](docs/running.md#use-real-phones), because the private windows of one browser share one account. The online site has its slides already, and uploads are closed there.
 

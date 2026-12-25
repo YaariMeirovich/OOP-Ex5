@@ -11,14 +11,20 @@ function makeNode(tag, className = '', text = '') {
   return node;
 }
 
-// Text written by people: never translated, and its direction follows its own first letters.
-/* "Stack: מתי משתמשים?" is a Hebrew sentence that starts with an English word. The browser looks only at the first
-   letter, so an invisible right-to-left mark in front keeps the question mark at the end. */
-function readingOrder(text) {
-  if (typeof text !== 'string' || !/^[^\u0590-\u05FF]*[A-Za-z]/.test(text)) return text;
-  const hebrew = (text.match(/[\u0590-\u05FF]/g) || []).length, latin = (text.match(/[A-Za-z]/g) || []).length;
-  return hebrew > latin ? `\u200F${text}` : text;
+/* dir="auto" follows the first letter, so a Hebrew question that starts with code ("pop אחרי push A. מה חוזר?") would be
+   laid out from the left. A mark at its start puts it right. In a Hebrew page every text with Hebrew words is Hebrew;
+   in an English page a sentence may quote one Hebrew word, so there the Hebrew needs a real share of the letters. */
+function startsWrong(text) {
+  if (typeof text !== 'string' || !/^[^\u0590-\u05FF]*[A-Za-z][^]*[\u0590-\u05FF]/.test(text)) return false;
+  const hebrew = text.match(/[\u0590-\u05FF]/g).length, latin = text.match(/[A-Za-z]/g).length;
+  return document.documentElement.dir === 'rtl' || hebrew > latin / 2;
 }
+function readingOrder(text) { return startsWrong(text) ? `\u200F${text}` : text; }
+/* The same for a field while somebody writes in it. The text itself gets no mark, because it is sent to the server. */
+['input', 'focusin'].forEach(name => document.addEventListener(name, ({target}) => {
+  if (!target.matches?.('input[dir], textarea[dir]') || !['auto', 'rtl'].includes(target.dir)) return;
+  target.dir = startsWrong(target.value) ? 'rtl' : 'auto';
+}));
 
 /* Brings a place into view and keeps it there while the boxes above it still load. Stops when the person scrolls. */
 let settling = null;
@@ -37,6 +43,7 @@ function bringIntoView(find) {
   requestAnimationFrame(() => { move(); watch.observe(document.body); });
 }
 
+// Text written by people: never translated, and its direction follows its own words.
 function userText(tag, className, text) {
   const node = makeNode(tag, className, readingOrder(text));
   node.dir = 'auto';

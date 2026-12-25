@@ -223,11 +223,12 @@ flowchart LR
 ```mermaid
 flowchart TB
     subgraph Client["Browser: frontend/"]
-        HOME["Course pages: app.js, sign-in.js, notifications.js, homework.js, summary.js"]
-        CHECK["Attendance: scanner.js, attendance.js, exceptions.js"]
-        LIVEJS["Live lecture: live.js, runner.js, clock.js, discussion.js"]
+        HOME["Course pages: app.js, sign-in.js, notifications.js, homework.js, summary.js, semester.js"]
+        CHECK["Attendance: scanner.js, attendance.js, room-photos.js, exceptions.js"]
+        LIVEJS["Live lecture: live.js, slide-check.js, runner.js, clock.js, discussion.js"]
         LOOP["Learning loop: planning.js, promises.js, resume.js, study.js, another-look.js"]
         PROJ["Projector: projector.js, clock.js"]
+        SHARED["Shared by all pages: dom.js, i18n/, studio.js (light look)"]
     end
 
     subgraph Server["FastAPI: backend/app.py"]

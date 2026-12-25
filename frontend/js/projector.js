@@ -102,7 +102,7 @@ function drawTask(part) {
   box.querySelector('.pj-task-kind').textContent = part.kind === 'break' ? '' : 'Task';
   title.dir = 'auto';
   title.toggleAttribute('data-no-translate', part.kind !== 'break');
-  title.textContent = part.title;
+  title.textContent = part.kind === 'break' ? part.title : readingOrder(part.title);
   tickTask();
 }
 function tickTask() {

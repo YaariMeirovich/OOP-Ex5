@@ -39,6 +39,7 @@ async function loadSessionSummary() {
     const data = await api(`/api/sessions/${sessionId}/summary`);
     if (sessionId !== currentSessionId) return;
     const summary = data.summary || '';
+    byId('summary-saved').classList.toggle('hidden', !summary);
     if (summary) byId('ai-summary-text').innerHTML = `<div data-no-translate>${renderSummaryText(summary)}</div>`;
     else byId('ai-summary-text').textContent = 'No summary has been saved for this lecture yet.';
     const editor = byId('summary-editor');

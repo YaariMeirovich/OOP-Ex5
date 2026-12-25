@@ -7,7 +7,10 @@ window.SCRun = (() => {
   let listOpen = false, outlineOpen = null, outlineOf = null, saidFor = null, stage = null, moreTime = false, wanted = null;
   let changedAt = -1e4, pressed = false, late = false, drawn = '';
   let at = {x: 0, y: 0}, pressedAt = null;  // where the last press was, and the last one that started or ended a part; the keyboard is always 0, 0
-  document.addEventListener('click', event => { at = {x: event.clientX, y: event.clientY}; if (event.detail === 0) at = {x: 0, y: 0}; }, true);
+  document.addEventListener('click', event => { at = {x: event.clientX, y: event.clientY}; if (event.detail === 0) at = {x: 0, y: 0}; forgetPress(event.target.closest('[data-key]')?.dataset.key); }, true);
+  // A press on another place or button in between: the next "Start" is meant, however quick it is.
+  const FOLLOWS = ['start', 'end', 'taught', 'later'];  // what can stand where the pressed button was
+  function forgetPress(key) { if (pressedAt && ((key && !FOLLOWS.includes(key)) || Math.hypot(at.x - pressedAt.x, at.y - pressedAt.y) >= 24)) pressedAt = null; }
   // The second half of a double click lands on empty ground after the box changed. It must not take the focus away.
   document.addEventListener('mousedown', event => { if (performance.now() - changedAt < 700 && !event.target.closest('button, a, input, textarea, select, summary, [tabindex]')) event.preventDefault(); });
   const clock = partClock();
@@ -65,15 +68,18 @@ window.SCRun = (() => {
   });
   document.addEventListener('sc:leave', () => { lecture = form = null; box().className = 'hidden'; byId('task-bar').classList.add('hidden'); });
   setInterval(tick, 500);
-  box().addEventListener('pointerdown', () => { pressed = true; });
-  ['pointerup', 'pointercancel'].forEach(name => document.addEventListener(name, () => {
-    if (pressed) setTimeout(() => { pressed = false; if (late) { late = false; draw(); } }, 0);
-  }));
+  // Between pressing and letting go, by hand or with the space bar, the button must stay the same one.
+  box().addEventListener('pointerdown', event => { if (event.button === 0) pressed = true; });
+  box().addEventListener('keydown', event => { if (event.key === ' ' && event.target.closest('button')) pressed = true; });
+  const letGo = () => { if (pressed) setTimeout(() => { pressed = false; if (late) { late = false; draw(); } }, 0); };
+  ['pointerup', 'pointercancel', 'keyup'].forEach(name => document.addEventListener(name, letGo));
+  window.addEventListener('blur', letGo);
   function tick() {
     byId('task-bar').classList.toggle('hidden', !(lecture?.part && !lecture.staff && lecture.active && hasClock(lecture.part)) || inSight);
     if (!lecture?.part) { if (saidFor) { saidFor = null; byId('class-run-said').textContent = ''; } return; }
     const {part} = lecture, left = clock.left();
     document.querySelectorAll('#class-run .rn-clock, #task-bar .rn-clock').forEach(node => { const text = clock.text(); if (node.textContent !== text) node.textContent = text; node.classList.toggle('rn-over', left <= 0); });
+    box().querySelectorAll('.rn-votes').forEach(node => { if (node.dataset.text !== lecture.votes) node.textContent = node.dataset.text = lecture.votes; });
     box().querySelectorAll('.rn-up').forEach(node => node.classList.toggle('hidden', left > 0));
     box().querySelectorAll('.rn-in').forEach(node => { const text = `${clock.minutesIn()} of ${minutesText(Number(node.dataset.minutes))}`; if (node.dataset.text !== text) { node.dataset.text = text; node.textContent = text; } });
     const before = saidFor === part.id ? stage : null, now = clockStage(part, left);
@@ -91,12 +97,13 @@ window.SCRun = (() => {
   });
 
   /* ---- Drawing ---- */
+  const still = part => ({...part, seconds_left: 0, seconds_in: 0});  // the clock moves by itself, without drawing everything again
   function draw() {
     if (!lecture) return;
     const root = box(), active = document.activeElement;
     // A press that is not finished yet keeps its button; the page is drawn right after it.
     if (pressed) { late = true; return; }
-    const now = JSON.stringify([lecture.id, lecture.active, lecture.parts, lecture.part && {...lecture.part, seconds_left: 0, seconds_in: 0}, lecture.signals, lecture.votes, lecture.mine, topicAsked()?.id, listOpen, Boolean(form)]);
+    const now = JSON.stringify([lecture.id, lecture.active, lecture.parts.map(still), lecture.part && still(lecture.part), lecture.signals, lecture.mine, topicAsked()?.id, listOpen, Boolean(form)]);
     if (now === drawn && root.childElementCount) { tick(); return; }
     drawn = now;
     const nodes = lecture.active ? (lecture.staff ? lecturerNodes() : studentNodes()) : outline();
@@ -168,7 +175,7 @@ window.SCRun = (() => {
       if (hasClock(part)) now.append(clockNode(part));
       else if (planned) { const line = el('span', 'rn-in'); line.dataset.minutes = planned; now.append(line); }
       if (part.kind === 'task') now.append(el('p', 'rn-totals', totals(lecture.signals)));
-      if (part.kind === 'question' && lecture.votes) now.append(el('p', 'rn-totals', lecture.votes));
+      if (part.kind === 'question') now.append(el('p', 'rn-totals rn-votes'));
       if (hasClock(part)) { const more = button('btn btn-quiet', '+2 minutes', 'more', () => act(more, `/api/parts/${part.id}/extend`)); actions.append(more); }
       if (part.kind === 'question') actions.append(button('btn btn-quiet', 'Show the votes', 'votes', () => showPoll(part.poll_id)));
       const end = button(waiting.length ? 'btn btn-quiet' : 'btn btn-ink', hasClock(part) ? 'Back to class' : part.kind === 'question' ? 'Close the question' : 'Finish this part', 'end', () => act(end, `/api/parts/${part.id}/end`));

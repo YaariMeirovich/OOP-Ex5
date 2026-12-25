@@ -58,6 +58,41 @@ def test_the_attendance_after_class_says_what_was_measured(people, api, classroo
                     else ["Attendance saved without a headcount", f"3 present {everybody}"])
 
 
+def test_every_tab_says_its_result_and_the_class_is_drawn(people, api, classroom):
+    lecturer, student = classroom.lecturer, people("student@example.com")
+    classroom.slides(4)
+    check_in(api, lecturer, classroom.id, student, people("student2@example.com"))
+    api(lecturer, "POST", f"/api/sessions/{classroom.id}/slide", {"slide": 2})
+    api(student, "POST", f"/api/sessions/{classroom.id}/lost", {"lost": True, "slide": 2, "note": "Why?"})
+    api(student, "POST", f"/api/sessions/{classroom.id}/forum", {"message": "Is it on the exam?"})
+    api(lecturer, "POST", f"/api/sessions/{classroom.id}/close", {"approve_mismatch": True})
+    lecturer.set_viewport_size(LAPTOP)
+    open_lecture(lecturer, classroom.id)
+    lecturer.wait_for_selector("#unclear-box .un-slide")
+    seats = "all => all.map(seat => seat.className === 'on')"
+    assert lecturer.eval_on_selector_all("#unclear-box .un-slide .seats i", seats) == [True, False]  # one of the two who came
+    lecturer.wait_for_function("document.querySelector('.un-thumb img').naturalWidth > 0")
+    figures = "() => Object.fromEntries([...document.querySelectorAll('.tab-figure')].map(node => [node.parentElement.dataset.tab, node.textContent]))"
+    lecturer.wait_for_function(f"Object.keys(({figures})()).length === 5")
+    assert lecturer.evaluate(figures) == {"unclear": "50%", "summary": "–", "forum": "1", "polls": "0", "attendance": "2"}
+    lecturer.click("#tab-forum")
+    assert "1 question is waiting" in lecturer.inner_text("#forum-line")
+    lecturer.click("#tab-attendance")
+    assert lecturer.eval_on_selector_all("#attendance-seats i", seats) == [True, True, False]  # of the three in the course
+    # All the slides stand on the wall in the light look, and the hard one carries its number.
+    strip = lecturer.locator(".strip-slide")
+    assert strip.count() == 4 and lecturer.locator(".strip-hard").all_inner_texts() in (["50%"], [""])
+    if strip.first.is_visible():
+        strip.nth(2).click()
+        lecturer.wait_for_function("SCLive.view().slide === 3")
+        assert strip.nth(2).get_attribute("aria-current") == "true"
+    assert sideways(lecturer) <= 0
+    # The next lecture starts without any of it, and a student never has it.
+    open_lecture(student, classroom.id)
+    student.wait_for_selector("#tab-summary:visible")
+    assert student.locator(".slide-strip").count() == 0 and student.locator(".tab-figure:visible").count() == 0
+
+
 def test_after_class_the_desk_opens_at_its_top(people, api, classroom):
     lecturer = classroom.lecturer
     check_in(api, lecturer, classroom.id, people("student@example.com"))

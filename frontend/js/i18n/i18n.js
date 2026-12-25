@@ -244,7 +244,6 @@
     'From the Zoom transcript': 'מתוך תמלול ה-Zoom', 'Key sentences selected automatically from the transcript. Not written by AI.': 'נבחרו אוטומטית מהתמלול, בלי AI.',
     'AI summaries are not set up on this server. You can still write the summary by hand.': 'סיכום AI לא זמין כאן. אפשר לכתוב סיכום ידנית.',
     // ---- requests to join a course
-    'Enter the course code from your lecturer. The course opens after your lecturer approves the request.': 'הזינו את הקוד מהמרצה. הקורס ייפתח אחרי אישור המרצה.',
     'Send request': 'שלחו בקשה', 'Request sent. You can open the course after your lecturer approves it.': 'הבקשה נשלחה ומחכה לאישור המרצה.',
     'You are already enrolled': 'כבר הצטרפתם לקורס הזה', 'Your request was declined. Please speak to your lecturer': 'הבקשה נדחתה. פנו למרצה', 'This request was already answered': 'הבקשה כבר טופלה',
     'Approve': 'אישור', 'Decline': 'דחייה', 'Request declined': 'הבקשה נדחתה', 'Request approved': 'הבקשה אושרה', 'New request to join': 'בקשת הצטרפות חדשה',
@@ -343,6 +342,7 @@
     [/^Video summary failed \((.+)\)\. Please try again$/, 'יצירת הסיכום נכשלה ($1). נסו שוב'],
     [/^Could not extract document text: (.+)$/, 'לא הצלחנו לקרוא את הטקסט בקובץ: $1'],
     [/^(Approve|Decline) (.+)$/, (m, what, who) => `${what === 'Approve' ? 'אישור' : 'דחייה'}: ${who}`],
+    [/^The lecture in "(.+)" has started\. Enter now\?$/, (m, title) => `ההרצאה בקורס "${title}" התחילה. להיכנס עכשיו?`],
     [/^Decline the request of (.+)\?$/, (m, who) => `לדחות את הבקשה של ${who}?`],
     [/^(.+) submitted (.+)$/, (m, who, what) => `הגשה של ${who}: ${what}`],
     [/^Your grade for (.+) is available$/, (m, what) => `הציון שלכם במטלה ${what} זמין`],

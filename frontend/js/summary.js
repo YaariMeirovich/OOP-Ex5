@@ -41,6 +41,7 @@ async function loadSessionSummary() {
     const summary = data.summary || '';
     if (summary) byId('ai-summary-text').innerHTML = `<div data-no-translate>${renderSummaryText(summary)}</div>`;
     else byId('ai-summary-text').textContent = 'There is no summary yet.';
+    SCAfter.figure('summary', summary ? '✓' : '–');
     const editor = byId('summary-editor');
     if (editor.value === savedSummaryText) {  // never replace text the lecturer is typing
       const draft = summaryDrafts[lectureKey()] || {text: summary, base: summary};

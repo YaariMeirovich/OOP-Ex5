@@ -74,7 +74,6 @@ async function openLecture(sessionId) {
 function openSessionView(sessionId, isActive) {
   const again = currentSessionId === Number(sessionId), ended = again && currentSessionIsActive && !isActive;
   const question = byId('session-forum-input'), writing = ended && document.activeElement === question && question.value.trim();
-  const staying = ended && ['practice', 'work'].find(name => name === activeSessionTab());
   hideAllSections();
   rememberLecture(sessionId);
   rememberPage({lecture: Number(sessionId)});
@@ -88,9 +87,10 @@ function openSessionView(sessionId, isActive) {
   if (currentUser.role === 'student') { prepareCourseLists(currentCourseId); showCourseParts(true); }
   const tabs = SESSION_TABS[currentUser.role][isActive ? 'live' : 'after'];
   showSessionTabs(tabs);
-  // When the lecture ends, a student who is practicing, and whoever is writing a question, stays there.
-  setSessionTab(writing ? 'forum' : staying || tabs[0]);
+  // When the lecture ends, whoever is writing a question stays there.
+  setSessionTab(writing ? 'forum' : tabs[0]);
   byId('session-view-section').dataset.role = currentUser.role;
+  byId('session-view-section').classList.toggle('after-class', currentUser.role === 'lecturer' && !isActive);
   letIn(!isActive || currentUser.role !== 'student');  // a student waits for the status, see scanner.js
   byId('student-active-tools').classList.remove('is-skipped', 'is-closed');
   tabToChoose = Boolean(isActive) && currentUser.role === 'student';  // an open poll comes first, see discussion.js
@@ -223,10 +223,10 @@ async function refreshSessionStatus() {
   }
 }
 
-// What this person can open now, the first one first.
+// What this person can open now, the first one first. Practice and assignments wait until class is over.
 const SESSION_TABS = {
   lecturer: {live: ['attendance', 'forum', 'polls'], after: ['unclear', 'summary', 'forum', 'polls', 'attendance']},
-  student: {live: ['forum', 'polls', 'practice', 'work'], after: ['summary', 'forum', 'polls', 'practice', 'work']}
+  student: {live: ['forum', 'polls'], after: ['summary', 'forum', 'polls', 'practice', 'work']}
 };
 function showSessionTabs(names) {
   const bar = document.querySelector('.session-tabs');

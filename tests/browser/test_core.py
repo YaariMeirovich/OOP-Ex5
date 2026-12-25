@@ -346,6 +346,8 @@ def test_home_shows_the_live_lecture_until_it_ends(people, api, hebrew):
     lecture = api(lecturer, "POST", "/api/sessions/start", {"course_id": other})["session_id"]
     api(lecturer, "PATCH", f"/api/sessions/{lecture}", {"title": "Sorting"})
     lecturer.evaluate("dispatchEvent(new Event('focus'))")  # the lecturer comes back to the tab; the student only waits
+    student.wait_for_selector("#session-header.live")  # and the lecture comes to them
+    student.evaluate("goHome()")
     for page in (lecturer, student):
         page.wait_for_selector(f"{first}.is-live .course-card-footer bdi:has-text('Sorting')")
         footer = page.locator(f"{first} .course-card-footer > span").first
@@ -415,7 +417,7 @@ def test_live_lecture_comes_first_and_pages_start_at_the_top(people, api, classr
     board.click("#course-tabs [data-go=lectures]")
     board.wait_for_selector("#past-sessions-list .lecture-tile")
     assert board.is_hidden("#live-now") and board.is_hidden("#btn-open-live")
-    assert "btn-marker" in board.get_attribute("#btn-start-session", "class")
+    assert "btn-marker" in board.get_attribute("#btn-new-lecture", "class")
 
 
 @pytest.mark.parametrize("hebrew", [False, True], ids=["en", "he"])

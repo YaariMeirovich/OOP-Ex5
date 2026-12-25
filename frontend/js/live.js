@@ -488,5 +488,6 @@ window.SCLive = (() => {
   });
 
   return {open, close, show, pick, project, get connected() { return connected; },
-          view: () => ({slide: slideNow(), slideCount: state?.slide_count || 0})};
+          view: () => ({slide: slideNow(), slideCount: state?.slide_count || 0}),
+          picture: number => (state?.slide_count >= number ? slideUrl(id, number, state.slides_rev) : '')};
 })();

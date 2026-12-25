@@ -80,6 +80,8 @@ Object.assign((window.SC_HE = window.SC_HE || {}), {
   [/^Answer (\d+)$/, 'תשובה $1'],
   [/^Of the (\d+) who voted twice: (\d+) correct before, (\d+) after$/, (all, n, before, after) =>
     `מתוך ${n === '1' ? 'אחד שהצביע' : `${n} שהצביעו`} פעמיים: ${before === '1' ? 'אחד ענה' : `${before} ענו`} נכון לפני הדיון, ${after === '1' ? 'אחד' : after} אחריו`],
+  [/^Slide (\d+), (\d+)% did not understand$/, 'שקופית $1, $2% לא הבינו'],
+  [/^(\d+) questions are waiting for an answer\.$/, '$1 שאלות מחכות לתשובה.'],
   [/^Slide (\d+) of (\d+)$/, 'שקופית $1 מתוך $2'],
   [/^Slide (\d+)$/, 'שקופית $1'],
   [/^About slide (\d+)$/, 'על שקופית $1'],

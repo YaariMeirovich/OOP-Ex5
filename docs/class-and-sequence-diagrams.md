@@ -212,6 +212,12 @@ classDiagram
         +str course_id
         +datetime created_at
     }
+    class CourseLink {
+        +int id
+        +str course_id
+        +str token
+        +datetime created_at
+    }
     class CoursePage {
         +str course_id
         +json sections
@@ -311,6 +317,7 @@ classDiagram
     Course "1" *-- "*" Notification : notifications
     Course "1" *-- "*" JoinRequest : join_requests
     Course "1" *-- "*" CourseInvite : invites
+    Course "1" *-- "0..1" CourseLink : link
     Course "1" *-- "*" PracticeQuestion : practice_questions
     Course "1" *-- "0..1" CoursePage : page
     Session "1" *-- "*" AttendanceRecord : attendance_records
@@ -355,6 +362,7 @@ A filled diamond means "belongs to and is deleted with". A plain arrow is an opt
 | `PracticeAnswer` | question, student | The last answer of a student |
 | `CoursePage`, `UnclearReport` | course, lecture | One page for a course, and one report for a lecture |
 | `CourseInvite` | course, email | An email waits once for its first sign-in |
+| `CourseLink` | course | One invitation link at a time. Its token is also unique |
 | `QuestionSupport` | question, student | "Me too" counts once |
 | `AttendanceException` | lecture, student | At home, late or without a phone: one entry, one decision |
 | `Submission` | assignment, student | One current version. Earlier approved ones are in `history` |

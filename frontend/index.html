@@ -80,6 +80,7 @@
       <button class="lang-toggle login-lang" type="button" onclick="SC_I18N.toggle()"><span class="lang-icon" aria-hidden="true">עב</span><span class="lang-label">עברית</span></button>
         <div class="auth-form">
           <h2>Sign in</h2>
+          <p id="login-invited" class="login-invited hidden" role="status">You are invited to a course. Sign in as a student, and you are in.</p>
 
           <!-- Only in a demo or on a public test site: fictional accounts, one press for each role -->
           <section id="try-box" class="try-box hidden" aria-labelledby="try-title">
@@ -187,8 +188,7 @@
       </div>
       <div class="page-actions">
         <button id="btn-open-live" class="btn btn-marker btn-lg hidden" type="button">Enter the live lecture</button>
-        <button id="btn-start-session" class="btn btn-marker btn-lg hidden" type="button" onclick="startSession()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Start a lecture</button>
-        <button id="btn-prepare" class="btn btn-quiet btn-lg hidden" type="button" onclick="SCDrafts.create()">Prepare a lecture</button>
+        <button id="btn-new-lecture" class="btn btn-marker btn-lg hidden" type="button" onclick="SCDrafts.create()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>New lecture</button>
       </div>
       <nav id="course-tabs" class="course-tabs" aria-label="Parts of the course">
         <button type="button" data-go="lectures" onclick="showCourseTab('lectures')">Lectures</button>
@@ -210,9 +210,9 @@
       <section id="course-guide" class="course-guide hidden" aria-labelledby="course-guide-title">
         <h2 id="course-guide-title">Three steps to your first lecture</h2>
         <ol>
-          <li><strong>Add your students</strong><span>By email, or with the course code.</span><button class="btn btn-quiet btn-sm" type="button" onclick="showCourseTab('students')">Go to students</button></li>
-          <li><strong>Start the lecture</strong><span>Show the code on the board, and students check in.</span></li>
-          <li><strong>Add your slides</strong><span>Students see them on their own screen, also after class.</span></li>
+          <li><strong>Add your students</strong><span>With a link, or by email.</span><button class="btn btn-quiet btn-sm" type="button" onclick="showCourseTab('students')">Go to students</button></li>
+          <li><strong>Prepare the lecture</strong><span>Press “New lecture” and add slides and polls. Only you see them.</span></li>
+          <li><strong>Start the lecture</strong><span>It opens for the students, and they check in.</span></li>
         </ol>
       </section>
       <section class="panel" aria-labelledby="past-lectures-heading">
@@ -257,6 +257,7 @@ Documentation: 15%"></textarea><span class="hint needs-ai">The AI suggests feedb
             <h3 id="join-requests-title"></h3>
             <ul id="join-requests-list"></ul>
           </div>
+        <section id="course-link" class="course-link" aria-label="Invitation link"></section>
         <div id="course-students-list" class="student-roster"></div>
       </section>
     </div>
@@ -312,7 +313,7 @@ Documentation: 15%"></textarea><span class="hint needs-ai">The AI suggests feedb
         <!-- For students: the practice and the assignments of the course, moved here by showCourseParts in courses.js -->
         <section class="session-extra-card" data-panel="practice" role="tabpanel"></section>
         <section class="session-extra-card" data-panel="work" role="tabpanel"></section>
-        <section class="session-extra-card" data-panel="unclear" role="tabpanel"><h3>What was not understood</h3><div id="unclear-box"></div></section>
+        <section class="session-extra-card" data-panel="unclear" role="tabpanel"><header class="ac-band"><h3>What was not understood</h3><p id="unclear-line" class="ac-line hidden"></p></header><div id="unclear-box"></div></section>
         <section class="session-extra-card session-attendance" data-panel="attendance" role="tabpanel">
       <section id="lecturer-active-tools" class="tool-panel sc-live-tools hidden">
         <h3>Attendance</h3>
@@ -374,11 +375,11 @@ Documentation: 15%"></textarea><span class="hint needs-ai">The AI suggests feedb
           </div>
         </div>
       </section>
-      <section id="session-attendance-summary" class="sc-summary-strip hidden" aria-live="polite"><span id="summary-count-text"></span><span class="summary-actions"><a id="attendance-report-link" href="#" class="hidden" download>↓ Attendance (Excel)</a><button id="summary-restart" type="button" class="link-btn hidden" onclick="confirmRestartAttendance()">Restart attendance</button></span></section>
+      <section id="session-attendance-summary" class="sc-summary-strip ac-band hidden" aria-live="polite"><h3>Attendance</h3><span id="summary-count-text"></span><span id="attendance-seats"></span><span class="summary-actions"><a id="attendance-report-link" href="#" class="hidden" download>↓ Attendance (Excel)</a><button id="summary-restart" type="button" class="link-btn hidden" onclick="confirmRestartAttendance()">Restart attendance</button></span></section>
       <section id="attendance-exceptions" class="ax hidden" aria-label="At home, late or without a phone"></section>
         </section>
         <section class="session-extra-card" data-panel="forum" role="tabpanel">
-          <h3>Questions</h3>
+          <header class="ac-band"><h3>Questions</h3><p id="forum-line" class="ac-line hidden"></p></header>
           <form class="forum-composer" onsubmit="event.preventDefault();postSessionForumMessage()">
             <textarea id="session-forum-input" aria-label="Your question" dir="auto" class="field-control" rows="2" maxlength="3000" placeholder="Write your question…" onkeydown="if(event.key==='Enter'&&(event.ctrlKey||event.metaKey)){event.preventDefault();postSessionForumMessage();}"></textarea>
             <label id="forum-about" class="fq-about hidden"><span>This question is</span><select id="forum-slide" class="field-control" onchange="forum.slidePicked = true"></select></label>
@@ -389,7 +390,7 @@ Documentation: 15%"></textarea><span class="hint needs-ai">The AI suggests feedb
           <div id="session-forum-posts" class="dynamic-list forum-thread"></div>
         </section>
         <section class="session-extra-card" data-panel="polls" role="tabpanel">
-          <div class="panel-head"><h3>Polls</h3><button id="btn-create-poll" class="secondary-btn hidden" type="button" onclick="togglePollComposer()">＋ New poll</button></div>
+          <div class="panel-head ac-band"><h3>Polls</h3><button id="btn-create-poll" class="secondary-btn hidden" type="button" onclick="togglePollComposer()">＋ New poll</button></div>
           <div id="prepared-polls" class="prepared-polls hidden"></div>
           <form id="poll-compose-form" class="sc-compose-card hidden" onsubmit="createSessionPollFromForm(event)">
             <label class="field-label" for="poll-question">Poll question</label>
@@ -409,7 +410,7 @@ Documentation: 15%"></textarea><span class="hint needs-ai">The AI suggests feedb
           <div id="session-polls-list" class="dynamic-list"></div>
         </section>
         <section class="session-extra-card session-extra-wide" data-panel="summary" role="tabpanel">
-          <h3>Lecture summary</h3>
+          <header class="ac-band"><h3>Lecture summary</h3></header>
           <article id="ai-summary-text" class="sc-summary-body">Loading summary…</article>
           <section id="transcript-summary-box" class="summary-source hidden" aria-labelledby="transcript-summary-title">
             <h4 id="transcript-summary-title">From the Zoom transcript</h4>
@@ -573,7 +574,7 @@ Documentation: 15%"></textarea><span class="hint needs-ai">The AI suggests feedb
 
   <div id="sure-overlay" class="join-overlay sure-overlay hidden" role="presentation" onclick="if(event.target===this)answerSure(false)"><section class="join-dialog sure-dialog" role="alertdialog" aria-modal="true" aria-labelledby="sure-title" aria-describedby="sure-text"><h2 id="sure-title" dir="auto" data-no-translate></h2><div id="sure-text" dir="auto" data-no-translate></div><div class="join-buttons"><button id="sure-no" type="button" class="join-cancel" onclick="answerSure(false)">Cancel</button><button id="sure-yes" type="button" class="join-submit" onclick="answerSure(true)"></button></div></section></div>
 
-  <div id="join-course-overlay" class="join-overlay hidden" role="presentation" onclick="if(event.target===this)closeJoinCourseDialog()"><section class="join-dialog" role="dialog" aria-modal="true" aria-labelledby="join-dialog-title"><button class="join-x" type="button" aria-label="Close" onclick="closeJoinCourseDialog()">×</button><span class="join-icon">🎓</span><h2 id="join-dialog-title">Join a course</h2><p>Enter the course code from your lecturer. The course opens after your lecturer approves the request.</p><form id="join-course-form" onsubmit="submitJoinCourse(event)"><label for="join-course-id">Course code</label><input id="join-course-id" placeholder="e.g. CRS-729" autocomplete="off" required maxlength="40"><div id="join-course-error" class="join-error" role="alert"></div><div class="join-buttons"><button type="button" class="join-cancel" onclick="closeJoinCourseDialog()">Cancel</button><button id="join-course-submit" type="submit" class="join-submit">Send request</button></div></form></section></div>
+  <div id="join-course-overlay" class="join-overlay hidden" role="presentation" onclick="if(event.target===this)closeJoinCourseDialog()"><section class="join-dialog" role="dialog" aria-modal="true" aria-labelledby="join-dialog-title"><button class="join-x" type="button" aria-label="Close" onclick="closeJoinCourseDialog()">×</button><span class="join-icon">🎓</span><h2 id="join-dialog-title">Join a course</h2><p>Paste the link from your lecturer, and you are in. With a course code, your lecturer approves the request first.</p><form id="join-course-form" onsubmit="submitJoinCourse(event)"><label for="join-course-id">Link or course code</label><input id="join-course-id" placeholder="e.g. CRS-729" autocomplete="off" required maxlength="400"><div id="join-course-error" class="join-error" role="alert"></div><div class="join-buttons"><button type="button" class="join-cancel" onclick="closeJoinCourseDialog()">Cancel</button><button id="join-course-submit" type="submit" class="join-submit">Join</button></div></form></section></div>
 
   <!-- The quick tour for students: js/tour/welcome.js -->
   <div id="tour-welcome" class="join-overlay hidden" role="presentation"><section class="join-dialog tour-hello" role="dialog" aria-modal="true" aria-labelledby="tour-hello-title" aria-describedby="tour-hello-text"><div class="tour-hello-art" aria-hidden="true"><i></i><i></i><i></i></div><h2 id="tour-hello-title">Nice to have you here</h2><p id="tour-hello-text">In one minute we show you how to check in, follow the slides and ask.</p><div class="join-buttons"><button type="button" class="join-cancel" onclick="SCTour.skip()">Skip</button><button id="tour-start" type="button" class="join-submit" onclick="SCTour.start()">Start quick tour</button></div></section></div>
@@ -591,6 +592,7 @@ Documentation: 15%"></textarea><span class="hint needs-ai">The AI suggests feedb
 <script src="/static/js/dialogs.js?v=13"></script>
 <script src="/static/js/app.js?v=13"></script>
 <script src="/static/js/courses.js?v=13"></script>
+<script src="/static/js/course-link.js?v=13"></script>
 <script src="/static/js/lecture.js?v=13"></script>
 <script src="/static/js/sign-in.js?v=13"></script>
 <script src="/static/js/notifications.js?v=13"></script>
@@ -603,6 +605,7 @@ Documentation: 15%"></textarea><span class="hint needs-ai">The AI suggests feedb
 <script src="/static/js/homework.js?v=13"></script>
 <script src="/static/js/live.js?v=13"></script>
 <script src="/static/js/drafts.js?v=13"></script>
+<script src="/static/js/after-class.js?v=13"></script>
 <script src="/static/js/unclear.js?v=13"></script>
 <script src="/static/js/stuck.js?v=13"></script>
 <script src="/static/js/practice.js?v=13"></script>

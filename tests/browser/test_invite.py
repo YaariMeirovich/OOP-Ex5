@@ -76,7 +76,9 @@ def test_invite_codes_open_a_lecture_that_survives_a_restart(visitor, public_sit
     enter(teacher, "instructor", TEACHER_CODE)
     teacher.click("#tour-welcome .join-cancel")
     teacher.click(".course-card .course-title")
-    teacher.click("#btn-start-session")
+    teacher.click("#btn-new-lecture")
+    teacher.click("#btn-start-draft")
+    agree(teacher)
     teacher.wait_for_selector("#session-view-section:not(.hidden)")
 
     learner.click(".login-lang")
@@ -150,7 +152,9 @@ def test_public_lecturer_and_student_meet_in_a_lecture(visitor, open_site):
     teacher.click("#tour-welcome .join-cancel")
     expect(teacher.locator(".course-card-tools")).to_be_visible()  # the same tools as in a real account
     teacher.click(".course-card .course-title")
-    teacher.click("#btn-start-session")
+    teacher.click("#btn-new-lecture")
+    teacher.click("#btn-start-draft")
+    agree(teacher)
     expect(teacher.locator("#live-checkin-count")).to_be_visible()
     learner.click(".login-lang")
     try_account(learner, "learner2")

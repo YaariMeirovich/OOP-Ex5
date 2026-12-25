@@ -6,6 +6,7 @@ import sqlite3
 from pathlib import Path
 
 import pytest
+from playwright.sync_api import expect
 
 from tests.browser.conftest import COURSE, agree, open_lecture, sideways
 
@@ -67,7 +68,7 @@ def test_a_slide_that_was_not_understood_reaches_the_lecturer(people, api, class
     assert row.count() == 1 and "What does pop return?" in row.inner_text()
     assert share in row.inner_text() and (f"2 מתוך {size}" if hebrew else f"2 of {size}") in row.inner_text()
     assert lecturer.locator(".un-report").count() == 0 and "Noa" not in lecturer.inner_text("#unclear-box")
-    row.locator(".un-links button").first.click()
+    row.locator(".un-thumb").click()
     lecturer.wait_for_function("SCLive.view().slide === 3")
     # The slides stay with the students, and the note of one is not shown to another.
     other.wait_for_selector("#live-stage img")
@@ -138,10 +139,14 @@ def test_a_math_answer_takes_signs_text_and_a_picture(people, questions):
     assert PICTURE in sent[0] and "3≤".encode() in sent[0]
 
 
-def test_the_training_zone_is_in_the_bar_of_the_lecture_for_students_only(people, api, classroom, questions):
+def test_practice_and_assignments_come_after_class_and_only_for_students(people, api, classroom, questions):
     phone = people("student@example.com", phone=True)
     open_lecture(phone, classroom.id)
     assert not phone.is_visible("#live-stage")  # no slides: no slide area and no "I'm lost"
+    # During class only the questions and the polls.
+    assert phone.locator(".session-tabs button:visible").evaluate_all("all => all.map(tab => tab.dataset.tab)") == ["forum", "polls"]
+    api(classroom.lecturer, "POST", f"/api/sessions/{classroom.id}/close", {"approve_mismatch": True})
+    phone.wait_for_selector("#tab-summary:not(.hidden)")
     phone.click("#tab-practice")
     phone.click("#practice .pr-option:has-text('The top')")
     phone.wait_for_selector("#practice .pr-result.right")
@@ -149,10 +154,6 @@ def test_the_training_zone_is_in_the_bar_of_the_lecture_for_students_only(people
     phone.wait_for_selector("#course-assignments h2")
     phone.wait_for_selector("#assignments-list > *")
     assert sideways(phone) <= 0
-    phone.click("#tab-practice")
-    api(classroom.lecturer, "POST", f"/api/sessions/{classroom.id}/close", {"approve_mismatch": True})
-    phone.wait_for_selector("#tab-summary:not(.hidden)")
-    assert phone.get_attribute("#tab-practice", "aria-selected") == "true"  # the end of the lecture does not stop the practice
     phone.click("#session-header .crumb")
     phone.click("#course-tabs [data-go=practice]")
     phone.wait_for_selector("#practice .pr-card")

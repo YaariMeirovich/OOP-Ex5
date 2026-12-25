@@ -66,8 +66,6 @@
 html:has(.ls-vote-bar:not(.hidden)) { scroll-padding-bottom: 96px; }
 html:has(.ls-vote-bar:not(.hidden)) #app-toast { bottom: 92px; }
 
-/* ---- After class: where the questions were ---- */
-
 /* ---- The desk ---- */
 .session-tabs { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(min-content, 1fr); background: var(--paper); }
 .session-tabs button { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-width: 0; min-height: 70px; padding: 4px 2px; border: 0; background: none; color: var(--soft); font-size: 14px; font-weight: 600; }
@@ -246,10 +244,7 @@ html:has(.ls-vote-bar:not(.hidden)) #app-toast { bottom: 92px; }
   html[dir="rtl"] #session-view-section { background: linear-gradient(to right, var(--paper) var(--desk), var(--ultra) 0); }
   #lecturer-active-tools[data-stage="qr"] #live-qr-img { width: 216px; }
   /* After class the wall becomes a small screen at the side, and the room goes to what is read and written */
-  #session-view-section[data-role="lecturer"]:has(.lecture-head:not(.live)) { --desk: calc(100% - 500px); }
-  #session-view-section[data-role="lecturer"]:has(.lecture-head:not(.live)) > :not(.lecture-head, .live-stage, .session-tabs, #session-attendance-summary) { padding-inline: 40px; }
-  #session-view-section[data-role="lecturer"]:has(.lecture-head:not(.live)) .session-extras-grid .session-extra-card { padding-inline: 0; }
-  #session-view-section[data-role="lecturer"]:has(.lecture-head:not(.live)) .ax-card > :is(summary, *) { margin-inline: 0; padding-inline: 0; }
+  #session-view-section.after-class { --desk: calc(100% - 460px); }
   #session-view-section:has(.lecture-head:not(.live)) .ls-board { flex: none; container-type: normal; }
   #session-view-section:has(.lecture-head:not(.live)) .ls-board img { max-height: calc(100vh - 210px); }
 

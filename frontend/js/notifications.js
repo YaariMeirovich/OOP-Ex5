@@ -41,7 +41,7 @@ async function loadNotifications() {
       const latest = (data.items || []).find(n => !n.read && !lastNotificationIds.has(n.id));
       // In the lecture itself the bar "A poll is open" already says it, at the same place on the screen, and whoever is inside knows that it started.
       const onScreen = latest && ['new_poll', 'new_session'].includes(latest.kind) && Number(latest.target_id) === currentSessionId;
-      if (latest && !onScreen) showToast(latest.title);
+      if (latest && !onScreen) { if (latest.kind === 'new_session' && currentUser.role === 'student') callToLecture(latest); else showToast(latest.title); }
       if ((data.items || []).some(n => n.kind === 'enrolled' && !lastNotificationIds.has(n.id))) loadCourses();
     }
     lastNotificationIds = ids;
@@ -70,6 +70,23 @@ async function loadNotifications() {
       list.appendChild(btn);
     });
   } catch (e) { console.warn('Notification sync unavailable:',e); }
+}
+
+// The lecturer started: the lecture comes to the screen of every student who is here. Whoever is in the middle of something is asked first.
+async function callToLecture(note) {
+  if (SCTour.running || document.querySelector('.join-overlay:not(.hidden)')) return showToast(note.title);
+  const typed = [...document.querySelectorAll('textarea, input:not([type]), input[type="text"], input[type="file"]')].some(field => !field.readOnly && field.checkVisibility() && field.value.trim());
+  const busy = typed || currentAssignmentId || (currentSessionId && currentSessionIsActive) || document.fullscreenElement || byId('practice').checkVisibility();
+  const turn = turns, user = currentUser.email;
+  try {
+    const {is_active, course_title} = await api(`/api/sessions/${note.target_id}/status`);
+    if (!is_active || currentUser?.email !== user) return;
+    if ((busy || turn !== turns) && !await sure(`The lecture in "${course_title}" has started. Enter now?`, 'Enter the lecture')) return;
+    if (currentSessionId === note.target_id) return;  // already there in another way
+    api(`/api/notifications/${note.id}/read`, {method: 'POST'}).then(loadNotifications).catch(() => {});
+    await openLecture(note.target_id);
+    showToast('The lecture has started');
+  } catch (error) { showToast(note.title); }
 }
 
 async function markCourseNotificationsRead(courseId) {

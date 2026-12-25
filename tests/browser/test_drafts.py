@@ -11,9 +11,10 @@ STUDENT = "student@example.com"
 
 def prepare(lecturer, title="Stacks"):
     lecturer.evaluate("id => openCourseView(id)", COURSE)
-    lecturer.click("#btn-prepare")
-    lecturer.fill("#ask-input", title)
-    lecturer.click("#ask-submit")
+    lecturer.click("#btn-new-lecture")
+    lecturer.click("#btn-rename-draft")
+    lecturer.fill("#draft-view-section .title-edit input", title)
+    lecturer.keyboard.press("Enter")
     expect(lecturer.locator("#draft-title")).to_have_text(title)
     lecturer.set_input_files("#draft-slides-file", files=[{"name": "s.pdf", "mimeType": "application/pdf", "buffer": make_pdf(3)}])
     expect(lecturer.locator(".draft-slides img")).to_have_count(3)
@@ -45,7 +46,7 @@ def test_a_lecture_is_prepared_and_then_started(people, hebrew):
     # The class sees nothing of it, and a reload brings the lecturer back to the same page.
     student.evaluate("id => openCourseView(id)", COURSE)
     student.wait_for_selector("#past-sessions-list .course-empty")
-    assert "Stacks" not in student.inner_text("body") and student.is_hidden("#btn-prepare") and student.is_hidden("#drafts")
+    assert "Stacks" not in student.inner_text("body") and student.is_hidden("#btn-new-lecture") and student.is_hidden("#drafts")
     lecturer.reload()
     expect(lecturer.locator("#draft-title")).to_have_text("Stacks")
     lecturer.click("#draft-view-section .crumb")

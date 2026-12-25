@@ -24,6 +24,7 @@ python manage.py load-test
 |---|---|---|
 | Sign-in, roster | Code once, 5 minutes, 5 tries, parallel tries, same answer for unknown emails, forged cookies, CSV errors | [test_auth.py](../tests/test_auth.py) |
 | Courses, joining | Request, approve, decline, remove, notifications | [test_courses.py](../tests/test_courses.py) |
+| Invitation link | Joining, an old link, a link that is off, a declined student, guessing, test accounts apart from real ones, through the sign-in on a phone | [test_course_links.py](../tests/test_course_links.py), [browser](../tests/browser/test_course_link.py) |
 | Permissions | Every private route as signed-out, as an outsider with a pending request, and as a lecturer of another course | [test_permissions.py](../tests/test_permissions.py) |
 | Attendance | QR time, duplicates, late scan, headcount, mismatch, restart, Excel and CSV | [test_attendance.py](../tests/test_attendance.py) |
 | Photos | Never added together, consent, metadata removed, phone link, bad AI answers | [test_count.py](../tests/test_count.py) |

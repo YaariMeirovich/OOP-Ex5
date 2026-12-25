@@ -105,7 +105,9 @@ window.SCSample = (() => {
     [`GET /api/courses/${COURSE}/sessions`, () => [...(begun ? [lecture(LECTURE)] : []), lecture(EARLIER)]],
     [`GET /api/courses/${COURSE}/students`, () => students(CLASS)],
     [`GET /api/courses/${COURSE}/(?:drafts|join-requests)`, () => []],
-    ['POST /api/sessions/start', () => { live = begun = true; return {session_id: LECTURE, course_id: COURSE, already_active: false}; }],
+    [`POST /api/courses/${COURSE}/drafts`, () => ({id: 1, course_id: COURSE, course_title: TEXT.course, title: TEXT.lecture, slide_count: 0, slides_rev: '', polls: []})],
+    ['POST /api/drafts/1/start', () => { live = begun = true; return {session_id: LECTURE}; }],
+    [`GET /api/courses/${COURSE}/link`, () => ({token: null})],
     // The code changes like the real one, and it opens nothing.
     ['GET /api/sessions/(\\d+)/qr', () => { const code = String(10000000 + Math.floor(Math.random() * 90000000)); return {qr_enabled: checkIn, qr_code: `QR-${code}`, qr_text: `SAMPLE ${code}`, expires_in_seconds: 10, period_seconds: 10}; }],
     ['GET /api/sessions/(\\d+)/live-state', (_, id) => room(Number(id))],

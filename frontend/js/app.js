@@ -84,6 +84,8 @@ document.addEventListener('DOMContentLoaded', () => {
   dropZone.addEventListener('drop', (event) => { event.preventDefault(); dropZone.classList.remove('dragging'); addPendingFiles(event.dataTransfer.files); });
   fileInput.addEventListener('change', () => { addPendingFiles(fileInput.files); fileInput.value = ''; });
   readCheckinLink();
+  readJoinLink();
+  sayInvited();
   loadServerFeatures();
   restoreSession();
 });

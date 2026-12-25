@@ -1,0 +1,87 @@
+/* The invitation link of a course. The lecturer creates, copies, replaces and turns it off beside the list of students.
+   A student who opens <site>/#join=<token> signs in and is in the course. */
+
+/* ---- The student ---- */
+const JOIN_LINK = /#join=([\w-]{1,80})$/, JOIN_KEEP = 'smartclass-join';
+let pendingJoin = null;
+function readJoinLink() {
+  try { pendingJoin = sessionStorage.getItem(JOIN_KEEP); } catch (e) {}  // the page was loaded again before the sign-in
+  const [, token] = JOIN_LINK.exec(location.hash) || [];
+  if (!token) return;
+  pendingJoin = token;
+  try { sessionStorage.setItem(JOIN_KEEP, token); } catch (e) {}
+  history.replaceState(null, '', location.pathname);  // the link must not stay in the address bar
+}
+// On the sign-in page: why the person is here.
+function sayInvited() { byId('login-invited').classList.toggle('hidden', !pendingJoin); }
+
+async function openJoinLink() {
+  if (!pendingJoin || !currentUser) return;
+  const token = pendingJoin;
+  pendingJoin = null;
+  try { sessionStorage.removeItem(JOIN_KEEP); } catch (e) {}
+  try { await joinByLink(token); }
+  catch (error) { showToast(error.message, true); }
+}
+async function joinByLink(token) {
+  const course = await api('/api/courses/join-link', {method: 'POST', json: {token}});
+  showToast(course.joined ? '✓ You are in the course' : 'You are already enrolled');
+  await openCourseView(course.course_id, course.title, course.description);
+}
+window.addEventListener('hashchange', () => { if (JOIN_LINK.test(location.hash)) { readJoinLink(); sayInvited(); openJoinLink(); } });
+
+/* ---- The lecturer ---- */
+(function () {
+  const box = byId('course-link');
+  let shown = null;  // the course whose link is on the screen
+
+  async function load() {
+    const course = currentCourseId;
+    if (currentUser?.role !== 'lecturer' || !course) return;
+    if (shown !== course) box.replaceChildren();
+    try {
+      const {token} = await api(path(course));
+      if (course === currentCourseId) draw(course, token);
+    } catch (error) { console.warn('Could not load the invitation link:', error); }
+  }
+  const path = course => `/api/courses/${encodeURIComponent(course)}/link`;
+
+  function draw(course, token) {
+    shown = course;
+    const words = makeNode('div', 'cl-words'), actions = makeNode('div', 'cl-actions');
+    words.append(makeNode('h3', '', 'Invite with a link'), makeNode('p', '', token
+      ? 'Send it to the class. Whoever opens it and signs in as a student is in the course.'
+      : 'One link for the whole class. Whoever opens it as a student is in the course.'));
+    box.replaceChildren(words, actions);
+    if (!token) {
+      actions.append(makeButton('btn btn-ink', 'Create an invitation link', event => change(event, course, 'POST')));
+      return;
+    }
+    const link = `${location.origin}/#join=${token}`;
+    const field = Object.assign(makeNode('input', 'field-control'), {value: link, readOnly: true, dir: 'ltr'});
+    field.setAttribute('aria-label', 'Invitation link');
+    field.addEventListener('focus', () => field.select());
+    actions.append(field, makeButton('btn btn-ink', 'Copy the link', ({currentTarget}) => copy(link, currentTarget)),
+      makeButton('btn btn-quiet', 'New link', event => change(event, course, 'POST', ['Replace the link? The old one stops working. Students who joined stay in the course.', 'New link'])),
+      makeButton('btn btn-danger-quiet', 'Turn off', event => change(event, course, 'DELETE', ['Turn the link off? Nobody else can join with it. Students who joined stay in the course.', 'Turn off'])));
+  }
+  async function change({currentTarget: button}, course, method, question) {
+    if (question && !await sure(...question, {danger: method === 'DELETE'})) return;
+    button.disabled = true;
+    try {
+      const {token} = await api(path(course), {method});
+      if (course !== currentCourseId) return;
+      draw(course, token);
+      showToast(token ? '✓ The link is ready' : 'The link is off');
+      box.querySelector('.btn-ink').focus();
+    } catch (error) { showToast(error.message, true); button.disabled = false; }
+  }
+  async function copy(link, button) {
+    try {
+      await navigator.clipboard.writeText(link);
+      button.textContent = '✓ Copied';
+      setTimeout(() => { button.textContent = 'Copy the link'; }, 1600);
+    } catch (error) { copyByHand('Copy the invitation link:', link); }
+  }
+  document.addEventListener('sc:course', load);
+}());

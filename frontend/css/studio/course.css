@@ -17,8 +17,6 @@ html[dir="rtl"] #course-view-section .page-head-main { padding: 0 28px 0 24px; }
 html[dir="rtl"] #course-view-section .page-actions { padding: 12px 28px 4px 24px; }
 #course-view-section .page-actions .btn { width: 100%; min-height: 52px; background: #fff; color: var(--deep); }
 #course-view-section .page-actions .btn:hover { background: var(--mist); }
-#course-view-section .page-actions #btn-prepare { background: var(--deep); color: #fff; }
-#course-view-section .page-actions #btn-prepare:hover { background: var(--ink); }
 #course-view-section .page-head :focus-visible { outline-color: #fff; outline-offset: -4px; }
 #course-view-section .delete-btn { background: var(--stop-2); color: var(--stop); }
 #course-view-section .delete-btn:hover { background: var(--stop); color: #fff; }

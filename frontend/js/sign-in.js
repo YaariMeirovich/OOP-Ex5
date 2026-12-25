@@ -137,7 +137,7 @@ async function restoreSession() {
   try { if (!localStorage.getItem('smartclass-signed-in')) return; } catch (e) {}
   document.body.classList.add('restoring');
   try {
-    const {page, place, who} = history.state || {}, lecture = sessionStorage.getItem('smartclass-lecture'), fromLink = location.hash.startsWith('#checkin=');
+    const {page, place, who} = history.state || {}, lecture = sessionStorage.getItem('smartclass-lecture'), fromLink = Boolean(pendingCheckin || pendingJoin);
     enterApp(await api('/api/auth/me'), true);
     document.body.classList.remove('restoring');  // signed in: from here a slow page never hides the sign-in board
     if (who === currentUser.email && (page?.course || page?.assignment || page?.draft) && !fromLink) await openPage({page});
@@ -241,6 +241,7 @@ function enterApp(user, reloaded = false) {
   if (!comesBack) history.replaceState({page: {home: true}, who: user.email}, '');
   goHome(comesBack);
   openCheckinLink();
+  openJoinLink();
 }
 
 function stopOtpTimer() {

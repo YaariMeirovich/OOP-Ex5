@@ -103,7 +103,7 @@ async function loadCourseStudents() {
     if (container.dataset.signature === signature) return;
     container.dataset.signature = signature;
     container.replaceChildren();
-    if (!students.length) { container.innerHTML = '<div class="course-empty">No students yet. Add them by email or share the course code.</div>'; return; }
+    if (!students.length) { container.innerHTML = '<div class="course-empty">No students yet. Invite them with the link, or add them by email.</div>'; return; }
     students.forEach(student => {
       const row = document.createElement('div');
       row.className = 'roster-row';
@@ -264,7 +264,7 @@ function renderCoursesList(courses) {
       <div class="empty-state">
         <div class="empty-state-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m3 9 9-5 9 5-9 5-9-5Z"/><path d="M7 11.3v5.1c2.9 2.2 7.1 2.2 10 0v-5.1"/></svg></div>
         <h3>${isLecturer ? 'You have no courses yet' : 'You are not in a course yet'}</h3>
-        <p>${isLecturer ? 'Create the first one with the button “New course”.' : 'Your lecturer can add you by email, or give you a course code for “Join a course”.'}</p>
+        <p>${isLecturer ? 'Create the first one with the button “New course”.' : 'Open the link that your lecturer sent, or paste it in “Join a course”.'}</p>
       </div>`;
     return;
   }
@@ -383,6 +383,8 @@ async function submitJoinCourse(event) {
   button.disabled = true;
   error.textContent = '';
   try {
+    const [, token] = JOIN_LINK.exec(courseId) || [];
+    if (token) { await joinByLink(token); return closeJoinCourseDialog(); }
     const join = id => api('/api/courses/join', {method: 'POST', json: {course_id: id}});
     const answer = await join(courseId).catch(e => {  // "crs-101" typed on a phone keyboard
       if (e.status !== 404 || courseId === courseId.toUpperCase()) throw e;
@@ -447,22 +449,11 @@ async function loadRealSessionsForCourse() {
   }
 }
 
-// One main button: to enter the lecture that is running, or to start one.
+// One main button: to enter the lecture that is running, or to prepare the next one (drafts.js).
 function showLiveLecture(session) {
   const staff = currentUser.role === 'lecturer', open = byId('btn-open-live');
   byId('live-now').classList.toggle('hidden', !session);
   open.classList.toggle('hidden', !session);
-  byId('btn-start-session').classList.toggle('hidden', Boolean(session) || !staff);
+  byId('btn-new-lecture').classList.toggle('hidden', Boolean(session) || !staff);
   open.onclick = () => openSessionView(session.id, true);
-}
-async function startSession() {
-  if (!currentCourseId) return;
-  const btn = byId('btn-start-session');
-  btn.disabled = true;
-  try {
-    const data = await api('/api/sessions/start', {method: 'POST', json: {course_id: currentCourseId}});
-    openSessionView(data.session_id, true);
-    if (data.already_active) showToast('This lecture is still live. End it before you start a new one.');
-  } catch (error) { showToast(error.message, true); }
-  finally { btn.disabled = false; }
 }

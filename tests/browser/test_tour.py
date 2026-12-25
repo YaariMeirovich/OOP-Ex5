@@ -142,7 +142,9 @@ def test_a_lecturer_can_try_everything(people, traffic):
     frame = begin(page)
     frame.click("#courses-list .course-card .course-title")
     at_stop(frame, 2)
-    frame.click("#btn-start-session")
+    frame.click("#btn-new-lecture")
+    frame.wait_for_function(f"({PLACES})().lit && !({PLACES})().over")
+    frame.click("#btn-start-draft")
     at_stop(frame, 3)
     expect(frame.locator("#live-qr-img")).to_be_visible()
     frame.wait_for_function("Number(document.querySelector('#live-checkin-count').textContent) >= 5")  # the class of the sample comes in
@@ -188,6 +190,25 @@ def test_only_the_lit_part_can_be_used(people):
         places.add(frame.evaluate("document.activeElement.closest('.tour-card, .course-card, body')?.className.split(' ')[0]"))
     assert places <= {"tour-card", "course-card", "touring"} and "tour-card" in places
     assert page.evaluate("document.querySelector('.topbar').inert && document.querySelector('#dashboard-section').inert")
+
+
+def test_next_back_and_next_again_stay_in_the_tour(people):
+    page = people(STUDENT, tour=True)
+    frame = begin(page)
+    for selector in (NEXT, BACK, NEXT, BACK):
+        frame.click(selector)
+    at_stop(frame, 1)
+    # A press on any part of the course is the next stop too, and not the page of the course.
+    box = frame.locator("#courses-list .course-card").bounding_box()
+    page.mouse.click(box["x"] + box["width"] / 2, box["y"] + box["height"] * .6)
+    at_stop(frame, 2)
+    expect(frame.locator("#session-view-section")).to_be_visible()
+    # Another page in the middle: the tour returns to its stop.
+    frame.evaluate("openCourseView('SAMPLE-1')")
+    expect(frame.locator("#student-checkin-controls .btn-live")).to_be_visible()
+    frame.wait_for_function(f"({PLACES})().lit")
+    at_stop(frame, 2)
+    assert frame.evaluate(PLACES) == GOOD
 
 
 @pytest.mark.parametrize("way", ["skip", "escape", "ribbon", "back"])

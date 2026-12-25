@@ -15,7 +15,7 @@ window.SCTour = (() => {
   document.addEventListener('sc:courses', ({detail: {courses}}) => {
     byId('help-btn').classList.toggle('hidden', !currentUser);
     if (window.SCSample || !currentUser || seen() || frame || shownSection() !== 'dashboard-section' || !history.state?.page?.home) return;
-    if (pendingCheckin || courses.some(course => course.live)) { if (!welcome.classList.contains('hidden')) closeDialog('tour-welcome'); return; }
+    if (pendingCheckin || pendingJoin || courses.some(course => course.live)) { if (!welcome.classList.contains('hidden')) closeDialog('tour-welcome'); return; }
     if (document.querySelector('.join-overlay:not(.hidden)') || !byId('notification-panel').classList.contains('hidden') || !byId('account-changed').classList.contains('hidden')) return;
     byId('tour-hello-text').textContent = HELLO[currentUser.role];
     openDialog('tour-welcome', 'tour-start');

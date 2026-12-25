@@ -12,6 +12,7 @@
 @import url("/static/css/studio/course.css?v=13");
 @import url("/static/css/studio/lecture.css?v=13");
 @import url("/static/css/studio/talk.css?v=13");
+@import url("/static/css/studio/after-class.css?v=13");
 @import url("/static/css/studio/work.css?v=13");
 @import url("/static/css/studio/projector.css?v=13");
 :root { --look: studio; }

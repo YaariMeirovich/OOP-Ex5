@@ -75,6 +75,7 @@ function renderForum() {
   const shown = forum.posts.filter(post =>
     (forum.slide === null || (post.slide || GENERAL) === forum.slide)
     && (!forum.onlyOpen || isOpenQuestion(post) || isAnswering(post.id)));
+  SCAfter.questions(forum.posts.length, forum.posts.filter(isOpenQuestion).length);
   renderForumFilters();
   refreshSlideChoice();
   byId('forum-name-note').classList.toggle('hidden', currentUser.role === 'lecturer');
@@ -377,6 +378,7 @@ function myVotesIn(poll) {
 function renderPolls(items) {
   polls.items = items;
   collectUnread('polls', items);
+  SCAfter.figure('polls', items.length);
   const nodes = items.map(pollNode);
   if (!nodes.length) nodes.push(makeNode('div', 'course-empty', 'No polls yet.'));
   syncChildren(byId('session-polls-list'), nodes);

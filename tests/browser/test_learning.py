@@ -68,6 +68,7 @@ def test_only_the_lecturer_moves_the_slides(people, api, server, classroom):
     assert student.request.get(f"{server.url}/api/sessions/{classroom.id}/slides/5").status == 403  # not shown yet
     # After class everybody moves freely.
     classroom.lecturer.request.post(f"{server.url}/api/sessions/{classroom.id}/close", data={"approve_mismatch": True})
+    student.wait_for_selector("#session-header:not(.live)")
     student.click(".ls-nav button >> nth=0")
     student.wait_for_function("SCLive.view().slide === 3")
 

@@ -282,6 +282,8 @@ function renderAttendanceSummary(state) {
   if (state.approved_with_discrepancy && !uncounted) parts.push('approved with a mismatch');
   if (state.attendance_approved && !state.class_list_saved) parts.push('class list not saved (older version)');
   byId('summary-count-text').textContent = parts.filter(Boolean).join(' · ');
+  byId('attendance-seats').replaceChildren(SCAfter.seats(state.checked_in_count, state.student_count));
+  SCAfter.figure('attendance', state.checked_in_count);
   byId('session-attendance-summary').classList.toggle('uncounted', approved && uncounted);
   byId('attendance-report-link').classList.toggle('hidden', !state.report_ready);
   byId('summary-restart').classList.toggle('hidden', !state.is_active);

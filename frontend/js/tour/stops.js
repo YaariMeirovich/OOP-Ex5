@@ -1,7 +1,7 @@
 /* What the quick tour shows and says, for a student and for a lecturer. guide.js puts the light and the card on it.
    Every stop: a title, one short sentence, open() that brings its page, and targets, what the light stands on, the best first.
-   A smaller part of the target follows for a small window, where the card would cover the whole. next is the event of the app that
-   means the person already did it and is at the next stop. */
+   A smaller part of the target follows for a small window, where the card would cover the whole. next holds the events of the app
+   that mean the person already did it and is at the next stop. */
 window.SCStops = (() => {
   const {COURSE, LECTURE, set, tell} = SCSample;
   let timer = null;  // what happens by itself while a stop is on the screen: slides that move, students who come in
@@ -16,7 +16,7 @@ window.SCStops = (() => {
   };
 
   const STUDENT = [
-    {title: 'Your lecture', text: 'Press your course to enter today’s lecture.', next: 'sc:lecture',
+    {title: 'Your lecture', text: 'Press your course to enter today’s lecture.', next: ['sc:lecture', 'sc:course'],
       open: () => { set({live: true, checkedIn: false, slide: 1}); goHome(); },
       targets: ['#courses-list .course-card', '#courses-list .course-card-footer']},
     {title: 'Check in', text: 'In class you scan the code on the board. Here one press is enough.',
@@ -47,12 +47,12 @@ window.SCStops = (() => {
 
   const ready = () => set({live: false, begun: false, came: 0, votes: 0, slide: 1, counted: null, approved: false, checkIn: true});
   const LECTURER = [
-    {title: 'Your course', text: 'Press the course to open it. “New course” adds another one.', next: 'sc:course',
+    {title: 'Your course', text: 'Press the course to open it. “New course” adds another one.', next: ['sc:course'],
       open: () => { ready(); goHome(); },
       targets: ['#courses-list .course-card', '#courses-list .course-card-footer']},
-    {title: 'Start a lecture', text: 'Press here when class begins, or prepare a lecture ahead of time.', next: 'sc:lecture',
+    {title: 'Start a lecture', text: 'A new lecture opens in preparation. When class begins, start it, and it opens for the students.', next: ['sc:lecture'],
       open: async () => { ready(); await openCourseView(COURSE); showCourseTab('lectures'); },
-      targets: ['#btn-start-session']},
+      targets: ['#btn-new-lecture', '#btn-start-draft']},
     {title: 'Attendance', text: 'Students scan this code, and you see how many came in.',
       open: async () => {
         set({begun: true, came: 3, counted: null, approved: false, checkIn: true, slide: 1});
@@ -74,7 +74,7 @@ window.SCStops = (() => {
       targets: ['#session-polls-list .poll-card', '#session-polls-list .pv-options', '#session-polls-list .sc-poll-option']},
     {title: 'After class', text: 'Here you see what was not understood. The summary and attendance are in the tabs.',
       open: async () => { set({begun: true, live: false, came: 18, votes: 18}); await openLecture(LECTURE); setSessionTab('unclear'); SCLive.show(2); },
-      targets: ['#unclear-box .un-topics', '#unclear-box .un-topics .un-head', '.session-tabs']}
+      targets: ['#unclear-box .un-topics', '#unclear-box .un-topics .un-words', '.session-tabs']}
   ];
   return {list: SCSample.staff ? LECTURER : STUDENT, rest: () => clearInterval(timer)};
 })();

@@ -8,7 +8,6 @@ const SCDrafts = (function () {
 
   // ---- In the course: what is in preparation ----
   async function loadList({courseId, role}) {
-    byId('btn-prepare').classList.toggle('hidden', role !== 'lecturer');
     if (role !== 'lecturer') return byId('drafts').classList.add('hidden');
     if (course !== courseId) { course = courseId; showList([]); }
     try {
@@ -32,14 +31,16 @@ const SCDrafts = (function () {
   }
   const name = (row, tag, className) => (row.title ? userText(tag, className, row.title) : makeNode(tag, className, 'Lecture without a name'));
 
-  function create() {
-    const courseId = currentCourseId;
-    ask({title: 'Prepare a lecture', label: 'Name of the lecture', submit: 'Continue', maxLength: 200,
-      note: 'Only you see it until you start the lecture.',
-      save: async title => {
-        const made = await api(`/api/courses/${encodeURIComponent(courseId)}/drafts`, {method: 'POST', json: {title}});
-        show(made);
-      }});
+  // "New lecture" always comes here first. One that was opened and left empty is used again, so the list does not fill with them.
+  async function create() {
+    const path = `/api/courses/${encodeURIComponent(currentCourseId)}/drafts`, button = byId('btn-new-lecture'), turn = ++turns;
+    button.disabled = true;
+    try {
+      const empty = (await api(path)).find(row => !row.title && !row.slide_count && !row.poll_count);
+      const made = empty ? await api(`/api/drafts/${empty.id}`) : await api(path, {method: 'POST', json: {}});
+      if (turn === turns) show(made);
+    } catch (error) { showToast(error.message, true); }
+    finally { button.disabled = false; }
   }
 
   // ---- The page of one lecture in preparation ----
@@ -95,7 +96,7 @@ const SCDrafts = (function () {
   }
   async function start() {
     const {id} = draft, button = byId('btn-start-draft');
-    if (!await sure('Start the lecture now? Students get a message, and check-in opens.', 'Start the lecture')) return;
+    if (!await sure('Start the lecture now? It opens on the screens of the students, and check-in begins.', 'Start the lecture')) return;
     button.disabled = true;
     try {
       const {session_id} = await api(`/api/drafts/${id}/start`, {method: 'POST'});

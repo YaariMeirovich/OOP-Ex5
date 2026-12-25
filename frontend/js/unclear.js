@@ -31,6 +31,12 @@
     if (box.dataset.signature === signature) return;
     box.dataset.signature = signature;
     classSize = data.class_size;
+    SCAfter.marked(data);
+    const line = byId('unclear-line');
+    line.textContent = data.report?.overview || '';
+    line.dir = 'auto';
+    line.toggleAttribute('data-no-translate', Boolean(data.report));
+    line.classList.toggle('hidden', !data.report?.overview);
     box.replaceChildren();
     if (!data.slides.length) {
       box.append(makeNode('p', 'course-empty', 'Nobody marked a slide or asked a question in this lecture.'));
@@ -46,35 +52,44 @@
     box.append(makeNode('h4', '', 'By slide'), ...data.slides.map(slideRow));
   }
 
+  // The number, and under it the class: every seat is a student, and a lit one did not understand.
+  function measure(row) {
+    const node = makeNode('div', 'un-measure');
+    node.append(share(row), SCAfter.seats(row.students, classSize));
+    return node;
+  }
+  // The slide itself says more than its number.
+  function slideKey(slide) {
+    const key = makeButton('un-thumb', '', () => openSlide(slide));
+    key.append(SCAfter.thumbnail(slide), makeNode('span', '', `Slide ${slide}`));
+    return key;
+  }
+
   function topics(report) {
     const part = makeNode('div', 'un-report'), list = makeNode('ol', 'un-topics');
     report.topics.forEach(topic => {
-      const row = makeNode('li');
-      const head = makeNode('div', 'un-head');
-      head.append(userText('strong', '', topic.title));
-      if (topic.students) head.append(share(topic));
-      row.append(head);
-      if (topic.why) row.append(userText('p', '', topic.why));
-      if (topic.idea) { const idea = makeNode('p', 'un-idea'); idea.append(makeNode('b', '', 'An idea for next time:'), ' ', userText('span', '', topic.idea)); row.append(idea); }
-      if (topic.slides.length) { const links = makeNode('div', 'un-links'); links.append(...topic.slides.filter(Boolean).map(slide => makeButton('link-btn', `Slide ${slide}`, () => openSlide(slide)))); row.append(links); }
+      const row = makeNode('li'), words = makeNode('div', 'un-words');
+      words.append(userText('strong', '', topic.title));
+      if (topic.why) words.append(userText('p', '', topic.why));
+      if (topic.idea) { const idea = makeNode('p', 'un-idea'); idea.append(makeNode('b', '', 'An idea for next time:'), ' ', userText('span', '', topic.idea)); words.append(idea); }
+      if (topic.students) row.append(measure(topic));
+      row.append(words);
+      const slides = topic.slides.filter(Boolean);
+      if (slides.length) { const keys = makeNode('div', 'un-slides'); keys.append(...slides.map(slideKey)); row.append(keys); }
       list.append(row);
     });
-    part.append(userText('p', 'un-overview', report.overview), list, makeNode('p', 'sc-hint', 'Written by AI from the notes and questions of the students. It can be wrong.'));
+    part.append(list, makeNode('p', 'sc-hint', 'Written by AI from the notes and questions of the students. It can be wrong.'));
     return part;
   }
 
   function slideRow(row) {
-    const node = makeNode('article', 'un-slide'), head = makeNode('div', 'un-head'), title = makeNode('div', 'un-title');
-    title.append(makeNode('strong', '', row.slide ? `Slide ${row.slide}` : 'General'));
-    if (row.title) title.append(userText('span', '', row.title));
-    head.append(title);
-    if (row.students) head.append(share(row));
-    node.append(head);
-    if (row.notes.length) { const notes = makeNode('ul', 'un-notes'); notes.append(...row.notes.map(note => userText('li', '', note))); node.append(notes); }
-    const links = makeNode('div', 'un-links');
-    if (row.slide) links.append(makeButton('link-btn', 'See the slide', () => openSlide(row.slide)));
-    if (row.questions) links.append(makeButton('link-btn', row.questions === 1 ? '1 question' : `${row.questions} questions`, () => SCLive.pick(row.slide)));
-    if (links.childElementCount) node.append(links);
+    const node = makeNode('article', 'un-slide'), words = makeNode('div', 'un-words');
+    if (row.slide) node.append(slideKey(row.slide));
+    words.append(row.title ? userText('strong', '', row.title) : makeNode('strong', '', row.slide ? `Slide ${row.slide}` : 'General'));
+    if (row.notes.length) { const notes = makeNode('ul', 'un-notes'); notes.append(...row.notes.map(note => userText('li', '', note))); words.append(notes); }
+    if (row.questions) { const links = makeNode('div', 'un-links'); links.append(makeButton('link-btn', row.questions === 1 ? '1 question' : `${row.questions} questions`, () => SCLive.pick(row.slide))); words.append(links); }
+    node.append(words);
+    if (row.students) node.append(measure(row));
     return node;
   }
 

@@ -141,7 +141,7 @@ flowchart LR
 2. The lecturer sees the request with name and email, and approves or declines.
 3. Before the approval the student sees nothing of the course.
 
-**Another way:** the lecturer pastes email addresses. A registered student is in the course at once, and whoever has no account yet joins at the first sign-in.
+**Other ways:** the lecturer sends the invitation link of the course, and a student who opens it and signs in is in the course at once. Or the lecturer pastes email addresses. A registered student is in the course at once, and whoever has no account yet joins at the first sign-in.
 
 ### UC-8: Try the site without an account
 **Actor:** visitor
@@ -193,9 +193,9 @@ flowchart LR
 ### UC-13: Prepare a lecture
 **Actor:** lecturer
 
-1. In the course the lecturer presses **Prepare a lecture** and writes its name.
+1. In the course the lecturer presses **New lecture**. It opens in preparation, and the pencil gives it a name.
 2. The lecturer adds the slides and writes the polls. Leaving and returning later is fine: the lecture waits in the course, marked **In preparation**.
-3. In class the lecturer presses **Start the lecture**. The slides are ready, check-in opens and students get a notification.
+3. In class the lecturer presses **Start the lecture**. The slides are ready and check-in opens. The lecture opens by itself for students who are in the app, and everybody gets a notification.
 4. Each prepared poll waits in **Polls** until the lecturer presses **Open the poll**.
 
 **Other cases:** another lecture of the course is live → it has to end first. A poll that was not opened → students never see it.
@@ -214,12 +214,12 @@ flowchart LR
 ```mermaid
 flowchart TB
     subgraph Client["Browser: frontend/"]
-        HOME["Course pages: app.js, courses.js, lecture.js, sign-in.js, notifications.js, homework.js, summary.js, course-page.js"]
+        HOME["Course pages: app.js, courses.js, course-link.js, lecture.js, sign-in.js, notifications.js, homework.js, summary.js, course-page.js"]
         CHECK["Attendance: scanner.js, attendance.js, room-photos.js, exceptions.js"]
         LIVEJS["Live lecture: live.js, discussion.js"]
         PREP["Before class: drafts.js"]
         TOUR["Quick tour: tour/welcome.js, and sample.js, stops.js and guide.js inside its frame"]
-        LOOP["After class: unclear.js, stuck.js, practice.js"]
+        LOOP["After class: after-class.js, unclear.js, stuck.js, practice.js"]
         PROJ["Projector: projector.js"]
         SHARED["Shared by all pages: dom.js, dialogs.js, i18n/, studio.js (light look)"]
     end
@@ -276,6 +276,7 @@ flowchart TB
 | **backend/core/theme.py** | Which look the pages use |
 | **backend/core/common.py** | Permission checks and the write transaction that all modules share |
 | **backend/courses/courses.py** | Courses, join requests, students, notifications |
+| **backend/courses/links.py** | The invitation link of a course: create, replace, turn off, join |
 | **backend/classroom/attendance.py, backend/classroom/count.py** | Rotating QR, check-in, headcount, approval. Photo estimate |
 | **backend/classroom/attendance_report.py** | The Excel and CSV files of the attendance |
 | **backend/services/excel.py, backend/services/report_words.py** | How every Excel file is built, and its Hebrew wording |

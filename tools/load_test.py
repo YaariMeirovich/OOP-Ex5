@@ -42,7 +42,7 @@ class Student:
                 message = json.loads(raw)
                 if message["type"] == "me":
                     self.me = message
-                else:
+                elif message["type"] == "state":  # "lost" and "votes" are short answers to one student, not a screen
                     self.state = message
                     self.changed.set()
         raise RuntimeError(f"{self.email} was disconnected (code {ws.close_code})")

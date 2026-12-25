@@ -170,7 +170,7 @@ The scores did not simply rise, because every round looked at other pages. The d
 | QR check-in request | 245 | 424 | 473 |
 | Reconnected with the current state | 253 | 255 | 255 |
 
-The same test on Linux with 4 processors and the final version: **pass**, nothing lost. Median: slide 108, poll 117, all votes of round 1 on every phone 2104, of round 2 1740, check-in request 853 (maximum 1545), reconnected 934.
+The same test on Linux with 4 processors and the final version: **pass**, nothing lost. Median: slide 106, poll 110, all votes of round 1 on every phone 1300, of round 2 1644, check-in request 556 (maximum 1060), reconnected 692.
 
 The test fails if one message, vote or check-in is missing, or if a result reaches a student before the voting closes. It does not measure Wi-Fi, slide download time or real phones.
 

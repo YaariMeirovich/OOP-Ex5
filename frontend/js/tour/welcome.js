@@ -1,21 +1,23 @@
-/* The quick tour for students, on the side of the real page: the welcome at the first sign-in, the frame of the tour,
+/* The quick tour, on the side of the real page: the welcome at the first sign-in, the frame of the tour,
    and "Help", which opens it again. The page under it is not touched, so closing the tour is a return to the same place.
    What was decided is kept in this browser, by email. */
 window.SCTour = (() => {
   const welcome = byId('tour-welcome'), room = byId('tour-room'), key = () => `smartclass-tour:${currentUser.email}`;
   const decided = new Set();  // also when the browser does not let the page keep anything
+  const HELLO = {student: 'In one minute we show you how to check in, follow the slides and ask.',
+    lecturer: 'In one minute we show you how to start a lecture, take attendance and ask the class.'};
   let frame = null, waiting = null, opener = null;
 
-  const student = () => currentUser?.role === 'student';
   function seen() { try { return decided.has(currentUser.email) || Boolean(localStorage.getItem(key())); } catch (error) { return decided.has(currentUser.email); } }
   function remember(how) { decided.add(currentUser.email); try { localStorage.setItem(key(), how); } catch (error) {} }
 
   /* The welcome waits for a quiet moment: at home, with no lecture running, no code to check in with and no open window. */
   document.addEventListener('sc:courses', ({detail: {courses}}) => {
-    byId('help-btn').classList.toggle('hidden', !student());
-    if (window.SCSample || !student() || seen() || frame || shownSection() !== 'dashboard-section' || !history.state?.page?.home) return;
+    byId('help-btn').classList.toggle('hidden', !currentUser);
+    if (window.SCSample || !currentUser || seen() || frame || shownSection() !== 'dashboard-section' || !history.state?.page?.home) return;
     if (pendingCheckin || courses.some(course => course.live)) { if (!welcome.classList.contains('hidden')) closeDialog('tour-welcome'); return; }
     if (document.querySelector('.join-overlay:not(.hidden)') || !byId('notification-panel').classList.contains('hidden') || !byId('account-changed').classList.contains('hidden')) return;
+    byId('tour-hello-text').textContent = HELLO[currentUser.role];
     openDialog('tour-welcome', 'tour-start');
   });
 
@@ -39,12 +41,12 @@ window.SCTour = (() => {
   function closeHelp() { closeDialog('help-overlay'); }
 
   function start() {
-    if (frame || !student()) return;
+    if (frame || !currentUser) return;
     opener = welcome.classList.contains('hidden') ? byId('help-btn') : null;
     closeDialog('tour-welcome');
     closeHelp();
     toggleNotificationPanel(false);
-    frame = Object.assign(makeNode('iframe', 'tour-frame'), {src: `/tour?lang=${SC_I18N.lang}`, title: SC_I18N.t('Quick tour')});
+    frame = Object.assign(makeNode('iframe', 'tour-frame'), {src: `/tour?lang=${SC_I18N.lang}&role=${currentUser.role}`, title: SC_I18N.t('Quick tour')});
     frame.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-forms');  // no windows and no downloads. A form is only answered by the sample
     frame.setAttribute('allow', "camera 'none'; microphone 'none'; fullscreen 'none'");
     room.classList.remove('hidden', 'is-ready');

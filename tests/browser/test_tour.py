@@ -66,9 +66,10 @@ def kept(page, who):
     return page.evaluate("who => localStorage.getItem(`smartclass-tour:${who}`)", who)
 
 
+@pytest.mark.parametrize("who", [STUDENT, LECTURER])
 @pytest.mark.parametrize("hebrew, width, height", [(True, 360, 740), (True, 320, 640), (False, 1366, 850), (False, 390, 844), (True, 1024, 700), (False, 740, 360)])
-def test_the_whole_tour_fits_the_window_and_touches_nothing(people, api, traffic, hebrew, width, height):
-    page = people(STUDENT, tour=True)
+def test_the_whole_tour_fits_the_window_and_touches_nothing(people, api, traffic, who, hebrew, width, height):
+    page = people(who, tour=True)
     page.set_viewport_size({"width": width, "height": height})
     if hebrew:
         page.evaluate("SC_I18N.toggle()")
@@ -89,7 +90,7 @@ def test_the_whole_tour_fits_the_window_and_touches_nothing(people, api, traffic
     if hebrew:
         assert not re.search("[A-Za-z]{2}", " ".join(said)), said
     closed(page)
-    assert not [line for line in asked if not line.startswith("GET")] and kept(page, STUDENT) == "finished"
+    assert not [line for line in asked if not line.startswith("GET")] and kept(page, who) == "finished"
     expect(page.locator("#dashboard-section")).to_be_visible()
     assert before == [api(page, "GET", path) for path in ("/api/courses", "/api/notifications", "/api/assignments", f"/api/courses/{COURSE}/sessions")]
     page.reload()
@@ -131,6 +132,44 @@ def test_everything_can_be_tried(people, traffic):
         at_stop(frame, number)
         assert frame.evaluate(PLACES) == GOOD, number
     expect(frame.locator(BACK)).to_be_disabled()
+    assert private(asked) == []
+
+
+def test_a_lecturer_can_try_everything(people, traffic):
+    page = people(LECTURER, tour=True)
+    expect(page.locator("#tour-hello-text")).to_contain_text("start a lecture")
+    asked = traffic(page)
+    frame = begin(page)
+    frame.click("#courses-list .course-card .course-title")
+    at_stop(frame, 2)
+    frame.click("#btn-start-session")
+    at_stop(frame, 3)
+    expect(frame.locator("#live-qr-img")).to_be_visible()
+    frame.wait_for_function("Number(document.querySelector('#live-checkin-count').textContent) >= 5")  # the class of the sample comes in
+    # The three steps of the attendance: close, count, approve. The light goes with them.
+    frame.click("#qr-toggle-button")
+    frame.fill("#manual-people-count", frame.inner_text("#live-checkin-count"))
+    frame.click(".headcount-form button")
+    frame.click("#attendance-crosscheck .success-btn")
+    expect(frame.locator("#session-attendance-summary")).to_contain_text("Attendance approved")
+    frame.wait_for_function(f"({PLACES})().lit && !({PLACES})().over")
+    frame.click(NEXT)
+    at_stop(frame, 4)
+    frame.click("#live-stage .ls-nav button >> nth=1")
+    expect(frame.locator(".ls-position")).to_have_text("Slide 2 of 3")
+    expect(frame.locator(".ls-lost")).to_contain_text("25%")
+    frame.click(NEXT)
+    at_stop(frame, 5)
+    expect(frame.locator(".poll-card")).to_contain_text("18 votes")
+    frame.click(".pv-actions button")
+    expect(frame.locator(".pv-actions")).to_be_hidden()
+    frame.click(NEXT)
+    at_stop(frame, 6)
+    expect(frame.locator(".un-topics li")).to_contain_text("5 of 20")
+    for number in range(5, 0, -1):
+        frame.click(BACK)
+        at_stop(frame, number)
+        assert frame.evaluate(PLACES) == GOOD, number
     assert private(asked) == []
 
 
@@ -202,7 +241,7 @@ def test_a_reload_in_the_middle_leaves_nothing_behind(people):
     assert len(page.frames) == 1 and page.evaluate("sessionStorage.getItem('smartclass-lecture')") is None
 
 
-def test_every_student_decides_alone_and_a_lecturer_never_sees_it(people, server):
+def test_everybody_decides_alone_and_sees_their_own_tour(people, server):
     page = people(STUDENT, tour=True)
     page.click("#tour-welcome .join-cancel")
 
@@ -213,14 +252,16 @@ def test_every_student_decides_alone_and_a_lecturer_never_sees_it(people, server
         page.evaluate("async ([email, code]) => enterApp(await api('/api/auth/verify-otp', {method: 'POST', json: {email, code}}))", [who, code])
         page.wait_for_function("who => currentUser?.email === who && document.querySelector('#courses-list').childElementCount", arg=who)
     sign_in(LECTURER)
-    page.wait_for_timeout(500)
-    assert page.is_hidden("#tour-welcome") and page.is_hidden("#help-btn")
-    page.evaluate("SCTour.start()")
-    assert len(page.frames) == 1
+    expect(page.locator("#tour-hello-text")).to_contain_text("start a lecture")
+    begin(page).click(SKIP)
+    closed(page)
+    page.wait_for_function("document.querySelector('#courses-list').childElementCount")
+    assert kept(page, LECTURER) == "skipped"
     sign_in(OTHER)
+    expect(page.locator("#tour-hello-text")).to_contain_text("follow the slides")
     expect(page.locator("#tour-welcome")).to_be_visible()
     begin(page)
-    page.evaluate("sessionExpired()")  # the session ends in the middle: nothing is decided for this student
+    page.evaluate("sessionExpired()")  # the session ends in the middle: nothing is decided here
     closed(page)
     assert kept(page, OTHER) is None and kept(page, STUDENT) == "skipped"
 
@@ -248,6 +289,21 @@ def test_a_live_lecture_and_a_scanned_code_come_first(people, api):
     page.wait_for_selector("#session-view-section:not(.hidden)")
     closed(page)
     assert kept(page, STUDENT) is None
+
+
+def test_a_lecturer_who_teaches_now_is_not_stopped(people, api):
+    page = people(LECTURER, tour=True)
+    expect(page.locator("#tour-welcome")).to_be_visible()
+    page.keyboard.press("Escape")
+    assert kept(page, LECTURER) == "skipped"
+    lecture = api(page, "POST", "/api/sessions/start", {"course_id": COURSE})["session_id"]
+    page.evaluate("who => localStorage.removeItem(`smartclass-tour:${who}`)", LECTURER)
+    page.reload()
+    page.wait_for_function("document.querySelector('#courses-list').childElementCount || !document.querySelector('#session-view-section').classList.contains('hidden')")
+    page.evaluate("goHome()")
+    page.wait_for_selector("#courses-list .course-card.is-live")
+    assert page.is_hidden("#tour-welcome") and kept(page, LECTURER) is None
+    api(page, "POST", f"/api/sessions/{lecture}/close", {"approve_mismatch": True})
 
 
 def test_little_motion_and_a_window_that_changes(people):

@@ -2,7 +2,7 @@
 .session-extras-grid .tab-hidden { display: none; }
 .session-extra-card { padding: 24px; background: var(--paper); }
 .session-extra-card h3 { font-size: 25px; }
-.panel-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.panel-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
 .session-helper { margin: 4px 0 14px; }
 .dynamic-list { display: grid; gap: 12px; }
 .session-form-row { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 16px; margin-top: 16px; }

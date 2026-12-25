@@ -62,7 +62,7 @@ flowchart LR
         UC19[Take the quick tour]
     end
 
-    L --- UC1 & UC2 & UC4 & UC5 & UC6 & UC8 & UC9 & UC10 & UC12 & UC13 & UC14 & UC15 & UC18
+    L --- UC1 & UC2 & UC4 & UC5 & UC6 & UC8 & UC9 & UC10 & UC12 & UC13 & UC14 & UC15 & UC18 & UC19
     S --- UC1 & UC2 & UC3 & UC5 & UC6 & UC7 & UC9 & UC10 & UC11 & UC12 & UC13 & UC14 & UC19
     V --- UC16
     A --- UC17
@@ -201,11 +201,11 @@ flowchart LR
 **Other cases:** another lecture of the course is live → it has to end first. A poll that was not opened → students never see it.
 
 ### UC-14: Take the quick tour
-**Actor:** student
+**Actor:** student or lecturer
 
-1. At the first sign-in the student presses **Start quick tour**, or **Skip**.
-2. A sample course opens. A light stands on the real button, and a card beside it says one sentence. The student may try it, or press **Next**.
-3. After six stops the student is back in the same place. **Help** opens the tour again.
+1. At the first sign-in the person presses **Start quick tour**, or **Skip**.
+2. A sample course opens. A light stands on the real button, and a card beside it says one sentence. The person may try it, or press **Next**. A student checks in, follows the slides, asks and votes. A lecturer starts a lecture, takes attendance, moves the slides and sees the votes.
+3. After six stops the person is back in the same place. **Help** opens the tour again.
 
 **Other cases:** a lecture is live → the offer waits. A code is scanned → the tour closes and the check-in opens. The page is loaded again in the middle → the sample is gone and the offer returns. The choice is kept in the browser, so another device offers the tour once more.
 
@@ -218,7 +218,7 @@ flowchart TB
         CHECK["Attendance: scanner.js, attendance.js, room-photos.js, exceptions.js"]
         LIVEJS["Live lecture: live.js, discussion.js"]
         PREP["Before class: drafts.js"]
-        TOUR["Quick tour: tour/welcome.js, and tour/sample.js and tour/guide.js inside its frame"]
+        TOUR["Quick tour: tour/welcome.js, and sample.js, stops.js and guide.js inside its frame"]
         LOOP["After class: unclear.js, stuck.js, practice.js"]
         PROJ["Projector: projector.js"]
         SHARED["Shared by all pages: dom.js, dialogs.js, i18n/, studio.js (light look)"]

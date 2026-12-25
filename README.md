@@ -68,7 +68,7 @@ In a large lecture the lecturer does not know who is lost, and students leave wi
 8. **Course page** – the lecturer chooses the syllabus file, and the app takes out only what is about the course: schedule, grades, books, contact. Students see it after the lecturer reads and publishes it.
 9. **Joining by email** – the lecturer pastes email addresses. Whoever has no account yet joins at the first sign-in. An email that could not be added stays on the screen with the reason.
 
-A new student is offered a **quick tour** of about a minute. It shows the real screens with a sample course that exists only in the page, and it is always under **Help**.
+A new student or lecturer is offered a **quick tour** of about a minute, each about their own side. It shows the real screens with a sample course that exists only in the page, and it is always under **Help**.
 
 Everything works in **English and Hebrew** (right to left), on desktop and phone. Without a Gemini key everything except the AI parts works, and the page says what is missing.
 

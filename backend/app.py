@@ -115,10 +115,10 @@ def health():
 
 @app.get("/tour", include_in_schema=False)
 def tour():
-    """The app itself for the quick tour of a student: a sample course in the memory of the page takes the place of the server."""
+    """The app itself for the quick tour: a sample course in the memory of the page takes the place of the server."""
     page = (config.FRONTEND / "index.html").read_text(encoding="utf-8")
     script = '<script src="/static/js/tour/{}.js?v=13"></script>'
-    page = page.replace("<head>", "<head>\n  " + script.format("sample"), 1).replace("</body>", script.format("guide") + "\n</body>", 1)
+    page = page.replace("<head>", "<head>\n  " + script.format("sample"), 1).replace("</body>", script.format("stops") + "\n" + script.format("guide") + "\n</body>", 1)
     return HTMLResponse(page, headers={"Cache-Control": "no-cache"})
 
 

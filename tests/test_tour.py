@@ -7,7 +7,7 @@ def test_the_tour_page_is_closed_to_the_outside(app):
     assert answer.status_code == 200 and "connect-src 'none'" in rules and "frame-ancestors 'self'" in rules
     assert "camera=()" in answer.headers["permissions-policy"] and answer.headers["x-frame-options"] == "SAMEORIGIN"
     text = answer.text
-    assert text.index("tour/sample.js") < text.index("js/dom.js") < text.index("tour/guide.js")
+    assert text.index("tour/sample.js") < text.index("js/dom.js") < text.index("tour/stops.js") < text.index("tour/guide.js")
 
 
 def test_the_other_pages_stay_out_of_frames_and_without_the_sample(app):

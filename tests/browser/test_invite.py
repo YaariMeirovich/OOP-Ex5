@@ -74,6 +74,7 @@ def test_invite_codes_open_a_lecture_that_survives_a_restart(visitor, public_sit
     if os.getenv("SHOTS"):
         teacher.screenshot(path=os.path.join(os.environ["SHOTS"], "login.png"))
     enter(teacher, "instructor", TEACHER_CODE)
+    teacher.click("#tour-welcome .join-cancel")
     teacher.click(".course-card .course-title")
     teacher.click("#btn-start-session")
     teacher.wait_for_selector("#session-view-section:not(.hidden)")
@@ -146,6 +147,7 @@ def test_opening_page_is_short_and_leaves_after_sign_in(visitor, open_site):
 def test_public_lecturer_and_student_meet_in_a_lecture(visitor, open_site):
     teacher, learner = visitor(), visitor(phone=True)
     teacher.click("#try-lecturer")
+    teacher.click("#tour-welcome .join-cancel")
     expect(teacher.locator(".course-card-tools")).to_be_visible()  # the same tools as in a real account
     teacher.click(".course-card .course-title")
     teacher.click("#btn-start-session")
@@ -161,6 +163,7 @@ def test_public_lecturer_and_student_meet_in_a_lecture(visitor, open_site):
 def test_a_visitor_makes_a_course_with_a_student_and_homework(visitor, open_site):
     teacher, learner = visitor(), visitor(phone=True)
     teacher.click("#try-lecturer")
+    teacher.click("#tour-welcome .join-cancel")
     teacher.click("#btn-new-course")
     teacher.fill("#ask-input", "Algorithms")
     teacher.click("#ask-submit")
@@ -222,6 +225,7 @@ def test_another_account_in_a_second_tab_stops_the_first(open_site, visitor):
     """Otherwise the first tab still shows the lecturer, but writes in the name of the student."""
     first = visitor()
     first.click("#try-lecturer")
+    first.click("#tour-welcome .join-cancel")
     first.wait_for_selector("#dashboard-section:not(.hidden)")
     second = first.context.new_page()
     second.goto(open_site.url)

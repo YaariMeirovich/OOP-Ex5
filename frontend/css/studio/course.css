@@ -6,7 +6,7 @@
 html[dir="rtl"] #course-view-section .page-head-main { padding: 0 28px 0 24px; }
 #course-view-section .crumb { min-height: 44px; font-size: 15px; }
 #course-view-section .title-row { align-items: flex-start; }
-#course-view-section h1 { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 4; margin-top: 2px; font-size: 29px; line-height: 1.08; }
+#course-view-section h1 { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 4; margin-top: 2px; font-size: 25px; line-height: 1.12; }
 #course-view-section .title-row.editing > :is(h1, .rename-btn) { display: none; }
 #course-view-section .title-edit .btn-ink { background: #fff; color: var(--deep); }
 #course-view-section .title-edit .btn-quiet { background: #ffffff24; color: #fff; }

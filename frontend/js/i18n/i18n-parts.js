@@ -136,13 +136,20 @@ Object.assign((window.SC_HE = window.SC_HE || {}), {
   'Polls you prepared': 'סקרים שהכנתם', 'Open the poll': 'פתיחת הסקר', 'Continue': 'המשיכו',
   'Another lecture is live in this course. End it first': 'הרצאה אחרת מתקיימת עכשיו בקורס. סיימו אותה קודם', 'This lecture has already started': 'ההרצאה הזאת כבר התחילה',
   'Start the lecture first': 'התחילו קודם את ההרצאה', '1 slide': 'שקופית אחת', '1 poll': 'סקר אחד',
-  // ---- the quick tour for students
+  // ---- the quick tour, first the lecturer's part
+  'In one minute we show you how to start a lecture, take attendance and ask the class.': 'בדקה אחת נראה לכם איך להתחיל הרצאה, לרשום נוכחות ולשאול את הכיתה.',
+  'Your course': 'הקורס שלכם', 'Press the course to open it. “New course” adds another one.': 'לוחצים על הקורס כדי לפתוח אותו. ״קורס חדש״ מוסיף עוד אחד.',
+  'Press here when class begins, or prepare a lecture ahead of time.': 'לוחצים כאן כשההרצאה מתחילה. אפשר גם להכין הרצאה מראש.',
+  'Students scan this code, and you see how many came in.': 'הסטודנטים סורקים את הקוד, ואתם רואים כמה נרשמו.',
+  'You move the slides for the whole class, and see how many are lost.': 'אתם מעבירים שקופית לכל הכיתה, ורואים כמה לא הבינו.',
+  'Ask the class a question, and the answers come in here.': 'שואלים את הכיתה שאלה, והתשובות מגיעות לכאן.',
+  'Here you see what was not understood. The summary and attendance are in the tabs.': 'כאן רואים מה לא היה מובן. הסיכום והנוכחות נמצאים בלשוניות.',
   'Help': 'עזרה', 'Quick tour': 'סיור קצר', 'Nice to have you here': 'טוב שבאתם', 'In one minute we show you how to check in, follow the slides and ask.': 'בדקה אחת נראה לכם איך להירשם, לעקוב אחרי המצגת ולשאול.',
   'Skip': 'דילוג', 'Start quick tour': 'התחלת הסיור', 'Replay the tour': 'להתחיל שוב את הסיור', 'The quick tour shows the main things on a sample course. It takes about a minute.': 'הסיור מראה את הדברים העיקריים בקורס לדוגמה, ונמשך בערך דקה.',
   'Check in first, and then the tour is open.': 'קודם נרשמים לנוכחות, ואז אפשר לפתוח את הסיור.', 'Sample course': 'קורס לדוגמה', 'Just for trying. Nothing is saved or sent.': 'רק לניסיון. שום דבר לא נשמר ולא נשלח.', 'Leave the tour': 'יציאה מהסיור',
   'Opening the sample course…': 'פותחים את הקורס לדוגמה…', 'The tour did not open. Try again from Help.': 'הסיור לא נפתח. נסו שוב דרך ״עזרה״.', '✓ That is all. The tour is always under Help.': '✓ זה הכול. הסיור תמיד מחכה ב״עזרה״.',
   'Back': 'חזרה', 'Finish': 'סיום', 'Your lecture': 'ההרצאה שלכם', 'Press your course to enter today’s lecture.': 'לוחצים על הקורס ונכנסים להרצאה של היום.',
-  'In class you scan the code on the board. Here one press is enough.': 'בכיתה סורקים את הקוד שעל הלוח. כאן מספיקה לחיצה אחת.', 'The slides': 'המצגת', 'The lecturer’s slide moves on your screen by itself.': 'השקופית של המרצה מתחלפת אצלכם לבד.',
+  'In class you scan the code on the board. Here one press is enough.': 'בכיתה סורקים את הקוד שעל הלוח. כאן מספיקה לחיצה אחת.', 'The slides': 'המצגת', 'When the lecturer changes slides, your screen shows the same slide.': 'כשהמרצה עובר לשקף אחר, גם אצלכם מופיע אותו שקף.',
   'Something is not clear?': 'משהו לא ברור?', 'Press “I’m lost” and only the lecturer knows, or ask a question.': 'לוחצים ״לא הבנתי״ ורק המרצה יודע, או שואלים שאלה.', 'Choose an answer, and then you see what the class thinks.': 'בוחרים תשובה, ואז רואים מה הכיתה חושבת.',
   'After class': 'אחרי ההרצאה', 'The slides stay here, and practice and homework are beside them.': 'המצגת נשארת כאן, ולידה תרגול ומטלות.'
 });

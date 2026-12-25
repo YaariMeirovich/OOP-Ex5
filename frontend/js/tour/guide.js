@@ -1,49 +1,8 @@
-/* The quick tour: what it shows and says. It runs inside /tour, on the real pages with the sample course of sample.js.
+/* The quick tour: the light and the card. It runs inside /tour, on the real pages with the sample course of sample.js and the stops of stops.js.
    One stop at a time: a light on the real button, and a card beside it. Trying is optional, and Next always works. */
 (() => {
-  const {COURSE, LECTURE, set, tell} = SCSample, shown = selector => [...document.querySelectorAll(selector)].find(node => node.checkVisibility()) || null;
+  const STOPS = SCStops.list, shown = selector => [...document.querySelectorAll(selector)].find(node => node.checkVisibility()) || null;
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
-  const inLecture = async tab => {
-    set({live: true, checkedIn: true});
-    if (currentSessionId !== LECTURE || !currentSessionIsActive || byId('session-view-section').classList.contains('hidden')) await openLecture(LECTURE);
-    else await refreshSessionStatus();
-    showCheckinDone();
-    setSessionTab(tab);
-    tell();
-  };
-  let teaching = null;  // the lecturer of the sample moves the slides while their stop is on the screen
-
-  /* text: one short sentence. targets: what the light stands on, the best first. A smaller part of it follows for a small window, where the card
-     would cover the whole. They are looked for again all the time, because the page changes when somebody tries it. */
-  const STOPS = [
-    {title: 'Your lecture', text: 'Press your course to enter today’s lecture.',
-      open: () => { set({live: true, checkedIn: false, slide: 1}); goHome(); },
-      targets: ['#courses-list .course-card', '#courses-list .course-card-footer']},
-    {title: 'Check in', text: 'In class you scan the code on the board. Here one press is enough.',
-      open: async () => {
-        set({live: true, checkedIn: false, slide: 1});
-        checkedInAt = 0; skippedFor = null;
-        clearTimeout(doneTimer); clearCheckinCard();
-        await openLecture(LECTURE);
-      },
-      targets: ['#student-checkin-controls .btn-live', '#checkin-result .checkin-card-msg', '#student-attendance-closed']},
-    {title: 'The slides', text: 'The lecturer’s slide moves on your screen by itself.',
-      open: async () => {
-        set({slide: 1});
-        await inLecture('forum');
-        teaching = setInterval(() => { const {slide} = SCLive.view(); if (slide >= SCSample.slides) return clearInterval(teaching); set({slide: slide + 1}); tell(); }, 2600);
-      },
-      targets: ['#live-stage .ls-board', '#live-stage .ls-nav']},
-    {title: 'Something is not clear?', text: 'Press “I’m lost” and only the lecturer knows, or ask a question.',
-      open: () => { set({slide: 2}); return inLecture('forum'); },
-      targets: ['#live-stage .ls-side', '#live-stage .ls-two-buttons', '#live-stage .ls-pulse']},
-    {title: 'Polls', text: 'Choose an answer, and then you see what the class thinks.',
-      open: () => { set({slide: 2}); return inLecture('polls'); },
-      targets: ['#session-polls-list .poll-card', '#session-polls-list .pv-options', '#session-polls-list .sc-poll-option']},
-    {title: 'After class', text: 'The slides stay here, and practice and homework are beside them.',
-      open: async () => { set({live: false, checkedIn: true}); await openLecture(LECTURE); setSessionTab('practice'); SCLive.show(1); },
-      targets: ['.session-tabs']}
-  ];
 
   /* ---- The light and the card ---- */
   const light = makeNode('div', 'tour-light'), card = makeNode('section', 'tour-card'), arrow = makeNode('i', 'tour-arrow');
@@ -68,7 +27,7 @@
   async function go(index) {
     if (busy || index < 0 || index >= STOPS.length) return;
     busy = true;
-    clearInterval(teaching);
+    SCStops.rest();
     at = index;
     card.classList.add('changing');
     try { await STOPS[at].open(); } finally { busy = false; }
@@ -190,8 +149,8 @@
   addEventListener('keydown', event => { if (event.key === 'Escape') { event.preventDefault(); event.stopImmediatePropagation(); leave('skipped'); } }, true);
   for (const name of ['wheel', 'touchmove']) addEventListener(name, () => { scrolled = true; }, {passive: true});
   addEventListener('resize', () => { if (target) bringTarget(); });
-  // Whoever opens the lecture alone is already at the next stop.
-  document.addEventListener('sc:lecture', () => { if (at === 0 && !busy) { at = 1; setTimeout(say); } });
+  // Whoever did it alone is already at the next stop.
+  for (const name of ['sc:course', 'sc:lecture']) document.addEventListener(name, () => setTimeout(() => { if (!busy && STOPS[at]?.next === name) go(at + 1); }));
 
   addEventListener('load', async () => {
     document.body.classList.add('touring');

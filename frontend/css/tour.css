@@ -1,4 +1,4 @@
-/* The quick tour for students (js/tour). The colours come from the look of the page, through parts.css.
+/* The quick tour (js/tour). The colours come from the look of the page, through parts.css.
    The first part is the real page around the tour, and the second is what stands on the sample course. */
 
 /* ---- The welcome ---- */
@@ -85,3 +85,11 @@
 @media (max-height: 420px) { body.touring .topbar { position: static; } }
 /* The tour opens the poll by itself, and this bar would lie over the thing in the light. */
 body.touring .ls-vote-bar { display: none; }
+@media (max-width: 400px) {
+  .studio .topbar { gap: 2px; padding-inline: 10px; }
+  .studio .topbar :is(.topbar-right, .sync-controls, .topbar-account) { gap: 0; }
+  .studio .topbar :is(.notice-button, .refresh-btn, .refresh-btn.lang-toggle, .logout-btn) { min-width: 38px; padding-inline: 5px; }
+  .studio .topbar #nav-home { flex: none; gap: 2px; padding: 0 5px; }
+  .studio .topbar .brand-mark { width: 34px; }
+}
+@media (max-width: 345px) { .studio .topbar #nav-home .side-caret { display: none; } .studio .topbar .brand { min-width: 38px; } }

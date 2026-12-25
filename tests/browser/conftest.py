@@ -95,7 +95,7 @@ def server():
     running.stop()
 
 
-KNOWN = ("student@example.com", "student2@example.com", "student3@example.com")
+KNOWN = ("lecturer@example.com", "student@example.com", "student2@example.com", "student3@example.com")
 
 
 @pytest.fixture

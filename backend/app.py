@@ -26,10 +26,7 @@ async def lifespan(_app):
     database.create_tables()
     auth.init()
     if invites.accounts():
-        example.replace_older(database.SessionLocal, invites.COURSE)
-        example.prepare(database.SessionLocal, invites.COURSE, example.PUBLIC)
-        with database.SessionLocal.begin() as db:
-            example.clean(db, invites.COURSE, example.PUBLIC)
+        example.fill_if_empty(database.SessionLocal, invites.COURSE)
     sync.check()
     hub.start()
     review.requeue_reviews()

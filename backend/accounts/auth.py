@@ -309,13 +309,14 @@ def identify(conn: HTTPConnection, db: Session) -> models.User:
         raise HTTPException(401, "Session ended. Sign in again")
     method = conn.scope.get("method", "GET")  # a WebSocket has none, and only listens
     if invites.is_open(user.email) and method not in ("GET", "HEAD"):
-        sandbox.check_action(method, conn.url.path)
         address = limits.client_address(conn)  # its own limits come first, so refused requests use up nothing shared
         if (limits.count_and_check("writes", address, WRITES_PER_ADDRESS, WRITE_WINDOW)
                 or limits.count_and_check("day", address, WRITES_PER_ADDRESS * 10, 86400)
                 or limits.count_and_check("writes", "", WRITES_IN_ALL, WRITE_WINDOW)
                 or limits.count_and_check("day", "", WRITES_PER_DAY, 86400)):
             raise HTTPException(429, "The test accounts are very busy. Try again in a few minutes")
+        if conn.headers.get("content-type", "").startswith("multipart/"):
+            sandbox.check_upload(address)
     return user
 
 
@@ -329,7 +330,7 @@ Db = Annotated[Session, Depends(get_db)]
 
 def profile(user: models.User) -> dict:
     person = {"email": user.email, "name": user.name, "role": user.role}
-    return {**person, "public": True, "sample_course": invites.COURSE} if invites.is_open(user.email) else person  # the page hides what is refused
+    return {**person, "public": True} if invites.is_open(user.email) else person
 
 
 @router.get("/me")

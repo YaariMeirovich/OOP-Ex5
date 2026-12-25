@@ -166,14 +166,8 @@ html[dir="rtl"] :is(.lecture-tile-text strong, .course-assignment-title, .title-
 html[dir="rtl"] :is(#current-course-title, #course-description-text, #assignment-view-title, #assignment-instructions, #assignment-rubric-text, .course-title, .course-assignment-title, .poll-card > strong, .sc-poll-option > span:first-child, .sc-poll-comment span, .my-criteria td, #ai-summary-text, .roster-name, .sc-checkin-row, .side-link span, #session-course-name, .notice-entry span) { unicode-bidi: plaintext; }
 
 /* A shared test account does not see what the server refuses, and a server without Gemini does not offer it */
-.public-note { display: none; }
-.public-account .public-note { display: block; margin: 0 0 16px; padding: 10px 16px; border-radius: var(--press); background: var(--apricot-2); font-size: 15px; }
-.public-account :is(#photo-estimate, .assignment-upload, label[for="new-assignment-brief"], label[for="edit-assignment-file"], #edit-assignment-file, #edit-assignment-current-file, #drop-zone, .sample-course-card .course-card-tools),
-.public-account.in-sample-course :is(.rename-btn, .roster-remove, #btn-create-assignment) { display: none !important; }
 .ask-choices:not(.hidden) { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
-.public-only { display: none; }
-.public-account .public-only { display: block; }
-.no-ai .needs-ai { display: none; }
+.no-ai .needs-ai, body:not(.no-ai) .no-ai-only { display: none; }
 
 @media (max-width: 640px), (pointer: coarse) {
   :is(.btn, .btn-sm, .primary-btn, .secondary-btn, .danger-btn, .link-btn, .sc-text-btn, .crumb, .fq-filter, .timer-resend, .field-control, .notice-actions button) { min-height: 46px; }

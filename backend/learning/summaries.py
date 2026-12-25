@@ -13,11 +13,11 @@ from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel, Field
 from starlette.concurrency import run_in_threadpool
 
-from backend.accounts import auth
+from backend.accounts import auth, sandbox
 from backend.core import hub, models
 from backend.services import ai
 from backend.core.common import (course_members, is_lecturer, lecture_for_lecturer, lecture_for_member,
-                                 no_paid_service, notify, refuse, require, write_lock)
+                                 notify, refuse, require, write_lock)
 from backend.core.database import SessionLocal
 from backend.homework.uploads import MAX_BODY, form_files, form_text, read_form
 
@@ -106,7 +106,6 @@ def run_job(session_id: int, job: dict, before: str | None, video, mime: str, li
 
 def _check(db, session_id: int, user) -> str | None:
     lecture = lecture_for_lecturer(db, session_id, user)
-    no_paid_service(user)
     require(ai.ready(), 503, "Gemini API key is not configured. Add GEMINI_API_KEY to the server's environment "
                              "variables, or write the summary yourself")
     require(JOBS.get(session_id, {}).get("state") != "running", 409,
@@ -140,6 +139,7 @@ async def summarize_video(session_id: int, request: Request, user: auth.CurrentU
         # No await between this check and the assignment, so two uploads cannot both start.
         if JOBS.get(session_id, {}).get("state") == "running":
             raise HTTPException(409, "A summary for this lecture is already being generated")
+        sandbox.take_ai_call(user.email, video=True)
         now = time.monotonic()
         job = JOBS[session_id] = {"state": "running", "stage": "queued", "stage_started": now, "started": now,
                                   "error": None}

@@ -1,6 +1,6 @@
 """A lecture and its attendance."""
 from sqlalchemy import JSON, Boolean, Column, DateTime, ForeignKey, Integer, String, Text, UniqueConstraint
-from sqlalchemy.orm import relationship
+from sqlalchemy.orm import object_session, relationship
 
 from backend.core.models.base import Base, children, utcnow
 from backend.core.rules import refuse
@@ -46,6 +46,11 @@ class Session(Base):
     unclear_report = relationship("UnclearReport", back_populates="session", uselist=False, cascade="all, delete-orphan")
     class_list = relationship("ClassList", back_populates="session", uselist=False, cascade="all, delete-orphan")
     exceptions = children("AttendanceException", "session")
+
+    @property
+    def number(self) -> int:
+        """Its place in the course, for a lecture without a name. The id counts the lectures of all courses together."""
+        return object_session(self).query(Session).filter(Session.course_id == self.course_id, Session.id <= self.id).count()
 
     # ---- Rules of the state ----
     def require_live(self):

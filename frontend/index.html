@@ -151,7 +151,6 @@
 
   <!-- Dashboard -->
   <main id="dashboard-section" class="page hidden">
-    <p class="public-note">Shared test account. Other visitors see what you write here. Only the 10 newest courses are kept.</p>
     <header class="page-head">
       <div class="page-head-main">
         <h1>Hello, <span id="dashboard-user-name" data-no-translate dir="auto"></span></h1>
@@ -176,7 +175,7 @@
     <header class="page-head">
       <div class="page-head-main">
         <button class="crumb" type="button" onclick="goHome()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>My courses</button>
-        <div class="title-row"><h1 id="current-course-title" data-no-translate dir="auto"></h1><button id="btn-rename-course" class="rename-btn hidden" type="button" onclick="renameCurrentCourse()" title="Rename course" aria-label="Rename course"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/></svg></button></div>
+        <div class="title-row"><h1 id="current-course-title" data-no-translate dir="auto"></h1><button id="btn-rename-course" class="rename-btn hidden" type="button" onclick="renameCurrentCourse()" title="Rename course" aria-label="Rename course"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/></svg></button><button id="btn-delete-course" class="rename-btn delete-btn hidden" type="button" onclick="deleteCurrentCourse()" title="Delete course" aria-label="Delete course"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/></svg></button></div>
         <p id="course-description-text" class="page-sub hidden" dir="auto" data-no-translate></p>
         <button id="course-code" class="course-code-copy" type="button" onclick="copyCurrentCourseId()" title="Copy the course code to share with students"><span>Course code:</span> <b id="course-code-value" data-no-translate dir="ltr"></b><span aria-hidden="true">⧉</span></button>
       </div>
@@ -324,9 +323,10 @@ Documentation: 15%"></textarea><span class="hint needs-ai">The AI suggests feedb
               <div class="sc-correct-row"><input class="field-control" id="manual-people-count" type="number" inputmode="numeric" min="0" max="1000" step="1" /><button class="btn btn-ink btn-lg" type="submit">Save headcount</button></div>
             </form>
             <p id="class-photo-message" class="sc-feedback" aria-live="polite"></p>
-            <details id="photo-estimate" class="photo-estimate needs-ai">
-              <summary><span>Estimate from photos</span> <small>Optional</small></summary>
-              <p class="sc-hint">The same room from up to three angles. One photo is enough. JPEG, PNG or WebP, up to 12 MB each.</p>
+            <details id="photo-estimate" class="photo-estimate">
+              <summary><span>Count with a photo</span> <small>Gemini counts from up to three angles</small></summary>
+              <p class="sc-hint no-ai-only photo-off">This starts to work when the site has a Gemini key. Until then, count by hand.</p>
+              <p class="sc-hint">Take the whole room from the front, the left and the right. Another angle can show people who were hidden. One photo is enough.</p>
               <ol id="room-photos" class="photo-steps"></ol>
               <input class="sr-file" type="file" id="class-photo-camera" accept="image/jpeg,image/png,image/webp" capture="environment" tabindex="-1" aria-hidden="true" onchange="roomPhotos.set(photoStep, this.files[0]); this.value = ''" />
               <label class="photo-consent"><input type="checkbox" id="photo-consent" onchange="updateEstimateButton()" /> <span>The class was told about the photo and agreed to it.</span></label>
@@ -520,7 +520,6 @@ Documentation: 15%"></textarea><span class="hint needs-ai">The AI suggests feedb
       <h2 id="submit-popup-title" dir="auto">Submit assignment</h2>
       <p id="submit-popup-meta">Add your files. The AI reviews your work right after you submit.</p>
       <div id="drop-zone" class="assignment-drop"><div class="drop-icon" aria-hidden="true">↥</div><strong>Click to add files, or drop them here</strong><p>PDF, Word, ZIP or code files · up to 10 files, 50 MB in total</p><input type="file" id="student-file-upload" class="sr-file" aria-label="Files to submit" multiple accept=".pdf,.docx,.txt,.md,.zip,.py,.java,.js,.ts,.html,.json,.cpp,.c,.cs,.sql"/></div>
-      <p class="public-only submit-sample">Files are turned off for test accounts. You hand in a sample answer, the file stack.py.</p>
       <ul id="pending-files-list" class="pending-files"></ul>
       <div id="submit-revision" class="submit-revision hidden">
         <strong id="submit-revision-title">Tick what you improved</strong>

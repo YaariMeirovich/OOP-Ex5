@@ -16,8 +16,8 @@ from starlette.concurrency import run_in_threadpool
 from backend.accounts import auth, limits, sandbox
 from backend.classroom import media
 from backend.classroom.count import MAX_BYTES, prepare
-from backend.core import invites, models
-from backend.core.common import (lecture_title, member_course, no_paid_service, one_at_a_time, refuse, require,
+from backend.core import models
+from backend.core.common import (lecture_title, member_course, one_at_a_time, refuse, require,
                                  require_student, write_lock)
 from backend.homework import uploads
 from backend.homework.review import instructions_of, redact
@@ -61,7 +61,7 @@ def practice(course_id: str, user: auth.CurrentUser, db: auth.Db):
         models.PracticeQuestion.id.desc()).all()
     mine = {row.question_id: row for row in db.query(models.PracticeAnswer).filter_by(student_email=user.email)}
     return {"questions": [question_view(row, mine.get(row.id), staff) for row in rows], "sources": sources(course),
-            "can_create": ai.ready() and not invites.is_test(user.email)}
+            "can_create": ai.ready() and sandbox.may_ask_ai(user.email)}
 
 
 # ---- New questions ----
@@ -137,7 +137,6 @@ def call(action):
 @router.post("/courses/{course_id}/practice")
 def create_round(course_id: str, body: NewRound, user: auth.CurrentUser, db: auth.Db):
     course = member_course(db, course_id, user)
-    no_paid_service(user)
     if not ai.ready():
         refuse(503, "AI_NOT_CONFIGURED", "This needs a Gemini key on the server")
     texts, title = material(course, body)
@@ -145,6 +144,7 @@ def create_round(course_id: str, body: NewRound, user: auth.CurrentUser, db: aut
     kept = db.query(models.PracticeQuestion).filter_by(course_id=course_id, student_email=owner).count()
     require(kept + body.count <= MAX_KEPT, 409, "There are many questions here already. Delete some to add new ones")
     with one_at_a_time("practice", user.email):
+        sandbox.take_ai_call(user.email)
         require(not limits.count_and_check("practice", user.email, ROUNDS_PER_DAY, 86400), 429,
                 "You reached today's limit of new questions. Try again tomorrow")
         db.commit()  # release the connection while Gemini writes
@@ -172,7 +172,6 @@ def delete_question(question_id: int, user: auth.CurrentUser, db: auth.Db):
     with write_lock(db):
         row, course = find_question(db, question_id, user)
         require(user.email in (row.student_email, course.lecturer_email), 403, "Only this course's lecturer can do that")
-        sandbox.keep_sample(user, row.course_id)
         db.delete(row)
     return {"message": "Question deleted"}
 
@@ -224,7 +223,7 @@ def give_answer(question_id: int, user, db, text: str, photo: dict | None) -> di
     row, _ = find_question(db, question_id, user)
     require_student(user)
     question, solution = row.question, row.solution
-    if ai.ready() and not invites.is_test(user.email):
+    if ai.ready() and sandbox.may_ask_ai(user.email, count=True):
         with one_at_a_time("practice check", user.email):
             require(not limits.count_and_check("practice check", user.email, CHECKS_PER_DAY, 86400), 429,
                     "You reached today's limit of checked answers. Try again tomorrow")

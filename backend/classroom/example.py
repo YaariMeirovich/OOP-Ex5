@@ -10,7 +10,7 @@ from backend.classroom import media
 from backend.core import models
 from backend.core.example_texts import EN, HARD_SLIDE, HE
 
-PUBLIC = HE  # what the public test course keeps
+PUBLIC = HE  # of the public test course
 
 
 def lectures(db, course_id: str, words=EN) -> list[models.Session]:
@@ -85,40 +85,6 @@ def question(db, lecture, students, text, options, rounds, slide):
                for number, choices in enumerate(rounds, 1) for student, option in zip(students, choices))
 
 
-def clean(db, course_id: str, words=EN):
-    """What visitors of the public site wrote in the example goes away. The newest text of the example itself
-    is an answer from one day after its lecture."""
-    for lecture in lectures(db, course_id, words):
-        after = lecture.ended_at + timedelta(days=1)
-        for post in lecture.forum_posts:
-            if post.created_at > after:
-                db.delete(post)
-            for reply in post.replies:
-                if reply.created_at > after:
-                    db.delete(reply)
-        for poll in lecture.polls:
-            if poll.closes_at:  # opened after the lecture
-                db.delete(poll)
-            for comment in poll.comments:
-                db.delete(comment)
-        lecture.ai_summary = words.summary if lecture.title == words.titles[0] else None
-    for row in db.query(models.PracticeAnswer).join(models.PracticeQuestion).filter(models.PracticeQuestion.course_id == course_id):
-        db.delete(row)
-    db.flush()
-
-
-def replace_older(session_factory, course_id: str):
-    """The public test course once kept this example in English. That invented copy goes away, and nothing else."""
-    with session_factory.begin() as db:
-        old = lectures(db, course_id, EN)
-        ids = [lecture.id for lecture in old if not lecture.is_active]
-        for lecture in old:
-            if lecture.id in ids:
-                db.delete(lecture)
-    for lecture_id in ids:
-        media.remove(lecture_id)
-
-
 def add_slides(db, lecture_ids: list[int], words=EN):
     """After the commit, because drawing the slides takes a moment."""
     for lecture_id in lecture_ids:
@@ -135,3 +101,12 @@ def prepare(session_factory, course_id: str, words=EN):
         add_course_parts(db, course_id, words)
     with session_factory() as db:
         add_slides(db, new, words)
+
+
+def fill_if_empty(session_factory, course_id: str):
+    """At the start of a public test site. Whatever people deleted from the course stays deleted."""
+    with session_factory() as db:
+        course = db.query(models.Course).filter_by(course_id=course_id).one()
+        if course.sessions or course.practice_questions or course.page:
+            return
+    prepare(session_factory, course_id, PUBLIC)

@@ -7,7 +7,6 @@ from concurrent.futures import ThreadPoolExecutor
 import pytest
 
 from backend.accounts import auth, members, sandbox, sync
-from backend.classroom import media
 from backend.core import hub, invites, models
 from conftest import LECTURER, ROOT, STUDENT
 from test_hosting import ask, brevo, resend, site, world  # noqa: F401  (fixtures)
@@ -93,51 +92,6 @@ def test_parallel_requests_do_not_overfill_a_public_room(world, monkeypatch):  #
         codes = list(pool.map(lambda n: visitor.post(f"/api/sessions/{lecture}/forum",
                                                      json={"message": f"Question {n}"}).status_code, range(16)))
     assert codes.count(200) == 3 and codes.count(429) == 13
-
-
-def test_sample_slides_are_added_after_a_failed_start(public_lecturer, monkeypatch):
-    teacher, real, body = public_lecturer, media.save_deck, {"course_id": invites.COURSE}
-
-    def broken(*_args):
-        raise RuntimeError("no memory")
-    monkeypatch.setattr(media, "save_deck", broken)
-    with pytest.raises(RuntimeError):
-        teacher.post("/api/sessions/start", json=body)
-    monkeypatch.setattr(media, "save_deck", real)
-    again = teacher.post("/api/sessions/start", json=body).json()
-    assert again["already_active"]
-    assert teacher.get(f"/api/sessions/{again['session_id']}/status").json()["slide_count"] > 0
-
-
-def test_a_deleted_or_forgotten_lecture_closes_its_files_and_polls(public_lecturer, monkeypatch, db):
-    teacher = public_lecturer
-    told = []
-    monkeypatch.setattr(hub, "publish", told.append)
-    monkeypatch.setattr(sandbox, "KEPT_LECTURES", 1)
-
-    def begin():
-        return teacher.post("/api/sessions/start", json={"course_id": invites.COURSE}).json()["session_id"]
-    first = begin()
-    assert first in told  # screens that were already open see the slides
-    folder = media.folder(first)
-    assert folder.exists()
-    lecture = db.get(models.Session, first)
-    lecture.started_at -= sandbox.LONGEST_LECTURE * 2
-    db.commit()
-    told.clear()
-    second = begin()
-    assert second != first and first in told
-    db.expire_all()
-    assert db.get(models.Session, first) is None and not folder.exists()  # only one lecture is kept
-    monkeypatch.setattr(sandbox, "KEPT_LECTURES", 5)
-    poll = teacher.post(f"/api/sessions/{second}/polls", json={"question": "Ready?", "options": ["Yes", "No"]}).json()
-    db.get(models.Session, second).started_at -= sandbox.LONGEST_LECTURE * 2
-    db.commit()
-    told.clear()
-    begin()
-    db.expire_all()
-    assert second in told and not db.get(models.Session, second).is_active
-    assert not db.get(models.Poll, poll["poll_id"]).is_active
 
 
 def test_students_do_not_take_the_place_of_the_lecturer(monkeypatch):

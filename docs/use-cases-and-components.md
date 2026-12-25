@@ -277,7 +277,7 @@ flowchart TB
 | **backend/accounts/roster.py, backend/accounts/limits.py** | Imports the roster CSV. Counts events for all the limits |
 | **backend/services/mail.py** | Sends the codes with Brevo, Resend or SMTP |
 | **backend/accounts/members.py, backend/accounts/sync.py** | Compares the membership files with the accounts, and applies the changes. Here or over HTTPS |
-| **backend/core/invites.py, backend/accounts/sandbox.py** | The fictional test accounts, and the short list of what they may do |
+| **backend/core/invites.py, backend/accounts/sandbox.py** | The fictional test accounts, and the limits on their amounts |
 | **backend/core/theme.py** | Which look the pages use |
 | **backend/core/common.py** | Permission checks and the write transaction that all modules share |
 | **backend/courses/courses.py** | Courses, join requests, students, notifications |

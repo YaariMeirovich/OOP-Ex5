@@ -8,10 +8,10 @@ from collections import Counter, defaultdict
 from fastapi import APIRouter
 from pydantic import BaseModel, Field, StrictBool
 
-from backend.accounts import auth
+from backend.accounts import auth, sandbox
 from backend.classroom import discussion, media
-from backend.core import hub, invites, models
-from backend.core.common import (is_lecturer, iso, lecture_for_lecturer, lecture_for_member, no_paid_service, one_at_a_time,
+from backend.core import hub, models
+from backend.core.common import (is_lecturer, iso, lecture_for_lecturer, lecture_for_member, one_at_a_time,
                                  refuse, require, require_student, write_lock)
 from backend.core.database import SessionLocal
 from backend.homework.review import redact
@@ -92,7 +92,7 @@ def unclear(session_id: int, user: auth.CurrentUser, db: auth.Db):
     if not is_lecturer(db, lecture, user):
         mine = db.query(models.SlideFlag).filter_by(session_id=session_id, student_email=user.email).order_by(models.SlideFlag.slide)
         return {"mine": [{"slide": flag.slide, "note": flag.note} for flag in mine]}
-    return {**picture(db, lecture), "can_ask_ai": ai.ready() and not invites.is_test(user.email)}
+    return {**picture(db, lecture), "can_ask_ai": ai.ready() and sandbox.may_ask_ai(user.email)}
 
 
 # ---- Gemini groups it into topics ----
@@ -159,10 +159,10 @@ def after_lecture(session_id: int):
 @router.post("/sessions/{session_id}/unclear/report")
 def ask_for_report(session_id: int, user: auth.CurrentUser, db: auth.Db):
     lecture = lecture_for_lecturer(db, session_id, user)
-    no_paid_service(user)
     if not ai.ready():
         refuse(503, "AI_NOT_CONFIGURED", "This needs a Gemini key on the server")
     require(lecture.flags or picture(db, lecture)["slides"], 409, "Nobody marked a slide or asked a question in this lecture")
+    sandbox.take_ai_call(user.email)
     db.close()
     with one_at_a_time("unclear", session_id):
         try:

@@ -373,7 +373,7 @@ function openSubmitPopup(meta = null) {
   const mine = mySubmission && mySubmission.assignmentId === m.id ? mySubmission : null;
   const revision = askedRevision(mine);
   const due = (revision && revision.due_date) || m.due_date;
-  byId('submit-popup-meta').textContent = (due ? `${revision && revision.due_date ? 'Revision due' : 'Due'} ${due}. ` : '') + (due && due < today() ? 'The due date has passed, so your work will be marked as late. ' : '') + (currentUser.public ? '' : serverFeatures.gemini
+  byId('submit-popup-meta').textContent = (due ? `${revision && revision.due_date ? 'Revision due' : 'Due'} ${due}. ` : '') + (due && due < today() ? 'The due date has passed, so your work will be marked as late. ' : '') + (serverFeatures.gemini
     ? 'Add your files. The AI reviews your work right after you submit.' : 'Add your files. Your lecturer reviews your work.');
   const keepsGrade = gradeStays(mine);
   byId('submit-replace-note').classList.toggle('hidden', !m.submitted);
@@ -457,12 +457,11 @@ async function submitAssignment() {
   const fail = (msg) => { createProgress(holder).fail('✕ ' + msg); };
   const m = currentAssignmentMeta || {id: currentAssignmentId};
   const keepsGrade = gradeStays(mySubmission && mySubmission.assignmentId === m.id ? mySubmission : null);
-  if (!pendingFiles.length && !currentUser.public) return fail('Add at least one file (click the box above).');
+  if (!pendingFiles.length) return fail('Add at least one file (click the box above).');
   const total = pendingFiles.reduce((n, f) => n + f.size, 0);
   if (total > MAX_SUBMIT_BYTES) return fail(`Your files are ${(total / 1048576).toFixed(1)} MB together. The limit is 50 MB, so leave out videos and data files and keep the code.`);
   const body = new FormData();
   pendingFiles.forEach(f => body.append('files', f));
-  if (currentUser.public) body.append('sample', 'true');  // visitors upload nothing: the server hands in its own file
   body.append('checklist', byId('submit-revision').dataset.seen || '[]');
   if (byId('submit-revision').dataset.seen !== '[]') {
     document.querySelectorAll('#submit-revision-items input:checked').forEach(tick => body.append('done', tick.value));

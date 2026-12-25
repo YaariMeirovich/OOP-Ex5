@@ -4,7 +4,7 @@ import os
 import pytest
 from playwright.sync_api import expect
 
-from .conftest import Server
+from .conftest import Server, make_pdf
 
 TEACHER_CODE, LEARNER_CODE = "teacher-code-for-tests-only", "learner-code-for-tests-only"
 
@@ -146,8 +146,7 @@ def test_opening_page_is_short_and_leaves_after_sign_in(visitor, open_site):
 def test_public_lecturer_and_student_meet_in_a_lecture(visitor, open_site):
     teacher, learner = visitor(), visitor(phone=True)
     teacher.click("#try-lecturer")
-    expect(teacher.locator(".public-note").first).to_be_visible()
-    expect(teacher.locator(".course-card-tools")).to_be_hidden()  # the sample course stays for the next visitor
+    expect(teacher.locator(".course-card-tools")).to_be_visible()  # the same tools as in a real account
     teacher.click(".course-card .course-title")
     teacher.click("#btn-start-session")
     expect(teacher.locator("#live-checkin-count")).to_be_visible()
@@ -155,7 +154,8 @@ def test_public_lecturer_and_student_meet_in_a_lecture(visitor, open_site):
     try_account(learner, "learner2")
     learner.click(".course-card.is-live .course-card-footer > span:first-child")
     learner.click("#checkin-later")
-    expect(learner.locator("img[src*='/slides/1']").first).to_be_visible()  # the sample slides are there at once
+    teacher.set_input_files("#slides-file", files=[{"name": "slides.pdf", "mimeType": "application/pdf", "buffer": make_pdf(3)}])
+    expect(learner.locator("img[src*='/slides/1']").first).to_be_visible()  # a visitor uploads slides, and the students see them
 
 
 def test_a_visitor_makes_a_course_with_a_student_and_homework(visitor, open_site):
@@ -171,6 +171,8 @@ def test_a_visitor_makes_a_course_with_a_student_and_homework(visitor, open_site
     teacher.fill("#ask-input", "Operating systems")
     teacher.click("#ask-submit")
     expect(teacher.locator("#course-view-section h1")).to_contain_text("Operating systems")
+    teacher.click("#btn-delete-course")
+    expect(teacher.locator("#dashboard-section")).to_be_visible()  # the course is gone, so its page closes
     teacher.evaluate("goHome()")
     card = teacher.locator(".course-card", has_text="Algorithms")
     card.locator(".course-menu-btn").click()
@@ -193,7 +195,7 @@ def test_a_visitor_makes_a_course_with_a_student_and_homework(visitor, open_site
     expect(teacher.locator(".roster-name")).to_have_text(["חשבון סטודנט 1"])
     room("work")
     teacher.click("#btn-create-assignment")
-    expect(teacher.locator(".assignment-upload").first).to_be_hidden()
+    expect(teacher.locator(".assignment-upload").first).to_be_visible()
     teacher.fill("#new-assignment-title", "Stack")
     teacher.fill("#new-assignment-date", "2030-01-01")
     teacher.fill("#new-assignment-description", "Write a stack")
@@ -204,15 +206,14 @@ def test_a_visitor_makes_a_course_with_a_student_and_homework(visitor, open_site
     learner.click("#course-tabs [data-go=work]")
     learner.locator("#assignments-list .course-assignment-title").click()
     learner.click("#open-submit-popup")
-    expect(learner.locator("#drop-zone")).to_be_hidden()
-    expect(learner.locator(".submit-sample")).to_be_visible()
+    learner.set_input_files("#student-file-upload", files=[{"name": "stack.py", "mimeType": "text/x-python", "buffer": b"class Stack: pass"}])
     learner.click("#submit-assignment-button")
     expect(learner.locator("#submit-assignment-overlay")).to_be_hidden()
     expect(learner.locator("#assignment-view-section")).to_contain_text("stack.py")
     teacher.evaluate("goHome()")
     card.locator(".course-menu-btn").click()
     card.locator(".delete-course-action").click()
-    expect(teacher.locator(".course-card")).to_have_count(2)  # the sample course and the second one
+    expect(teacher.locator(".course-card")).to_have_count(1)
 
 
 def test_another_account_in_a_second_tab_stops_the_first(open_site, visitor):

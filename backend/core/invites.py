@@ -1,7 +1,7 @@
 """Fictional test accounts for a public test site. They live in a sandbox and never meet a real account.
 
 INSTRUCTOR_INVITE_CODE opens one test lecturer, LEARNER_INVITE_CODE opens five test students.
-PUBLIC_TEST_LEARNERS=1 opens all of them to every visitor without a code, and sandbox.py limits what a visitor can do.
+PUBLIC_TEST_LEARNERS=1 opens all of them to every visitor without a code, and sandbox.py limits the amounts.
 PUBLIC_TEST_INSTRUCTOR=0 keeps the lecturer closed, and PUBLIC_TEST_INSTRUCTOR=1 opens only the lecturer. Without the variables this sign-in does not exist. Changing or removing a setting also ends the sign-ins that were made with it.
 """
 import hmac
@@ -61,19 +61,18 @@ def matches(email: str, code: str) -> bool:
 
 
 def seed(db):
-    """The test course is created once, together with the test lecturer. Later changes to it stay."""
+    """At every start. Changes to the test course stay, and a deleted one comes back, so the test students have a course."""
     if not accounts():
         return
     rename_older(db)
     known = {email for email, in db.query(models.User.email)}
-    first = INSTRUCTOR not in known
-    if first:
+    if INSTRUCTOR not in known:
         db.add(models.User(email=INSTRUCTOR, name=INSTRUCTOR_NAME, role="lecturer"))
     for number, email in enumerate(LEARNERS, 1):
         if email not in known:
             db.add(models.User(email=email, name=LEARNER_NAME.format(number), role="student"))
     db.flush()
-    if first and not db.query(models.Course).filter_by(course_id=COURSE).first():
+    if not db.query(models.Course).filter_by(course_id=COURSE).first():
         db.add(models.Course(course_id=COURSE, title=COURSE_NAME, description="", lecturer_email=INSTRUCTOR))
         db.flush()
         db.add_all(models.StudentCourse(student_email=email, course_id=COURSE) for email in LEARNERS)

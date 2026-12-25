@@ -1,7 +1,6 @@
 /* A course is a book: its cover stands at the side with the chapters, and the open page is beside it. */
 #course-view-section { display: grid; grid-template-columns: var(--side) minmax(0, 1fr); grid-template-rows: auto 1fr; width: auto; min-height: 100vh; margin: calc(-1 * var(--bar)) 0 0; padding-top: 0; }
 #course-view-section > * { grid-column: 2; min-width: 0; }
-#course-view-section > .public-note { margin: var(--bar) var(--gap) 0; padding: 10px 16px; }
 #course-view-section > .page-head { position: sticky; top: 0; z-index: 30; grid-column: 1; grid-row: 1 / -1; display: flex; flex-flow: column nowrap; align-items: stretch; justify-content: flex-start; gap: 0; height: 100vh; padding: calc(var(--bar) + 4px) 0 0; overflow: hidden auto; background: var(--ultra); color: #fff; scrollbar-width: none; }
 #course-view-section .page-head-main { flex: none; padding: 0 24px 0 28px; }
 html[dir="rtl"] #course-view-section .page-head-main { padding: 0 28px 0 24px; }
@@ -19,7 +18,9 @@ html[dir="rtl"] #course-view-section .page-actions { padding: 12px 28px 4px 24px
 #course-view-section .page-actions .btn { width: 100%; min-height: 52px; background: #fff; color: var(--deep); }
 #course-view-section .page-actions .btn:hover { background: var(--mist); }
 #course-view-section .page-head :focus-visible { outline-color: #fff; outline-offset: -4px; }
-#course-view-section .rename-btn:hover { background: var(--deep); color: #fff; }
+#course-view-section .delete-btn { background: var(--stop-2); color: var(--stop); }
+#course-view-section .delete-btn:hover { background: var(--stop); color: #fff; }
+#course-view-section .rename-btn:not(.delete-btn):hover { background: var(--deep); color: #fff; }
 .course-tabs { display: grid; flex: none; margin-top: 14px; padding-inline-start: 14px; }
 .course-tabs button { display: flex; align-items: center; gap: 14px; min-height: 50px; padding: 0 16px; border: 0; border-start-start-radius: var(--press); border-end-start-radius: var(--press); background: none; color: inherit; font-size: 17px; font-weight: 500; text-align: start; }
 .course-tabs button::before { content: ""; flex: none; width: 24px; height: 24px; background: currentColor; mask: var(--sign) center / contain no-repeat; }
@@ -47,7 +48,6 @@ html[dir="rtl"] #course-view-section .page-actions { padding: 12px 28px 4px 24px
 .course-place > .live-now h2 { margin-bottom: 14px; font-size: 28px; }
 .course-place > :is(.live-now, .course-guide):not(.hidden) ~ .panel > .panel-top { min-height: 0; padding-top: 26px; }
 .course-place > :is(.live-now, .course-guide):not(.hidden) ~ .panel > .panel-top h2 { font-size: 28px; }
-#course-view-section:has(> .public-note) .course-place > :is(.live-now, .course-guide) { padding-top: 28px; }
 
 /* ---- Live now ---- */
 .live-now { background: var(--foam); }
@@ -57,6 +57,7 @@ html[dir="rtl"] #course-view-section .page-actions { padding: 12px 28px 4px 24px
 .course-lecture-stack { display: grid; gap: 4px; }
 .lecture-row { display: flex; align-items: center; gap: 6px; }
 .lecture-tile { display: flex; align-items: center; flex: 1; justify-content: space-between; gap: 14px; min-width: 0; padding: 10px 12px; margin-inline-start: -12px; border: 0; border-radius: var(--press); background: none; text-align: start; }
+.lecture-remove { width: 44px; padding: 4px !important; border: 0; }
 .lecture-tile:hover { background: var(--mist-2); }
 .lecture-tile-main { display: flex; align-items: center; gap: 16px; min-width: 0; }
 .lecture-mark { display: grid; place-items: center; flex: none; width: 60px; height: 44px; border-radius: var(--sheet); background: var(--mist); color: var(--deep); font-size: 18px; font-weight: 700; }
@@ -138,14 +139,13 @@ html[dir="rtl"] .join-request-who > * { justify-self: start; }
 
 @media (max-width: 1023px) {
   #course-view-section { display: block; min-height: 0; margin: 0; padding-bottom: 84px; }
-  #course-view-section > .public-note { margin-top: 12px; }
   #course-view-section > .page-head { position: relative; z-index: 35; display: block; height: auto; padding: 0 0 16px; overflow: visible; }
   #course-view-section .page-head-main, html[dir="rtl"] #course-view-section .page-head-main { padding: 0 var(--gap); }
   #course-view-section :is(.page-sub, .cover-art) { display: none; }
   #course-view-section .page-actions, html[dir="rtl"] #course-view-section .page-actions { padding: 8px var(--gap) 0; }
   #course-view-section h1 { font-size: 24px; }
   /* Away from the lectures the head is one line, so the page itself comes first */
-  #course-view-section:not([data-place="lectures"]) :is(.page-actions, .course-code-copy) { display: none; }
+  #course-view-section:not([data-place="lectures"]) .page-actions, #course-view-section:not([data-place="lectures"], [data-place="students"]) .course-code-copy { display: none; }
   .course-tabs { position: fixed; inset: auto 0 0; z-index: 36; grid-auto-flow: column; grid-auto-columns: 1fr; margin: 0; padding: 0 0 env(safe-area-inset-bottom); background: var(--ink); color: #fff; }
   .course-tabs button, .course-tabs button[aria-current] { flex-direction: column; justify-content: center; gap: 3px; min-width: 0; min-height: 64px; padding: 0 2px; border-radius: 0; background: none; color: #d5e2e8; font-size: 14px; line-height: 1.1; text-align: center; }
   .course-tabs button[aria-current] { color: var(--ink); background: var(--apricot); }

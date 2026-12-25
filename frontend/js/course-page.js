@@ -63,23 +63,28 @@
     const form = makeNode('form', 'cp-upload'), input = makeNode('input', 'sr-file'), text = makeNode('textarea', 'field-control');
     Object.assign(input, {type: 'file', accept: '.pdf,.docx,.txt,.md', tabIndex: -1});
     input.setAttribute('aria-label', 'Syllabus file');
-    Object.assign(text, {rows: 6, dir: 'auto', placeholder: currentUser.public ? 'Paste the syllabus here' : 'Or paste the syllabus here'});
+    Object.assign(text, {rows: 6, dir: 'auto', placeholder: 'Paste the syllabus here'});
     text.setAttribute('aria-label', 'Syllabus text');
-    const status = makeNode('p', 'sc-feedback'), choose = makeButton('btn btn-ink', 'Choose a syllabus file', () => input.click());
+    const status = makeNode('p', 'sc-feedback'), choose = makeButton('cp-drop', '', () => input.click());
     status.setAttribute('role', 'status');
     const make = makeNode('button', 'btn btn-quiet', 'Make the page from the text');
     make.type = 'submit';
     const send = content => {
       const data = new FormData();
       data.append(typeof content === 'string' ? 'text' : 'file', content);
-      status.textContent = 'Building the page. This can take a minute.';
+      status.textContent = page.can_ask_ai ? 'Gemini is reading the syllabus. This can take a minute.' : 'Building the page…';
       work(form, () => api(path('/syllabus'), {method: 'POST', form: data}), '✓ The page is ready. Read it and publish it.').finally(() => { status.textContent = ''; });
     };
     input.addEventListener('change', () => { if (input.files[0]) send(input.files[0]); input.value = ''; });
     form.addEventListener('submit', event => { event.preventDefault(); if (text.value.trim()) send(text.value); else text.focus(); });
-    form.append(makeNode('p', '', 'Add the syllabus, and it becomes a clear page for your students. You read it before they see it.'));
-    if (!currentUser.public) form.append(choose, input, makeNode('small', 'sc-hint', 'PDF, Word or text, up to 5 MB'));
-    form.append(text, make);
+    choose.append(makeNode('strong', '', 'Choose a syllabus file, or drop it here'), makeNode('small', '', 'PDF, Word or text, up to 5 MB'));
+    choose.addEventListener('dragover', event => { event.preventDefault(); choose.classList.add('over'); });
+    choose.addEventListener('dragleave', () => choose.classList.remove('over'));
+    choose.addEventListener('drop', event => { event.preventDefault(); choose.classList.remove('over'); const file = event.dataTransfer.files[0]; if (file) send(file); });
+    const paste = makeNode('details', 'cp-paste');
+    paste.append(makeNode('summary', '', 'I have only the text'), text, make);
+    form.append(makeNode('p', '', page.can_ask_ai ? 'Gemini reads the file and takes out only what is about the course. You read the page before the students see it.'
+      : 'The syllabus becomes a clear page for your students. You read it before they see it.'), choose, input, paste);
     if (ready) form.append(makeButton('link-btn', 'Cancel', () => { uploading = false; draw(); }));
     form.append(status);
     return form;
@@ -87,7 +92,8 @@
 
   function state() {
     const bar = makeNode('div', `cp-state${page.published ? ' published' : ''}`);
-    bar.append(makeNode('p', '', page.published ? '✓ Students see this page' : 'Only you see this page. Read it, correct what is needed, and publish.'));
+    bar.append(makeNode('p', '', page.published ? '✓ Students see this page' : page.by_ai ? 'Gemini made this page from the syllabus. Read it, correct what is needed, and publish.'
+      : 'Only you see this page. Read it, correct what is needed, and publish.'));
     bar.append(page.published ? makeButton('btn btn-quiet btn-sm', 'Hide from students', () => save(bar, page.sections, false, 'The page is hidden'))
       : makeButton('btn btn-ink', 'Publish to students', () => save(bar, page.sections, true, '✓ The page is published')));
     return bar;

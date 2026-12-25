@@ -211,7 +211,6 @@ function enterApp(user, reloaded = false) {
   lastUser = user.email;
   currentUser = user;
   try { localStorage.setItem('smartclass-signed-in', '1'); localStorage.setItem('smartclass-account', user.email); } catch (e) {}
-  document.body.classList.toggle('public-account', Boolean(user.public));
   stopOtpTimer();
   showDemoCode(null);
   otpEmail = ''; otpResendAt = 0;

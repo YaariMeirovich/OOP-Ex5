@@ -124,7 +124,7 @@ The repository deploys from its `Dockerfile`. In the service settings:
 
 | Variable | Value |
 |---|---|
-| `PUBLIC_TEST_INSTRUCTOR` | Not needed when `PUBLIC_TEST_LEARNERS=1`: visitors can then also enter as "Test Instructor", create courses and run lectures with the sample slides. `0` keeps it closed |
+| `PUBLIC_TEST_INSTRUCTOR` | Not needed when `PUBLIC_TEST_LEARNERS=1`: visitors can then also enter as "Test Instructor", and do everything that a real lecturer account does. `0` keeps it closed |
 | `INSTRUCTOR_INVITE_CODE` | Only when the test lecturer is not open to all: a private random code for the full test lecturer, who can also upload |
 | `PUBLIC_TEST_LEARNERS` | `1`: visitors choose "Test Learner 1" to "Test Learner 5" and press Enter, without a code |
 | `LEARNER_INVITE_CODE` | Only without `PUBLIC_TEST_LEARNERS`: a different private code for the test students |
@@ -136,8 +136,8 @@ Create each code on your own computer: `python -c "import secrets; print(secrets
 - **Do not set `DEMO`.** It shows sign-in codes to everyone, so the server refuses it on Railway.
 - `JWT_SECRET` can stay empty. A random secret is created once in `/data/jwt_secret` and is used again after every restart. A backup of the volume contains it, so keep backups private.
 - **Test accounts are shared** by all visitors, so use invented information only. Changing or removing a setting signs its users out.
-- **The test accounts are a sandbox.** They can only be in courses of the test lecturer, and real people cannot be in those. They cannot use AI or Zoom.
-- **A public account can only do what [backend/accounts/sandbox.py](../backend/accounts/sandbox.py) lists:** courses, students, lectures, attendance, questions, polls, topics, notes and homework, as with a real lecturer account. It cannot upload files, share links, or use AI and Zoom. A test student hands in a sample file of ours instead of an own one. The sample course and its two example lectures cannot be renamed or deleted. What visitors write in the example lectures is removed when the next lecture starts. Of the courses that visitors create, the 10 newest are kept, and one address can create 5 in an hour. Changes, texts and open screens are limited. When a public lecture starts, a lecture that was left open for 3 hours ends, and only the newest 20 lectures of the course are kept.
+- **The test accounts are a sandbox.** They can only be in courses of the test lecturer, and real people cannot be in those.
+- **A public account does everything a real account does,** also with files, AI and Zoom when the server has the keys. The way in is the only difference. Because anybody can open it, [backend/accounts/sandbox.py](../backend/accounts/sandbox.py) limits the amounts: 100 files in an hour from one address, 150 AI calls and 5 video summaries in a day for all test accounts together, 100 courses, and 200 lectures in a course. When something is full, the page says so and nothing is deleted. The sample course can be changed and deleted too. When it is missing or empty, the next start of the server brings it back.
 - Ten wrong invite codes from one address in ten minutes stop that address for a few minutes.
 - Railway blocks SMTP on its Hobby plan, so use Brevo or Resend there. In Brevo, verify one sender address and check **Security > Authorized IPs**: if unknown addresses are blocked, Railway's requests are refused. Without your own domain, Resend delivers only to the address of your own Resend account.
 - **Real lecturers and students come from the [membership files](../institution/README.md):** set `MEMBERS_SYNC_KEY` and run `python manage.py members apply --site https://your-app.up.railway.app` on your computer. Lecturers can only be added this way or with a roster.

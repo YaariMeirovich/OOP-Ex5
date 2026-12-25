@@ -7,9 +7,9 @@ from itertools import combinations
 
 from fastapi import APIRouter, HTTPException
 
-from backend.accounts import auth
+from backend.accounts import auth, sandbox
 from backend.core import models
-from backend.core.common import no_paid_service, require
+from backend.core.common import require
 from backend.homework.assignments import assignment_for_lecturer
 from backend.homework.review import instructions_of, names_by_email, redact
 from backend.services import ai
@@ -31,12 +31,12 @@ def readable(assignment: models.Assignment) -> list[tuple[str, models.Submission
 @router.post("/assignments/{assignment_id}/comparison")
 def run_comparison(assignment_id: int, user: auth.CurrentUser, db: auth.Db):
     assignment = assignment_for_lecturer(db, assignment_id, user)
-    no_paid_service(user)
     started = models.utcnow()  # work that arrives while Gemini writes makes the report outdated
     items = readable(assignment)
     require(len(items) >= 2, 400, "At least two readable submissions are required")
     require(ai.ready(), 503, "Set GEMINI_API_KEY to enable real AI comparison")
     require(assignment_id not in _comparing, 409, "A comparison is already being generated")
+    sandbox.take_ai_call(user.email)
     names = names_by_email(db, assignment.submissions).values()
     boundary, compared = f"SUBMISSION-{secrets.token_hex(8)}", items[:MAX_COMPARED]
     prompt = ("Compare these university assignment submissions against the SAME requirements. Produce an "

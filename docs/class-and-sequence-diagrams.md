@@ -470,7 +470,7 @@ A filled diamond means "belongs to and is deleted with". A plain arrow is an opt
 | Area | Functions |
 |---|---|
 | Identity | `auth.identify`, `auth.current_user`, `roster.import_csv`, `mail.send_code`, `limits.count_and_check` |
-| Who may enter | `members.compare`, `members.apply`, `members.blocked`, `invites.is_open`, `sandbox.check_action` |
+| Who may enter | `members.compare`, `members.apply`, `members.blocked`, `invites.is_open`, `sandbox.check_room` |
 | Permissions | `common.member_course`, `common.lecturer_course`, `common.lecture_for_member`, `common.lecture_for_lecturer` |
 | QR and attendance | `RotatingCode.at`, `RotatingCode.accepts`, `RoomCheck.status`, `Session.approve_attendance` |
 | Class plan | `PartKind.start`, `PartKind.stop`, `runner.finish`, `runner.signal_totals`, `runner.live_view` |

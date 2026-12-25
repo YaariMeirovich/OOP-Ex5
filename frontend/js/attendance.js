@@ -482,7 +482,7 @@ function clearRoomPhotos() {
 }
 
 function updateEstimateButton() {
-  byId('photo-estimate-button').disabled = estimateRunning || !roomPhotos || !roomPhotos.chosen().length || !byId('photo-consent').checked;
+  byId('photo-estimate-button').disabled = estimateRunning || serverFeatures.gemini === false || !roomPhotos || !roomPhotos.chosen().length || !byId('photo-consent').checked;
 }
 
 async function estimateFromPhotos() {

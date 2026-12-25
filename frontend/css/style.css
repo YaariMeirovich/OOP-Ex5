@@ -284,7 +284,9 @@ body:has(#user-badge.hidden) .topbar { display: none; }
 #course-view-section .panel-top h2 { scroll-margin-top: 90px; }
 #course-view-section .panel-top h2:focus { outline: 0; }
 .course-lecture-stack, .course-assignments-list { display: grid; gap: 10px; }
-.lecture-row { display: flex; align-items: stretch; gap: 8px; }
+.lecture-row { display: flex; align-items: center; gap: 8px; }
+.lecture-remove { display: grid; place-items: center; flex: none; width: 44px; height: 44px; border: 0; border-radius: 10px; background: var(--red-tint); color: var(--red); cursor: pointer; }
+.lecture-remove::before { content: "✕"; }
 .lecture-tile {
   flex: 1; min-width: 0; display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 14px 16px;
   border: 1px solid var(--rule); border-radius: var(--r); background: rgba(255,255,255,.04); text-align: start; transition: border-color .15s, background .15s;
@@ -683,7 +685,8 @@ html[dir="rtl"] :is(#current-course-title, #course-description-text, #assignment
 .title-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .rename-btn { display: grid; place-items: center; width: 36px; height: 36px; border: 1px solid transparent; border-radius: 10px; background: transparent; color: var(--ink-3); }
 .rename-btn svg { width: 19px; height: 19px; }
-.rename-btn:hover { border-color: var(--rule); background: var(--sheet); color: var(--ink); }
+.delete-btn { background: var(--red-tint); color: var(--red); }
+.rename-btn:not(.delete-btn):hover { border-color: var(--rule); background: var(--sheet); color: var(--ink); }
 .title-row.editing > h1, .title-row.editing > .rename-btn { display: none; }
 .title-edit { display: flex; align-items: center; gap: 8px; flex: 1; min-width: min(100%, 320px); }
 .title-edit input { flex: 1; min-width: 0; height: 52px; padding: 0 14px; border: 2px solid var(--ink); border-radius: 12px; font: 700 26px var(--serif); color: var(--ink); background: var(--field); }
@@ -1001,16 +1004,10 @@ html[dir="rtl"] :is(input, textarea)[dir="auto"]:placeholder-shown { direction: 
 .invite-msg:empty { display: none; }
 .invite-msg { margin-top: 10px; color: var(--red); font-weight: 600; }
 /* A public test account does not see the controls that the server refuses. */
-.public-note { display: none; }
-.public-account .public-note { display: block; margin: 0 0 16px; padding: 10px 14px; border: 1px solid var(--rule-2); border-radius: var(--r); font-size: 14px; }
-.public-account :is(#photo-estimate, .assignment-upload, label[for="new-assignment-brief"], label[for="edit-assignment-file"], #edit-assignment-file, #edit-assignment-current-file, #drop-zone, .sample-course-card .course-card-tools),
-.public-account.in-sample-course :is(.rename-btn, .roster-remove, #btn-create-assignment) { display: none !important; }
 .ask-choices:not(.hidden) { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
-.public-only { display: none; }
-.public-account .public-only { display: block; }
 
 /* ---- Shown only when the server has Gemini ---- */
-.no-ai .needs-ai { display: none; }
+.no-ai .needs-ai, body:not(.no-ai) .no-ai-only { display: none; }
 .no-ai .summary-tools { grid-template-columns: minmax(0, 1fr); }
 /* ---- Course home of a new lecturer, and requests that wait for one ---- */
 .course-guide { margin-bottom: 28px; padding: 24px 28px; border: 1px solid var(--rule); border-radius: var(--r-lg, 12px); background: var(--sheet, #fff); }

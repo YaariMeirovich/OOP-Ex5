@@ -120,8 +120,12 @@ def test_a_math_question_offers_the_camera_when_the_ai_can_check(people, questio
 def test_a_syllabus_becomes_a_page_that_students_see_after_publishing(people, hebrew):
     lecturer, student = people("lecturer@example.com", hebrew=hebrew), people("student@example.com", phone=True, hebrew=hebrew)
     open_tab(lecturer, "page")
-    lecturer.fill(".cp-upload textarea", SYLLABUS)
-    lecturer.click(".cp-upload button[type=submit]")
+    if hebrew:  # the text alone
+        lecturer.click(".cp-paste summary")
+        lecturer.fill(".cp-upload textarea", SYLLABUS)
+        lecturer.click(".cp-upload button[type=submit]")
+    else:
+        lecturer.set_input_files(".cp-upload input[type=file]", {"name": "syllabus.txt", "mimeType": "text/plain", "buffer": SYLLABUS.encode()})
     lecturer.wait_for_selector(".cp-schedule li:has-text('Stacks')")
     assert lecturer.locator(".cp-grades li").count() == 2
     open_tab(student, "page")

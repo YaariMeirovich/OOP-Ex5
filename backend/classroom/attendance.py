@@ -1,26 +1,21 @@
 """Lectures, the rotating check-in QR and the lecturer's approval. The files are in attendance_report.py."""
 import time
 
-from fastapi import APIRouter, HTTPException, Request
+from fastapi import APIRouter, Request
 from pydantic import BaseModel, Field, StrictInt
 
 from backend.accounts import auth, limits, sandbox
 from backend.core import config, hub, invites, models
-from backend.classroom import count, example, exceptions, media, unclear
+from backend.classroom import count, exceptions, media, unclear
 from backend.classroom.room_check import RoomCheck
 from backend.classroom.rotating_code import RotatingCode
-from backend.core.example_texts import TEXTS
 from backend.services import ai
-from backend.core.common import (course_members, CourseRef, find_course, is_lecturer, iso, Language,
+from backend.core.common import (course_members, CourseRef, find_course, is_lecturer, iso,
                                  lecture_for_lecturer, lecture_for_member, lecturer_course,
-                                 notify, one_at_a_time, refuse, require, write_lock)
+                                 notify, refuse, require, write_lock)
 
 router = APIRouter(tags=["lectures and attendance"])
 WRONG_CODES, WRONG_SECONDS = 20, 300  # nobody types so many by mistake
-
-
-class NewLecture(CourseRef):
-    language: Language = "en"  # of the sample slides on a public test site
 
 
 class LectureName(BaseModel):
@@ -49,45 +44,20 @@ class Approval(BaseModel):
 
 
 # ---- Lectures ----
-def add_sample_slides(db, session_id: int, words):
-    """Visitors cannot upload, so a public lecture gets its slides here. Also after a render that failed."""
-    try:
-        with one_at_a_time("sample slides", session_id):
-            lecture = db.get(models.Session, session_id, populate_existing=True)
-            if lecture and not lecture.slide_count:
-                count = media.save_deck(session_id, words.slides.name, words.slides.read_bytes())
-                lecture.slide_count, lecture.slide, lecture.max_slide = count, 1, 1
-                db.commit()
-    except HTTPException as error:
-        if error.status_code != 409:  # 409: another visitor started the same lecture and its slides are on the way
-            raise
-    hub.publish(session_id)
-
-
 @router.post("/api/sessions/start")
-def start_lecture(body: NewLecture, user: auth.CurrentUser, db: auth.Db):
-    public, deleted, ended = invites.is_open(user.email), [], []
+def start_lecture(body: CourseRef, user: auth.CurrentUser, db: auth.Db):
     with write_lock(db):  # two quick clicks must not start two lectures
         course = lecturer_course(db, body.course_id, user)
-        if public:
-            deleted, ended = sandbox.tidy(db, course.course_id, keep=example.PUBLIC.titles)
-            if course.course_id == invites.COURSE:
-                example.clean(db, course.course_id, example.PUBLIC)
         lecture = db.query(models.Session).filter_by(course_id=course.course_id, is_active=True).first()
         already_active = lecture is not None
         if not lecture:
+            sandbox.check_room(db, user, models.Session, course_id=course.course_id)
             lecture = models.Session(course_id=course.course_id)
             db.add(lecture)
             db.flush()
             notify(db, course_members(db, course.course_id), course.course_id, "new_session",
                    "New lecture started", "A live lecture is now available in your course", "session", lecture.id)
         result = {"session_id": lecture.id, "course_id": course.course_id, "already_active": already_active}
-    for lecture_id in deleted:
-        media.remove(lecture_id)
-    for lecture_id in deleted + ended:
-        hub.publish(lecture_id)
-    if public:
-        add_sample_slides(db, result["session_id"], TEXTS[body.language])
     return result
 
 
@@ -98,7 +68,7 @@ def lecture_status(session_id: int, user: auth.CurrentUser, db: auth.Db):
     return {"session_id": lecture.id, "course_id": lecture.course_id,
             "course_title": find_course(db, lecture.course_id).title,
             "role": "lecturer" if is_lecturer(db, lecture, user) else "student",
-            "title": lecture.title, "is_active": lecture.is_active,
+            "title": lecture.title, "number": lecture.number, "is_active": lecture.is_active,
             "attendance_open": lecture.check_in_open, "attendance_approved": lecture.approved_at is not None,
             "checked_in": checked_in is not None, "slide": lecture.slide, "slide_count": lecture.slide_count,
             "my_attendance": exceptions.receipt(db, lecture, user.email) if user.role == "student" else None,
@@ -107,12 +77,10 @@ def lecture_status(session_id: int, user: auth.CurrentUser, db: auth.Db):
 
 @router.patch("/api/sessions/{session_id}")
 def rename_lecture(session_id: int, body: LectureName, user: auth.CurrentUser, db: auth.Db):
-    """An empty name goes back to the default "Lecture #<id>"."""
+    """An empty name goes back to the default "Lecture #<number>"."""
     title = body.title.strip() or None
     with write_lock(db):
         lecture = lecture_for_lecturer(db, session_id, user)
-        if {lecture.title, title} & set(example.PUBLIC.titles):  # the example is found by its titles
-            sandbox.keep_sample(user, lecture.course_id)
         lecture.title = title
     hub.publish(session_id)
     return {"session_id": session_id, "title": title}
@@ -124,8 +92,6 @@ def delete_lecture(session_id: int, user: auth.CurrentUser, db: auth.Db):
         lecture = lecture_for_lecturer(db, session_id, user)
         if lecture.is_active:
             refuse(409, "LIVE", "End the lecture before deleting it")
-        if lecture.title in example.PUBLIC.titles:
-            sandbox.keep_sample(user, lecture.course_id)
         db.query(models.Notification).filter_by(target_type="session", target_id=session_id).delete(
             synchronize_session=False)
         db.delete(lecture)
@@ -288,7 +254,7 @@ def close_lecture(session_id: int, body: Approval, user: auth.CurrentUser, db: a
         lecture.require_live()
         check = approve_list(db, lecture, body.approve_mismatch)
         lecture.end()
-        ask_ai = bool(lecture.flags) and ai.ready() and not invites.is_test(user.email)
+        ask_ai = bool(lecture.flags) and ai.ready() and sandbox.may_ask_ai(user.email, count=True)
         result = {"session_id": session_id, "checked_in_count": check_in_count(db, session_id), "headcount": lecture.headcount,
                   "approved_with_discrepancy": lecture.approved_with_discrepancy, "crosscheck": check}
     hub.publish(session_id)

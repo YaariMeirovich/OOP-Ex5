@@ -7,10 +7,10 @@ from fastapi import APIRouter, HTTPException, Request, WebSocket, WebSocketDisco
 from pydantic import BaseModel
 from starlette.concurrency import run_in_threadpool
 
-from backend.accounts import auth, limits
+from backend.accounts import auth, limits, sandbox
 from backend.core import config, hub, invites, models
 from backend.classroom import discussion, media, unclear
-from backend.core.common import (is_lecturer, lecture_for_lecturer, lecture_for_member, no_paid_service,
+from backend.core.common import (is_lecturer, lecture_for_lecturer, lecture_for_member,
                                  one_at_a_time, require, write_lock)
 from backend.core.database import SessionLocal
 from backend.homework import uploads
@@ -30,7 +30,7 @@ def snapshot(session_id: int) -> dict | None:
         if not lecture:
             return None
         shared = {
-            "session_id": lecture.id, "title": lecture.title, "course_title": lecture.course.title,
+            "session_id": lecture.id, "title": lecture.title, "number": lecture.number, "course_title": lecture.course.title,
             "is_active": lecture.is_active, "slide": lecture.slide, "slide_count": lecture.slide_count,
             "max_slide": lecture.furthest_slide,
             "zoom_url": lecture.zoom_url, "attendance_open": lecture.check_in_open,
@@ -187,12 +187,12 @@ def move_to_slide(session_id: int, body: SlideNumber, user: auth.CurrentUser, db
 @router.post("/api/sessions/{session_id}/zoom")
 def create_zoom_meeting(session_id: int, user: auth.CurrentUser, db: auth.Db):
     lecture = lecture_for_lecturer(db, session_id, user)
-    no_paid_service(user)
     lecture.require_live()
     with one_at_a_time("zoom", session_id):
         db.refresh(lecture)
         if lecture.zoom_url:
             return {"zoom_url": lecture.zoom_url}
+        sandbox.take_ai_call(user.email)
         title = lecture.title or lecture.course.title
         db.commit()  # release the connection while waiting for Zoom
         meeting_id, url = media.create_meeting(title)

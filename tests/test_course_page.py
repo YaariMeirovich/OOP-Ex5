@@ -1,4 +1,5 @@
 """The course page: from a syllabus, by Gemini or by rules, and only after the lecturer publishes it."""
+import base64
 import json
 
 import pytest
@@ -55,6 +56,32 @@ def test_gemini_sorts_the_syllabus_and_a_failure_falls_back(lecturer, monkeypatc
     assert made.json()["by_ai"] is True and titles(made) == [("Plan", "schedule")]
     monkeypatch.setattr(ai, "generate", lambda *_, **__: "no")
     assert lecturer.post(f"{HERE}/syllabus", data={"text": SYLLABUS}).json()["by_ai"] is False
+
+
+def test_gemini_reads_the_pdf_itself(lecturer, monkeypatch):
+    """A scan has no text, so the file goes along. Nothing is invented when Gemini does not answer."""
+    sent = []
+
+    def generate(parts, **_):
+        sent.append(parts)
+        return json.dumps({"sections": [{"title": "Plan", "items": [{"name": "Week 1", "detail": "Stacks"}]}]})
+    monkeypatch.setattr(uploads, "extract_text", lambda path: ("", "No text"))
+    scan = {"file": ("scan.pdf", b"%PDF-1.4 scan", "application/pdf")}
+    without_key = lecturer.post(f"{HERE}/syllabus", files=scan)
+    assert without_key.status_code == 422 and not sent and lecturer.get(HERE).json()["can_ask_ai"] is False
+    monkeypatch.setattr(ai, "ready", lambda: True)
+    monkeypatch.setattr(ai, "generate", generate)
+    assert lecturer.post(f"{HERE}/syllabus", files=scan).json()["by_ai"] is True
+    prompt, attached = sent[0]
+    assert base64.b64decode(attached["inline_data"]["data"]) == scan["file"][1] and "Never add anything" in prompt["text"]
+    assert lecturer.get(HERE).json()["can_ask_ai"] is True
+
+    def busy(*_, **__):
+        raise ai.GeminiError("busy", 503)
+    monkeypatch.setattr(ai, "generate", busy)
+    assert lecturer.post(f"{HERE}/syllabus", files=scan).status_code == 503
+    assert titles(lecturer.get(HERE)) == [("Plan", "text")]  # the page that was there stays
+    lecturer.delete(HERE)
 
 
 def test_the_file_is_kept_replaced_and_deleted(lecturer, student, db):

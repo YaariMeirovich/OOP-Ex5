@@ -14,7 +14,8 @@ from pathlib import Path
 
 from sqlalchemy.orm import Session
 
-from backend.core import invites, models
+from backend.accounts import sandbox
+from backend.core import models
 from backend.core.common import begin_write, find_course, notify
 from backend.core.database import SessionLocal
 from backend.homework import uploads
@@ -89,8 +90,10 @@ def clean_assessment(reply: str) -> dict:
 
 def first_status(submission: models.Submission) -> tuple[str, str | None]:
     """The honest state right after an upload, before any AI call."""
-    if not ai.ready() or invites.is_test(submission.student_email):
+    if not ai.ready():
         return "pending_configuration", "Gemini API key is not configured on the server"
+    if not sandbox.may_ask_ai(submission.student_email):
+        return "pending_configuration", sandbox.NO_AI_LEFT
     if not submission.extracted_text.strip() and not sendable_pdf(submission.stored_path):
         return "pending_content", "The submitted file has no readable text (try PDF, DOCX, ZIP or source files)"
     return "pending", None

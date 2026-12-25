@@ -18,12 +18,11 @@ from sqlalchemy.orm import Session
 from starlette.concurrency import run_in_threadpool
 
 from backend.accounts import auth, sandbox
-from backend.core import invites, models
-from backend.core.example_texts import EN
+from backend.core import models
 from backend.homework import review, uploads
 from backend.services import ai
 from backend.core.common import (begin_write, course_members, find_course, iso, lecturer_course, member_course,
-                                 no_paid_service, notify, one_at_a_time, require)
+                                 notify, one_at_a_time, require)
 
 router = APIRouter(prefix="/api", tags=["homework"])
 
@@ -146,7 +145,6 @@ def save_assignment(form, db: Session, user: models.User, course_id: str | None 
     """Create (course_id) or edit (assignment_id). Existing submissions and grades are kept on edit."""
     fields = assignment_fields(form)
     files = uploads.form_files(form, "file")
-    sandbox.no_files(user, files)
     drop_file = form.get("remove_file") == "true"
     new = uploads.store(files, "brief") if files else None
     created, old_path = assignment_id is None, None
@@ -154,7 +152,6 @@ def save_assignment(form, db: Session, user: models.User, course_id: str | None 
         begin_write(db)
         if created:
             lecturer_course(db, course_id, user)
-            sandbox.keep_sample(user, course_id)
             sandbox.check_room(db, user, models.Assignment, course_id=course_id)
             assignment = models.Assignment(course_id=course_id, reference_text="")
             db.add(assignment)
@@ -194,10 +191,8 @@ def allow(db: Session, check, target, user):
 
 
 @asynccontextmanager
-async def upload_form(request: Request, max_files: int, user: models.User):
-    small = invites.is_open(user.email)  # a visitor sends text only, so a file is refused before it is read
-    form = await uploads.read_form(request, 0 if small else uploads.MAX_UPLOAD, max_files,
-                                   sandbox.REFUSED if small else "All files together must be under 50 MB")
+async def upload_form(request: Request, max_files: int):
+    form = await uploads.read_form(request, uploads.MAX_UPLOAD, max_files, "All files together must be under 50 MB")
     try:
         yield form
     finally:
@@ -228,7 +223,7 @@ def list_assignments(course_id: str, user: auth.CurrentUser, db: auth.Db):
 async def create_assignment(course_id: str, request: Request, user: auth.CurrentUser, db: auth.Db):
     """Multipart: title, due_date, description, rubric, file (optional)."""
     await run_in_threadpool(allow, db, lecturer_course, course_id, user)
-    async with upload_form(request, 1, user) as form:
+    async with upload_form(request, 1) as form:
         return await run_in_threadpool(save_assignment, form, db, user, course_id=course_id)
 
 
@@ -247,7 +242,7 @@ def get_assignment(assignment_id: int, user: auth.CurrentUser, db: auth.Db):
 async def update_assignment(assignment_id: int, request: Request, user: auth.CurrentUser, db: auth.Db):
     """Multipart with all fields of the edit form: as in create, plus remove_file=true."""
     await run_in_threadpool(allow, db, assignment_for_lecturer, assignment_id, user)
-    async with upload_form(request, 1, user) as form:
+    async with upload_form(request, 1) as form:
         return await run_in_threadpool(save_assignment, form, db, user, assignment_id=assignment_id)
 
 
@@ -339,21 +334,10 @@ def archive(submission: models.Submission, answer: dict | None) -> str | None:
     return unused
 
 
-def sample_answer(db, assignment_id: int, user: models.User) -> tuple[str, str, str, None]:
-    """Visitors hand in our own file: first with a mistake, and after an approval the better version of it."""
-    before = db.query(models.Submission).filter_by(assignment_id=assignment_id, student_email=user.email).first()
-    text = EN.homework_files[1 if before and (before.final_grade_approved or before.history) else 0]
-    return uploads.store_text(text, "submission", ".py"), "stack.py", text, None
-
-
 def save_submission(form, db: Session, assignment_id: int, user: models.User) -> dict:
     files = uploads.form_files(form, "files", "file")
-    sandbox.no_files(user, files)
-    if invites.is_open(user.email) and form.get("sample") == "true":
-        stored, name, text, note = sample_answer(db, assignment_id, user)
-    else:
-        require(files, 400, "Attach at least one file")
-        stored, name, text, note = uploads.store(files, "submission")
+    require(files, 400, "Attach at least one file")
+    stored, name, text, note = uploads.store(files, "submission")
     old_path = None
     try:
         begin_write(db)
@@ -397,6 +381,7 @@ def save_submission(form, db: Session, assignment_id: int, user: models.User) ->
         raise
     uploads.remove(old_path)
     if answer["ai_status"] == "pending":
+        sandbox.may_ask_ai(user.email, count=True)
         ai.background(review.review_in_background, answer["submission_id"], stored)
     return answer
 
@@ -409,7 +394,7 @@ async def submit(assignment_id: int, request: Request, user: auth.CurrentUser, d
     counts until the new one is approved. After a revision request: checklist (JSON list of the items the student saw),
     done (item numbers in it, from 0) and note. 409 REVISION_CHANGED when the request is not the same any more."""
     await run_in_threadpool(allow, db, assignment_for_student, assignment_id, user)
-    async with upload_form(request, MAX_FILES, user) as form:
+    async with upload_form(request, MAX_FILES) as form:
         with one_at_a_time("homework", user.email):  # reading files is slow: one student cannot fill the server
             return await run_in_threadpool(save_submission, form, db, assignment_id, user)
 
@@ -536,8 +521,8 @@ def set_grade(submission_id: int, body: Grade, user: auth.CurrentUser, db: auth.
 def rerun_review(submission_id: int, user: auth.CurrentUser, db: auth.Db):
     """For example after the Gemini key was added on the server, or after the requirements changed."""
     submission = submission_for_lecturer(db, submission_id, user)
-    no_paid_service(user)
     require(not submission.final_grade_approved, 409, "This grade is already approved, so its review stays as it is")
+    sandbox.take_ai_call(user.email)
     version = submission.stored_path
     db.close()  # Gemini may take a minute
     if review.review_once(submission_id, version, more_tries=True) == "retry":

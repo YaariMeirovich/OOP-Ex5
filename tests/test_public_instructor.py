@@ -1,18 +1,19 @@
 """The code-free test lecturer: a real demo lecture is possible, and nothing outside the sandbox is."""
 import io
 import re
-from datetime import timedelta
 
 import openpyxl
 import pytest
+from PIL import Image
 
 from backend.accounts import auth, sandbox
 from backend.classroom import example
 from backend.core import invites, models
 from backend.core.database import SessionLocal
+from backend.services import ai
 from conftest import COURSE, LECTURER, STUDENT
 from test_hosting import LEARNERS, TEACHER_CODE, enter, site  # noqa: F401  (site is a fixture)
-from test_permissions import routes
+from test_permissions import DECK, routes
 
 HERE = f"/api/courses/{invites.COURSE}"
 
@@ -29,8 +30,12 @@ def stage(site, monkeypatch):  # noqa: F811
     return teacher, students
 
 
-def begin(teacher):
-    return teacher.post("/api/sessions/start", json={"course_id": invites.COURSE}).json()["session_id"]
+def begin(teacher, course=invites.COURSE):
+    return teacher.post("/api/sessions/start", json={"course_id": course}).json()["session_id"]
+
+
+def send_slides(teacher, lecture):
+    return teacher.post(f"/api/sessions/{lecture}/slides", files={"file": ("d.pdf", DECK.read_bytes(), "application/pdf")})
 
 
 def test_both_settings_are_separate(site, monkeypatch):  # noqa: F811
@@ -57,6 +62,7 @@ def test_a_whole_demo_lecture(stage):
     teacher, students = stage
     lecture = begin(teacher)
     here = f"/api/sessions/{lecture}"
+    assert send_slides(teacher, lecture).status_code == 200
     assert teacher.get(f"{here}/slides/1").status_code == 200
     teacher.post(f"{here}/qr-control", json={"enabled": True})
     code = teacher.get(f"{here}/qr").json()["qr_code"]
@@ -85,9 +91,10 @@ def test_the_ten_minute_demo_of_the_docs(stage):
     hard = teacher.get(f"/api/sessions/{teacher.get(f'{HERE}/sessions').json()[-1]['id']}/unclear")
     assert [(row["slide"], row["students"], len(row["notes"])) for row in hard.json()["slides"]] == [(3, 3, 2), (2, 1, 1)]
     assert "@" not in hard.text and "סטודנט 1" not in hard.text
-    # 2-4: the sample slides are already in the lecture, and three students check in
-    here = f"/api/sessions/{begin(teacher)}"
-    assert teacher.get(f"{here}/status").json()["slide_count"] == 3
+    # 2-4: the lecturer uploads slides, and three students check in
+    lecture = begin(teacher)
+    here = f"/api/sessions/{lecture}"
+    assert send_slides(teacher, lecture).status_code == 200
     code = teacher.get(f"{here}/qr").json()["qr_code"]
     for student in students:
         assert student.post("/api/attendance/scan", json={"session_id": int(here.split("/")[-1]), "qr_code": code}).status_code == 200
@@ -120,20 +127,18 @@ def test_the_ten_minute_demo_of_the_docs(stage):
     assert [row[3:5] for row in rows] == [(3, 3), (3, 3), (3, 3), (0, 3), (0, 3)]
 
 
-def test_every_other_change_is_refused(stage):
-    """A new route is closed to visitors until somebody adds it to the list."""
-    opened = set()
-    for client in (stage[0], stage[1][0]):
+def test_a_visitor_can_do_what_a_real_account_can(stage):
+    """The same request gets the same answer from a visitor and from a real account, on every route that changes something."""
+    teacher, (learner, *_) = stage
+    course = own_course(teacher)
+    for visitor, account in ((teacher, "lecturer"), (learner, "student")):
         for path, method in routes():
             if method in ("GET", "HEAD", "OPTIONS") or not path.startswith("/api/") or path.startswith(
-                    ("/api/auth/", "/api/zoom/")):
+                    ("/api/auth/", "/api/zoom/", "/api/institution/")):
                 continue
-            url = path.replace("{course_id}", invites.COURSE).replace("{email}", LEARNERS[1] + invites.DOMAIN)
-            answer = client.request(method, re.sub(r"{\w+}", "987654", url), json={})
-            if not (answer.status_code == 403 and sandbox.REFUSED in answer.text):
-                opened.add(path)
-    assert not [p for p in opened if any(word in p for word in (
-        "/slides", "/photos", "/zoom", "/summarize", "/comparison", "/rerun-review"))]
+            url = re.sub(r"{\w+}", "987654", path.replace("{course_id}", course).replace("{email}", LEARNERS[1] + invites.DOMAIN))
+            answer = visitor.request(method, url, json={})
+            assert "test account" not in answer.text.lower(), (account, method, path, answer.text)
 
 
 def own_course(teacher, title="Mine"):
@@ -163,108 +168,108 @@ def test_a_visitor_manages_a_course_from_start_to_end(stage):
     assert teacher.get("/api/courses").json()[0]["course_id"] == invites.COURSE and len(teacher.get("/api/courses").json()) == 1
 
 
-def test_homework_without_files(stage, db):
-    """A visitor writes homework and grades it. The student hands in our own file, so nobody publishes a file here."""
+def test_a_visitor_sends_a_syllabus_file(stage, monkeypatch):
+    """The file is kept as in a real course, and Gemini reads until the shared number of the day is used."""
+    teacher, _ = stage
+    course = own_course(teacher, "Algorithms")
+    page, syllabus = f"/api/courses/{course}/page", {"file": ("plan.txt", b"Plan:\nWeek 1: Graphs\nWeek 2: Trees", "text/plain")}
+    made = teacher.post(f"{page}/syllabus", files=syllabus)
+    assert made.status_code == 200 and made.json()["sections"][0]["title"] == "Plan" and made.json()["file_name"] == "plan.txt"
+    assert teacher.get(f"{page}/syllabus").status_code == 200
+    assert teacher.post(f"{HERE}/page/syllabus", files=syllabus).status_code == 200  # the sample course is a course like any other
+
+    monkeypatch.setattr(sandbox, "AI_CALLS_PER_DAY", 1)
+    monkeypatch.setattr(ai, "ready", lambda: True)
+    monkeypatch.setattr(ai, "generate", lambda *_, **__: '{"sections": [{"title": "AI", "items": [{"name": "x"}]}]}')
+    assert [teacher.post(f"{page}/syllabus", files=syllabus).json()["by_ai"] for _ in range(2)] == [True, False]
+    assert teacher.get(page).json()["can_ask_ai"] is False
+
+
+def test_the_number_of_files_is_limited(stage, monkeypatch):
+    teacher, _ = stage
+    lecture = begin(teacher)
+    monkeypatch.setattr(sandbox, "UPLOADS_PER_ADDRESS", 1)
+    assert [send_slides(teacher, lecture).status_code for _ in range(2)] == [200, 429]
+    monkeypatch.setattr(sandbox, "UPLOADS_PER_ADDRESS", 100)
+    monkeypatch.setattr(sandbox, "FREE_SPACE", 10 ** 18)  # a disk that is almost full
+    assert send_slides(teacher, lecture).status_code == 429
+    assert teacher.post(f"/api/sessions/{lecture}/slide", json={"slide": 2}).status_code == 200  # the lecture goes on
+
+
+def test_visitors_use_a_small_amount_of_ai(stage, monkeypatch):
+    """Photos of the room and practice questions work for a visitor, until the shared number of the day is used."""
+    teacher, (learner, *_) = stage
+    monkeypatch.setattr(ai, "ready", lambda: True)
+    replies = iter(['{"counts": [20, 21, 23]}', '{"questions": [{"kind": "text", "question": "Why?", "solution": "Because"}]}'])
+    monkeypatch.setattr(ai, "generate", lambda *_, **__: next(replies))
+    monkeypatch.setattr(sandbox, "AI_CALLS_PER_DAY", 2)
+    lecture = begin(teacher)
+    assert send_slides(teacher, lecture).status_code == 200
+    picture = io.BytesIO()
+    Image.new("RGB", (80, 60), "white").save(picture, "JPEG")
+    photos = [("files", ("room.jpg", picture.getvalue(), "image/jpeg"))] * 3
+    send = lambda: teacher.post(f"/api/sessions/{lecture}/photos", files=photos, data={"consent": "true"})
+    assert send().json()["median"] == 21
+    assert teacher.get(f"{HERE}/practice").json()["can_create"] is True
+    assert learner.post(f"{HERE}/practice", json={"kinds": ["text"], "count": 1}).status_code == 200
+    assert send().status_code == 429 and learner.get(f"{HERE}/practice").json()["can_create"] is False
+
+
+def test_homework_with_files(stage):
+    """The brief, the work and its correction are the files that people chose, as with real accounts."""
     teacher, (student, *_) = stage
     course = own_course(teacher)
     teacher.post(f"/api/courses/{course}/students", json={"emails": [LEARNERS[0] + invites.DOMAIN]})
     fields = {"title": "Stack", "due_date": "2030-01-01", "description": "Write a stack"}
-    new = teacher.post(f"/api/courses/{course}/assignments", data=fields)
+    new = teacher.post(f"/api/courses/{course}/assignments", data=fields, files={"file": ("brief.txt", b"Use a list", "text/plain")})
     assert new.status_code == 200
     task = f"/api/assignments/{new.json()['assignment_id']}"
-    file = {"file": ("x.html", b"<h1>x</h1>")}
-    assert teacher.post(f"/api/courses/{course}/assignments", data=fields, files=file).status_code == 403
     assert teacher.patch(task, data={**fields, "title": "Stack 2"}).status_code == 200
-    assert teacher.patch(task, data=fields, files=file).status_code == 403
-    assert student.post(f"{task}/submissions", files={"files": ("x.html", b"x")}, data={"sample": "true"}).status_code == 403
     assert student.post(f"{task}/submissions", data={"note": "x"}).status_code == 400
-    texts = []
-    for grade in ("75", "95"):
-        assert student.post(f"{task}/submissions", data={"sample": "true"}).status_code == 200
+    for grade, text in (("75", b"class A: pass"), ("95", b"class B: pass")):
+        assert student.post(f"{task}/submissions", files={"files": ("stack.py", text)}).status_code == 200
         work = teacher.get(f"{task}/submissions").json()[0]
+        assert teacher.get(f"/api/submissions/{work['id']}/file").content == text
         assert teacher.post(f"/api/submissions/{work['id']}/grade", json={"grade": grade, "approved": True, "version": work["version"]}).status_code == 200
-        texts.append(student.get(f"/api/submissions/{work['id']}/file").text)
         assert student.get(f"{task}/my-submission").json()["llm_grade"] == grade
-    assert texts[0] != texts[1] and all("class Stack" in text for text in texts)
-    assert teacher.post(f"{task}/comparison").status_code == 403
     assert teacher.delete(task).status_code == 200
 
 
-def test_the_sample_course_stays_for_the_next_visitor(stage):
-    teacher, _ = stage
-    example.prepare(SessionLocal, invites.COURSE, example.PUBLIC)
-    lectures = teacher.get(f"{HERE}/sessions").json()
-    for method, path, body in (("PATCH", HERE, {"title": "x"}), ("DELETE", HERE, None),
-                               ("DELETE", f"{HERE}/students/{LEARNERS[0]}{invites.DOMAIN}", None),
-                               ("DELETE", f"/api/sessions/{lectures[0]['id']}", None),
-                               ("PATCH", f"/api/sessions/{lectures[0]['id']}", {"title": "x"})):
-        answer = teacher.request(method, path, json=body)
-        assert (answer.status_code, answer.json()["detail"]["code"]) == (403, "SAMPLE_COURSE"), path
-    mine = begin(teacher)
-    assert teacher.patch(f"/api/sessions/{mine}", json={"title": lectures[0]["title"]}).status_code == 403
-    teacher.post(f"/api/sessions/{mine}/close", json={})
-    assert teacher.delete(f"/api/sessions/{mine}").status_code == 200  # a lecture that a visitor started
-    assert [item["id"] for item in teacher.get(f"{HERE}/sessions").json()] == [item["id"] for item in lectures]
-
-
-def test_what_visitors_wrote_in_the_example_goes_away(stage, db):
+def test_the_sample_course_is_a_course_like_any_other(stage, db):
+    """What a visitor changes or deletes stays that way. Only a course that is gone or empty comes back at the next start."""
     teacher, (student, *_) = stage
-    example.prepare(SessionLocal, invites.COURSE, example.PUBLIC)
-    ended = teacher.get(f"{HERE}/sessions").json()[-1]["id"]
-    old = [post["id"] for post in teacher.get(f"/api/sessions/{ended}/forum").json()]
-    fields = {"title": "T", "due_date": "2030-01-01", "description": "D"}
-    assert teacher.post(f"{HERE}/assignments", data=fields).json()["detail"]["code"] == "SAMPLE_COURSE"
-    assert student.post(f"/api/sessions/{ended}/forum", json={"message": "Buy"}).status_code == 200
-    assert teacher.post(f"/api/forum/{old[0]}/replies", json={"message": "Buy"}).status_code == 200
-    assert teacher.post(f"/api/sessions/{ended}/polls", json={"question": "Buy?", "options": ["a", "b"],
-                                                              "duration_minutes": 60}).status_code == 200
-    assert teacher.post(f"/api/sessions/{ended}/summary", json={"text": "Buy"}).status_code == 200
+    example.fill_if_empty(SessionLocal, invites.COURSE)
+    first, second = [item["id"] for item in teacher.get(f"{HERE}/sessions").json()]
+    assert teacher.patch(HERE, json={"title": "x"}).status_code == 200
+    assert teacher.patch(f"/api/sessions/{first}", json={"title": "y"}).status_code == 200
+    assert student.post(f"/api/sessions/{first}/forum", json={"message": "Hello"}).status_code == 200
+    assert teacher.delete(f"/api/sessions/{second}").status_code == 200
     begin(teacher)
-    assert "Buy" not in str([teacher.get(f"/api/sessions/{ended}/{part}").json() for part in ("forum", "polls", "summary")])
-    assert teacher.get(f"/api/sessions/{ended}/summary").json()["summary"] == example.PUBLIC.summary
-    newer = teacher.get(f"{HERE}/sessions").json()[1]["id"]
-    assert [post["id"] for post in teacher.get(f"/api/sessions/{ended}/forum").json()] == old
-    assert teacher.get(f"/api/sessions/{newer}/forum").json()[0]["replies"]  # the answer of the example stays
-
-
-def test_one_visitor_cannot_block_or_push_out_the_courses_of_others(stage, monkeypatch, db):
-    teacher, _ = stage
-    monkeypatch.setattr(sandbox, "KEPT_COURSES", 1)
-    left = own_course(teacher)
-    lecture = teacher.post("/api/sessions/start", json={"course_id": left}).json()["session_id"]
-    assert teacher.post("/api/courses", json={"title": "x"}).status_code == 429
-    db.query(models.Session).filter_by(id=lecture).update({"started_at": models.utcnow() - sandbox.JUST_STARTED})
+    example.fill_if_empty(SessionLocal, invites.COURSE)
+    assert [row["title"] for row in teacher.get(f"{HERE}/sessions").json()] == [None, "y"]
+    assert "Hello" in teacher.get(f"/api/sessions/{first}/forum").text
+    assert teacher.delete(HERE).status_code == 200 and student.get("/api/courses").json() == []
+    invites.seed(db)
     db.commit()
-    assert own_course(teacher) != left  # nobody was in that lecture any more
-    codes = [teacher.post("/api/courses", json={"title": "x"}).status_code for _ in range(4)]
-    assert codes == [200, 200, 429, 429]
-    other = teacher.post("/api/courses", json={"title": "x"}, headers={"X-Real-IP": "203.0.113.9"})
-    assert other.status_code == 200
+    example.fill_if_empty(SessionLocal, invites.COURSE)
+    assert len(student.get(f"{HERE}/sessions").json()) == 2
 
 
-def test_sample_slides_in_hebrew(stage):
+def test_the_number_of_courses_and_lectures_is_limited(stage, monkeypatch):
+    """Nothing is deleted to make room: the visitor is told that it is full."""
     teacher, _ = stage
-    texts = []
-    for language in ("en", "he"):
-        course = own_course(teacher)
-        lecture = teacher.post("/api/sessions/start", json={"course_id": course, "language": language}).json()["session_id"]
-        assert teacher.get(f"/api/sessions/{lecture}/status").json()["slide_count"] == 3
-        texts.append(teacher.get(f"/api/sessions/{lecture}/slides/1").content)
-    assert texts[0] != texts[1]
-
-
-def test_the_oldest_quiet_course_makes_room(stage, monkeypatch):
-    teacher, _ = stage
-    monkeypatch.setattr(sandbox, "KEPT_COURSES", 2)
-    first, second = own_course(teacher, "1"), own_course(teacher, "2")
-    teacher.post("/api/sessions/start", json={"course_id": first})  # somebody is teaching in it
-    third = own_course(teacher, "3")
-    assert [c["course_id"] for c in teacher.get("/api/courses").json()] == [invites.COURSE, first, third] and second != third
-    teacher.post("/api/sessions/start", json={"course_id": third})
-    assert teacher.post("/api/courses", json={"title": "4"}).status_code == 429
-    monkeypatch.setitem(sandbox.LIMITS, models.Assignment, 0)
-    fields = {"title": "T", "due_date": "2030-01-01", "description": "D"}
-    assert teacher.post(f"/api/courses/{third}/assignments", data=fields).status_code == 429
+    monkeypatch.setitem(sandbox.LIMITS, models.Course, 2)
+    mine = own_course(teacher)
+    assert teacher.post("/api/courses", json={"title": "x"}).status_code == 429
+    monkeypatch.setitem(sandbox.LIMITS, models.Course, 100)
+    monkeypatch.setattr(sandbox, "COURSES_PER_ADDRESS", 3)
+    assert [teacher.post("/api/courses", json={"title": "x"}).status_code for _ in range(2)] == [200, 429]
+    assert teacher.post("/api/courses", json={"title": "x"}, headers={"X-Real-IP": "203.0.113.9"}).status_code == 200
+    monkeypatch.setitem(sandbox.LIMITS, models.Session, 1)
+    lecture = begin(teacher, mine)
+    assert begin(teacher, mine) == lecture  # the lecture that is open now
+    teacher.post(f"/api/sessions/{lecture}/close", json={})
+    assert teacher.post("/api/sessions/start", json={"course_id": mine}).status_code == 429
 
 
 def test_no_way_from_the_public_lecturer_to_real_data(stage, app, monkeypatch, db):
@@ -295,21 +300,6 @@ def test_no_links_and_no_unlimited_content(stage, monkeypatch):
     assert codes == [200, 200, 429]
     monkeypatch.setattr(auth, "WRITES_PER_DAY", 0)
     assert teacher.post(f"/api/sessions/{lecture}/slide", json={"slide": 2}).status_code == 429
-
-
-def test_old_lectures_are_tidied_and_a_forgotten_one_ends(stage, db, monkeypatch):
-    teacher, _ = stage
-    monkeypatch.setattr(sandbox, "KEPT_LECTURES", 2)
-    ids = [begin(teacher)]
-    for _ in range(3):
-        db.query(models.Session).filter_by(id=ids[-1]).update(
-            {"started_at": models.utcnow() - sandbox.LONGEST_LECTURE - timedelta(minutes=1)})
-        db.commit()
-        ids.append(begin(teacher))
-    db.expire_all()
-    rows = {s.id: s.is_active for s in db.query(models.Session)}
-    assert rows == {ids[2]: False, ids[3]: True}
-    assert begin(teacher) == ids[3]  # a second visitor joins the running lecture
 
 
 def test_private_code_still_opens_the_full_test_lecturer(site):  # noqa: F811

@@ -5,7 +5,7 @@ from conftest import COURSE
 from backend.classroom import example, media
 from backend.core import models
 from backend.core.database import SessionLocal
-from backend.core.example_texts import EN, HE
+from backend.core.example_texts import EN
 
 HERE = f"/api/courses/{COURSE}"
 
@@ -35,12 +35,3 @@ def test_it_is_added_once_and_the_choice_of_the_lecturer_stays(lecturer, ready, 
     assert lecturer.delete(f"/api/sessions/{first}").status_code == 200
     example.prepare(SessionLocal, COURSE)
     assert db.query(models.Session).count() == 1
-
-
-def test_the_older_example_in_english_is_replaced(lecturer, ready, db):
-    mine = models.Session(course_id=COURSE, title="My own lecture", is_active=False)
-    db.add(mine)
-    db.commit()
-    example.replace_older(SessionLocal, COURSE)
-    example.prepare(SessionLocal, COURSE, HE)
-    assert {row["title"] for row in lecturer.get(f"{HERE}/sessions").json()} == {"My own lecture", *HE.titles}

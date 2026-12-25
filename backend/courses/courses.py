@@ -47,7 +47,7 @@ def my_courses(user: auth.CurrentUser, db: auth.Db):
     else:
         query = query.join(models.StudentCourse).filter(models.StudentCourse.student_email == user.email)
     courses = query.order_by(models.Course.id).all()
-    live = {lecture.course_id: {"session_id": lecture.id, "title": lecture.title}
+    live = {lecture.course_id: {"session_id": lecture.id, "title": lecture.title, "number": lecture.number}
             for lecture in db.query(models.Session).filter(models.Session.is_active.is_(True),
                                                            models.Session.course_id.in_([c.course_id for c in courses]))}
     return [{"course_id": c.course_id, "title": c.title, "description": c.description, "live": live.get(c.course_id)}
@@ -57,10 +57,8 @@ def my_courses(user: auth.CurrentUser, db: auth.Db):
 @router.post("/api/courses")
 def create_course(body: NewCourse, request: Request, user: auth.CurrentUser, db: auth.Db):
     require(user.role == "lecturer", 403, "Lecturer account required")
-    removed = []
     with write_lock(db):
-        if old := sandbox.course_to_replace(db, user, limits.client_address(request)):
-            removed = remove(db, old)
+        sandbox.check_new_course(db, user, limits.client_address(request))
         for _ in range(20):
             course_id = f"CRS-{secrets.randbelow(900_000) + 100_000}"
             if not db.query(models.Course).filter_by(course_id=course_id).first():
@@ -69,8 +67,6 @@ def create_course(body: NewCourse, request: Request, user: auth.CurrentUser, db:
             raise HTTPException(503, "Could not allocate a course ID")
         db.add(models.Course(course_id=course_id, title=body.title, description=body.description.strip(),
                              lecturer_email=user.email))
-    for lecture_id in removed:
-        hub.publish(lecture_id)
     return {"course_id": course_id}
 
 
@@ -150,7 +146,6 @@ def course_details(course_id: str, user: auth.CurrentUser, db: auth.Db):
 def rename_course(course_id: str, body: CourseName, user: auth.CurrentUser, db: auth.Db):
     with write_lock(db):
         course = lecturer_course(db, course_id, user)
-        sandbox.keep_sample(user, course_id)
         course.title = body.title
         notify(db, course_members(db, course_id), course_id, "course_renamed", "Course name updated",
                f"Course is now called {body.title}")
@@ -178,7 +173,6 @@ def remove(db, course: models.Course) -> list[int]:
 def delete_course(course_id: str, user: auth.CurrentUser, db: auth.Db):
     with write_lock(db):
         course = lecturer_course(db, course_id, user)
-        sandbox.keep_sample(user, course_id)
         lecture_ids = remove(db, course)
     for lecture_id in lecture_ids:
         hub.publish(lecture_id)
@@ -198,10 +192,10 @@ def course_overview(course_id: str, user: auth.CurrentUser, db: auth.Db):
 @router.get("/api/courses/{course_id}/sessions")
 def course_sessions(course_id: str, user: auth.CurrentUser, db: auth.Db):
     member_course(db, course_id, user)
-    lectures = db.query(models.Session).filter_by(course_id=course_id).order_by(models.Session.id.desc())
-    return [{"id": s.id, "course_id": s.course_id, "title": s.title, "is_active": s.is_active,
+    lectures = db.query(models.Session).filter_by(course_id=course_id).order_by(models.Session.id.desc()).all()
+    return [{"id": s.id, "number": len(lectures) - place, "course_id": s.course_id, "title": s.title, "is_active": s.is_active,
              "has_summary": bool(s.ai_summary or s.transcript_summary),
-             "started_at": iso(s.started_at), "ended_at": iso(s.ended_at)} for s in lectures]
+             "started_at": iso(s.started_at), "ended_at": iso(s.ended_at)} for place, s in enumerate(lectures)]
 
 
 # ---- Students of a course ----
@@ -252,7 +246,6 @@ def remove_student(course_id: str, email: str, user: auth.CurrentUser, db: auth.
     email = email.strip().lower()
     with write_lock(db):
         course = lecturer_course(db, course_id, user)
-        sandbox.keep_sample(user, course_id)
         enrollment = (db.query(models.StudentCourse).filter_by(course_id=course_id, student_email=email).first()
                       or db.query(models.CourseInvite).filter_by(course_id=course_id, email=email).first())
         require(enrollment, 404, "Student is not enrolled in this course")

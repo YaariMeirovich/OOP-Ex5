@@ -295,21 +295,16 @@ def test_roster_cannot_touch_the_sandbox(site, tmp_path):
             roster.import_csv(file)
 
 
-def test_sandbox_never_uploads_publicly_or_uses_paid_services(world, monkeypatch):
-    teacher, visitor, *_ = world
+def test_visitors_use_zoom_and_video_a_few_times_a_day(world, monkeypatch):
+    teacher, *_ = world
     monkeypatch.setattr(ai, "ready", lambda: True)
     monkeypatch.setattr(media, "zoom_ready", lambda: True)
+    monkeypatch.setattr(media, "create_meeting", lambda *_: "https://zoom.example/j/1", raising=False)
     lecture = teacher.post("/api/sessions/start", json={"course_id": invites.COURSE}).json()["session_id"]
-    assignment = teacher.post(f"/api/courses/{invites.COURSE}/assignments",
-                              data={"title": "T", "description": "D", "due_date": "2030-01-01"})
-    assert assignment.status_code == 200
-    number = visitor.get(f"/api/courses/{invites.COURSE}/assignments").json()[0]["id"]
-    sent = visitor.post(f"/api/assignments/{number}/submissions", files={"files": ("a.txt", b"x", "text/plain")})
-    assert sent.status_code == 403 and sandbox.REFUSED in sent.text
-    for path in (f"/api/sessions/{lecture}/zoom", f"/api/sessions/{lecture}/summarize-video",
-                 f"/api/sessions/{lecture}/photos"):
-        answer = teacher.post(path)
-        assert answer.status_code == 403 and "AI or Zoom" in answer.text, path
+    monkeypatch.setattr(sandbox, "AI_CALLS_PER_DAY", 0)
+    for path in ("zoom", "summarize-video"):
+        answer = teacher.post(f"/api/sessions/{lecture}/{path}", data={"video_url": "https://www.youtube.com/watch?v=abcdefghijk"})
+        assert answer.status_code == 429, (path, answer.text)
 
 
 def test_public_writes_and_screens_are_limited(world, monkeypatch):

@@ -69,7 +69,7 @@ def test_status_for_each_role(lecturer, student, lecture):
     status = student.get(f"/api/sessions/{lecture}/status").json()
     assert status.pop("started_at").endswith("Z")
     assert status == {"session_id": lecture, "course_id": COURSE, "course_title": "Introduction to Computer Science",
-                      "role": "student", "title": None, "is_active": True, "attendance_open": True,
+                      "role": "student", "title": None, "number": 1, "is_active": True, "attendance_open": True,
                       "attendance_approved": False, "checked_in": False, "slide": 1, "slide_count": 0,
                       "zoom_url": None, "ended_at": None,
                       "my_attendance": {"said": "none", "approved": False, "exception": None, "time": None}}
@@ -84,6 +84,16 @@ def test_rename_lecture(lecturer, student, lecture):
     assert student.get(f"{url}/status").json()["title"] == "Inheritance"
     assert lecturer.patch(url, json={"title": " "}).json()["title"] is None  # back to "Lecture #N"
     assert lecturer.patch(url, json={"title": "x" * 201}).status_code == 422
+
+
+def test_every_course_counts_its_own_lectures(lecturer, lecture):
+    """The first lecture of a new course is number 1, also when other courses had lectures before it."""
+    other = lecturer.post("/api/courses", json={"title": "Second"}).json()["course_id"]
+    first = lecturer.post("/api/sessions/start", json={"course_id": other}).json()["session_id"]
+    post(lecturer, first, "close")
+    lecturer.post("/api/sessions/start", json={"course_id": other})
+    assert [row["number"] for row in lecturer.get(f"/api/courses/{other}/sessions").json()] == [2, 1]
+    assert lecturer.get(f"/api/sessions/{lecture}/status").json()["number"] == 1
 
 
 def test_closed_lecture_becomes_past(lecturer, student, lecture):

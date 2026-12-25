@@ -40,7 +40,7 @@ def write_lock(db):
 
 
 def lecture_title(lecture) -> str | None:
-    return lecture and (lecture.title or f"Lecture #{lecture.id}")
+    return lecture and (lecture.title or f"Lecture #{lecture.number}")
 
 
 def require_student(user: models.User):
@@ -75,10 +75,6 @@ def lecturer_course(db: Session, course_id: str, user: models.User) -> models.Co
 def same_world(course: models.Course, email: str) -> bool:
     """Test accounts belong only in courses of the test lecturer, and real people never do."""
     return invites.is_test(course.lecturer_email) == invites.is_test(email)
-
-
-def no_paid_service(user: models.User):
-    require(not invites.is_test(user.email), 403, "Test accounts cannot use AI or Zoom")
 
 
 def member_course(db: Session, course_id: str, user: models.User) -> models.Course:

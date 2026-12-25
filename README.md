@@ -107,7 +107,7 @@ python3 -m venv .venv
 
 Open <http://localhost:8000> and press **Enter as a lecturer** or **Enter as a student**. Use a private window for the second role.
 
-The last command opens a ready-made course: two finished lectures, one hard topic that came back and was covered, one that still waits, and a practice question. It uses a new temporary folder and deletes it when you press Ctrl+C, so **your own data is never opened**. `--theme classic` starts in the Ex2 look, `--port 8080` uses another port. To keep your data between runs, see [Running it](docs/running.md).
+The last command opens a ready-made course: two finished lectures, one hard topic that came back and was covered, one that still waits, and a practice question. It uses a new temporary folder and deletes it when you press Ctrl+C, so **your own data is never opened**. `--language he` opens the same course in Hebrew, with Hebrew names, texts and slides. `--theme classic` starts in the Ex2 look, `--port 8080` uses another port. To keep your data between runs, see [Running it](docs/running.md).
 
 ### Demo accounts
 
@@ -116,7 +116,7 @@ The last command opens a ready-made course: two finished lectures, one hard topi
 | Lecturer | `lecturer@example.com` |
 | Students | `student@example.com`, `student2@example.com`, `student3@example.com` |
 
-In demo mode the code appears on the login page. All the accounts are in the course `CRS-101`. [examples/demo.pdf](examples/demo.pdf) is a small deck to upload.
+In demo mode the code appears on the login page. All the accounts are in the course `CRS-101`. [examples/demo.pdf](examples/demo.pdf) is a small deck to upload, and [examples/demo-he.pdf](examples/demo-he.pdf) is the same deck in Hebrew.
 
 ### More commands
 
@@ -145,7 +145,7 @@ The repository runs on Railway from its `Dockerfile`, with a volume at `/data`. 
 | `backend/` | The server, one package for each area: `core`, `accounts`, `courses`, `classroom`, `homework`, `learning`, `services` |
 | `frontend/` | The pages, `css/`, `js/` with the Hebrew texts in `js/i18n/`, and two small libraries in `vendor/` |
 | `institution/` | Your lists of people, with examples |
-| `examples/` | The demo course and a small deck to upload |
+| `examples/` | The demo course and a small deck to upload, in English and in Hebrew |
 | `tools/` | The demo, the load test and the start of the container |
 | `tests/` | API tests, and browser tests in `tests/browser/` |
 | `docs/` | The project documents |

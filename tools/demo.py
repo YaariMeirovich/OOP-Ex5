@@ -4,7 +4,7 @@
 
 Your own data is never opened: everything lives in a new temporary folder that is deleted when you
 stop it with Ctrl+C.
-Add --theme future or --theme classic for another look, or --port 8080 for another port."""
+Add --theme future or --theme classic for another look, --language he for the same course in Hebrew, or --port 8080 for another port."""
 import argparse
 import os
 import secrets
@@ -23,6 +23,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--port", type=int, default=8000)
     parser.add_argument("--theme", choices=("light", "future", "classic"), default="light", help="the look")
+    parser.add_argument("--language", choices=("en", "he"), default="en", help="the language of the example, and of the page at the first visit")
     parser.add_argument("--no-browser", action="store_true")
     options = parser.parse_args()
     if not 1024 <= options.port <= 65535:
@@ -31,7 +32,7 @@ def main():
         if probe.connect_ex(("127.0.0.1", options.port)) == 0:
             parser.error(f"port {options.port} is in use. Try: --port {options.port + 1}")
     with tempfile.TemporaryDirectory(prefix="smartclass-demo-", ignore_cleanup_errors=True) as folder:
-        os.environ.update(DEMO="1", DEMO_USE_SERVICES="", PUBLIC_URL="", SMARTCLASS_DATA_DIR=folder,
+        os.environ.update(DEMO="1", DEMO_USE_SERVICES="", DEMO_LANGUAGE=options.language, PUBLIC_URL="", SMARTCLASS_DATA_DIR=folder,
                           JWT_SECRET=secrets.token_hex(32))
         os.chdir(ROOT)
         import uvicorn
@@ -39,14 +40,15 @@ def main():
         from backend.accounts import auth
         from backend.classroom import example
         from backend.core import database
+        from backend.core.example_texts import TEXTS
         from backend.homework import example as homework
         import main as smartclass
         (Path(folder) / "theme.txt").write_text(options.theme, encoding="utf-8")
         print("Preparing a course with two finished lectures and one homework...", flush=True)
         database.create_tables()
         auth.init()
-        example.prepare(database.SessionLocal, COURSE)
-        homework.add(database.SessionLocal, COURSE, STUDENTS)
+        example.prepare(database.SessionLocal, COURSE, TEXTS[options.language])
+        homework.add(database.SessionLocal, COURSE, STUDENTS, TEXTS[options.language])
         address = f"http://127.0.0.1:{options.port}"  # not localhost: a sign-in here must not replace one on your own server
         print(f"\n  SmartClass Live demo: {address}\n\n"
               "  Lecturer   lecturer@example.com\n"

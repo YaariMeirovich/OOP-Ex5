@@ -667,7 +667,7 @@ function versionsPanel(sub) {
       if (!data.diff) return body.append(el('p', 'cmp-note', 'No text to compare. Open both files.'));
       if (!data.diff.lines.length) return body.append(el('p', 'cmp-note', 'The text did not change.'));
       const diff = el('div', 'versions-diff', '', true); diff.dir = 'ltr'; diff.tabIndex = 0;
-      diff.setAttribute('role', 'region'); diff.setAttribute('aria-label', 'Changes in the text');
+      diff.setAttribute('role', 'region'); diff.setAttribute('aria-label', SC_I18N.t('Changes in the text'));
       data.diff.lines.forEach(([sign, line]) => {
         const row = el('div', {'+': 'added', '-': 'removed', gap: 'gap'}[sign] || '');
         const text = el('span', '', sign === 'gap' ? '…' : line || ' '); text.dir = 'auto';

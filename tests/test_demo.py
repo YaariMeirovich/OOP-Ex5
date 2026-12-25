@@ -44,3 +44,30 @@ def test_demo_is_ready_and_leaves_own_data_alone(tmp_path, monkeypatch):
     finally:
         process.kill()
         process.wait()
+
+
+def test_demo_in_hebrew(tmp_path, monkeypatch):
+    monkeypatch.undo()
+    with socket.socket() as probe:
+        probe.bind(("127.0.0.1", 0))
+        port = probe.getsockname()[1]
+    env = {**os.environ, "TEMP": str(tmp_path), "TMPDIR": str(tmp_path)}
+    process = subprocess.Popen([sys.executable, "manage.py", "demo", "--no-browser", "--language", "he", "--port", str(port)], cwd=ROOT,
+                               env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    try:
+        with httpx.Client(base_url=f"http://127.0.0.1:{port}") as lecturer:
+            for _ in range(200):
+                try:
+                    page = lecturer.get("/").text
+                    break
+                except httpx.HTTPError:
+                    time.sleep(0.1)
+            assert 'data-first-language="he"' in page
+            email = "lecturer@example.com"
+            code = lecturer.post("/api/auth/request-otp", json={"email": email}).json()["demo_code"]
+            lecturer.post("/api/auth/verify-otp", json={"email": email, "code": code})
+            assert lecturer.get("/api/courses").json()[0]["title"] == "מבוא למדעי המחשב"
+            assert lecturer.get("/api/courses/CRS-101/assignments").json()[0]["title"] == "מטלה לדוגמה (מומצאת): מחסנית"
+    finally:
+        process.kill()
+        process.wait()

@@ -34,6 +34,14 @@ One command switches, and the same command with another name switches back:
 - Only one word is saved, in `theme.txt` in the data folder. If you changed `SMARTCLASS_DATA_DIR`, set the same value first. In Docker: `docker exec <container> python manage.py theme classic`.
 - `future` is one stylesheet in [frontend/css/themes](../frontend/css/themes), loaded after the classic ones. `light` replaces them with its own files in [frontend/css/studio](../frontend/css/studio) and arranges the same page with [studio.js](../frontend/js/studio.js). Features, code and data are the same in all three, and the browser tests run on all of them.
 
+## The demo in Hebrew
+
+```powershell
+.venv\Scripts\python manage.py demo --language he
+```
+
+The same example course, with Hebrew names, texts and slides. The page opens in Hebrew. When a visitor presses the language button, that choice is remembered in the browser. For a live lecture, upload `examples/demo-he.pdf`. All the texts are in [backend/core/example_texts.py](../backend/core/example_texts.py), in both languages.
+
 ## Demo mode and real services
 
 | Service | In the demo | For real use | Tested for real? |
@@ -62,13 +70,14 @@ student@example.com,Noa Student,CRS-101,Introduction to Computer Science,student
 - One row for each person in each course. UTF-8, exactly this header.
 - One bad row cancels the whole import. Importing again merges and does not remove anybody.
 - A person has one role, and a course has one lecturer.
-- Git ignores every `*.csv` except `examples/demo.csv`, so a real roster is not committed by mistake.
+- Git ignores every `*.csv` except the two demo files in `examples/`, so a real roster is not committed by mistake.
 
 ## Environment variables
 
 | Variable | Meaning |
 |---|---|
 | `DEMO` | `1` = local demo. Codes on screen, cookies over HTTP, `examples/demo.csv` loaded into an empty database |
+| `DEMO_LANGUAGE` | `he` = with `DEMO=1`, the demo people and course are Hebrew, and a new visitor sees the page in Hebrew |
 | `DEMO_USE_SERVICES` | `1` = let a demo use the Gemini and Zoom keys below. Off by default |
 | `JWT_SECRET` | At least 32 random characters. Required without `DEMO`. On Railway it can stay empty: see [Railway](#railway) |
 | `PUBLIC_URL` | Address that students open, used in the QR. On Railway the public domain is used when this is empty |

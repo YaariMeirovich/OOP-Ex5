@@ -11,6 +11,7 @@ venv/
 *.sqlite*
 *.csv
 !examples/demo.csv
+!examples/demo-he.csv
 !institution/*.example.csv
 *.xlsx
 *.log

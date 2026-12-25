@@ -3,52 +3,47 @@
 The demo and the public test course start with it, so a visitor does not meet an empty course. All of it is invented.
 Lecture 1: three students are lost on slide 3. Lecture 2: they ask for help with it, vote twice, and it is covered.
 A question from lecture 1 is still open, for the next class.
+The texts, in English and in Hebrew, are in core/example_texts.py. The public test course is in English.
 """
 from datetime import timedelta
 
 from backend.classroom import media
-from backend.core import config, models
+from backend.core import models
+from backend.core.example_texts import EN, HARD_SLIDE
 
-TITLES = ("Live updates", "Recovery after a break")
-SLIDES = config.EXAMPLES / "demo.pdf"
-HARD_SLIDE = 3
-HARD_TOPIC = f"Slide {HARD_SLIDE}: What if I go offline?"
-OPEN_QUESTION = "Does the phone get every missed slide?"
-ANSWERED = "Does a question I write offline get lost?"
-PAIRS = "In pairs: turn off the Wi-Fi of one phone for ten seconds. What does it show when it is back?"
+TITLES, HARD_TOPIC, OPEN_QUESTION = EN.titles, EN.hard_topic, EN.open_question  # what the public test course keeps
 
 
-def lectures(db, course_id: str) -> list[models.Session]:
+def lectures(db, course_id: str, words=EN) -> list[models.Session]:
     return db.query(models.Session).filter(
-        models.Session.course_id == course_id, models.Session.title.in_(TITLES)).order_by(models.Session.id).all()
+        models.Session.course_id == course_id, models.Session.title.in_(words.titles)).order_by(models.Session.id).all()
 
 
-def add(db, course_id: str) -> list[int]:
+def add(db, course_id: str, words=EN) -> list[int]:
     """Adds the two lectures and the plan when neither lecture exists. Returns the lectures that need slides."""
-    if lectures(db, course_id):
+    if lectures(db, course_id, words):
         return []
     everyone = (db.query(models.User).join(models.StudentCourse, models.StudentCourse.student_email == models.User.email)
                 .filter(models.StudentCourse.course_id == course_id).order_by(models.User.id).all())
     students = everyone[:3]  # those who came to class
-    first, second = (finished_lecture(db, course_id, title, days, students, everyone) for title, days in zip(TITLES, (7, 2)))
+    first, second = (finished_lecture(db, course_id, title, days, students, everyone) for title, days in zip(words.titles, (7, 2)))
     db.add(models.SlidePulse(session_id=first.id, slide=HARD_SLIDE, peak=len(students)))
     db.add(models.ForumPost(session_id=first.id, student_email=students[0].email, student_name=students[0].name,
-                            message=OPEN_QUESTION, slide=HARD_SLIDE, created_at=first.started_at))
-    question(db, first, students, "Who decides which slide the class sees?", ["Each phone", "The lecturer's screen"], [(0, 1, 1)],
-             slide=2, in_practice=True, explanation="Every phone follows the lecturer's slide.")
-    prep = models.Prep(course_id=course_id, goal="Read the last slide again", topics=[HARD_TOPIC], is_open=False,
+                            message=words.open_question, slide=HARD_SLIDE, created_at=first.started_at))
+    question(db, first, students, words.first_poll, words.first_options, [(0, 1, 1)],
+             slide=2, in_practice=True, explanation=words.first_explanation)
+    prep = models.Prep(course_id=course_id, goal=words.prep_goal, topics=[words.hard_topic], is_open=False,
                        session_id=second.id, created_at=second.started_at - timedelta(days=1))
     db.add(prep)
     db.flush()
     db.add_all(models.PrepResponse(prep_id=prep.id, student_email=student.email, needs=[0]) for student in students)
-    topic = restore_plan(db, course_id)
-    question(db, second, students, "A phone missed two slides. What does it show when it is back?",
-             ["The two missed slides, one by one", "The slide on the board now"], [(0, 0, 1), (1, 1, 1)],
+    topic = restore_plan(db, course_id, words)
+    question(db, second, students, words.second_poll, words.second_options, [(0, 0, 1), (1, 1, 1)],
              slide=HARD_SLIDE, plan_item_id=topic.id)
     checked = db.query(models.Poll).filter_by(session_id=second.id).one()
     at = second.started_at
-    parts = [("talk", "What a phone does when it reconnects", 20, 24, 1, None), ("question", checked.question, 10, 9, HARD_SLIDE, checked.id),
-             ("break", "Break", 10, 11, None, None), ("task", PAIRS, 5, None, None, None)]
+    parts = [("talk", words.talk, 20, 24, 1, None), ("question", checked.question, 10, 9, HARD_SLIDE, checked.id),
+             ("break", words.pause, 10, 11, None, None), ("task", words.pairs, 5, None, None, None)]
     for position, (kind, title, minutes, took, slide, poll_id) in enumerate(parts, 1):
         ends = took and at + timedelta(minutes=took)
         db.add(models.ClassPart(course_id=course_id, session_id=second.id, position=position, kind=kind, title=title, minutes=minutes,
@@ -59,14 +54,14 @@ def add(db, course_id: str) -> list[int]:
     asker, teacher = students[1 % len(students)], db.query(models.User).join(models.Course, models.Course.lecturer_email == models.User.email).filter(
         models.Course.course_id == course_id).one()
     answered_at = second.ended_at + timedelta(days=1)
-    db.add(models.ForumPost(session_id=second.id, student_email=asker.email, student_name=asker.name, message=ANSWERED, slide=HARD_SLIDE,
+    db.add(models.ForumPost(session_id=second.id, student_email=asker.email, student_name=asker.name, message=words.answered, slide=HARD_SLIDE,
                             asker_status="got_it", created_at=second.started_at, replies=[models.ForumReply(
                                 author_email=teacher.email, author_name=teacher.name, created_at=answered_at,
-                                message="No. The text stays on your screen, and you can send it again when you are back.")]))
+                                message=words.answer)]))
     # Worth another look: the wrong vote on slide 2 is there already, and this student also marked the hard slide.
     db.add(models.Note(session_id=first.id, student_email=students[0].email, slide=HARD_SLIDE, bookmark=True, updated_at=first.ended_at))
     stop_early(db, second, students[0].email)
-    plan_next_class(db, course_id)
+    plan_next_class(db, course_id, words)
     return [first.id, second.id]
 
 
@@ -75,16 +70,16 @@ def stop_early(db, lecture, email: str):
     db.add(models.LectureVisit(session_id=lecture.id, student_email=email, slides=[1], seen_at=lecture.ended_at))
 
 
-def plan_next_class(db, course_id: str):
+def plan_next_class(db, course_id: str, words=EN):
     """Four short parts, so a visitor can run a lecture at once. Only when nothing waits: a plan of the lecturer stays."""
     if db.query(models.ClassPart).filter_by(course_id=course_id, session_id=None).first():
         return
-    missed = db.query(models.ClassPart.id).filter_by(course_id=course_id, title=PAIRS, status="moved").first()
+    missed = db.query(models.ClassPart.id).filter_by(course_id=course_id, title=words.pairs, status="moved").first()
     for position, (kind, title, minutes, extra) in enumerate((
-            ("talk", OPEN_QUESTION, 10, {}), ("task", PAIRS, 5, {"moved_from": missed and missed.id}),
-            ("question", "The phone was offline for three slides. What does it show first?", 5,
-             {"options": ["The first slide it missed", "The slide on the board now", "Nothing until it is opened again"], "correct_option": 1}),
-            ("break", "Break", 5, {})), 1):
+            ("talk", words.open_question, 10, {}), ("task", words.pairs, 5, {"moved_from": missed and missed.id}),
+            ("question", words.next_question, 5,
+             {"options": words.next_options, "correct_option": 1}),
+            ("break", words.pause, 5, {})), 1):
         db.add(models.ClassPart(course_id=course_id, position=position, kind=kind, title=title, minutes=minutes, **extra))
 
 
@@ -112,16 +107,16 @@ def question(db, lecture, students, text, options, rounds, **fields):
                for number, choices in enumerate(rounds, 1) for student, option in zip(students, choices))
 
 
-def restore_plan(db, course_id: str) -> models.PlanItem | None:
+def restore_plan(db, course_id: str, words=EN) -> models.PlanItem | None:
     """Visitors of the public course may delete topics; the two of the example come back. Returns the covered one."""
-    found = lectures(db, course_id)
-    if len(found) != len(TITLES):  # the lecturer deleted or renamed one, and that choice stays
+    found = lectures(db, course_id, words)
+    if len(found) != len(words.titles):  # the lecturer deleted or renamed one, and that choice stays
         return None
     first, second = found
-    post = db.query(models.ForumPost.id).filter_by(session_id=first.id, message=OPEN_QUESTION).first()
-    wanted = [("lost", f"{first.id}:{HARD_SLIDE}", HARD_TOPIC, second.ended_at)]
+    post = db.query(models.ForumPost.id).filter_by(session_id=first.id, message=words.open_question).first()
+    wanted = [("lost", f"{first.id}:{HARD_SLIDE}", words.hard_topic, second.ended_at)]
     if post:
-        wanted.append(("question", str(post.id), OPEN_QUESTION, None))
+        wanted.append(("question", str(post.id), words.open_question, None))
     # Visitors share the account of the first student, so the place to continue from comes back as well.
     came = db.query(models.AttendanceRecord).filter_by(session_id=second.id).order_by(models.AttendanceRecord.id).first()
     if came and db.query(models.LectureVisit).filter_by(session_id=second.id, student_email=came.student_email).first():
@@ -140,20 +135,20 @@ def restore_plan(db, course_id: str) -> models.PlanItem | None:
     return items[0]
 
 
-def add_slides(db, lecture_ids: list[int]):
+def add_slides(db, lecture_ids: list[int], words=EN):
     """After the commit, because drawing the slides takes a moment."""
     for lecture_id in lecture_ids:
         lecture = db.get(models.Session, lecture_id)
-        lecture.slide_count = media.save_deck(lecture_id, SLIDES.name, SLIDES.read_bytes())
+        lecture.slide_count = media.save_deck(lecture_id, words.slides.name, words.slides.read_bytes())
         lecture.slide = lecture.max_slide = lecture.slide_count
         db.commit()
 
 
-def prepare(session_factory, course_id: str):
+def prepare(session_factory, course_id: str, words=EN):
     """Once at the start of a demo or a public test site."""
     with session_factory.begin() as db:
-        new = add(db, course_id)
+        new = add(db, course_id, words)
         if not new:
-            restore_plan(db, course_id)
+            restore_plan(db, course_id, words)
     with session_factory() as db:
-        add_slides(db, new)
+        add_slides(db, new, words)

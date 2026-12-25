@@ -500,7 +500,6 @@
 
   function apply(next) {
     lang = next;
-    try { localStorage.setItem('smartclass-lang', lang); } catch (e) {}
     document.documentElement.lang = lang === 'he' ? 'he' : 'en';
     document.documentElement.dir = lang === 'he' ? 'rtl' : 'ltr';
     document.querySelectorAll('.lang-toggle').forEach(b => {
@@ -512,12 +511,19 @@
     try { walk(document.body); } finally { busy = false; }
   }
 
+  function choose(next) {
+    try { localStorage.setItem('smartclass-lang', next); } catch (e) {}  // only a real choice is remembered
+    apply(next);
+  }
+
+  // The visitor's choice, then the language of a demo that was started in Hebrew, then the browser.
   function initialLang() {
     try { const saved = localStorage.getItem('smartclass-lang'); if (saved === 'he' || saved === 'en') return saved; } catch (e) {}
+    if (document.documentElement.dataset.firstLanguage === 'he') return 'he';
     return /^he\b/i.test(navigator.language || '') ? 'he' : 'en';
   }
 
-  window.SC_I18N = { day, t: s => (lang === 'he' ? t(s) : s), toggle: () => apply(lang === 'he' ? 'en' : 'he'), get lang() { return lang; } };
+  window.SC_I18N = { day, t: s => (lang === 'he' ? t(s) : s), toggle: () => choose(lang === 'he' ? 'en' : 'he'), get lang() { return lang; } };
   document.addEventListener('DOMContentLoaded', () => {
     document.querySelectorAll('.lang-toggle').forEach(b => b.setAttribute('data-no-translate', ''));
     apply(initialLang());

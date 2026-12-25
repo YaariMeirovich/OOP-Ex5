@@ -55,9 +55,18 @@ def key_sentences(text: str, count=3, limit=350) -> str:
 
 def slide_title(page_text) -> str:
     """The biggest line on the slide, because many decks start with a small running header."""
-    boxes = [page_text.get_rect(number) for number in range(min(page_text.count_rects(), 200))]
+    boxes = [page_text.get_rect(number) for number in range(min(page_text.count_rects(), 400))]
     best = max(boxes, key=lambda box: box[3] - box[1], default=None)
-    return " ".join(page_text.get_text_bounded(*best).split())[:200] if best else ""
+    if not best:
+        return ""
+    # A Hebrew line often arrives as one box for each letter: the neighbours on the line belong to the title.
+    left, bottom, right, top = best
+    room = top - bottom  # a wider gap is another column
+    line = sorted(box for box in boxes if bottom <= (box[1] + box[3]) / 2 <= top)
+    for box in [*line, *reversed(line)]:
+        if box[0] - right <= room and left - box[2] <= room:
+            left, bottom, right, top = min(left, box[0]), min(bottom, box[1]), max(right, box[2]), max(top, box[3])
+    return " ".join(page_text.get_text_bounded(left, bottom, right, top).split())[:200]
 
 
 # ---- Slides ----

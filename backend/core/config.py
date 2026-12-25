@@ -19,6 +19,11 @@ def services_allowed() -> bool:
     return not demo() or os.getenv("DEMO_USE_SERVICES") == "1"
 
 
+def demo_language() -> str:
+    """The language of the invented people and texts of a demo. A new visitor also starts in it."""
+    return "he" if demo() and os.getenv("DEMO_LANGUAGE") == "he" else "en"
+
+
 def on_railway() -> bool:
     return bool(os.getenv("RAILWAY_PROJECT_ID") or os.getenv("RAILWAY_ENVIRONMENT_NAME"))
 

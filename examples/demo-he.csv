@@ -1,0 +1,5 @@
+email,name,course_id,course_title,role
+lecturer@example.com,"ד""ר דנה לביא",CRS-101,מבוא למדעי המחשב,lecturer
+student@example.com,נועם אלון,CRS-101,מבוא למדעי המחשב,student
+student2@example.com,עומר שחר,CRS-101,מבוא למדעי המחשב,student
+student3@example.com,ליאור ברק,CRS-101,מבוא למדעי המחשב,student

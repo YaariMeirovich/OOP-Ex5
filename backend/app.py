@@ -6,7 +6,7 @@ from urllib.parse import urlsplit
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from backend.accounts import auth, sync
@@ -98,7 +98,14 @@ def health():
 
 
 def page(name: str):
-    return lambda: FileResponse(config.FRONTEND / name, headers={"Cache-Control": "no-cache"})
+    def show():
+        headers = {"Cache-Control": "no-cache"}
+        if config.demo_language() == "en":
+            return FileResponse(config.FRONTEND / name, headers=headers)
+        # The page starts in the language of the demo (js/i18n/i18n.js). What a visitor chose before wins.
+        text = (config.FRONTEND / name).read_text(encoding="utf-8")
+        return HTMLResponse(text.replace("<html ", '<html data-first-language="he" ', 1), headers=headers)
+    return show
 
 
 app.add_api_route("/", page("index.html"), include_in_schema=False)

@@ -36,7 +36,7 @@ Test names are in the `tests` folder. "Browser" means the browser tests in `test
 | FR-12 | Optional: a new person with a real email can become a student after typing the code. The student is in no course until a lecturer approves. | C | ● | `tests/test_hosting.py` |
 | FR-13 | Sign-in emails have a daily limit. People outside the lists can use at most half of it. | S | ● | `test_self_made_accounts_do_not_use_up_the_mail_of_the_institution` |
 | FR-14 | Optional: visitors open fictional test accounts, a lecturer and five students, without a code. These accounts reach only a closed test course: no real data, uploads, AI or Zoom, and limited amounts. | S | ● | `tests/test_public_instructor.py`, `test_parallel_requests_do_not_overfill_a_public_room` |
-| FR-15 | The demo and the public test course open with two finished lectures that show one topic from start to end. | S | ● | `tests/test_example.py` |
+| FR-15 | The demo and the public test course open with two finished lectures that show one topic from start to end. The demo can start with the same course in Hebrew. | S | ● | `tests/test_example.py`, `tests/test_example_hebrew.py`, browser |
 | FR-16 | When another account signs in in a second tab, the first tab stops and says so. | S | ● | Browser: `test_another_account_in_a_second_tab_stops_the_first` |
 | FR-17 | One command switches the look (light, future or the classic Ex2 look) while the server runs. | C | ● | `test_theme.py`, browser |
 

@@ -92,7 +92,7 @@ def init():
     if demo():
         with SessionLocal() as db:
             if not db.query(models.User).filter_by(email="lecturer@example.com").first():
-                roster.import_csv(config.EXAMPLES / "demo.csv")
+                roster.import_csv(config.EXAMPLES / ("demo-he.csv" if config.demo_language() == "he" else "demo.csv"))
 
 
 # ---- One-time codes ----

@@ -541,6 +541,7 @@ html:has(.ls-vote-bar:not(.hidden)) #app-toast { bottom: 92px; }
 .ck-explain dt { font-size: 15px; font-weight: 600; }
 .ck-explain dd { margin: 0 0 8px; padding: 10px 14px; border-radius: var(--sheet); background: var(--apricot-2); font-weight: 600; overflow-wrap: anywhere; }
 .ck-explain dt:first-child + dd { background: var(--foam); }
+html[dir="rtl"] #slide-check :is(.ck-explain dd, [data-answer]) { text-align: right; }  /* also an answer that is only a number */
 .ck-step textarea { overflow: hidden; resize: none; }
 .ck-answer textarea { min-height: 48px; }
 .ck-problem { display: grid; gap: 8px; color: var(--stop); font-weight: 600; }

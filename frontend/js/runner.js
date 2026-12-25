@@ -342,7 +342,7 @@ window.SCRun = (() => {
       problem.textContent = '';
       const filled = form.options.map((text, index) => [text.trim(), index]).filter(([text]) => text);
       const text = form.kind === 'break' ? 'Break' : form.title.trim(), long = Number(form.minutes);
-      if (!text) { problem.textContent = 'Write what the class will do.'; title.focus(); return; }
+      if (!text) { problem.textContent = form.kind === 'talk' ? 'Write what this part is about.' : form.kind === 'question' ? 'Write the question.' : 'Write what the class will do.'; title.focus(); return; }
       if (!Number.isInteger(long) || long < 1 || long > 120) { problem.textContent = 'Choose between 1 and 120 minutes.'; minutes.focus(); return; }
       if (form.kind === 'question' && (filled.length < 2 || new Set(filled.map(([value]) => value)).size < filled.length)) { problem.textContent = 'Write at least two different answers.'; return; }
       const json = {kind: form.kind, title: text, minutes: long};

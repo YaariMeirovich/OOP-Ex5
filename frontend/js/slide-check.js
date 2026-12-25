@@ -258,7 +258,7 @@ window.SCCheck = (() => {
     if (place !== last) {
       const inside = panel.contains(document.activeElement);
       drawn = place;
-      changedAt = performance.now();
+      if (before) changedAt = performance.now();  // a panel that opens takes no place of a button, so its first press counts
       panel.dataset.step = step;
       panel.replaceChildren(build(check));
       grow();

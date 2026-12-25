@@ -353,6 +353,8 @@ async function loadMyAssignmentSubmission() {
   } catch(e) {console.warn('My submission:',e);}
 }
 
+// A new version waits beside the last approved grade.
+const gradeStays = mine => Boolean(mine && (mine.final_grade_approved || mine.previous));
 function openSubmitPopup(meta = null) {
   if (meta) currentAssignmentMeta = meta;
   if (!currentAssignmentMeta || currentAssignmentMeta.id !== (meta ? meta.id : currentAssignmentId))
@@ -365,9 +367,9 @@ function openSubmitPopup(meta = null) {
   const mine = mySubmission && mySubmission.assignmentId === m.id ? mySubmission : null;
   const revision = askedRevision(mine);
   const due = (revision && revision.due_date) || m.due_date;
-  byId('submit-popup-meta').textContent = (due ? `${revision && revision.due_date ? 'Revision due' : 'Due'} ${due}. ` : '') + (serverFeatures.gemini
+  byId('submit-popup-meta').textContent = (due ? `${revision && revision.due_date ? 'Revision due' : 'Due'} ${due}. ` : '') + (due && due < today() ? 'The due date has passed, so your work will be marked as late. ' : '') + (serverFeatures.gemini
     ? 'Add your files. The AI reviews your work right after you submit.' : 'Add your files. Your lecturer reviews your work.');
-  const keepsGrade = Boolean(mine && (mine.final_grade_approved || mine.previous));
+  const keepsGrade = gradeStays(mine);
   byId('submit-replace-note').classList.toggle('hidden', !m.submitted);
   byId('submit-replace-note').textContent = keepsGrade
     ? 'Your approved grade stays until your lecturer approves the new version.'
@@ -448,6 +450,7 @@ async function submitAssignment() {
   const holder = byId('submit-progress');
   const fail = (msg) => { createProgress(holder).fail('✕ ' + msg); };
   const m = currentAssignmentMeta || {id: currentAssignmentId};
+  const keepsGrade = gradeStays(mySubmission && mySubmission.assignmentId === m.id ? mySubmission : null);
   if (!pendingFiles.length) return fail('Add at least one file (click the box above).');
   const total = pendingFiles.reduce((n, f) => n + f.size, 0);
   if (total > MAX_SUBMIT_BYTES) return fail(`Your files are ${(total / 1048576).toFixed(1)} MB together. The limit is 50 MB, so leave out videos and data files and keep the code.`);
@@ -477,7 +480,7 @@ async function submitAssignment() {
     else await Promise.all([loadMyAssignmentSubmission(), loadAssignmentFeedbackForum()]);
     loadNotifications();
     showToast(data.ai_status === 'pending_content' ? (data.ai_error || 'Your file could not be read. Submit it as PDF, DOCX, ZIP or source files.')
-      : '✓ Submitted. Your grade appears after your lecturer approves it.', data.ai_status === 'pending_content');
+      : keepsGrade ? '✓ Submitted. Your last approved grade stays until your lecturer approves the new version.' : '✓ Submitted. Your grade appears after your lecturer approves it.', data.ai_status === 'pending_content');
   } catch (e) { showToast(e.message, true); }
   finally { btn.disabled = false; renderPendingFiles(); }
 }

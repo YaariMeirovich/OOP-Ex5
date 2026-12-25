@@ -281,11 +281,12 @@
     return [box, el('p', 'pl-note', 'Only the latest topics are drawn here. The whole plan is below.')];
   }
   const planTopics = () => data.plan.filter(item => !item.done).slice(0, 4).map(item => item.label);
+  const shortTopic = text => text.length > 120 ? `${text.slice(0, 119).replace(/\s+\S*$/, '')}…` : text;  // the longest topic of a preparation
   function openPrepForm(topics) {
     const prep = data.prep || {goal: '', resource_url: '', topics: []};
     const {goal, resource_url} = prepForm || prep;  // what is already typed stays
     const texts = topics || prep.topics.map(topic => topic.text);
-    prepForm = {goal, resource_url: resource_url || '', topics: [0, 1, 2, 3].map(i => shownLabel(texts[i] || '').slice(0, 120)),
+    prepForm = {goal, resource_url: resource_url || '', topics: [0, 1, 2, 3].map(i => shortTopic(shownLabel(texts[i] || ''))),
       locked: Boolean(prep.topics_locked)};
     draw();
     byId('pl-goal').focus();

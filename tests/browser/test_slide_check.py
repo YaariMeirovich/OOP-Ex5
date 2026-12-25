@@ -421,3 +421,21 @@ def test_long_answers_grow_and_the_end_mentions_the_question(classroom, lost):
     desk.focus("[data-answer='0']")
     desk.keyboard.press("Enter")  # an answer is one line, so Enter sends like before
     step(desk, "first")
+
+
+def test_the_first_press_after_a_reload_counts(api, classroom, lost):
+    """The pause that ignores a double click is for a button that was just replaced, not for a page that was just opened."""
+    desk, phones = classroom.lecturer, lost()
+    desk.click(BUTTON)
+    step(desk, "form")
+    write(desk)
+    desk.click(MAIN)
+    step(desk, "first")
+    poll = api(desk, "GET", f"/api/sessions/{classroom.id}/polls")[0]["poll_id"]
+    for page in phones:
+        api(page, "POST", f"/api/polls/{poll}/vote", {"option": 0})
+    api(desk, "POST", f"/api/polls/{poll}/close")
+    step(desk, "result")
+    desk.reload()
+    desk.click("#slide-check[data-step=result]:not(.hidden) .ck-foot .btn >> text=Bring back next class")
+    step(desk, "done")

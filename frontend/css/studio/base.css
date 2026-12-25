@@ -66,7 +66,7 @@ summary::-webkit-details-marker { display: none; }
 :is(.link-btn, .sc-text-btn, .timer-resend, .nb-open):hover { background: #0b2e3a24; }
 a:is(.link-btn, .sc-text-btn) { padding-inline: 2px; background: none; text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 4px; }
 /* Edit and Remove in a row of a list: the same place, the same height, one word that does not break */
-button:is(.row-edit, [data-key^="edit"], .row-remove, [data-key^="remove"]) { flex: none; gap: 7px; min-height: 42px; padding: 4px 13px 4px 11px; border-radius: 10px; font-size: 15px; white-space: nowrap; }
+button:is(.row-edit, [data-key^="edit"], .row-remove, [data-key^="remove"]) { display: inline-flex; align-items: center; justify-content: center; flex: none; gap: 7px; min-height: 44px; padding: 4px 13px 4px 11px; border-radius: 10px; font-size: 15px; white-space: nowrap; }
 html[dir="rtl"] button:is(.row-edit, [data-key^="edit"], .row-remove, [data-key^="remove"]) { padding: 4px 11px 4px 13px; }
 button:is(.row-edit, [data-key^="edit"]) { background: #0b2e3a12; color: var(--ink); }
 button:is(.row-edit, [data-key^="edit"]):hover { background: #0b2e3a24; }
@@ -74,6 +74,10 @@ button:is(.row-remove, [data-key^="remove"]) { background: var(--stop-2); color:
 button:is(.row-remove, [data-key^="remove"]):hover { background: var(--stop); color: #fff; }
 button:is(.row-edit, [data-key^="edit"], .row-remove, [data-key^="remove"])::before { content: ""; flex: none; width: 19px; height: 19px; background: currentColor; mask: var(--i-edit) center / contain no-repeat; }
 button:is(.row-remove, [data-key^="remove"])::before { mask-image: var(--i-trash); }
+.btn.row-remove, .btn.btn-danger-quiet.row-remove { background: var(--stop-2); color: var(--stop); }
+.btn.btn-danger-quiet.row-remove:hover { background: var(--stop); color: #fff; }
+.btn.row-edit { background: #0b2e3a12; color: var(--ink); }
+button.roster-remove { border: 0; font-weight: 600; }
 .timer-resend:disabled { color: var(--soft); text-decoration: none; cursor: default; }
 html[dir="rtl"] :is(.crumb, .auth-submit, .course-card-footer, .ls-nav, .hero) svg { transform: scaleX(-1); }
 

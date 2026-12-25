@@ -122,6 +122,7 @@ python manage.py load-test
 | The brackets of `stack.pop()` jumped to the other side of a Hebrew line | Simulated users | `test_code_inside_a_hebrew_sentence_keeps_its_brackets` |
 | "Last time" and "now" could compare a second vote with a first one | Code review | `test_first_votes_are_compared_when_few_voted_twice` |
 | One student who voted again hid the first vote of the whole class, so a hard topic was not suggested | Simulated grader | `test_one_or_two_second_votes_do_not_hide_the_first_vote` |
+| A press on "Bring back next class" right after a reload did nothing | Simulated users | `test_the_first_press_after_a_reload_counts` |
 
 ## Review by simulated users
 AI agents played students, lecturers, a QA engineer and a strict grader, and used the running pages. **They are not people, and there is no verified rubric of Ex5, so the scores are simulated and not a grade.** They helped to find defects. Every serious defect has a test in the table above.
@@ -132,13 +133,28 @@ AI agents played students, lecturers, a QA engineer and a strict grader, and use
 | 2, after about 45 fixes | 85 | 85 | 86 | 89 |
 | 3, two fresh agents | 87 | 88 | 83 | 87 |
 
-Each round found more defects, and they were fixed after its scores. Nobody scored the version after round 3. The lowest score of round 3 came from a mistake in the fixes of round 2: a reload added steps to the Back button. `test_back_and_reload_stay_inside_the_app` now counts the steps.
+Each round found more defects, and they were fixed after its scores. The lowest score of round 3 came from a mistake in the fixes of round 2: a reload added steps to the Back button. `test_back_and_reload_stay_inside_the_app` now counts the steps.
+
+The night before this version was finished had more rounds, each with fresh agents that did not know the earlier scores:
+
+| Area | Simulated scores of the last rounds |
+|---|---|
+| Strict grader, whole project | 85, 85, 87 |
+| Correctness, from reading the code | 91 |
+| Code and object design | 86, 77, 86, 79 |
+| Lecturer | 84, 84, 80 |
+| Student | 87, 90, 86 |
+| Hebrew | 83, 86, 88 |
+| Visual design | 87, 88 |
+| Accessibility | 85, 81 |
+
+The scores did not simply rise, because every round looked at other pages. The defects of the last round were fixed after its scores, and nobody scored the final version.
 
 ## Results
 | Check | Result |
 |---|---|
-| Unit and API tests | @API@ passed on Linux, with Python 3.13 and 3.14, with LibreOffice, so the conversion of a real PPTX is included. Without LibreOffice this one test is skipped |
-| Browser tests | @WEB@ passed in each look: light, future and classic |
+| Unit and API tests | 693 passed on Linux, with Python 3.13 and 3.14, with LibreOffice, so the conversion of a real PPTX is included. Without LibreOffice this one test is skipped |
+| Browser tests | 175 passed in each look: light, future and classic |
 | Private routes checked for permissions | 121, found automatically. The rest are public on purpose, such as sign-in and the health check |
 | GitHub Actions | **The last published version (`bfcd28d`, 24 December) failed.** All 533 API tests passed, and the Docker image was built, started and restarted. In the light look 69 browser tests passed and one ran out of time: the picture of the QR code. The other looks and the load test did not start. The library misses a few sharp codes at one size, so the app now tries more sizes. The version described here was not published yet, so GitHub has not checked it |
 | Real phones on the class network | **Not done yet.** Only a phone-size window, and a scanner that reads a film of the code instead of a camera |

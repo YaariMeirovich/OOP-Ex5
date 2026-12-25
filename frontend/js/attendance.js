@@ -71,7 +71,7 @@ async function endLecture() {
     const result = await api(`/api/sessions/${id}/close`, {method: 'POST', json: {approve_mismatch: missing !== null}});
     if (id !== currentSessionId) return;
     await openLecture(id);  // the same lecture, now with what happened in it
-    showToast(`Lecture finished · Checked in: ${result.checked_in_count} · Headcount: ${result.headcount ?? '—'}`);
+    showToast(`Lecture finished · Checked in: ${result.checked_in_count} · Headcount: ${result.headcount ?? 'not counted'}`);
   } catch (error) {
     // Somebody checked in while the question was open: nothing was ended, and the page shows the new numbers.
     showToast(END_WITHOUT[error.code] ? 'A student just checked in. Look at the attendance, then end the lecture again.' : error.message, true);

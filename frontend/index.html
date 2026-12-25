@@ -538,7 +538,7 @@ Documentation: 15%"></textarea><span class="hint"><span class="needs-ai">The rub
           <div class="panel-head"><div><h3>Questions</h3><p class="session-helper">Questions and answers stay available after the lecture.</p></div><button class="btn btn-quiet btn-sm future-hidden" type="button" onclick="loadSessionForum()">↻ Refresh</button></div>
           <form class="forum-composer" onsubmit="event.preventDefault();postSessionForumMessage()">
             <span class="avatar" id="forum-me-avatar" aria-hidden="true"></span>
-            <textarea id="session-forum-input" dir="auto" class="field-control" rows="2" maxlength="3000" placeholder="Write your question…" onkeydown="if(event.key==='Enter'&&(event.ctrlKey||event.metaKey)){event.preventDefault();postSessionForumMessage();}"></textarea>
+            <textarea id="session-forum-input" aria-label="Your question" dir="auto" class="field-control" rows="2" maxlength="3000" placeholder="Write your question…" onkeydown="if(event.key==='Enter'&&(event.ctrlKey||event.metaKey)){event.preventDefault();postSessionForumMessage();}"></textarea>
             <label id="forum-about" class="fq-about hidden"><span>This question is</span><select id="forum-slide" class="field-control" onchange="forum.slidePicked = true"></select></label>
             <button class="btn btn-ink" type="submit">Send question</button>
           </form>
@@ -622,8 +622,8 @@ Documentation: 15%"></textarea><span class="hint"><span class="needs-ai">The rub
         <h1 id="assignment-view-title" data-no-translate dir="auto"></h1>
       </div>
       <div id="assignment-lecturer-actions" class="page-actions hidden">
-        <button type="button" class="btn btn-quiet" onclick="openEditAssignment()">✎ Edit</button>
-        <button type="button" class="btn btn-danger-quiet" onclick="deleteCurrentAssignment()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>Delete</button>
+        <button type="button" class="btn btn-quiet row-edit" onclick="openEditAssignment()">Edit</button>
+        <button type="button" class="btn btn-danger-quiet row-remove" onclick="deleteCurrentAssignment()">Delete</button>
       </div>
     </header>
       <div id="assignment-intro" class="assignment-intro"><span class="due" id="assignment-due">ASSIGNMENT DETAILS</span> <span class="due hidden" id="assignment-original-due"></span><p id="assignment-instructions">Loading assignment requirements…</p><div id="assignment-file-note" class="file-note hidden"></div><p id="assignment-rubric-text" class="rubric hidden"></p><a id="assignment-reference-link" href="#" class="assignment-reference-link hidden" target="_blank" rel="noopener">↓ Download official assignment brief</a></div>

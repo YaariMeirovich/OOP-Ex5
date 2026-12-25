@@ -91,9 +91,9 @@ html[dir="rtl"] #course-view-section:is([data-place="lectures"], [data-place="wo
 .lecture-tile:not(.live) .lecture-status { display: none; }
 .lecture-chevron, .tile-chevron { width: 20px; height: 20px; flex: none; overflow: hidden; background: currentColor; color: var(--ultra); mask: var(--i-next) center / contain no-repeat; text-indent: 40px; }
 html[dir="rtl"] :is(.lecture-chevron, .tile-chevron) { transform: scaleX(-1); }
-.lecture-delete, .roster-remove { display: grid; place-items: center; flex: none; width: 44px; height: 44px; border: 0; border-radius: var(--press); background: none; color: var(--soft); }
-:is(.lecture-delete, .roster-remove) svg { width: 20px; height: 20px; }
-:is(.lecture-delete, .roster-remove):hover { background: var(--stop-2); color: var(--stop); }
+.lecture-delete { display: grid; place-items: center; flex: none; width: 44px; height: 44px; border: 0; border-radius: var(--press); background: none; color: var(--soft); }
+.lecture-delete svg { width: 20px; height: 20px; }
+.lecture-delete:hover { background: var(--stop-2); color: var(--stop); }
 .lecture-tile.live { margin: 0; padding: 18px 22px; border-radius: var(--now); background: var(--ink); color: #fff; }
 .lecture-tile.live .lecture-mark { background: var(--apricot); color: var(--ink); font-size: 14px; }
 .lecture-tile.live strong { font: 400 24px/1.15 var(--head); }
@@ -175,7 +175,7 @@ html[dir="rtl"] :is(.pl-plan, .pl-suggestions) li { padding: 13px 24px 13px 0; }
 .rn-plan .rn-list .rn-actions { flex-wrap: nowrap; }
 .rn-arrow.btn:not(:hover) { background: none; }
 .rn-arrow.btn + .rn-arrow { margin-inline-start: -8px; }
-.rn-arrow.btn { width: 42px; min-width: 42px; min-height: 42px; padding: 0; border-radius: 10px; }
+.rn-arrow.btn { width: 44px; min-width: 44px; min-height: 44px; padding: 0; border-radius: 10px; }
 .rn-arrow + [data-key^="edit"] { margin-inline-start: 8px; }
 .rn-plan > .btn { margin-top: 14px; }
 .rn-form { display: grid; gap: 14px; margin: 12px 0; padding: 22px 24px; border-radius: var(--now); background: var(--mist-2); box-shadow: inset 0 0 0 2px var(--mist); }

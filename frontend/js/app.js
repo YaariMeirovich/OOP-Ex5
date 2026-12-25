@@ -345,10 +345,11 @@ async function loadCourseStudents() {
     students.forEach(student => {
       const row = document.createElement('div');
       row.className = 'roster-row';
-      row.innerHTML = '<span style="display:flex;align-items:center;gap:9px;min-width:0;"><span class="roster-avatar"></span><span style="min-width:0;" data-no-translate><strong class="roster-name" dir="auto"></strong><small class="roster-email"></small></span></span><button type="button" class="roster-remove" title="Remove from course" aria-label="Remove from course"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>';
+      row.innerHTML = '<span style="display:flex;align-items:center;gap:9px;min-width:0;"><span class="roster-avatar"></span><span style="min-width:0;" data-no-translate><strong class="roster-name" dir="auto"></strong><small class="roster-email"></small></span></span><button type="button" class="roster-remove row-remove">Remove</button>';
       row.querySelector('.roster-avatar').textContent = (student.name || student.email || 'S').slice(0,1).toUpperCase();
       row.querySelector('.roster-name').textContent = student.name || student.email;
       row.querySelector('.roster-email').textContent = student.email;
+      row.querySelector('.roster-remove').setAttribute('aria-label', `Remove ${student.name || student.email}`);
       row.querySelector('.roster-remove').addEventListener('click', () => removeCourseStudent(student.email));
       container.appendChild(row);
     });

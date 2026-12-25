@@ -251,3 +251,15 @@ def test_code_inside_a_hebrew_sentence_keeps_its_brackets(people, api, classroom
     }""")
     assert bracket > word
     assert api(phone, "GET", f"/api/sessions/{classroom.id}/polls")[0]["question"] == text  # only the page adds the marks
+
+
+def test_a_student_is_removed_by_a_named_button(people, api, classroom):
+    page = classroom.lecturer
+    page.evaluate("id => openCourseView(id)", COURSE)
+    page.locator(".stat-strip button").nth(2).click()  # Students
+    page.wait_for_selector(".roster-row")
+    names = page.locator(".roster-remove").evaluate_all("nodes => nodes.map(node => [node.innerText, node.getAttribute('aria-label')])")
+    assert all(text == "Remove" for text, _ in names) and len({label for _, label in names}) == len(names) > 1
+    page.once("dialog", lambda dialog: dialog.accept())
+    page.locator(".roster-remove").first.click()
+    page.wait_for_function("count => document.querySelectorAll('.roster-row').length === count", arg=len(names) - 1)

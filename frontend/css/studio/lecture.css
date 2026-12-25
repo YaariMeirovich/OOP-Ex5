@@ -443,6 +443,7 @@ html:has(.ls-vote-bar:not(.hidden)) #app-toast { bottom: 92px; }
   .room-keys, #session-view-section:not([data-role="lecturer"]) .room-keys { position: fixed; display: grid; inset: auto auto 0 0; inset-inline: 0 auto; z-index: 37; padding-bottom: env(safe-area-inset-bottom); background: var(--ink); }
   html[dir="rtl"] .room-keys, html[dir="rtl"] #session-view-section:not([data-role="lecturer"]) .room-keys { inset: auto 0 0 auto; }
   .room-keys [data-key="lesson"] { display: flex; }
+  :is(.room-keys, .session-tabs) button:focus-visible { outline-color: #fff; }  /* the bar is as dark as the usual ring */
   .room-keys [data-key="plan"], #session-view-section:not([data-role="lecturer"]) [data-key="attendance"] { display: none; }
   .room-keys, #session-view-section:not([data-role="lecturer"]) .room-keys { width: 25%; }
   .session-tabs { inset-inline: 25% 0; }

@@ -225,6 +225,7 @@
     "Waiting for your lecturer's grade": "ממתין לציון המרצה",
     "Your work was submitted. Your grade and feedback appear here after your lecturer approves them.": "העבודה הוגשה. הציון והמשוב יופיעו כאן אחרי שהמרצה יאשר אותם.",
     "Waiting for grade": "ממתין לציון",
+    "✓ Submitted. Your last approved grade stays until your lecturer approves the new version.": "✓ הגרסה החדשה הוגשה. הציון האחרון נשאר עד שהמרצה יאשר ציון חדש.",
     "✓ Submitted. Your grade appears after your lecturer approves it.": "✓ הוגש. הציון יופיע אחרי שהמרצה יאשר אותו.",
     "Checking your files": "בודקים את הקבצים",
     "Attendance steps": "שלבי הנוכחות",
@@ -372,7 +373,7 @@
     [/^(●|○) Voting (open|closed) · (\d+) (votes|voters)(?: · Until (.+))?$/, (m, dot, st, n, kind, until) =>
       `${dot} ${st === 'open' ? 'ההצבעה פתוחה' : 'ההצבעה סגורה'} · ${n} ${kind === 'votes' ? 'קולות' : 'מצביעים'}${until ? ' · עד ' + until : ''}`],
     [/^(\d+) checked in$/, (m, n) => n === '1' ? 'אחד נרשם' : `${n} נרשמו`],
-    [/^Lecture finished · Checked in: (\d+) · Headcount: (.+)$/, (m, a, b) => `ההרצאה הסתיימה · נרשמו: ${a} · ספירה בחדר: ${b}`],
+    [/^Lecture finished · Checked in: (\d+) · Headcount: (.+)$/, (m, a, b) => `ההרצאה הסתיימה · נרשמו: ${a} · ספירה בכיתה: ${b === 'not counted' ? 'לא נערכה' : b}`],
     [/^Demo mode: your verification code is (\d+)$/, (m, c) => `מצב הדגמה: קוד האימות שלכם הוא ${c}`],
     [/^You can request a new code in (\d+) seconds?\.$/, (m, n) => `אפשר לבקש קוד חדש בעוד ${n === '1' ? 'שנייה אחת' : `${n} שניות`}.`],
     [/^([\d.]+) sec$/, '$1 שנ׳'],

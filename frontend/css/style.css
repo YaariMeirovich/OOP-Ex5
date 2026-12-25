@@ -645,9 +645,7 @@ button.sc-poll-option:hover { background: var(--tint); border-color: var(--rule-
 
 /* ---------- Details of single parts ---------- */
 .sc-live-title .live-indicator { display: none; }              /* the lecture header already says "Live now" */
-.roster-remove { display: grid; place-items: center; width: 34px; height: 34px; padding: 0; border: 0; color: var(--ink-3); opacity: .7; }
-.roster-remove svg { width: 16px; height: 16px; }
-.roster-remove:hover { opacity: 1; color: var(--red); background: var(--red-tint); }
+.roster-remove { flex: none; min-height: 40px; }
 .sub-grade { flex-wrap: wrap; }
 #student-feedback-box { padding: 0; border: 0; background: transparent; margin: 0; }
 .my-result-top { display: flex; align-items: center; gap: 20px; padding: 18px 20px; border-radius: var(--r); background: var(--tint); border-inline-start: 4px solid var(--marker-edge); }

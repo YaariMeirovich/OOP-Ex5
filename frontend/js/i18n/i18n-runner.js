@@ -56,7 +56,7 @@ Object.assign((window.SC_HE = window.SC_HE || {}), {
   "Minutes": "דקות",
   "Answers. Mark the correct one, if there is one.": "תשובות. סמנו את הנכונה, אם יש כזו.",
   "Add an answer": "הוספת תשובה",
-  "Write what the class will do.": "כתבו מה הכיתה תעשה.",
+  "Write what the class will do.": "כתבו מה הכיתה תעשה.", "Write what this part is about.": "כתבו על מה מדברים בחלק הזה.", "Write the question.": "כתבו את השאלה.",
   "Choose between 1 and 120 minutes.": "בחרו בין 1 ל-120 דקות.",
   "Write at least two different answers.": "כתבו לפחות שתי תשובות שונות.",
   "The parts of the class": "חלקי השיעור",

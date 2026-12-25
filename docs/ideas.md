@@ -278,6 +278,10 @@ After round 8 the project owner opened the site as a new user and could not unde
 | Practice from the slides and assignments, with an answer field that fits the question | The earlier practice had only questions that the class already saw |
 | A course page from the syllabus, and joining by email | Two things that every course needs |
 | One thing at a time: tabs in a course and in a lecture. A student first checks in and then sees the lecture | A new user should know what to do without a guide |
+| The slides a student marked come back after class, and the practice starts from them | The mark helped only the lecturer. Now it helps the student too |
+| Poll results only after a vote | Whoever sees the percentages first tends to follow them |
+| Who submitted, who did not and what waits for a grade, for the lecturer only | The lecturer opened every student one by one to know it |
+| Homework from a photo of the notebook, the slide on the whole screen, new slides in place of old ones | Small things that stopped people in the middle of the work |
 | Test accounts work exactly like real accounts | Whoever tries the site sees the real product |
 
 **What we learned:** the simulated reviewers of rounds 6 to 8 scored features one by one. They did not show us what a new user sees when all of them are on the screen together.

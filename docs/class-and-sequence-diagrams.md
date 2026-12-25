@@ -246,7 +246,17 @@ classDiagram
         +int slide
         +bool by_ai
         +datetime created_at
+        +of_kind(kind) type
+        +extra_fields(item) dict
+        +answer_for(email) PracticeAnswer
     }
+    class ChoiceQuestion {
+        +has_option(option) bool
+        +result_of(option) str
+    }
+    class CodeQuestion
+    class TextQuestion
+    class MathQuestion
     class SlideFlag {
         +int id
         +int session_id
@@ -295,6 +305,10 @@ classDiagram
     Poll "1" *-- "*" PollComment : comments
     Assignment "1" *-- "*" Submission : submissions
     PracticeQuestion "1" *-- "*" PracticeAnswer : answers
+    PracticeQuestion <|-- ChoiceQuestion
+    PracticeQuestion <|-- CodeQuestion
+    PracticeQuestion <|-- TextQuestion
+    PracticeQuestion <|-- MathQuestion
     Session ..> RoomCheck : approve_attendance
     RotatingCode ..> Session : lecture_id
     PracticeQuestion "*" --> "0..1" Session : session_id
@@ -331,12 +345,12 @@ A filled diamond means "belongs to and is deleted with". A plain arrow is an opt
 | QR and attendance | `RotatingCode.at`, `RotatingCode.accepts`, `RoomCheck.status`, `Session.approve_attendance` |
 | Home, late, no phone | `exceptions.call_number`, `exceptions.receipt`, `exceptions.lecturer_view` |
 | What was not understood | `unclear.mark_slide`, `unclear.picture`, `unclear.write_report` |
-| Practice | `practice.practice`, `practice.shown`, `practice.sources`, `practice.question_view` |
+| Practice | `PracticeQuestion.of_kind`, `practice.stuck_slides`, `practice.practice`, `practice.shown`, `practice.sources`, `practice.question_view` |
 | Course page | `page.sections_from`, `page.with_kinds`, `page.page_view` |
 | Photo estimate | `count.prepare`, `count.ask_gemini`, `count.summarize` |
 | Live | `live.snapshot`, `hub.publish`, `hub.kick` |
 | Polls | `discussion.poll_view`, `discussion.student_safe`, `Poll.start_second_vote`, `Session.require_no_vote` |
-| Homework | `review.review_once`, `assignments.student_view`, `assignments.set_grade` |
+| Homework | `review.review_once`, `assignments.student_view`, `assignments.set_grade`, `overview.assignment_progress` |
 
 ## 2. Sequence diagrams
 

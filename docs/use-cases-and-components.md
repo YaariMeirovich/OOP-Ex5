@@ -193,12 +193,12 @@ flowchart LR
 ```mermaid
 flowchart TB
     subgraph Client["Browser: frontend/"]
-        HOME["Course pages: app.js, sign-in.js, notifications.js, homework.js, summary.js, course-page.js"]
+        HOME["Course pages: app.js, courses.js, lecture.js, sign-in.js, notifications.js, homework.js, summary.js, course-page.js"]
         CHECK["Attendance: scanner.js, attendance.js, room-photos.js, exceptions.js"]
         LIVEJS["Live lecture: live.js, discussion.js"]
-        LOOP["After class: unclear.js, practice.js"]
+        LOOP["After class: unclear.js, stuck.js, practice.js"]
         PROJ["Projector: projector.js"]
-        SHARED["Shared by all pages: dom.js, i18n/, studio.js (light look)"]
+        SHARED["Shared by all pages: dom.js, dialogs.js, i18n/, studio.js (light look)"]
     end
 
     subgraph Server["FastAPI: backend/app.py"]
@@ -214,11 +214,12 @@ flowchart TB
         UNCLEAR["unclear.py: marked slides, notes, topics"]
         STUDY["practice.py: practice questions and answers"]
         PAGE["page.py: course page from a syllabus"]
-        HW["assignments.py, review.py, comparison.py, uploads.py: homework"]
+        HW["assignments.py, overview.py, review.py, comparison.py, uploads.py: homework"]
         SUM["summaries.py: recordings"]
         HUB["hub.py: one room per lecture"]
         MEDIA["media.py: slide images, Zoom"]
         AI["ai.py: Gemini client"]
+        FILE["pictures.py, excel.py, report_words.py: pictures and Excel files"]
     end
 
     DB[("SQLite: models, database.py")]
@@ -235,6 +236,7 @@ flowchart TB
     ATT & HW & SUM & UNCLEAR & STUDY & PAGE --> AI
     Server --> DB
     MEDIA & HW & PAGE --> FILES
+    ATT & HW & STUDY --> FILE
     AUTH --> MAIL --> SMTP
     AI --> GEM
     MEDIA --> ZOOM
@@ -251,9 +253,11 @@ flowchart TB
 | **backend/core/common.py** | Permission checks and the write transaction that all modules share |
 | **backend/courses/courses.py** | Courses, join requests, students, notifications |
 | **backend/classroom/attendance.py, backend/classroom/count.py** | Rotating QR, check-in, headcount, approval. Photo estimate |
-| **backend/classroom/attendance_report.py, backend/classroom/report_words.py** | The Excel and CSV files, and their Hebrew wording |
+| **backend/classroom/attendance_report.py** | The Excel and CSV files of the attendance |
+| **backend/services/excel.py, backend/services/report_words.py** | How every Excel file is built, and its Hebrew wording |
+| **backend/services/pictures.py** | Checks a picture and removes its metadata before Gemini sees it |
 | **backend/classroom/unclear.py** | Slides that students marked as not clear, their notes, and the topics after class |
-| **backend/learning/practice.py** | Practice questions, the ways to answer, and checking |
+| **backend/learning/practice.py** | Practice questions, checking, and the slides that the student marked. The kinds of questions are classes in backend/core/models/practice.py |
 | **backend/courses/page.py** | The course page, from the syllabus to publishing |
 | **backend/classroom/exceptions.py** | Students at home, late or without a phone. Every one is a decision of the lecturer |
 | **backend/core/models/** | The tables, and the rules of the state of a lecture and a poll |
@@ -262,6 +266,7 @@ flowchart TB
 | **backend/classroom/live.py** | WebSocket, slide position, Zoom link |
 | **backend/classroom/discussion.py** | Questions, replies, "Me too", polls |
 | **backend/homework/assignments.py, backend/homework/uploads.py** | Homework files, submissions, approval, revision |
+| **backend/homework/overview.py** | The assignments of a course and of the home page. For the lecturer: who submitted, and the grades file |
 | **backend/classroom/example.py** | The finished example in the demo and in the public test course |
 | **backend/homework/review.py, backend/homework/comparison.py** | The AI review with its retries, and the comparison for the lecturer |
 | **backend/learning/summaries.py, backend/classroom/media.py** | Recording summaries. Slide images, key sentences, Zoom |

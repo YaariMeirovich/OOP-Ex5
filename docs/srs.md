@@ -66,8 +66,10 @@ The numbers show the order in which requirements were added, so a newer number c
 | ID | Requirement | P | New | Verified by |
 |---|---|---|---|---|
 | FR-34 | Open lecture screens update by WebSocket. Other pages refresh every 5 seconds. After a disconnect they reconnect and receive the full current state, and the message about the lost connection goes away. | M | ● | `test_slide_sync_and_reconnect`, `tools/load_test.py` |
-| FR-35 | The lecturer uploads one PDF or PPTX per lecture (20 MB, 100 slides). Phones follow the lecturer's slide. | M | ● | `test_upload_slides`, `test_real_pdf_and_failed_upload`, `test_pptx` (simulated converter) |
+| FR-35 | The lecturer uploads one PDF or PPTX per lecture (20 MB, 100 slides), and can replace it. Marks and questions stay with the number of their slide. Phones follow the lecturer's slide. | M | ● | `test_the_lecturer_replaces_the_slides`, `test_upload_slides`, `test_real_pdf_and_failed_upload`, `test_pptx` (simulated converter) |
 | FR-36 | During the lecture only the lecturer moves the slides, and every student sees the same slide. A note that is being written stays with its slide. Slides not shown yet are refused by the server. All slides open after class. | S | ● | `test_students_cannot_look_ahead_during_the_lecture`. Browser: `test_only_the_lecturer_moves_the_slides` |
+| FR-96 | A student opens the slide on the whole screen, and it keeps following the lecturer. | S | ● | Browser: `test_a_student_sees_the_slide_on_the_whole_screen` |
+| FR-97 | After class a student sees the slides they marked with their own notes. The training zone lists them too and, with a Gemini key, makes questions only about them. A slide leaves the list after a right answer about it. | S | ● | `test_practice_starts_from_what_the_student_marked`, browser: `test_what_i_did_not_understand_waits_for_me_after_class` |
 | FR-37 | The projector window shows the slide, QR, check-in count and poll. It receives no names, emails, comments or questions. | M | ● | `test_projector_shows_no_personal_or_forum_content` |
 | FR-38 | A student can mark a slide as not clear with "I'm lost", and add a note of up to 300 characters. It works for every slide that was already shown, and the same press takes it back. Without slides the button is not shown. The lecturer sees the percentage of the class, the number and the notes, without names. | M | ● | `test_a_mark_with_a_note_reaches_the_lecturer_without_a_name`, `test_an_earlier_slide_can_be_marked_and_a_later_one_cannot`, `test_who_and_when`, browser: `test_a_slide_that_was_not_understood_reaches_the_lecturer` |
 | FR-87 | After class the lecturer sees without a click all marked slides and questions by slide, the hardest first, with the percentage of the class. The class is whoever attended or marked a slide, or the whole course when nobody attended. | M | ● | `test_percentages_of_the_class`, `test_the_hardest_slide_comes_first`, `test_a_removed_student_is_not_counted` |
@@ -84,7 +86,7 @@ The numbers show the order in which requirements were added, so a newer number c
 ### Polls and practice
 | ID | Requirement | P | New | Verified by |
 |---|---|---|---|---|
-| FR-46 | Polls with 2–12 options, single or multiple choice, comments, live results. | M | | `test_ordinary_poll`, `test_multiple_choice_toggles`, `test_poll_comments` |
+| FR-46 | Polls with 2–12 options, single or multiple choice, comments, live results. A student and the projector receive no results of an open poll. A student receives them after voting, and the projector when the poll closes. | M | ◐ | `test_a_student_sees_the_results_only_after_voting`, `test_ordinary_poll`, `test_multiple_choice_toggles`, `test_poll_comments` |
 | FR-47 | A live poll closes with the lecture. A poll on a past lecture has a time limit. | M | | `test_close_ends_live_polls_and_keeps_timed_ones`, `test_poll_after_the_lecture_has_a_deadline` |
 | FR-48 | Concept question: vote, discuss, vote again. One vote per student in each round. Afterwards both rounds are shown with the number of voters. | S | ● | `test_parallel_votes_count_once_per_student_and_round`, `test_concept_poll_hides_results_until_closed` |
 | FR-49 | Until a concept question closes, students and the projector receive no results and no correct answer from any route. | M | ● | `test_concept_results_do_not_leak_through_any_screen`, `tools/load_test.py` |
@@ -103,19 +105,21 @@ The numbers show the order in which requirements were added, so a newer number c
 |---|---|---|---|---|
 | FR-92 | The lecturer chooses or drops a syllabus file (PDF, Word or text, up to 5 MB), or pastes text. Gemini reads the file, a scanned one too, and keeps only what is about the course. Without a key simple rules arrange the text. | M | ● | `test_gemini_reads_the_pdf_itself`, `test_gemini_sorts_the_syllabus_and_a_failure_falls_back`, `test_rules_make_a_page_without_a_key`, `test_hebrew_syllabus` (simulated Gemini) |
 | FR-93 | The lecturer edits the page, and students see it only after it is published. | M | ● | `test_only_the_lecturer_changes_it`, browser: `test_a_syllabus_becomes_a_page_that_students_see_after_publishing` |
-| FR-94 | The lecturer adds students by email. Whoever has no account yet waits in the list and joins at the first sign-in. | M | ● | Browser: `test_students_join_by_email` |
+| FR-94 | The lecturer adds students by email. Whoever has no account yet waits in the list and joins at the first sign-in. An email that was not added is shown with the reason. | M | ● | Browser: `test_students_join_by_email`, `test_an_email_that_was_not_added_is_shown_with_the_reason` |
 | FR-95 | A course and an ended lecture can be deleted where they are shown, after a question that names them. Every course numbers its own lectures from 1. | S | ◐ | `test_every_course_counts_its_own_lectures`, `test_delete_past_lecture_with_its_data`, browser: `test_a_visitor_makes_a_course_with_a_student_and_homework` |
 
 ### Improve: homework
 | ID | Requirement | P | New | Verified by |
 |---|---|---|---|---|
 | FR-51 | The lecturer creates, edits and deletes assignments with an optional file and rubric. | M | | `test_brief_file_rubric_edit_and_download`, `test_delete_removes_rows_files_and_old_notifications` |
-| FR-52 | A student submits up to 10 files (50 MB). | M | | `test_upload_limits`, `test_several_files_are_zipped` |
+| FR-52 | A student submits up to 10 files (50 MB), also photos of the notebook and pasted screenshots. A picture is up to 12 MB, and a broken one is refused at once. | M | ◐ | `test_a_photo_of_the_notebook_is_homework`, `test_a_broken_picture_is_refused_at_once`, `test_upload_limits`, `test_several_files_are_zipped` |
 | FR-53 | Gemini suggests a review and a grade. The lecturer can also write feedback, with or without AI. The student sees none of it before the lecturer approves, in any route. | M | ◐ | `test_student_sees_nothing_before_approval_in_any_route`, `test_lecturer_feedback_reaches_only_its_student_after_approval` |
 | FR-54 | The lecturer cannot approve a version that changed after they opened it. | S | ● | `test_approval_of_something_the_lecturer_did_not_see_is_refused` |
 | FR-55 | With the approval the lecturer can ask for a revision: 1–5 checklist items and an optional date. The student ticks items, writes what changed and submits again. The earlier approved grade stays until the new one is approved. | S | ● | `test_revision_from_request_to_approval_without_ai`, `test_bad_revision_requests`, `test_grade_needs_the_version_and_a_newer_upload_wins` |
 | FR-56 | The lecturer sees the old and new version, with a text comparison when both have text. | S | ● | `test_compare_needs_two_versions_and_text` |
 | FR-57 | Approved reviews appear in the class feedback without name or grade. | M | | `test_names_and_emails_do_not_reach_gemini_or_classmates` |
+| FR-98 | The lecturer sees who submitted, who did not and what waits for a grade, and downloads the grades to Excel. A student cannot reach any of it. | M | ● | `test_the_lecturer_sees_who_submitted_and_a_student_does_not`, `test_the_grades_file_has_every_student`, browser: `test_only_the_lecturer_sees_who_did_not_submit` |
+| FR-99 | The home page lists the open assignments of all courses: name, course, due date and state. | S | ● | `test_the_home_page_lists_the_assignments_of_all_my_courses`, browser: `test_the_home_page_lists_the_homework` |
 | FR-58 | The lecturer compares submissions. Text overlap is shown as a hint, not as proof of copying. | M | | `test_comparison`, `test_ai_comparison_without_key` |
 
 ### Summaries, Zoom and other

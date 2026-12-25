@@ -30,10 +30,10 @@ python manage.py load-test
 | Count comparison tool | One photo against the median of three | [test_evaluate_counts.py](../tests/test_evaluate_counts.py) |
 | Live lecture | Slides, reconnect, projector privacy | [test_live.py](../tests/test_live.py) |
 | Live engine | Many changes at once, frozen phone, failed read | [test_hub.py](../tests/test_hub.py) |
-| Questions, polls | Slide of a question, "Got it", "Me too", two rounds, hidden results | [test_discussion.py](../tests/test_discussion.py) |
+| Questions, polls | Slide of a question, "Got it", "Me too", two rounds, results only after a vote | [test_discussion.py](../tests/test_discussion.py) |
 | Slides, Zoom | Real PDF, bad files, signature, repeated event. A real PPTX when LibreOffice is installed | [test_media.py](../tests/test_media.py), [test_pptx_real.py](../tests/test_pptx_real.py) |
 | Summaries | Job stages, limits, the lecturer's text is not overwritten | [test_summaries.py](../tests/test_summaries.py) |
-| Homework | Nothing visible before approval, revision, versions, limits, names removed, comparison | [test_assignments.py](../tests/test_assignments.py) |
+| Homework | Nothing visible before approval, revision, versions, limits, photos, names removed, comparison, who submitted | [test_assignments.py](../tests/test_assignments.py), [browser](../tests/browser/test_everyday.py) |
 | Gemini client | Retries, backup model, clear errors | [test_ai.py](../tests/test_ai.py) |
 | Start of the app | Health page without secrets, requests from other sites | [test_smoke.py](../tests/test_smoke.py) |
 | Home, late, no phone | Wrong numbers, decisions, comparison with the headcount, corrections after the approval, both Excel files | [test_exceptions.py](../tests/test_exceptions.py), [browser](../tests/browser/test_connected.py) |
@@ -127,8 +127,8 @@ The scores did not simply rise, because every round looked at other pages. The d
 ## Results
 | Check | Result |
 |---|---|
-| Unit and API tests | 532 passed on Linux with Python 3.13. The one test that needs LibreOffice runs only where it is installed |
-| Browser tests | 100 passed in each look: light, future and classic |
+| Unit and API tests | 546 passed on Linux with Python 3.13. The one test that needs LibreOffice runs only where it is installed |
+| Browser tests | 114 passed in each look: light, future and classic |
 | Private routes checked for permissions | Found automatically, so a new route cannot be forgotten |
 | GitHub Actions | Every push to `main` runs the unit and API tests with LibreOffice, the browser tests in the three looks, the load test, and builds and starts the Docker image. [See the runs](https://github.com/YaariMeirovich/OOP-Ex5/actions) |
 | The public site | On 25 December we uploaded slides, a syllabus and homework with test accounts on the real site, handed in a file and deleted it all again |

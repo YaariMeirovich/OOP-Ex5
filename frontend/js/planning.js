@@ -252,12 +252,13 @@
       head.append(note);
     }
     const line = planLine();
+    const partTitle = text => { const title = el('h3', '', text); title.setAttribute('aria-level', '2'); return title; };  // also alone on the page, right under the name of the course
     const columns = el('div', 'pl-columns'), prep = el('section'), plan = el('section');
-    prep.append(el('h3', '', 'Students prepare'), ...(prepForm ? [prepEditor()] : prepSummary(data.prep)));
-    plan.append(el('h3', '', 'Topics to go back to'), ...planList());
+    prep.append(partTitle('Students prepare'), ...(prepForm ? [prepEditor()] : prepSummary(data.prep)));
+    plan.append(partTitle('Topics to go back to'), ...planList());
     columns.append(plan, prep);
     const owed = el('section', 'po-owed');
-    owed.append(el('h3', '', 'Follow-up questions'), data.promises.length ? SCPromises.list(data.promises, true, reloadCourse)
+    owed.append(partTitle('Follow-up questions'), data.promises.length ? SCPromises.list(data.promises, true, reloadCourse)
       : el('p', 'pl-empty', 'Save questions from class here and come back to them later.'),
       SCPromises.aloudForm(course.courseId, load));
     const parts = SCRun.courseSection(data.parts, course.courseId, reloadCourse);

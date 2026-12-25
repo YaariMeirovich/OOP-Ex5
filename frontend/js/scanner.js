@@ -146,6 +146,7 @@ function showCheckedIn(time, already = false) {
   refreshSessionStatus();  // the link for students at home goes away
   showCheckinCard({title: already ? '✓ You were already checked in' : '✓ You are checked in',
     text: at ? `Checked in at ${at}` : 'Your lecturer can see you on the list.'}, true);
+  SCMotion.checkedIn();
   byId('student-checkin-controls').classList.add('hidden');
   byId('checkin-intro').classList.add('hidden');
   byId('student-active-tools').classList.remove('is-done');

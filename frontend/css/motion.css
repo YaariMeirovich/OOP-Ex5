@@ -1,0 +1,32 @@
+/* Answers to a press. js/motion.js starts every motion once, from the person's own action; a list that is drawn again
+   plays nothing. Only transform, translate, scale, rotate, opacity and clip-path move. Loaded before /theme.css. */
+
+/* A key goes down under the finger and comes back */
+html :is(.btn, .primary-btn, .secondary-btn, .success-btn, .danger-btn, .join-submit, .join-cancel) { transition: background-color .14s, scale .18s cubic-bezier(.2, .8, .3, 1); }
+html :is(.btn, .primary-btn, .secondary-btn, .success-btn, .danger-btn, .join-submit, .join-cancel, .sc-poll-option, .pr-option):active:not(:disabled, [aria-disabled="true"]) { scale: .97; transition-duration: .14s, .06s; }
+html .ls-pulse.btn:active { transform: none; }
+
+/* The tab that travels: a lit copy of the menu, seen only through a moving window. Under it the menu is unlit. */
+.mo-lit { position: absolute !important; z-index: 1; inset: auto; margin: 0 !important; overflow: hidden; pointer-events: none; contain: paint; }
+.mo-lit.is-fixed { position: fixed !important; z-index: 37; }
+.mo-lit > * { transition: none !important; }
+.mo-going > :is([aria-current], .active):not(#mo) { background: none !important; box-shadow: none !important; color: var(--mo-unlit) !important; transition: none !important; }
+.mo-lit > .mo-own::before { display: none !important; }
+.mo-icon { flex: none; overflow: visible; }
+.mo-icon * { transform-box: view-box; }
+
+/* The new colour spreads from the finger */
+.mo-spread { position: relative; isolation: isolate; }
+.mo-spread::after { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: var(--mo-new); pointer-events: none; }
+
+/* Pieces that live for one motion and are then removed */
+.mo-ghost { position: absolute !important; margin: 0 !important; pointer-events: none; }
+.mo-edge { width: 4px; background: var(--apricot, var(--marker)); }  /* the edge of the sheet that moves */
+.mo-mark { position: fixed; z-index: 40; pointer-events: none; border-radius: 6px; background: var(--apricot, var(--marker)); opacity: .5; }
+
+@media (prefers-reduced-motion: reduce) { html :is(.btn, .sc-poll-option, .pr-option, .primary-btn, .secondary-btn, .success-btn, .danger-btn, .join-submit, .join-cancel):active { scale: none !important; } }
+@media print { .mo-lit, .mo-ghost, .mo-mark { display: none; } }
+
+/* The menu must not move under the finger: the key "Join the lecture" is hidden on Lectures and stood above the menu,
+   so every change between Lectures and another part pushed the menu 76px. It stands under the menu now. */
+@media (min-width: 1024px) { html.studio #course-view-section > .page-head:has(#btn-open-live:not(.hidden)) { > .page-actions { order: 2; } > .cover-art { order: 3; } } }

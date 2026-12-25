@@ -79,6 +79,7 @@ window.addEventListener('hashchange', () => { if (JOIN_LINK.test(location.hash))
   async function copy(link, button) {
     try {
       await navigator.clipboard.writeText(link);
+      SCMotion.copied(box.querySelector('input'));
       button.textContent = '✓ Copied';
       setTimeout(() => { button.textContent = 'Copy the link'; }, 1600);
     } catch (error) { copyByHand('Copy the invitation link:', link); }

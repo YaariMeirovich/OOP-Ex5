@@ -115,6 +115,7 @@ const SCDrafts = (function () {
     try {
       const {session_id} = await api(`/api/drafts/${id}/start`, {method: 'POST'});
       await openLecture(session_id);
+      SCMotion.raise();
     } catch (error) { showToast(error.message, true); }
     finally { button.disabled = false; }
   }

@@ -2,7 +2,7 @@
    Text of students and lecturers is only ever set with textContent. */
 (function () {
   const PRACTICE_TITLE = 'Practice questions', PREP_TITLE = 'Prepare for the next class';
-  const REVISIT = /^(\d+ (slide|topic)s? to revisit|The class went back to .+)$/;
+  const REVISIT = /^\d+ (slide|topic)s? to revisit$/;
   const STEPS_SHOWN = 3, SUGGESTIONS_SHOWN = 3;
   const STEP_NAMES = {live: 'Live now', revision: 'Revise', overdue: 'Late', prep: 'Prepare', due: 'Homework',
     confirm: 'Answered', waiting: 'Waiting', missed: 'Try again', practice: 'Practice'};
@@ -21,7 +21,7 @@
   /* ---- Small DOM helpers ---- */
   const el = makeNode;
   const isDefault = text => /^(Lecture #|Slide )\d+$/.test(text) || text === PRACTICE_TITLE || text === PREP_TITLE || REVISIT.test(text);
-  /* "Slide 3: What if I go offline?" is half ours: only "Slide 3:" is translated. It is always stored in English,
+  /* "Slide 3: What if the stack is empty?" is half ours: only "Slide 3:" is translated. It is always stored in English,
      so students and lecturers in both languages read the same topic. */
   const SLIDE_TOPIC = /^(Slide \d+(?::| of)) (.+)$/s;
   function title(tag, className, text) {
@@ -240,7 +240,10 @@
     const wanted = data.suggestions.filter(item => item.evidence?.asked).length;
     if (wanted) {  // the topics are further down, so the page says at the top that students wait for an answer
       const note = el('p', 'pl-asked');
-      note.append(el('span', '', wanted === 1 ? 'Students asked to go over a topic again' : `Students asked to go over ${wanted} topics again`), ' ',
+      const only = wanted === 1 && data.suggestions.find(item => item.evidence?.asked);
+      if (only) note.append(el('span', '', `${only.evidence.asked} students asked to go over it again`), ' ', userText('strong', '', shownLabel(only.label)), ' ');
+      else note.append(el('span', '', `Students asked to go over ${wanted} topics again`), ' ');
+      note.append(
         button('btn btn-quiet btn-sm', 'See the topics', 'asked', () => {
           const first = byId('course-next').querySelector('.pl-suggestions .btn');
           first.focus({preventScroll: true});
@@ -651,7 +654,7 @@
   // Said once at the end of the lecture, while the class is still there.
   // The one open topic that a part of the class was made from. Two with the same words: nobody can say which one.
   function openTopic(title) {
-    const same = (lecture?.plan || []).filter(item => !item.done && [item.label.trim(), shownLabel(item.label).trim()].includes(title.trim()));
+    const same = (lecture?.plan || []).filter(item => !item.done && [title.trim(), storedLabel(title)].some(words => [item.label.trim(), shownLabel(item.label).trim()].includes(words)));
     return same.length === 1 ? same[0] : null;
   }
   function covered(id) {
@@ -660,6 +663,7 @@
   }
   window.SCPlan = {openTopic, covered, promisedToday: () => (lecture?.promises || []).filter(item => item.session_id === lecture.sessionId).length};
   window.addEventListener('focus', load);
+  window.addEventListener('focus', () => { if (lecture) loadLecturePlan(); });  // another tab may have covered a topic
   // The history list is drawn separately and may arrive after the marks.
   new MutationObserver(markLectures).observe(byId('past-sessions-list'), {childList: true});
 })();

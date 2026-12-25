@@ -112,15 +112,62 @@ def test_a_part_that_ends_asks_if_its_topic_was_covered(people, api, classroom):
     assert lecturer.locator(".rn-taught").count() == 0
     lecturer.click("[data-key=start]")  # the next part starts at once: the question about the first one stays
     lecturer.wait_for_selector(".rn-taught >> text=Why two stacks?")
+    lecturer.wait_for_timeout(800)  # a press that comes at once is the second half of a double click
     lecturer.click("[data-key=taught]")
     lecturer.wait_for_selector(".rn-taught", state="detached")
     lecturer.click("[data-key=end]")
     lecturer.wait_for_selector(".rn-taught >> text=What is a deque?")
+    lecturer.wait_for_timeout(800)
     lecturer.click("[data-key=later]")
     lecturer.wait_for_selector(".rn-taught", state="detached")
     topics = {item["label"]: item["done"] for item in api(lecturer, "GET", f"/api/courses/{COURSE}/next-class")["plan"]}
     assert topics["Why two stacks?"] is True and topics["What is a deque?"] is False
     assert sideways(lecturer) == 0
+    with lecturer.expect_response(f"**/api/sessions/{lecture}/plan"), lecturer.expect_response(f"**/api/sessions/{lecture}/parts"):
+        lecturer.reload()  # the same lecture opens again. "Return to it next class" was an answer: no second question
+    lecturer.wait_for_function("SCLive.connected")
+    lecturer.wait_for_timeout(500)
+    assert lecturer.locator(".rn-taught").count() == 0
+
+
+def test_the_last_topic_can_be_covered_after_the_lecture_ended(people, api, classroom):
+    lecturer = classroom.lecturer
+    api(lecturer, "POST", f"/api/sessions/{classroom.id}/close", {})
+    for part in api(lecturer, "GET", f"/api/courses/{COURSE}/next-class")["parts"]:
+        api(lecturer, "DELETE", f"/api/parts/{part['id']}")
+    api(lecturer, "POST", f"/api/courses/{COURSE}/plan", {"kind": "own", "label": "Why two stacks?"})
+    api(lecturer, "POST", f"/api/courses/{COURSE}/parts", {"kind": "talk", "title": "Why two stacks?", "minutes": 5})
+    lecture = api(lecturer, "POST", "/api/sessions/start", {"course_id": COURSE})["session_id"]
+    open_lecture(lecturer, lecture)
+    lecturer.click("[data-key=start]")
+    lecturer.wait_for_selector(".rn-now >> text=Why two stacks?")
+    api(lecturer, "POST", f"/api/sessions/{lecture}/close", {})
+    lecturer.wait_for_selector(".rn-taught >> text=Why two stacks?")
+    lecturer.wait_for_timeout(800)
+    lecturer.click("[data-key=taught]")
+    lecturer.wait_for_selector(".rn-taught", state="detached")
+    plan = api(lecturer, "GET", f"/api/courses/{COURSE}/next-class")["plan"]
+    assert next(item for item in plan if item["label"] == "Why two stacks?")["done"] is True
+
+
+def test_a_vote_from_another_phone_is_shown_after_the_connection_returns(people, api, classroom):
+    phone = people("student@example.com", phone=True)
+    phone.add_init_script("""window.sockets = []; const Real = WebSocket;
+        window.WebSocket = class extends Real { constructor(...all) { super(...(window.cut ? ['ws://127.0.0.1:9'] : all)); window.sockets.push(this); } };""")
+    phone.reload()
+    phone.wait_for_selector("#logout-btn:visible")
+    open_lecture(phone, classroom.id)
+    phone.wait_for_function("SCLive.connected")
+    poll = api(classroom.lecturer, "POST", f"/api/sessions/{classroom.id}/polls", {"question": "First out?", "options": ["Old", "New"]})
+    phone.click("#tab-polls")
+    phone.wait_for_selector("#session-polls-list >> text=First out?")
+    phone.evaluate("window.cut = true; window.sockets.forEach(socket => socket.close())")
+    phone.wait_for_function("!SCLive.connected")
+    number = poll.get("poll_id") or poll["id"]
+    api(phone, "POST", f"/api/polls/{number}/vote", {"option": 1, "round": 1, "chosen": True})
+    assert phone.locator("#session-polls-list [aria-pressed=true]").count() == 0
+    phone.evaluate("window.cut = false")
+    phone.wait_for_selector("#session-polls-list [aria-pressed=true]:has-text('New')", timeout=30_000)
 
 
 def test_a_question_that_is_being_written_survives_the_end_of_the_lecture(people, api, classroom):

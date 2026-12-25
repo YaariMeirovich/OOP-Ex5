@@ -76,10 +76,10 @@ def test_the_hebrew_slides_are_read_in_the_right_order():
     with pdf.PdfDocument(HE.slides) as deck, pdf.PdfDocument(EN.slides) as english:
         assert len(deck) == len(english) == 3
         pages = [page.get_textpage() for page in deck]
-        assert [media.slide_title(page) for page in pages] == ["מי נרשם לנוכחות?", "מה מתעדכן בזמן אמת?", "מה קורה כשאין אינטרנט?"]
+        assert [media.slide_title(page) for page in pages] == ["מהי מחסנית?", "איזה פריט יוצא ראשון?", "מה קורה כשהמחסנית ריקה?"]
         assert HE.hard_topic == f"Slide 3: {media.slide_title(pages[2])}"  # the name that the app gives this slide
         assert media.key_sentences(pages[2].get_text_bounded()) == (
-            "הטלפון מפספס שני עדכונים. הטלפון מתחבר שוב להרצאה. איזו שקופית צריכה להופיע?")
+            "מה קורה כשהמחסנית ריקה? אין פריט שאפשר להחזיר. הפעולה pop צריכה לדווח על שגיאה.")
 
 
 @pytest.mark.parametrize("path", ["/", "/projector", "/mobile-photo"])

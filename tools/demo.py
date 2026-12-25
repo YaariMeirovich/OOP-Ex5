@@ -4,7 +4,8 @@
 
 Your own data is never opened: everything lives in a new temporary folder that is deleted when you
 stop it with Ctrl+C.
-Add --theme future or --theme classic for another look, --language he for the same course in Hebrew, or --port 8080 for another port."""
+Add --theme future or --theme classic for another look, --language he for the same course in Hebrew, or --port 8080 for another port.
+Add --with-students to try it alone: three invented students check in, get lost on slide 2, vote and ask."""
 import argparse
 import os
 import secrets
@@ -24,6 +25,7 @@ def main():
     parser.add_argument("--port", type=int, default=8000)
     parser.add_argument("--theme", choices=("light", "future", "classic"), default="light", help="the look")
     parser.add_argument("--language", choices=("en", "he"), default="en", help="the language of the example, and of the page at the first visit")
+    parser.add_argument("--with-students", action="store_true", help="three invented students react to the lecturer, to try the demo alone")
     parser.add_argument("--no-browser", action="store_true")
     options = parser.parse_args()
     if not 1024 <= options.port <= 65535:
@@ -59,6 +61,10 @@ def main():
               "  Stop: Ctrl+C\n", flush=True)
         if not options.no_browser:
             threading.Timer(1.5, webbrowser.open, [address]).start()
+        if options.with_students:
+            from tools import demo_students
+            print("  Three invented students are in class. Start a lecture, upload examples/demo.pdf and go to slide 2.\n", flush=True)
+            threading.Thread(target=demo_students.run, args=(address, COURSE, STUDENTS), daemon=True).start()
         try:
             uvicorn.run(smartclass.app, host="127.0.0.1", port=options.port, log_level="warning")
         finally:

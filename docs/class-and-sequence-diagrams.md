@@ -656,6 +656,38 @@ sequenceDiagram
     end
 ```
 
+### Check a slide that many do not understand
+
+```mermaid
+sequenceDiagram
+    actor S as Students
+    participant V as live.py
+    participant C as slide_check.py
+    participant D as discussion.py
+    participant P as planning.py
+    actor L as Lecturer
+
+    S->>V: "I'm lost" on slide 2
+    V-->>L: From 3 students: "Check this slide"
+    L->>C: Question about slide 2, with the correct answer
+    C->>D: Open a concept question
+    S->>D: First vote
+    D-->>L: Split of the votes (students see only the number of voters)
+    L->>C: Close the vote and explain
+    Note over S: Nobody can vote, and the answer stays hidden
+    L->>D: Open the second vote
+    S->>D: Second vote
+    L->>D: Close
+    D-->>S: Both votes and the correct answer
+    alt Clear now
+        L->>C: decide(clear)
+        C->>P: Take the topic of this slide off the plan, if it waited there
+    else Bring back next class
+        L->>C: decide(next)
+        C->>P: Add slide 2 to the plan of the next class
+    end
+```
+
 ### Homework, approval and revision
 
 ```mermaid

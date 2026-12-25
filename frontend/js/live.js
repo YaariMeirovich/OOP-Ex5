@@ -211,6 +211,7 @@ window.SCLive = (() => {
   function draw() {
     const box = byId('live-stage');
     const live = Boolean(state?.is_active), slides = Boolean(state?.slide_count);
+    byId('checkin-later').classList.toggle('hidden', !live || !slides);  // the check-in card stands above the slide
     const useful = state && (live || slides || staff());
     box.classList.toggle('hidden', !useful);
     if (!useful) return;

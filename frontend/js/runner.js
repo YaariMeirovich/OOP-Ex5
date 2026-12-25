@@ -16,13 +16,14 @@ window.SCRun = (() => {
   const button = (look, label, key, onClick) => { const node = makeButton(look, label, onClick); node.dataset.key = key; return node; };
   const minutesText = n => (n === 1 ? '1 minute' : `${n} minutes`);
 
+  const pressedTwice = () => performance.now() - changedAt < 700 && pressedAt && Math.hypot(at.x - pressedAt.x, at.y - pressedAt.y) < 24;
   async function act(node, path, json, method = 'POST') {
     // Busy, not disabled: a disabled button would lose the focus of the keyboard.
     if (node.getAttribute('aria-disabled') === 'true') return false;
     // A double click on "Start" must not also press the button that takes its place.
     // A quick press somewhere else is meant, so it counts.
     if (/\/(start|end)$/.test(path)) {
-      if (performance.now() - changedAt < 700 && pressedAt && Math.hypot(at.x - pressedAt.x, at.y - pressedAt.y) < 24) return false;
+      if (pressedTwice()) return false;
       pressedAt = {...at};
     }
     node.setAttribute('aria-disabled', 'true');
@@ -205,23 +206,25 @@ window.SCRun = (() => {
     return nodes;
   }
   /* The part that just ended was made from a topic of the plan: one press says if the topic is behind the class. */
-  const answered = new Set();
+  const ANSWERED = 'smartclass-topic-answered';  // the parts that were answered in this browser, so a reload does not ask again
+  function answered() { try { return JSON.parse(localStorage.getItem(ANSWERED)) || []; } catch (error) { return []; } }
+  function answer(id) { try { localStorage.setItem(ANSWERED, JSON.stringify([...answered(), id].slice(-100))); } catch (error) {} }
   function topicAsked() {
-    if (!lecture?.staff || !lecture.active) return null;
+    if (!lecture?.staff) return null;
     const ended = lecture.parts.filter(part => part.status === 'done' && part.id !== lecture.part?.id && part.kind !== 'break').sort((a, b) => a.started_at.localeCompare(b.started_at)).at(-1);
-    const topic = ended && !answered.has(ended.id) && SCPlan.openTopic(ended.title);
+    const topic = ended && !answered().includes(ended.id) && SCPlan.openTopic(ended.title);
     return topic ? {id: ended.id, topic: topic.id, title: ended.title} : null;
   }
   function taughtCard({id, topic, title}) {
     const card = el('div', 'rn-taught'), what = el('div', 'rn-what'), actions = el('div', 'rn-actions');
     what.append(el('span', 'rn-label', 'Was this topic covered?'), userText('strong', '', title));
     const yes = button('btn btn-quiet', 'Yes, covered', 'taught', async () => {
-      if (!await act(yes, `/api/plan/${topic}`, {done: true}, 'PATCH')) return;
-      answered.add(id);
+      if (pressedTwice() || !await act(yes, `/api/plan/${topic}`, {done: true}, 'PATCH')) return;
+      answer(id);
       SCPlan.covered(topic);
       showToast('✓ Marked as covered');
     });
-    const later = button('btn btn-quiet', 'Return to it next class', 'later', () => { answered.add(id); draw(); showToast('✓ The topic stays for the next class'); });
+    const later = button('btn btn-quiet', 'Return to it next class', 'later', () => { if (pressedTwice()) return; answer(id); draw(); showToast('✓ The topic stays for the next class'); });
     actions.append(yes, later);
     card.append(what, actions);
     return card;
@@ -262,7 +265,7 @@ window.SCRun = (() => {
 
   /* ---- After the lecture: what the class did, with a way to each part. For whoever missed it, too ---- */
   function outline() {
-    const parts = lecture.parts.filter(part => part.status !== 'planned');
+    const parts = lecture.parts.filter(part => part.status !== 'planned'), topic = topicAsked();  // the last part often ends with the lecture
     if (!parts.length) return [];
     const list = el('ol', 'rn-list');
     parts.forEach(part => {
@@ -279,7 +282,7 @@ window.SCRun = (() => {
     summary.dataset.key = 'outline';
     summary.append(el('h2', '', lecture.staff ? 'How the lecture went' : 'What the class did'), numberText('span', 'count-chip', parts.length));
     box.append(summary, list);
-    return [box];
+    return topic ? [taughtCard(topic), box] : [box];
   }
 
   /* ---- One form for a part, on the course page and in class ---- */

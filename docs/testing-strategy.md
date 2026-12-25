@@ -110,6 +110,9 @@ python manage.py load-test
 | With two open tabs, a second press on the same answer removed the vote while the first tab still showed it | Simulated users | `test_a_press_on_an_old_screen_never_undoes_a_vote`, `test_two_tabs_of_one_student_show_the_same_marks` |
 | When the lecture ended, the page moved away from a question that a student was typing | Simulated users | `test_a_question_that_is_being_written_survives_the_end_of_the_lecture` |
 | After class students could read the question that was planned for the next class | Simulated users | `test_what_was_not_reached_moves_or_is_dropped` |
+| A topic could be marked as covered only while the lecture was open, although the last part often ends with it | Code review | `test_the_last_topic_can_be_covered_after_the_lecture_ended` |
+| A vote from another phone was missing on a phone that had lost the connection | Code review | `test_a_vote_from_another_phone_is_shown_after_the_connection_returns` |
+| "Is it clear now?" was asked again after every reload, although the student had answered "Not yet" | Code review | `test_after_the_class_went_back_to_it_the_student_says_if_it_is_clear` |
 
 ## Review by simulated users
 AI agents played students, lecturers, a QA engineer and a strict grader, and used the running pages. **They are not people, and there is no verified rubric of Ex5, so the scores are simulated and not a grade.** They helped to find defects. Every serious defect has a test in the table above.
@@ -163,6 +166,8 @@ Start with `python manage.py demo`. Open one **private** window for the first st
 | 8–9 | **Open the question**, vote, **Close the question**. **End lecture** | The dialog says what was not reached and what was saved for follow-up |
 | 9–10 | **Write the answer** on the page of the lecture. The student opens the course | "Your question has an answer", with a link to it. **Continue from slide…** opens the slide |
 
+**Alone, without a second browser:** `python manage.py demo --with-students` and the [six steps in the README](../README.md). It takes about two minutes and shows the slide check from the first press to the request for the next class.
+
 ## 10-minute demo
 **Before class (15 minutes earlier).** On one computer, `python manage.py demo` does steps 1, 3 and 5 for you, without `PUBLIC_URL`, so phones cannot connect.
 
@@ -181,18 +186,18 @@ Start with `python manage.py demo`. Open one **private** window for the first st
 | 2–3 | Students answer the preparation. The lecturer sees totals | Totals appear from 3 answers | Use the second browser instead of a phone |
 | 3–5 | Start lecture 2, projector, scan the QR. Scan an old code | An old code gives one clear next step | Type the 8 digits. No network: student in a second browser on the laptop |
 | 5–6 | Type a number **lower** than the check-ins, see the warning, correct it, approve, open the Excel | The person decides, not the AI | CSV instead of Excel |
-| 6–7 | Upload slides, move, look back, return to live. Turn Wi-Fi off and on for one phone | The phone returns to the current slide, sometimes only after several seconds | Reload the page, then press "Live now" on the course card. Deck does not load: use the slides of lecture 1 |
-| 7–9 | On the plan card of the lecture press "Ask a concept question", so the result returns to the topic: "A phone misses two updates and reconnects. Which slide should appear?" Vote, discuss, vote again, close | Students see no results until the end | Vote from the second browser |
-| 9–10 | Back to the topic: result next to it, tick "covered". Switch to Hebrew | The circle is closed. Limits: QR is not proof, AI not tested here | Screenshots |
+| 6–7 | Upload the slides, move to slide 2, look back on a phone, return to live. Three students press "I'm lost" | Only a number reaches the lecturer | Deck does not load: use the slides of lecture 1 |
+| 7–9 | **Check this slide**: the question below, first vote, close and explain, second vote, close. Press **Bring back next class** | Students see no results until the end. The page compares the same students in both votes | Vote from the second browser |
+| 9–10 | **End lecture**. A student opens **Worth another look**. On the course page the topic waits in **Next class**. Switch to Hebrew | The circle is closed. Limits: QR is not proof, AI was not tested here | Screenshots |
 
-**Text for the concept question** (copy it, minute 7–9). Correct answer: the third.
+**Text for the question** (copy it, minute 7–9). Correct answer: the second.
 ```text
-A phone misses two updates and reconnects. Which slide should appear?
-The slide where it stopped
-The first slide it missed
-The slide the class is on now
+push A, push B, pop. What is on top now?
+B
+A
+The stack is empty
 ```
-This is the tightest part. If time is short, give the discussion only 20 seconds, or skip the second vote and close.
+**What to explain between the votes:** pop takes out B, because it was the last one in. This is the tightest part. If time is short, give the discussion only 20 seconds.
 
 **If there is time or a question:** join request, homework revision, notes, practice.
 **Do not show live:** Gemini, Zoom, PPTX. Say that they are optional. Gemini and Zoom were not tested with the real services in this project.

@@ -196,11 +196,11 @@
         <figure class="ld-plan">
           <figcaption><strong>Next class</strong><span>Example from the demo course</span></figcaption>
           <div class="ld-row">
-            <div><strong class="ld-done">What if I go offline?</strong><small>Slide 3</small><small>Earlier: 3 students lost at the peak</small><small class="ld-good">Concept question: 1 of 3 correct, then 3 of 3 after the discussion</small></div>
+            <div><strong class="ld-done">What if the stack is empty?</strong><small>Slide 3</small><small>Earlier: 3 students lost at the peak</small><small class="ld-good">Concept question: 1 of 3 correct, then 3 of 3 after the discussion</small></div>
             <span class="ld-check"><span class="ld-box on" aria-hidden="true"></span>Covered</span>
           </div>
           <div class="ld-row">
-            <div><strong>Does the phone get every missed slide?</strong><small>Slide 3</small><small>Unanswered</small></div>
+            <div><strong>When is a stack better than a list?</strong><small>Slide 3</small><small>Unanswered</small></div>
             <span class="ld-check"><span class="ld-box" aria-hidden="true"></span>Not covered yet</span>
           </div>
         </figure>
@@ -450,9 +450,12 @@ Documentation: 15%"></textarea><span class="hint"><span class="needs-ai">The rub
             <input class="field-control" type="text" id="scan-qr-token" dir="ltr" inputmode="numeric" autocomplete="off" maxlength="200" placeholder="12345678" aria-label="The 8 digits under the QR" />
             <button id="checkin-submit" class="btn btn-ink btn-lg" type="submit">Check in</button>
           </form>
-          <button class="link-btn checkin-picture" type="button" onclick="byId('qr-picture').click()">Use a picture of the QR</button>
+          <details class="checkin-more"><summary>Another way to scan</summary>
+          <button class="btn btn-quiet checkin-picture" type="button" onclick="byId('qr-picture').click()">Use a picture of the QR</button>
           <input class="sr-file" type="file" id="qr-picture" accept="image/*" tabindex="-1" aria-hidden="true" onchange="scanQrPicture(this)" />
           <p class="sc-hint">You can also point your phone's own camera app at the QR and open the link.</p>
+          </details>
+          <button id="checkin-later" class="link-btn checkin-later hidden" type="button" onclick="bringIntoView(() => byId('live-stage'))">See the slide now</button>
         </div>
       </section>
 

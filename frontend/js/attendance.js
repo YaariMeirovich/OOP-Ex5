@@ -283,12 +283,13 @@ const ofCourse = all => `of ${all} ${all === 1 ? 'student' : 'students'} in the 
 // One line that replaces the three steps after approval, and in lectures that ended.
 function renderAttendanceSummary(state) {
   const uncounted = state.headcount == null, approved = state.attendance_approved;
-  const parts = [approved ? '✓ Attendance approved' : 'Attendance was not approved', whoCame(state),
-    uncounted ? (approved ? 'Approved without a headcount' : 'no headcount') : `${state.headcount} counted in the room`];
+  const parts = [approved ? (uncounted ? 'Attendance saved without a headcount' : '✓ Attendance approved') : 'Attendance was not approved', whoCame(state),
+    uncounted ? (approved ? '' : 'no headcount') : `${state.headcount} counted in the room`];
   if (state.crosscheck.without_phone) parts.push(state.crosscheck.without_phone === 1 ? '1 without a phone' : `${state.crosscheck.without_phone} without a phone`);
   if (state.approved_with_discrepancy && !uncounted) parts.push('approved with a mismatch');
   if (state.attendance_approved && !state.class_list_saved) parts.push('class list not saved (older version)');
-  byId('summary-count-text').textContent = parts.join(' · ');
+  byId('summary-count-text').textContent = parts.filter(Boolean).join(' · ');
+  byId('session-attendance-summary').classList.toggle('uncounted', approved && uncounted);
   ['attendance-report-link', 'attendance-report-csv'].forEach(name => byId(name).classList.toggle('hidden', !state.report_ready));
   byId('summary-restart').classList.toggle('hidden', !state.is_active);
 }

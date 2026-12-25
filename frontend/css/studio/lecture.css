@@ -258,6 +258,7 @@ html:has(.ls-vote-bar:not(.hidden)) #app-toast { bottom: 92px; }
 .sc-photo-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
 #mobile-photo-link { display: inline-flex; align-items: center; min-height: 44px; }
 #session-attendance-summary:not(.hidden) { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 16px; padding: 18px 24px; background: var(--foam); font-weight: 600; }
+#session-attendance-summary.uncounted { background: var(--mist-2); }
 .summary-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 16px; }
 
 /* At home, late, without a phone */
@@ -289,6 +290,8 @@ html:has(.ls-vote-bar:not(.hidden)) #app-toast { bottom: 92px; }
 .checkin-card > .panel-sub { margin: 6px 0 18px; color: #35525d; }
 .checkin-controls { display: grid; gap: 14px; max-width: 460px; }
 .checkin-controls .btn-lg { min-height: 60px; font-size: 18px; }
+.checkin-more summary { min-height: 44px; padding: 10px 0; color: var(--deep); font-weight: 600; cursor: pointer; }
+.checkin-more .btn { margin-bottom: 10px; }
 .checkin-code { display: flex; gap: 8px; }
 .checkin-code .field-control { flex: 1; min-width: 0; min-height: 60px; font-size: 24px; font-weight: 600; letter-spacing: .1em; text-align: center; }
 .checkin-code .field-control::placeholder { font-weight: 400; color: #7a909a; }
@@ -361,7 +364,7 @@ html:has(.ls-vote-bar:not(.hidden)) #app-toast { bottom: 92px; }
   #session-view-section { --desk: 416px; display: grid; grid-template-columns: minmax(0, 1fr) calc(var(--desk) * .4) calc(var(--desk) * .6); grid-template-rows: repeat(18, auto) 1fr; min-height: calc(100vh - var(--bar)); background: linear-gradient(to left, var(--paper) var(--desk), var(--ultra) 0); }
   html[dir="rtl"] #session-view-section { background: linear-gradient(to right, var(--paper) var(--desk), var(--ultra) 0); }
   /* While people come in, the code has the first place on the desk. When a part is running, the part has it. */
-  #session-view-section:not(:has(.rn-now)) > #lecturer-active-tools[data-stage="qr"] { order: -1; }
+  #session-view-section:not(:has(.rn-now, .rn-taught)) > #lecturer-active-tools[data-stage="qr"] { order: -1; }
   #lecturer-active-tools[data-stage="qr"] #live-qr-img { width: 216px; }
   /* After class the wall becomes a small screen at the side, and the room goes to what is read and written */
   #session-view-section[data-role="lecturer"]:has(.lecture-head:not(.live)) { --desk: calc(100% - 500px); }

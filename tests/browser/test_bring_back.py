@@ -55,7 +55,8 @@ def test_from_the_third_request_to_the_plan_and_back(people, api, classroom):
     course(lecturer)
     row = lecturer.locator(".pl-suggestions li")
     row.wait_for()
-    assert "סטודנטים ביקשו לחזור על נושא אחד" in lecturer.inner_text(".pl-asked")
+    asked = lecturer.inner_text(".pl-asked")
+    assert "3 סטודנטים ביקשו לחזור על זה" in asked and "שקופית 2" in asked  # one topic is named at the top of the page
     lecturer.click(".pl-asked button")
     assert lecturer.evaluate("Boolean(document.activeElement.closest('.pl-suggestions'))")
     assert "3 סטודנטים ביקשו לחזור על זה" in row.inner_text() and "בקשות של סטודנטים" in row.inner_text()
@@ -139,8 +140,11 @@ def test_after_the_class_went_back_to_it_the_student_says_if_it_is_clear(people,
     phone.click("[data-key^='no:']")
     phone.wait_for_selector(ASK)
     assert phone.evaluate(FOCUSED).startswith("ask:")
+    phone.reload()  # the answer is kept: the page does not ask the same question again
+    open_list(phone)
+    assert phone.locator(".al-clear-now").count() == 0 and phone.locator(ROW).count() == 1
     phone.click(ROW)
-    phone.click("[data-key^='yes:']")
+    phone.locator(".al-choice .btn").first.click()
     phone.wait_for_selector(".al-cleared")
     assert phone.locator("[data-key=practiceagain]").count() == 0
     assert sideways(phone) == 0

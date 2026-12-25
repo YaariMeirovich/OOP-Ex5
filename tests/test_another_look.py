@@ -64,7 +64,7 @@ def test_only_the_last_wrong_vote_of_a_finished_lecture(lecturer, student, stude
     mine = items(student)
     assert {key: (item["reasons"], item["questions"]) for key, item in mine.items()} == {
         (slides, 1): (["vote"], [wrong]), (slides, 3): (["vote"], [worse])}
-    assert student.get(LIST).json()["lectures"][0]["names"][2] == "What if I go offline?"
+    assert student.get(LIST).json()["lectures"][0]["names"][2] == "What if the stack is empty?"
     assert items(student2) == {} and not student2.get(LIST).json()["had_items"]
 
 

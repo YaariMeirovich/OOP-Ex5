@@ -23,7 +23,7 @@ def test_real_pdf_and_failed_upload():
     assert media.save_deck(901, "deck.PDF", DECK) == 3
     for number in (1, 2, 3):
         assert (media.folder(901) / f"{number}.png").read_bytes().startswith(b"\x89PNG")
-    assert "QR code" in media.slide_texts(901)[0]
+    assert "push puts an item on top" in media.slide_texts(901)[0]
     for name, data, status in (("a.pdf", b"broken", 422), ("a.exe", DECK, 415), ("", DECK, 415),
                                ("a.pdf", b"x" * (media.MAX_DECK + 1), 413)):
         with pytest.raises(HTTPException) as error:
@@ -197,4 +197,4 @@ def test_transcript_event_is_idempotent(app, zoom, db):
 def test_slide_title_is_the_biggest_line():
     """demo.pdf starts every slide with a small running header; a plan topic needs the real title."""
     with pdf.PdfDocument(config.EXAMPLES / "demo.pdf") as deck:
-        assert media.slide_title(deck[2].get_textpage()) == "What if I go offline?"
+        assert media.slide_title(deck[2].get_textpage()) == "What if the stack is empty?"

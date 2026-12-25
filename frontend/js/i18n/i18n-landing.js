@@ -13,7 +13,7 @@ Object.assign((window.SC_HE = window.SC_HE || {}), {
   'Changes every 10 seconds': 'מתחלף כל 10 שניות', 'Please fix': 'מה לתקן',
   'Handle an empty stack': 'לטפל במחסנית ריקה', 'Add a test for it': 'להוסיף לזה בדיקה', 'Suggested by Gemini, approved by the lecturer': 'הצעה של Gemini, באישור המרצה',
   'Example from the demo course': 'דוגמה מקורס ההדגמה',
-  'What if I go offline?': 'מה קורה כשאין אינטרנט?', 'Does the phone get every missed slide?': 'האם הטלפון מקבל כל שקופית שפספסתי?',
+  'What if the stack is empty?': 'מה קורה כשהמחסנית ריקה?', 'When is a stack better than a list?': 'מתי מחסנית עדיפה על רשימה?',
   'Not covered yet': 'עוד לא נלמד',
   // ---- a topic that comes back
   'A topic that comes back': 'נושא שחוזר',

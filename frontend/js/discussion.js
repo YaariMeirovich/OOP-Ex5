@@ -658,7 +658,7 @@ function pollNode(poll) {
 
 async function voteInSessionPoll(pollId, option) {
   if (polls.busy) return;  // a double tap on a multiple-answer poll would undo itself
-  polls.busy = true;
+  polls.busy = pollId;
   const seen = polls.items.find(poll => poll.poll_id === pollId)?.round, mine = polls.votes.get(pollId);
   const chosen = !(mine && mine.round === seen && mine.options.includes(option));  // what this press means on this screen
   try {
@@ -667,7 +667,7 @@ async function voteInSessionPoll(pollId, option) {
     renderPolls(polls.items);  // the new totals arrive with the live state
     if (!SCLive.connected) await loadSessionPolls();
   } catch (error) { showToast(error.message || 'Could not vote.', true); await loadSessionPolls(); }
-  finally { polls.busy = false; }
+  finally { polls.busy = null; }
 }
 
 async function controlPoll(pollId, action) {
@@ -910,9 +910,11 @@ document.addEventListener('sc:state', ({detail: {state, prev}}) => {
 });
 // The same student voted on another phone or in another tab.
 document.addEventListener('sc:votes', ({detail}) => {
-  if (polls.busy || !polls.votes.has(detail.poll_id)) return;
+  if (polls.busy === detail.poll_id || !polls.votes.has(detail.poll_id)) return;
   polls.votes.set(detail.poll_id, {round: detail.round, options: detail.my_votes});
   renderPolls(polls.items);
 });
+// Back after a lost connection: a vote from another screen may have been missed.
+document.addEventListener('sc:me', () => { if (currentUser?.role === 'student' && polls.votes.size) setTimeout(loadSessionPolls, Math.random() * 1000); });
 // The question form follows the slide a person is looking at.
 document.addEventListener('sc:view', () => { if (currentUser && forum.key) refreshSlideChoice(); });

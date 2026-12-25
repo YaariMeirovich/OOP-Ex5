@@ -18,15 +18,22 @@ It continues our Ex2 project, [SmartClass](https://github.com/YairCohen3/OOP-Ex2
 2. On a phone, or in a private window, open the same site and press **Enter as a student**.
 3. The student opens the live lecture and checks in with the QR or its 8 digits.
 
-**The idea in 90 seconds** ([run the demo](#run-it) on your computer). Every student needs a separate browser or a [real phone](docs/running.md#use-real-phones), because the private windows of one browser share one account. **Enter as a student** opens the first student. For the others type `student2@example.com` and `student3@example.com`.
+**The idea in two minutes, alone.** After the [installation](#run-it), one command opens the demo with three invented students who react to you:
 
-1. Start a lecture, upload [the small deck](examples/demo.pdf) and move to slide 2. (On the online site the slides are already there, and uploads are closed.) Three students press **I'm lost**.
-2. The lecturer sees "3" and presses **Check this slide**. A short question about that slide opens on every phone.
-3. The lecturer sees which wrong answer was common, explains, and opens a second vote. The result says what changed.
-4. End the lecture. Each student finds the slide in a private list, **Worth another look**, and can ask to go over it in class.
-5. The topic waits in **Next class**, with the reason beside it.
+```powershell
+.venv\Scripts\python manage.py demo --with-students
+```
 
-Without three students, open the course as a lecturer: it already holds two finished lectures, and **Next class** shows a topic that three students found hard, how it came back, and the result.
+1. Press **Enter as a lecturer**, open the course and press **Start new lecture**. The three students check in.
+2. Upload [examples/demo.pdf](examples/demo.pdf), a short lesson about a stack ([in Hebrew](examples/demo-he.pdf)), and move to slide 2. "I'm lost" grows to 3.
+3. Press **Check this slide**. Write a question, for example "push A, push B, pop. What is on top now?" with the answers "B" and "A", mark "A" as correct and press **Open voting**. One of three is right.
+4. Follow the main button: close the vote and explain, open the second vote, close it. The two votes stand side by side.
+5. Choose **Clear now**, and then **End lecture**. The students still ask to go over the slide, so the course page says "3 students asked to go over it again". **See the topics** leads to it.
+6. In a private window press **Enter as a student** and open the course. **Worth another look** lists slide 2 for this student only, with the request that was sent.
+
+The invented students always vote better the second time. They show how the page works and prove nothing about learning. With real people, everyone needs a separate browser or a [real phone](docs/running.md#use-real-phones), because the private windows of one browser share one account. The online site has its slides already, and uploads are closed there.
+
+The course also holds two finished lectures, and **Next class** shows a topic that three students found hard, how it came back, and the result.
 
 These are test accounts with invented names. Online they are shared by all visitors.
 
@@ -114,7 +121,7 @@ python3 -m venv .venv
 
 Open <http://localhost:8000> and press **Enter as a lecturer** or **Enter as a student**. Use a private window for the second role.
 
-The last command opens a ready-made course: two finished lectures, one hard topic that came back and was covered, one that still waits, and a practice question. It uses a new temporary folder and deletes it when you press Ctrl+C, so **your own data is never opened**. `--language he` opens the same course in Hebrew, with Hebrew names, texts and slides. `--theme classic` starts in the Ex2 look, `--port 8080` uses another port. To keep your data between runs, see [Running it](docs/running.md).
+The last command opens a ready-made course: two finished lectures, one hard topic that came back and was covered, one that still waits, and a practice question. It uses a new temporary folder and deletes it when you press Ctrl+C, so **your own data is never opened**. `--with-students` adds three invented students who check in, get lost on slide 2, vote and ask. `--language he` opens the same course in Hebrew, with Hebrew names, texts and slides. `--theme classic` starts in the Ex2 look, `--port 8080` uses another port. To keep your data between runs, see [Running it](docs/running.md).
 
 ### Demo accounts
 
@@ -123,7 +130,7 @@ The last command opens a ready-made course: two finished lectures, one hard topi
 | Lecturer | `lecturer@example.com` |
 | Students | `student@example.com`, `student2@example.com`, `student3@example.com` |
 
-In demo mode the code appears on the login page. All the accounts are in the course `CRS-101`. [examples/demo.pdf](examples/demo.pdf) is a small deck to upload, and [examples/demo-he.pdf](examples/demo-he.pdf) is the same deck in Hebrew.
+In demo mode the code appears on the login page. All the accounts are in the course `CRS-101`. [examples/demo.pdf](examples/demo.pdf) is a small deck about a stack to upload, and [examples/demo-he.pdf](examples/demo-he.pdf) is the same deck in Hebrew.
 
 ### More commands
 

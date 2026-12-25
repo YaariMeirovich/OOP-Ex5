@@ -53,8 +53,8 @@ def test_the_attendance_after_class_says_what_was_measured(people, api, classroo
     lecturer.wait_for_selector("#summary-count-text:visible")
     lecturer.wait_for_timeout(800)
     line = lecturer.inner_text("#summary-count-text").split(" · ")
-    assert line[1:] == ([f"3 נכחו {everybody}", "אושרה בלי ספירה"] if hebrew
-                        else [f"3 present {everybody}", "Approved without a headcount"])
+    assert line == (["הנוכחות נשמרה בלי ספירה", f"3 נכחו {everybody}"] if hebrew
+                    else ["Attendance saved without a headcount", f"3 present {everybody}"])
 
 
 def test_after_class_the_desk_opens_at_its_top(people, api, classroom):

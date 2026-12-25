@@ -35,8 +35,8 @@ function collectUnread(kind, items) {
   updateTabBadges();
 }
 // Open and really on the screen: on many pages the questions are open, but below what a person looks at.
-function inFront(panel) {
-  const {top, bottom} = panel.getBoundingClientRect();
+function inFront(list) {
+  const {top, bottom} = list.getBoundingClientRect();
   return top < window.innerHeight - 120 && bottom > 120;
 }
 function updateTabBadges() {
@@ -48,7 +48,7 @@ function updateTabBadges() {
     if (currentUser && currentSessionId && (kind === 'forum' || currentUser.role === 'student')) {
       const seen = readSeen(kind);
       const keys = tabUnread[kind] || [];
-      if (inSession && tab.classList.contains('active') && inFront(document.querySelector(`.session-extras-grid [data-panel="${kind}"]`))) {
+      if (inSession && tab.classList.contains('active') && inFront(byId(kind === 'forum' ? 'session-forum-posts' : 'session-polls-list'))) {
         if (keys.some(k => !seen.has(k))) { keys.forEach(k => seen.add(k)); saveSeen(kind, seen); }
       } else count = keys.filter(k => !seen.has(k)).length;
     }

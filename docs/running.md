@@ -42,6 +42,14 @@ One command switches, and the same command with another name switches back:
 
 The same example course, with Hebrew names, texts and slides. The page opens in Hebrew. When a visitor presses the language button, that choice is remembered in the browser. For a live lecture, upload `examples/demo-he.pdf`. All the texts are in [backend/core/example_texts.py](../backend/core/example_texts.py), in both languages.
 
+## The demo with three invented students
+
+```powershell
+.venv\Scripts\python manage.py demo --with-students
+```
+
+For whoever tries the demo alone. [tools/demo_students.py](../tools/demo_students.py) signs in as the three students and uses the same requests and WebSocket as a phone. In every live lecture they check in, press "I'm lost" on slide 2, vote, finish tasks, and after class ask to go over slide 2. When a question has a correct answer, one of three is right in the first vote and all of them in the second. This is written in the program, so the numbers say nothing about real students. It works only inside the temporary demo and can be combined with `--language he`.
+
 ## Demo mode and real services
 
 | Service | In the demo | For real use | Tested for real? |

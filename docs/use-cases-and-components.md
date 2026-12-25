@@ -27,8 +27,12 @@ We wrote these stories ourselves. They are not interviews with real lecturers or
 | 20 | student | be told that my question is not forgotten | I don't have to ask it again |
 | 21 | student | ask for attendance from home, or be added when my phone is dead | the report is fair |
 | 22 | student | know where to continue after I missed a part or a whole lecture | I don't search through everything |
+| 23 | lecturer | ask one short question when many are lost on a slide, explain, and ask it again | I see if the explanation helped before I go on |
+| 24 | student | keep a private list of slides I did not understand, and ask to go over one in class | my exact weak point returns, without my name |
 
 ## 2. Use case diagram
+
+The numbers inside the diagram belong to the diagram only. The written use cases in section 3 have their own numbers.
 
 ```mermaid
 flowchart LR
@@ -59,10 +63,12 @@ flowchart LR
         UC16[Promise an answer]
         UC17[Attendance without a scan]
         UC18[Continue where I stopped]
+        UC19[Check a slide that many do not understand]
+        UC20[Return to slides that were not clear]
     end
 
-    L --- UC1 & UC2 & UC3 & UC5 & UC6 & UC7 & UC8 & UC9 & UC10 & UC11 & UC12 & UC15 & UC16 & UC17
-    S --- UC1 & UC2 & UC3 & UC4 & UC6 & UC7 & UC8 & UC9 & UC11 & UC15 & UC17 & UC18
+    L --- UC1 & UC2 & UC3 & UC5 & UC6 & UC7 & UC8 & UC9 & UC10 & UC11 & UC12 & UC15 & UC16 & UC17 & UC19
+    S --- UC1 & UC2 & UC3 & UC4 & UC6 & UC7 & UC8 & UC9 & UC11 & UC15 & UC17 & UC18 & UC19 & UC20
     V --- UC13
     A --- UC14
     UC1 --- M
@@ -199,6 +205,18 @@ flowchart LR
 3. A student who missed the lecture starts from slide 1 and sees the parts of the class.
 4. During class, a phone that lost the connection shows which slides were missed.
 5. **Worth another look** lists the slides that were not clear. The student opens the slide, tries its question again, and presses **Clear now** or **Not yet**. After **Not yet** the student can ask to go over the slide in class. The lecturer sees a number in the suggestions, from 3 students up.
+
+### UC-14: Check a slide that many do not understand
+**Actors:** lecturer, students
+
+1. Three students or more press "I'm lost" on the current slide. The lecturer sees the number, without names.
+2. The lecturer presses **Check this slide**, writes a short question or takes one from the class plan, marks the correct answer and presses **Open voting**.
+3. Students vote alone. Only the lecturer sees the split and the most common wrong answer.
+4. The lecturer closes the vote and explains. Nobody can vote, and phones do not show the answer.
+5. The same question opens for a second vote, and then closes. The result compares both votes.
+6. The lecturer chooses **Clear now** or **Bring back next class**. The second choice puts the slide into the plan of the next class.
+
+**Other cases:** nobody voted → there is nothing to compare, so the question closes. A task or a break is running → the check waits until it ends. The class moved to another slide → the app asks the lecturer to go back first. **Limit:** the result shows a change after an explanation. It does not prove learning.
 
 ## 4. Main software components
 

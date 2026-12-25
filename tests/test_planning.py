@@ -235,13 +235,13 @@ def test_practice_and_lost(lecturer, db):
 def test_a_lost_slide_is_named_by_its_words(lecturer, db, monkeypatch):
     lecture, plain = ended(db, "Networks"), ended(db)
     monkeypatch.setattr(media, "slide_texts", lambda session: [
-        "", " 2 \n\n What if   I go offline? \nmore", "7\n12", "x" * 300] if session == lecture else [])
+        "", " 2 \n\n What if   the stack is empty? \nmore", "7\n12", "x" * 300] if session == lecture else [])
     for slide in range(1, 6):
         db.add(models.SlidePulse(session_id=lecture, slide=slide, peak=3 + slide))
     db.add(models.SlidePulse(session_id=plain, slide=1, peak=3))
     db.commit()
     names = {(s["session_id"], s["slide"]): s["label"] for s in lecturer.get(NEXT).json()["suggestions"]}
-    assert names == {(lecture, 1): "Slide 1 of Networks", (lecture, 2): "Slide 2: What if I go offline?",
+    assert names == {(lecture, 1): "Slide 1 of Networks", (lecture, 2): "Slide 2: What if the stack is empty?",
                      (lecture, 3): "Slide 3 of Networks", (lecture, 4): f"Slide 4: {'x' * planning.SLIDE_LABEL_LENGTH}…",
                      (lecture, 5): "Slide 5 of Networks", (plain, 1): f"Slide 1 of Lecture #{plain}"}
 
@@ -256,8 +256,8 @@ def test_a_lost_slide_prefers_its_title(lecturer, db):
     label = lambda: lecturer.get(NEXT).json()["suggestions"][0]["label"]
     try:
         assert label() == "Slide 1: DECK / PART 1. A key sentence."
-        (media.folder(lecture) / "titles.json").write_text('["What if I go offline?"]')
-        assert label() == "Slide 1: What if I go offline?"
+        (media.folder(lecture) / "titles.json").write_text('["What if the stack is empty?"]')
+        assert label() == "Slide 1: What if the stack is empty?"
     finally:
         media.remove(lecture)
 

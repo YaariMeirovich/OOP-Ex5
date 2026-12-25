@@ -101,20 +101,22 @@ window.SCAgain = (() => {
       return {session, title, rows: [...rows.values()].sort((a, b) => a.slide - b.slide)};
     }).filter(lecture => lecture.rows.length);
   }
-  const returned = row => row.covered && !row.asked && !row.planned && seen().noted !== row.key;  // the class went back to it, and the student did not say yet if it helped
+  const NOT_YET = () => `${PREFIX}${me()}:not-yet`;  // "Not yet" was the answer for these slides. Signing out deletes it with the marks.
+  const notYet = () => entries().find(entry => entry.key === NOT_YET())?.rows || [];
+  const returned = row => row.covered && !row.asked && !row.planned && !notYet().includes(row.key);  // the class went back to it, and the student did not say yet if it helped
   const waiting = () => lectures().flatMap(lecture => lecture.rows).filter(row => !row.cleared);
   const amount = rows => {
     const word = rows.some(row => !row.slide) ? 'topic' : 'slide';
     return rows.length === 1 ? `1 ${word}` : `${rows.length} ${word}s`;
   };
   const step = id => {  // the line of "Your next steps"
-    const rows = course?.id === id ? waiting() : [], back = rows.filter(returned);
-    if (back.length) return `The class went back to ${amount(back)}. Clear now?`;
+    const rows = course?.id === id ? waiting() : [];
     return rows.length ? `${amount(rows)} to revisit` : null;
   };
 
   const planned = id => {  // only what the lecturer shared in the preparation
-    const rows = course?.id === id ? waiting() : [], some = rows.filter(row => row.planned);
+    const rows = course?.id === id ? waiting() : [], some = rows.filter(row => row.planned), back = rows.filter(returned);
+    if (back.length) return `The class went back to ${amount(back)}. Clear now?`;
     return !some.length ? null : some.length === rows.length ? 'Planned for the next class' : `${amount(some)} planned for the next class`;
   };
 
@@ -262,6 +264,7 @@ window.SCAgain = (() => {
     if (returned(row) && seen().open !== row.key) {  // two answers in one press; the open slide has its own buttons
       box.append(el('span', 'al-clear-now', 'Is it clear now?'), button('btn btn-quiet btn-sm', 'Yes, it is clear', `yes:${row.key}`, () => decide(row, 'clear')),
         button('btn btn-quiet btn-sm', 'Not yet', `no:${row.key}`, () => {
+          store(NOT_YET(), {email: me(), rows: [...notYet(), row.key].slice(-MAX_SLIDES)});
           seen().open = row.key;
           draw();
           focus(find(`ask:${row.key}`) || find(row.key));
@@ -421,6 +424,7 @@ window.SCAgain = (() => {
       if (action === 'keep') {
         if (version) patch(row, {version});
         mine.noted = row.key;
+        if (returned(row)) store(NOT_YET(), {email: me(), rows: [...notYet(), row.key].slice(-MAX_SLIDES)});
         draw();
         say('Kept in your list');
         return focus(find(row.key));

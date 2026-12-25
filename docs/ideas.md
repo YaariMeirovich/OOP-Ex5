@@ -21,6 +21,7 @@ What we added to Ex2, which ideas we considered, and why we rejected some of the
 | Feature | Ex2 before | Now | Why | Evidence | Limit |
 |---|---|---|---|---|---|
 | Preparation | Nothing | Goal, link, up to 4 topics, "I need help with this" | Know the needs before class | `test_prep_reaches_students_once_and_only_an_open_one_can_be_answered` | Self-report. Hidden below 3 answers |
+| Class plan | Nothing | Parts written before class: talk, task, question, break. One button starts the next, with one clock on all screens | The lecturer teaches and does not search for windows | `tests/test_runner.py` | No automatic timing. A part ends when the lecturer ends it |
 | Next steps | Lists of lectures and homework | Short personal list with direct links | Students see what to do now | `test_steps_in_order_with_only_my_own_data` | Own data only. No grade average or progress percentage |
 
 ### Attend
@@ -32,6 +33,7 @@ What we added to Ex2, which ideas we considered, and why we rejected some of the
 | Room count | One photo decided, manual correction | The lecturer's headcount decides | An AI number must not judge students | `test_estimate_does_not_replace_a_headcount` | The lecturer has to count |
 | Photo estimate | One photo | 1–3 photos of the same whole room, median and range, never a sum | Another angle may show hidden people | `test_counts_are_never_added_and_never_become_the_headcount` | **A hypothesis.** Accuracy never measured here |
 | Photo disagreement | Nothing | "The photos disagree. Count by hand." | Different numbers are a warning | `test_photos_that_disagree` | Photos that agree can all be wrong |
+| Attendance without a scan | Absent | From home with a number said in the call, late, or without a phone. The lecturer decides and the report says which | The report should be fair and show how each student was marked | `tests/test_exceptions.py` | The number can be forwarded, so it is not a proof |
 | Report | Students who checked in, Excel | All course students, Present / Absent, Excel and CSV | Absent students matter too | `test_report_has_the_whole_roster` | Times follow the clock of the lecturer's computer |
 
 ### Follow
@@ -42,6 +44,7 @@ What we added to Ex2, which ideas we considered, and why we rejected some of the
 | Projector | Full-screen QR | Separate window without personal data | Names must not appear on a wall | `test_projector_shows_no_personal_or_forum_content` | The lecturer's own screen must not be mirrored |
 | "I'm lost" | Nothing | One button, only a number is shown | Many students will not ask aloud | `test_lost_is_an_anonymous_count` | A feeling, not a measure. See [privacy](srs.md#4-privacy-what-is-kept) |
 | Lost slides after class | Nothing | Highest number per slide, from 3 up | A silent hard slide looked fine | `test_lost_peak_is_remembered_for_the_lecturer` | Accidental taps count too |
+| Check this slide | Nothing | From 3 lost students: a question, an explanation, a second vote, and a decision | Before, the lecturer saw the number and had no quick next step | `tests/test_slide_check.py` | Takes a few minutes of class. Shows a change after an explanation, not learning |
 | Look back | Nothing | Earlier slides, then "Return to live" | One missed slide should not cost the rest | `test_students_cannot_look_ahead_during_the_lecture` | Only slides already shown |
 | Private notes | Nothing | Note and bookmark per slide, search, export | Notes stay next to the slide | `test_second_tab_never_overwrites_the_first` | Text only. Stored as plain text in the database |
 
@@ -50,6 +53,7 @@ What we added to Ex2, which ideas we considered, and why we rejected some of the
 |---|---|---|---|---|---|
 | Questions per slide | One list | Slide number and heatmap after class | Shows where the problem was | `test_heatmap` | Many questions can also mean interest |
 | Closing a question | Nothing | "Got it" / "Still unclear" by the asker | An answer is not always understood | `test_only_the_asker_confirms_and_a_new_answer_resets_it` | Silence stays "Not confirmed" |
+| Follow-up questions | Nothing | A question the lecturer could not finish stays open until everybody can read the answer | "I will check" is easily forgotten | `tests/test_promises.py` | The app reminds, but does not force an answer |
 | "Me too" | Nothing | One tap, number only | Fewer repeated questions, clear priority | `test_me_too_counts_each_student_once`, `test_me_too_never_names_the_supporter` | The database knows who, so it can count once |
 | Vote, discuss, vote again | One vote | Two rounds, results hidden until the end | Students explain to each other | `test_concept_results_do_not_leak_through_any_screen` | Shows a change after discussion, not learning. Needs class time |
 | Practice | Nothing | Approved questions with explanation and link to the slide | A second chance at home | `test_missed_question_to_its_slide_and_back_until_solved` | Self-study, not a test. The class already saw the answer |
@@ -60,6 +64,9 @@ What we added to Ex2, which ideas we considered, and why we rejected some of the
 | Homework privacy | Text sent as written | Names and emails removed before AI | Less personal data outside | `test_names_and_emails_do_not_reach_gemini_or_classmates` | Not possible inside scanned pages |
 | Safe approval | Could approve a changed version | Refused if the version changed | The lecturer must see what is approved | `test_approval_of_something_the_lecturer_did_not_see_is_refused` | |
 | Revision | A new submission replaced everything | Checklist up to 5 items, what changed, old and new side by side | Feedback should lead to an action | `test_revision_from_request_to_approval_without_ai` | Text comparison only when both files have text |
+| Where to continue | Nothing | The first slide that was not opened, new answers, and practice that is left | A student who missed a part does not search | `tests/test_resume.py` | "Opened" does not mean "read" |
+| Worth another look | Nothing | A private list of slides that were not clear, with their question to try again | "I'm lost" disappeared when the slide changed | `tests/test_another_look.py` | "I'm lost" is remembered only on the phone where it was pressed |
+| Requests for the next class | Nothing | A student asks to go over a slide. The lecturer sees a number, from 3 up, and marks the topic as covered | The student had no way to say "still not clear" after class | `tests/test_bring_back.py` | In a small class 3 requests may never come together |
 | Hard topics | Nothing | Suggestions from the last 5 lectures, with numbers | The signs were in five different places | `test_poll_is_suggested_below_70_percent_from_3_voters` | Numbers can mislead. The lecturer chooses |
 | Plan | Nothing | Topics return in the next preparation and lecture | Problems were forgotten after class | `test_plan_item_lifecycle` | Extra work, so it is optional |
 

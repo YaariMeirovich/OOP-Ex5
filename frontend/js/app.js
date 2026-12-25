@@ -775,6 +775,7 @@ async function openLecture(sessionId) {
 function openSessionView(sessionId, isActive) {
   const again = currentSessionId === Number(sessionId), ended = again && currentSessionIsActive && !isActive;
   const question = byId('session-forum-input'), writing = ended && document.activeElement === question && question.value.trim();
+  const staying = ended && ['practice', 'work'].find(name => name === activeSessionTab());
   hideAllSections();
   rememberLecture(sessionId);
   rememberPage({lecture: Number(sessionId)});
@@ -788,8 +789,8 @@ function openSessionView(sessionId, isActive) {
   if (currentUser.role === 'student') { prepareCourseLists(currentCourseId); showCourseParts(true); }
   const tabs = SESSION_TABS[currentUser.role][isActive ? 'live' : 'after'];
   showSessionTabs(tabs);
-  // Whoever is writing a question when the lecture ends stays with it.
-  setSessionTab(writing ? 'forum' : tabs[0]);
+  // When the lecture ends, a student who is practicing, and whoever is writing a question, stays there.
+  setSessionTab(writing ? 'forum' : staying || tabs[0]);
   byId('session-view-section').dataset.role = currentUser.role;
   letIn(!isActive || currentUser.role !== 'student');  // a student waits for the status, see scanner.js
   byId('student-active-tools').classList.remove('is-skipped');

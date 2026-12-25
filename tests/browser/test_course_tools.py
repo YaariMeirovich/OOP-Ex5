@@ -90,6 +90,10 @@ def test_every_kind_of_question_has_its_own_way_to_answer(people, questions):
     phone.keyboard.type("return not stack")
     assert phone.input_value(".pr-code") == "def is_empty(stack):\n    return not stack"
     assert phone.inner_text(".pr-lines").split() == ["1", "2"]
+    # Each number stands beside its line, in a font where every letter has the same width.
+    look = phone.evaluate("""() => ['.pr-lines', '.pr-code'].map(s => { const c = getComputedStyle(document.querySelector(s));
+        return [c.whiteSpaceCollapse || c.whiteSpace, c.lineHeight, c.fontFamily.includes('monospace')].join(); })""")
+    assert look[0] == look[1] and "true" in look[0] and "preserve" in look[0]
     phone.click(".pr-answer button[type=submit]")
     phone.wait_for_selector(".pr-solution:has-text('len(stack) == 0')")
     phone.click("button:has-text('Yes, I got it')")
@@ -133,7 +137,7 @@ def test_a_math_answer_takes_signs_text_and_a_picture(people, questions):
     assert PICTURE in sent[0] and "3≤".encode() in sent[0]
 
 
-def test_the_training_zone_is_in_the_bar_of_the_lecture_for_students_only(people, classroom, questions):
+def test_the_training_zone_is_in_the_bar_of_the_lecture_for_students_only(people, api, classroom, questions):
     phone = people("student@example.com", phone=True)
     open_lecture(phone, classroom.id)
     assert not phone.is_visible("#live-stage")  # no slides: no slide area and no "I'm lost"
@@ -144,6 +148,10 @@ def test_the_training_zone_is_in_the_bar_of_the_lecture_for_students_only(people
     phone.wait_for_selector("#course-assignments h2")
     phone.wait_for_selector("#assignments-list > *")
     assert sideways(phone) <= 0
+    phone.click("#tab-practice")
+    api(classroom.lecturer, "POST", f"/api/sessions/{classroom.id}/close", {"approve_mismatch": True})
+    phone.wait_for_selector("#tab-summary:not(.hidden)")
+    assert phone.get_attribute("#tab-practice", "aria-selected") == "true"  # the end of the lecture does not stop the practice
     phone.click("#session-header .crumb")
     phone.click("#course-tabs [data-go=practice]")
     phone.wait_for_selector("#practice .pr-card")
@@ -207,3 +215,10 @@ def test_the_course_shows_one_part_at_a_time_and_keeps_the_place(people, classro
     open_lecture(student, classroom.id)
     student.click("#session-header .crumb")
     student.wait_for_selector("#course-tabs [data-go=work][aria-current]")
+
+
+def test_a_hebrew_summary_line_that_starts_in_english_keeps_its_order(people):
+    page = people("lecturer@example.com", hebrew=True)
+    text = "# מחסנית\n- LIFO: אחרון נכנס ראשון יוצא"
+    assert "rtl" in page.evaluate("text => renderSummaryText(text).match(/<ul dir=\"(\\w+)\"/)[1]", text)
+    assert page.evaluate("directionOf('Stacks: last in, first out')") == "ltr"

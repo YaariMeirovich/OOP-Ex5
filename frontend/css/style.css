@@ -678,7 +678,7 @@ html[dir="rtl"] .notice-entry.unread { box-shadow: inset -3px 0 var(--marker); }
    so English text and its punctuation display correctly */
 html[dir="rtl"] :is(#current-course-title, #course-description-text, #assignment-view-title, #assignment-instructions, #assignment-rubric-text,
   .course-title, .course-assignment-title, .poll-card > strong, .sc-poll-option > span:first-child, .sc-poll-comment span,
-  .forum-post > p, .forum-post > strong, .forum-reply, .feedback-item p, .my-review-text, .my-review-cols li, .my-criteria td, #ai-summary-text,
+  .forum-post > p, .forum-post > strong, .forum-reply, .feedback-item p, .my-review-text, .my-review-cols li, .my-criteria td,
   .roster-name, .sc-checkin-row, .side-link span, #session-course-name, .notice-entry span) { unicode-bidi: plaintext; }
 
 /* rename in place */
@@ -913,8 +913,8 @@ html[dir="rtl"] .feedback-item { border-radius: var(--r) 0 0 var(--r); }
 .student-submission-card .sub-score { grid-column: 3; grid-row: 1 / span 2; }
 .student-submission-card .sub-head > .avatar { grid-row: 1 / span 2; }
 /* Text written by users takes its direction from its own first letters (English in a Hebrew page and vice versa) */
-#ai-summary-text li, .forum-post > p, .forum-reply, .feedback-item p,
-.my-review-text, .my-review-cols li, .sub-review, .sub-lists li, #summary-editor, #session-forum-input { unicode-bidi: plaintext; }
+.forum-post > p, .forum-reply, .feedback-item p,
+.my-review-text, .my-review-cols li, .sub-review, .sub-lists li, #session-forum-input { unicode-bidi: plaintext; }
 
 /* Unread counts on the lecture tabs */
 .session-tabs button { position: relative; }

@@ -58,8 +58,10 @@ def mark_slide(session_id: int, body: Flag, user: auth.CurrentUser, db: auth.Db)
 
 
 def class_size(lecture: models.Session) -> int:
-    """The class that percentages are out of: whoever checked in or marked a slide. When nobody checked in, the whole course."""
-    here = {record.student_email for record in lecture.attendance_records} or {row.student_email for row in lecture.course.students}
+    """The class that percentages are out of: whoever attended (scanned, or was accepted by the lecturer)
+    or marked a slide. When nobody attended, the whole course."""
+    accepted = {row.student_email for row in lecture.exceptions if row.status == "accepted"}
+    here = {record.student_email for record in lecture.attendance_records} | accepted or {row.student_email for row in lecture.course.students}
     return len(here | {flag.student_email for flag in lecture.flags})
 
 

@@ -160,7 +160,7 @@ The test fails if one message, vote or check-in is missing, or if a result reach
 | 5–6 | Move to slide 3. A student presses **I'm lost** and writes a note | The lecturer sees the percentage of the class and the note | Second browser instead of a phone |
 | 6–8 | A question in two votes: vote, talk, vote again, close | Students see no results until the end | Vote from the second browser |
 | 8–9 | **End lecture**. **Not understood** shows the new note. The student opens **Practice** and answers a code question | Each kind of question has its own way to answer | [Screenshot](screenshots/practice.png) |
-| 9–10 | **Course page**, then switch to Hebrew | Made from a syllabus. Limits: QR is not proof, AI was not tested with the real service | |
+| 9–10 | **Course page**, then switch to Hebrew | Made from a syllabus. Limits: QR is not proof, the real Gemini was tried only once | |
 
 **Text for the question:**
 ```text

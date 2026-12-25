@@ -30,7 +30,7 @@ class Session(Base):
     # Live lecture
     slide = Column(Integer, nullable=False, default=1)
     slide_count = Column(Integer, nullable=False, default=0)
-    max_slide = Column(Integer, nullable=False, default=1)  # students may look back, never ahead, until the end
+    max_slide = Column(Integer, nullable=False, default=1)  # the slides that students may open until the end
     zoom_url = Column(Text)
     zoom_meeting_id = Column(String(40), index=True)
 

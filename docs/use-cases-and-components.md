@@ -60,7 +60,7 @@ flowchart LR
         UC17[Update the people]
     end
 
-    L --- UC1 & UC2 & UC4 & UC5 & UC6 & UC8 & UC9 & UC10 & UC11 & UC12 & UC13 & UC14 & UC15
+    L --- UC1 & UC2 & UC4 & UC5 & UC6 & UC8 & UC9 & UC10 & UC12 & UC13 & UC14 & UC15
     S --- UC1 & UC2 & UC3 & UC5 & UC6 & UC7 & UC9 & UC10 & UC11 & UC12 & UC13 & UC14
     V --- UC16
     A --- UC17

@@ -41,7 +41,7 @@ What we added to Ex2, which ideas we considered, and why we rejected some of the
 | Feature | Ex2 before | Now | Why | Evidence | Limit |
 |---|---|---|---|---|---|
 | "I'm lost" with a note | Nothing | One press marks the slide, and a note can say why. The lecturer sees the number and the notes, no names | Many students will not ask aloud | `test_a_mark_with_a_note_reaches_the_lecturer_without_a_name` | A feeling, not a measure. See [privacy](srs.md#4-privacy-what-is-kept) |
-| After class | Nothing | Opens by itself: slides with the percentage of the class, the hardest first. With a key, topics made from the notes | A silent hard slide looked fine | `test_the_hardest_slide_comes_first`, `test_no_key_and_bad_answers_invent_nothing` | Percentages are out of whoever checked in or marked a slide. The real Gemini was tried once |
+| After class | Nothing | Opens by itself: slides with the percentage of the class, the hardest first. With a key, topics made from the notes | A silent hard slide looked fine | `test_the_hardest_slide_comes_first`, `test_no_key_and_bad_answers_invent_nothing` | Percentages are out of whoever attended or marked a slide. The real Gemini was tried once |
 
 ### Questions, polls and practice
 | Feature | Ex2 before | Now | Why | Evidence | Limit |

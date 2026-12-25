@@ -66,5 +66,5 @@ We used AI coding agents (Claude) for proposals, criticism, code, tests and docu
 | AI is wrong or unavailable | The lecturer decides. Manual count, manual grade and manual summary always work |
 | Students share the QR | Code valid for up to 20 s, plus the lecturer's headcount |
 | Attendance from home is only what the student says | The report says "declared", the lecturer decides on each one, and the headcount compares only the room |
-| The AI writes a wrong question or topic | Students can open the solution, the lecturer can delete a question, and the page says that Gemini wrote it |
+| The AI writes a wrong question or topic | Students can open the solution, delete their own question, and the page says that Gemini wrote it |
 | Too many features for one demo | The site shows one thing at a time, and the demo tells one story in 10 minutes |

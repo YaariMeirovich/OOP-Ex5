@@ -12,7 +12,7 @@ class SlideFlag(Base):
     id = Column(Integer, primary_key=True)
     session_id = Column(Integer, ForeignKey("sessions.id"), nullable=False)
     student_email = Column(String(254), nullable=False)
-    slide = Column(Integer, nullable=False)       # 0 = a lecture without slides
+    slide = Column(Integer, nullable=False)       # 0 only in old data: a lecture without slides
     note = Column(String(300), nullable=False, default="")
     created_at = Column(DateTime, nullable=False, default=utcnow)
 

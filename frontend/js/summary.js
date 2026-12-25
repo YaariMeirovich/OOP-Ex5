@@ -47,6 +47,7 @@ async function loadSessionSummary() {
       editor.value = draft.text;
       savedSummaryText = draft.base;
     }
+    editor.dir = directionOf(editor.value);
     byId('transcript-summary-box').classList.toggle('hidden', !data.transcript_summary);
     byId('transcript-summary-text').innerHTML = renderSummaryText(data.transcript_summary);
   } catch (error) {
@@ -113,6 +114,7 @@ async function resumeSummaryJobIfRunning() {
 }
 
 byId('summary-editor').addEventListener('input', ({target}) => {
+  target.dir = directionOf(target.value);
   keepSummaryDraft(lectureKey(), target.value, savedSummaryText);
 });
 
@@ -140,19 +142,26 @@ async function saveSessionSummary() {
   }
 }
 
+// One direction for the whole text, so a Hebrew line that starts with an English word keeps its order.
+function directionOf(text) {
+  const count = letters => (String(text || '').match(letters) || []).length;
+  const hebrew = count(/[\u0590-\u05ff]/g), latin = count(/[a-z]/gi);
+  return hebrew + latin === 0 ? 'auto' : hebrew * 2 >= latin ? 'rtl' : 'ltr';
+}
+
 // Lecture summaries come from Gemini as light Markdown: headings, bullets, bold. Escape first, then format.
 function renderSummaryText(text) {
   const inline = (s) => escapeHtml(s).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>').replace(/`([^`]+)`/g, '<code>$1</code>');
-  const out = []; let list = null;
+  const out = [], dir = directionOf(text); let list = null;
   const closeList = () => { if (list) { out.push(`</${list}>`); list = null; } };
   String(text || '').split(/\r?\n/).forEach(raw => {
     const line = raw.trim();
     let m;
     if (!line) { closeList(); return; }
-    if ((m = line.match(/^#{1,6}\s+(.*)$/))) { closeList(); out.push(`<h4 dir="auto">${inline(m[1])}</h4>`); return; }
-    if ((m = line.match(/^[-*•]\s+(.*)$/))) { if (list !== 'ul') { closeList(); out.push('<ul dir="auto">'); list = 'ul'; } out.push(`<li>${inline(m[1])}</li>`); return; }
-    if ((m = line.match(/^\d+[.)]\s+(.*)$/))) { if (list !== 'ol') { closeList(); out.push('<ol dir="auto">'); list = 'ol'; } out.push(`<li>${inline(m[1])}</li>`); return; }
-    closeList(); out.push(`<p dir="auto">${inline(line)}</p>`);
+    if ((m = line.match(/^#{1,6}\s+(.*)$/))) { closeList(); out.push(`<h4 dir="${dir}">${inline(m[1])}</h4>`); return; }
+    if ((m = line.match(/^[-*•]\s+(.*)$/))) { if (list !== 'ul') { closeList(); out.push(`<ul dir="${dir}">`); list = 'ul'; } out.push(`<li>${inline(m[1])}</li>`); return; }
+    if ((m = line.match(/^\d+[.)]\s+(.*)$/))) { if (list !== 'ol') { closeList(); out.push(`<ol dir="${dir}">`); list = 'ol'; } out.push(`<li>${inline(m[1])}</li>`); return; }
+    closeList(); out.push(`<p dir="${dir}">${inline(line)}</p>`);
   });
   closeList();
   return out.join('');

@@ -510,7 +510,7 @@ sequenceDiagram
 
     S->>V: Open WebSocket
     V->>DB: Check session and course membership
-    V-->>S: "me": my role, checked in, lost
+    V-->>S: "me": my role, checked in
     H-->>S: Full current state
     L->>V: POST slide 5
     V->>DB: Save
@@ -587,7 +587,7 @@ sequenceDiagram
     participant G as Gemini
     participant DB as SQLite
 
-    S->>P: Choose lectures, assignments and kinds of questions
+    S->>P: Choose a lecture, an assignment or the whole course, and a kind
     P->>P: Take only slides that the class has seen
     P->>G: The material, without names
     G-->>P: Questions with solutions

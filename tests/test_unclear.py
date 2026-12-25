@@ -70,6 +70,15 @@ def test_percentages_of_the_class(slides, lecture, lecturer, student, student2, 
     assert (picture["class_size"], picture["slides"][0]["percent"]) == (2, 50)
 
 
+def test_a_student_without_a_phone_is_part_of_the_class(slides, lecture, lecturer, student):
+    qr = lecturer.get(f"{slides}/qr").json()["qr_code"]
+    assert student.post("/api/attendance/scan", json={"session_id": lecture, "qr_code": qr}).status_code == 200
+    assert lecturer.post(f"{slides}/exceptions", json={"email": "student2@example.com", "kind": "no_phone"}).status_code == 200
+    mark(student, slides, slide=1)
+    seen = live.snapshot(lecture)["lecturer"]
+    assert (seen["class_size"], seen["lost_percent"]) == (2, 50)
+
+
 def test_a_removed_student_is_not_counted(slides, lecture, lecturer, student):
     mark(student, slides)
     assert lecturer.delete(f"/api/courses/{COURSE}/students/{STUDENT}").status_code == 200

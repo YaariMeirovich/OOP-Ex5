@@ -153,7 +153,7 @@ The scores did not simply rise, because every round looked at other pages. The d
 ## Results
 | Check | Result |
 |---|---|
-| Unit and API tests | 697 passed on Linux, with Python 3.13 and 3.14, with LibreOffice, so the conversion of a real PPTX is included. Without LibreOffice this one test is skipped |
+| Unit and API tests | 700 passed on Linux, with Python 3.13 and 3.14, with LibreOffice, so the conversion of a real PPTX is included. Without LibreOffice this one test is skipped |
 | Browser tests | 178 passed in each look: light, future and classic |
 | Private routes checked for permissions | 121, found automatically. The rest are public on purpose, such as sign-in and the health check |
 | GitHub Actions | The published version (`99d8e7c`, 25 December) **passed**: unit and API tests with LibreOffice, browser tests in the three looks, the load test, and the Docker image, which was built, started and restarted. The version before it failed because the picture of the QR code ran out of time |

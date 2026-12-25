@@ -373,7 +373,7 @@ function openSubmitPopup(meta = null) {
   const mine = mySubmission && mySubmission.assignmentId === m.id ? mySubmission : null;
   const revision = askedRevision(mine);
   const due = (revision && revision.due_date) || m.due_date;
-  byId('submit-popup-meta').textContent = (due ? `${revision && revision.due_date ? 'Revision due' : 'Due'} ${due}. ` : '') + (due && due < today() ? 'The due date has passed, so your work will be marked as late. ' : '') + (serverFeatures.gemini
+  byId('submit-popup-meta').textContent = (due ? `${revision && revision.due_date ? 'Revision due' : 'Due'} ${due}. ` : '') + (due && due < today() ? 'The due date has passed, so your work will be marked as late. ' : '') + (currentUser.public ? '' : serverFeatures.gemini
     ? 'Add your files. The AI reviews your work right after you submit.' : 'Add your files. Your lecturer reviews your work.');
   const keepsGrade = gradeStays(mine);
   byId('submit-replace-note').classList.toggle('hidden', !m.submitted);

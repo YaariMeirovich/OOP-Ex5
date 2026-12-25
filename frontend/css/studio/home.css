@@ -68,6 +68,7 @@ html[dir="rtl"] .course-card { padding: 18px 28px 14px 16px; border-radius: 12px
 [data-cover="stack"] { --field: var(--ultra); --on: #fff; --art: url("/static/art/cover-stack.svg"); }
 [data-cover="plane"] { --field: var(--paper); --on: var(--ink); --art: url("/static/art/cover-plane.svg"); }
 [data-cover="tree"] { --field: var(--apricot); --on: var(--ink); --art: url("/static/art/cover-tree.svg"); }
+.shelf .course-card[data-cover="wave"] { --field: var(--apricot-2); }  /* the shelf has the usual colour of this cover */
 [data-cover="wave"] { --field: var(--foam); --on: var(--ink); --art: url("/static/art/cover-wave.svg"); }
 [data-cover="arch"] { --field: var(--ultra); --on: #fff; --art: url("/static/art/cover-arch.svg"); }
 [data-cover="orbit"] { --field: var(--mist); --on: var(--ink); --art: url("/static/art/cover-orbit.svg"); }

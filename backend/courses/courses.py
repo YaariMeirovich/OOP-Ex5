@@ -3,10 +3,10 @@ import secrets
 from collections import Counter
 from typing import Annotated
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel, Field, StringConstraints
 
-from backend.accounts import auth, members, sandbox
+from backend.accounts import auth, limits, members, sandbox
 from backend.classroom import media
 from backend.classroom.lost_signals import signals
 from backend.core import hub, models
@@ -52,11 +52,11 @@ def my_courses(user: auth.CurrentUser, db: auth.Db):
 
 
 @router.post("/api/courses")
-def create_course(body: NewCourse, user: auth.CurrentUser, db: auth.Db):
+def create_course(body: NewCourse, request: Request, user: auth.CurrentUser, db: auth.Db):
     require(user.role == "lecturer", 403, "Lecturer account required")
     removed = []
     with write_lock(db):
-        if old := sandbox.course_to_replace(db, user):
+        if old := sandbox.course_to_replace(db, user, limits.client_address(request)):
             removed = remove(db, old)
         for _ in range(20):
             course_id = f"CRS-{secrets.randbelow(900_000) + 100_000}"

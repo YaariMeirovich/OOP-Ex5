@@ -584,11 +584,13 @@ html[dir="rtl"] #slide-check :is(.ck-explain dd, [data-answer]) { text-align: ri
 @media (hover: none), (pointer: coarse) { .ls-keys { display: none; } }
 
 /* The lecturer's phone and tablet while check-in is open: the slide and its buttons come first, and the QR is right under them. */
-@media (max-width: 1179px), (max-height: 599px) {
-  #session-view-section[data-role="lecturer"]:has(.lecture-head.live):has(> #lecturer-active-tools[data-stage]:not([data-stage=""], .hidden)) {
-    > .lecture-head { order: -3; }
-    > #live-return { order: -2; }
-    > #live-stage { order: -1; }
+@media (max-width: 1179px) {
+  #session-view-section[data-role="lecturer"]:has(.lecture-head.live):has(.ls-board img):has(> #lecturer-active-tools[data-stage]:not([data-stage=""], .hidden)) {
+    > .lecture-head { order: -4; }
+    > #live-return { order: -3; }
+    > #live-stage { order: -2; }
+    &:not(:has(.rn-now)) > #lecturer-active-tools { order: -1; }  /* before the plan, until a part is running */
+    .ls-side > .sc-hint { display: none; }
     .ls-board img { max-height: 34vh; }
   }
 }

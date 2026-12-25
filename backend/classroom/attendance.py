@@ -9,12 +9,17 @@ from backend.core import config, hub, invites, models
 from backend.classroom import count, example, exceptions, media, runner
 from backend.classroom.room_check import RoomCheck
 from backend.classroom.rotating_code import RotatingCode
-from backend.core.common import (course_members, CourseRef, find_course, is_lecturer, iso,
+from backend.core.example_texts import TEXTS
+from backend.core.common import (course_members, CourseRef, find_course, is_lecturer, iso, Language,
                                  lecture_for_lecturer, lecture_for_member, lecturer_course,
                                  notify, one_at_a_time, refuse, require, write_lock)
 
 router = APIRouter(tags=["lectures and attendance"])
 WRONG_CODES, WRONG_SECONDS = 20, 300  # nobody types so many by mistake
+
+
+class NewLecture(CourseRef):
+    language: Language = "en"  # of the sample slides on a public test site
 
 
 class LectureName(BaseModel):
@@ -54,13 +59,13 @@ def attach_prep(db, course_id: str, session_id: int):
         prep.is_open, prep.session_id = False, session_id
 
 
-def add_sample_slides(db, session_id: int):
+def add_sample_slides(db, session_id: int, words):
     """Visitors cannot upload, so a public lecture gets its slides here. Also after a render that failed."""
     try:
         with one_at_a_time("sample slides", session_id):
             lecture = db.get(models.Session, session_id, populate_existing=True)
             if lecture and not lecture.slide_count:
-                count = media.save_deck(session_id, "demo.pdf", sandbox.SAMPLE_SLIDES.read_bytes())
+                count = media.save_deck(session_id, words.slides.name, words.slides.read_bytes())
                 lecture.slide_count, lecture.slide, lecture.max_slide = count, 1, 1
                 db.commit()
     except HTTPException as error:
@@ -70,13 +75,14 @@ def add_sample_slides(db, session_id: int):
 
 
 @router.post("/api/sessions/start")
-def start_lecture(body: CourseRef, user: auth.CurrentUser, db: auth.Db):
+def start_lecture(body: NewLecture, user: auth.CurrentUser, db: auth.Db):
     public, deleted, ended = invites.is_open(user.email), [], []
     with write_lock(db):  # two quick clicks must not start two lectures
         course = lecturer_course(db, body.course_id, user)
         if public:  # a course of a visitor keeps its own plan, and only the sample course is filled again
             deleted, ended = sandbox.tidy(db, course.course_id, keep=example.TITLES, finish=runner.finish)
             if course.course_id == invites.COURSE:
+                example.clean(db, course.course_id)
                 example.restore_plan(db, course.course_id)
                 example.plan_next_class(db, course.course_id)
         lecture = db.query(models.Session).filter_by(course_id=course.course_id, is_active=True).first()
@@ -95,7 +101,7 @@ def start_lecture(body: CourseRef, user: auth.CurrentUser, db: auth.Db):
     for lecture_id in deleted + ended:
         hub.publish(lecture_id)
     if public:
-        add_sample_slides(db, result["session_id"])
+        add_sample_slides(db, result["session_id"], TEXTS[body.language])
     return result
 
 

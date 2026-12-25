@@ -173,7 +173,7 @@ html[dir="rtl"] :is(#current-course-title, #course-description-text, #assignment
 .public-note { display: none; }
 .public-account .public-note { display: block; margin: 0 0 16px; padding: 10px 16px; border-radius: var(--press); background: var(--apricot-2); font-size: 15px; }
 .public-account :is(#photo-estimate, .assignment-upload, label[for="new-assignment-brief"], label[for="edit-assignment-file"], #edit-assignment-file, #edit-assignment-current-file, #drop-zone, .sample-course-card .course-card-tools),
-.public-account.in-sample-course :is(.rename-btn, .roster-remove) { display: none !important; }
+.public-account.in-sample-course :is(.rename-btn, .roster-remove, #btn-create-assignment) { display: none !important; }
 .ask-choices:not(.hidden) { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
 .public-only { display: none; }
 .public-account .public-only { display: block; }

@@ -107,6 +107,26 @@ def question(db, lecture, students, text, options, rounds, **fields):
                for number, choices in enumerate(rounds, 1) for student, option in zip(students, choices))
 
 
+def clean(db, course_id: str, words=EN):
+    """What visitors of the public site wrote in the two example lectures goes away. The newest text of the example itself
+    is an answer from one day after its lecture."""
+    for lecture in lectures(db, course_id, words):
+        after = lecture.ended_at + timedelta(days=1)
+        for post in lecture.forum_posts:
+            if post.created_at > after:
+                db.delete(post)
+            for reply in post.replies:
+                if reply.created_at > after:
+                    db.delete(reply)
+        for poll in lecture.polls:
+            if poll.closes_at:  # opened after the lecture
+                db.delete(poll)
+            for comment in poll.comments:
+                db.delete(comment)
+        lecture.ai_summary = None
+    db.flush()
+
+
 def restore_plan(db, course_id: str, words=EN) -> models.PlanItem | None:
     """Visitors of the public course may delete topics; the two of the example come back. Returns the covered one."""
     found = lectures(db, course_id, words)

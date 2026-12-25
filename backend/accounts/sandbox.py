@@ -10,11 +10,11 @@ from datetime import timedelta
 
 from fastapi import HTTPException
 
-from backend.core import config, invites, models
+from backend.accounts import limits
+from backend.core import hub, invites, models
 from backend.core.rules import refuse, require
 
 log = logging.getLogger("smartclass.sandbox")
-SAMPLE_SLIDES = config.EXAMPLES / "demo.pdf"
 REFUSED = "This is turned off for public test accounts"
 ALLOWED = re.compile("/api/(" + "|".join([
     r"attendance/scan", r"sessions/start",
@@ -26,6 +26,8 @@ ALLOWED = re.compile("/api/(" + "|".join([
     r"assignments/\d+(/submissions)?", r"submissions/\d+/grade"]) + ")")
 SAMPLE_ONLY = "The sample course stays the same for every visitor. Create your own course to try this"
 KEPT_COURSES = 10  # of all visitors together, besides the sample course
+COURSES_PER_ADDRESS, COURSE_WINDOW = 5, 3600  # so one visitor cannot push out the courses of all others at once
+JUST_STARTED = timedelta(minutes=10)
 KEPT_LECTURES = 20
 KEPT_PROMISES = 5  # promises said aloud, when a new lecture starts
 LONGEST_LECTURE = timedelta(hours=3)
@@ -49,15 +51,23 @@ def no_files(user, files):
     require(not (files and invites.is_open(user.email)), 403, REFUSED)
 
 
-def course_to_replace(db, user) -> models.Course | None:
-    """The oldest course of the visitors when there is no room for a new one. A course with a live lecture stays."""
+def in_use(course) -> bool:
+    """A lecture that somebody teaches now. One that was left open with nobody in it does not keep its course."""
+    return any(lecture.is_active and (models.utcnow() - lecture.started_at < JUST_STARTED or hub.online(lecture.id))
+               for lecture in course.sessions)
+
+
+def course_to_replace(db, user, address: str) -> models.Course | None:
+    """The oldest course of the visitors when there is no room for a new one. A course in use stays."""
     if not invites.is_open(user.email):
         return None
+    if limits.count_and_check("courses", address, COURSES_PER_ADDRESS, COURSE_WINDOW):
+        raise HTTPException(429, "You created many courses in a short time. Use one of them, or try again in an hour")
     courses = (db.query(models.Course).filter(models.Course.lecturer_email == user.email, models.Course.course_id != invites.COURSE)
                .order_by(models.Course.id).all())
     if len(courses) < KEPT_COURSES:
         return None
-    quiet = [course for course in courses if not any(lecture.is_active for lecture in course.sessions)]
+    quiet = [course for course in courses if not in_use(course)]
     require(quiet, 429, "All test courses have a live lecture. Try again later")
     return quiet[0]
 

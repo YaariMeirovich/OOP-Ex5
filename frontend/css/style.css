@@ -1052,7 +1052,7 @@ html[dir="rtl"] :is(input, textarea)[dir="auto"]:placeholder-shown { direction: 
 .public-note { display: none; }
 .public-account .public-note { display: block; margin: 0 0 16px; padding: 10px 14px; border: 1px solid var(--rule-2); border-radius: var(--r); font-size: 14px; }
 .public-account :is(#photo-estimate, .assignment-upload, label[for="new-assignment-brief"], label[for="edit-assignment-file"], #edit-assignment-file, #edit-assignment-current-file, #drop-zone, .sample-course-card .course-card-tools),
-.public-account.in-sample-course :is(.rename-btn, .roster-remove) { display: none !important; }
+.public-account.in-sample-course :is(.rename-btn, .roster-remove, #btn-create-assignment) { display: none !important; }
 .ask-choices:not(.hidden) { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
 .public-only { display: none; }
 .public-account .public-only { display: block; }

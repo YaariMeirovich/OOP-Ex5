@@ -216,6 +216,51 @@ def test_the_sample_course_stays_for_the_next_visitor(stage):
     assert [item["id"] for item in teacher.get(f"{HERE}/sessions").json()] == [item["id"] for item in lectures]
 
 
+def test_what_visitors_wrote_in_the_example_goes_away(stage, db):
+    teacher, (student, *_) = stage
+    example.prepare(SessionLocal, invites.COURSE)
+    ended = teacher.get(f"{HERE}/sessions").json()[-1]["id"]
+    old = [post["id"] for post in teacher.get(f"/api/sessions/{ended}/forum").json()]
+    fields = {"title": "T", "due_date": "2030-01-01", "description": "D"}
+    assert teacher.post(f"{HERE}/assignments", data=fields).json()["detail"]["code"] == "SAMPLE_COURSE"
+    assert student.post(f"/api/sessions/{ended}/forum", json={"message": "Buy"}).status_code == 200
+    assert teacher.post(f"/api/forum/{old[0]}/replies", json={"message": "Buy"}).status_code == 200
+    assert teacher.post(f"/api/sessions/{ended}/polls", json={"question": "Buy?", "options": ["a", "b"],
+                                                              "duration_minutes": 60}).status_code == 200
+    assert teacher.post(f"/api/sessions/{ended}/summary", json={"text": "Buy"}).status_code == 200
+    begin(teacher)
+    assert "Buy" not in str([teacher.get(f"/api/sessions/{ended}/{part}").json() for part in ("forum", "polls", "summary")])
+    newer = teacher.get(f"{HERE}/sessions").json()[1]["id"]
+    assert [post["id"] for post in teacher.get(f"/api/sessions/{ended}/forum").json()] == old
+    assert teacher.get(f"/api/sessions/{newer}/forum").json()[0]["replies"]  # the answer of the example stays
+
+
+def test_one_visitor_cannot_block_or_push_out_the_courses_of_others(stage, monkeypatch, db):
+    teacher, _ = stage
+    monkeypatch.setattr(sandbox, "KEPT_COURSES", 1)
+    left = own_course(teacher)
+    lecture = teacher.post("/api/sessions/start", json={"course_id": left}).json()["session_id"]
+    assert teacher.post("/api/courses", json={"title": "x"}).status_code == 429
+    db.query(models.Session).filter_by(id=lecture).update({"started_at": models.utcnow() - sandbox.JUST_STARTED})
+    db.commit()
+    assert own_course(teacher) != left  # nobody was in that lecture any more
+    codes = [teacher.post("/api/courses", json={"title": "x"}).status_code for _ in range(4)]
+    assert codes == [200, 200, 429, 429]
+    other = teacher.post("/api/courses", json={"title": "x"}, headers={"X-Real-IP": "203.0.113.9"})
+    assert other.status_code == 200
+
+
+def test_sample_slides_in_hebrew(stage):
+    teacher, _ = stage
+    texts = []
+    for language in ("en", "he"):
+        course = own_course(teacher)
+        lecture = teacher.post("/api/sessions/start", json={"course_id": course, "language": language}).json()["session_id"]
+        assert teacher.get(f"/api/sessions/{lecture}/status").json()["slide_count"] == 3
+        texts.append(teacher.get(f"/api/sessions/{lecture}/slides/1").content)
+    assert texts[0] != texts[1]
+
+
 def test_the_oldest_quiet_course_makes_room(stage, monkeypatch):
     teacher, _ = stage
     monkeypatch.setattr(sandbox, "KEPT_COURSES", 2)

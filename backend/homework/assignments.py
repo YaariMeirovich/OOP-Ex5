@@ -154,6 +154,7 @@ def save_assignment(form, db: Session, user: models.User, course_id: str | None 
         begin_write(db)
         if created:
             lecturer_course(db, course_id, user)
+            sandbox.keep_sample(user, course_id)
             sandbox.check_room(db, user, models.Assignment, course_id=course_id)
             assignment = models.Assignment(course_id=course_id, reference_text="")
             db.add(assignment)

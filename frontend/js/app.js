@@ -758,7 +758,7 @@ async function startSession() {
   const btn = byId('btn-start-session');
   btn.disabled = true;
   try {
-    const data = await api('/api/sessions/start', {method: 'POST', json: {course_id: currentCourseId}});
+    const data = await api('/api/sessions/start', {method: 'POST', json: {course_id: currentCourseId, language: SC_I18N.lang}});
     openSessionView(data.session_id, true);
     if (data.already_active) showToast('This lecture is still live. End it before you start a new one.');
   } catch (error) { showToast(error.message, true); }

@@ -33,7 +33,7 @@ def routes():
 BODIES = {
     "/practice/{question_id}/answer": {"option": 0}, "/self": {"right": True},
     "PUT /api/courses/{course_id}/page": {"sections": [{"title": "x", "items": [{"name": "x"}]}], "published": True},
-    "PATCH /api/courses/": {"title": "x"}, "/students": {"emails": [STUDENT]}, "/join-requests": {"email": STUDENT, "approve": True},
+    "PATCH /api/courses/": {"title": "x"}, "/students": {"emails": [STUDENT]}, "/join-requests": {"email": STUDENT, "approve": True}, "/join-link": {"token": "x"},
     "/sessions/start": {"course_id": COURSE}, "/qr-control": {"enabled": True}, "/headcount": {"people": 3},
     "/approve": {"approve_mismatch": True}, "/close": {"approve_mismatch": True}, "PATCH /api/sessions/": {"title": "x"},
     "/attendance/scan": {"qr_code": "QR-00000000"}, "/forum": {"message": "x"}, "/replies": {"message": "x"},

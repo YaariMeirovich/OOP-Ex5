@@ -20,6 +20,7 @@ class Course(Base):
     notifications = children("Notification", "course")
     join_requests = children("JoinRequest", "course")
     invites = children("CourseInvite", "course")
+    link = relationship("CourseLink", back_populates="course", uselist=False, cascade="all, delete-orphan")
     practice_questions = children("PracticeQuestion", "course")
     page = relationship("CoursePage", back_populates="course", uselist=False, cascade="all, delete-orphan")
 
@@ -59,6 +60,17 @@ class CourseInvite(Base):
     created_at = Column(DateTime, nullable=False, default=utcnow)
 
     course = relationship("Course", back_populates="invites")
+
+
+class CourseLink(Base):
+    """The invitation link of a course. Without a row there is no link."""
+    __tablename__ = "course_links"
+    id = Column(Integer, primary_key=True)
+    course_id = Column(String(40), ForeignKey("courses.course_id"), nullable=False, unique=True)
+    token = Column(String(80), nullable=False, unique=True)
+    created_at = Column(DateTime, nullable=False, default=utcnow)
+
+    course = relationship("Course", back_populates="link")
 
 
 class Notification(Base):

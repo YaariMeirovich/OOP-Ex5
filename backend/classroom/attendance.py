@@ -74,10 +74,11 @@ def start_lecture(body: CourseRef, user: auth.CurrentUser, db: auth.Db):
     public, deleted, ended = invites.is_open(user.email), [], []
     with write_lock(db):  # two quick clicks must not start two lectures
         course = lecturer_course(db, body.course_id, user)
-        if public:
+        if public:  # a course of a visitor keeps its own plan, and only the sample course is filled again
             deleted, ended = sandbox.tidy(db, course.course_id, keep=example.TITLES, finish=runner.finish)
-            example.restore_plan(db, course.course_id)
-            example.plan_next_class(db, course.course_id)
+            if course.course_id == invites.COURSE:
+                example.restore_plan(db, course.course_id)
+                example.plan_next_class(db, course.course_id)
         lecture = db.query(models.Session).filter_by(course_id=course.course_id, is_active=True).first()
         already_active = lecture is not None
         if not lecture:
@@ -117,7 +118,10 @@ def rename_lecture(session_id: int, body: LectureName, user: auth.CurrentUser, d
     """An empty name goes back to the default "Lecture #<id>"."""
     title = body.title.strip() or None
     with write_lock(db):
-        lecture_for_lecturer(db, session_id, user).title = title
+        lecture = lecture_for_lecturer(db, session_id, user)
+        if {lecture.title, title} & set(example.TITLES):  # the example is found by its titles
+            sandbox.keep_sample(user, lecture.course_id)
+        lecture.title = title
     hub.publish(session_id)
     return {"session_id": session_id, "title": title}
 
@@ -128,6 +132,8 @@ def delete_lecture(session_id: int, user: auth.CurrentUser, db: auth.Db):
         lecture = lecture_for_lecturer(db, session_id, user)
         if lecture.is_active:
             refuse(409, "LIVE", "End the lecture before deleting it")
+        if lecture.title in example.TITLES:
+            sandbox.keep_sample(user, lecture.course_id)
         db.query(models.Notification).filter_by(target_type="session", target_id=session_id).delete(
             synchronize_session=False)
         db.delete(lecture)

@@ -6,7 +6,7 @@ from typing import Annotated
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field, StringConstraints
 
-from backend.accounts import auth, members
+from backend.accounts import auth, members, sandbox
 from backend.classroom import media
 from backend.classroom.lost_signals import signals
 from backend.core import hub, models
@@ -54,7 +54,10 @@ def my_courses(user: auth.CurrentUser, db: auth.Db):
 @router.post("/api/courses")
 def create_course(body: NewCourse, user: auth.CurrentUser, db: auth.Db):
     require(user.role == "lecturer", 403, "Lecturer account required")
+    removed = []
     with write_lock(db):
+        if old := sandbox.course_to_replace(db, user):
+            removed = remove(db, old)
         for _ in range(20):
             course_id = f"CRS-{secrets.randbelow(900_000) + 100_000}"
             if not db.query(models.Course).filter_by(course_id=course_id).first():
@@ -63,6 +66,8 @@ def create_course(body: NewCourse, user: auth.CurrentUser, db: auth.Db):
             raise HTTPException(503, "Could not allocate a course ID")
         db.add(models.Course(course_id=course_id, title=body.title, description=body.description.strip(),
                              lecturer_email=user.email))
+    for lecture_id in removed:
+        hub.publish(lecture_id)
     return {"course_id": course_id}
 
 
@@ -142,6 +147,7 @@ def course_details(course_id: str, user: auth.CurrentUser, db: auth.Db):
 def rename_course(course_id: str, body: CourseName, user: auth.CurrentUser, db: auth.Db):
     with write_lock(db):
         course = lecturer_course(db, course_id, user)
+        sandbox.keep_sample(user, course_id)
         course.title = body.title
         notify(db, course_members(db, course_id), course_id, "course_renamed", "Course name updated",
                f"Course is now called {body.title}")
@@ -151,17 +157,24 @@ def rename_course(course_id: str, body: CourseName, user: auth.CurrentUser, db: 
     return {"course_id": course_id, "title": body.title}
 
 
+def remove(db, course: models.Course) -> list[int]:
+    """Inside the open transaction. Returns the lectures that ended with the course."""
+    lecture_ids = [lecture.id for lecture in course.sessions]
+    # Files first: the rows that say where they are disappear with the course.
+    for assignment in course.assignments:
+        assignments.remove_files(assignment)
+    for lecture_id in lecture_ids:
+        media.remove(lecture_id)
+    db.delete(course)
+    return lecture_ids
+
+
 @router.delete("/api/courses/{course_id}")
 def delete_course(course_id: str, user: auth.CurrentUser, db: auth.Db):
     with write_lock(db):
         course = lecturer_course(db, course_id, user)
-        lecture_ids = [lecture.id for lecture in course.sessions]
-        # Files first: the rows that say where they are disappear with the course.
-        for assignment in course.assignments:
-            assignments.remove_files(assignment)
-        for lecture_id in lecture_ids:
-            media.remove(lecture_id)
-        db.delete(course)
+        sandbox.keep_sample(user, course_id)
+        lecture_ids = remove(db, course)
     for lecture_id in lecture_ids:
         hub.publish(lecture_id)
     return {"message": "Course deleted", "course_id": course_id}
@@ -212,6 +225,7 @@ def remove_student(course_id: str, email: str, user: auth.CurrentUser, db: auth.
     email = email.strip().lower()
     with write_lock(db):
         course = lecturer_course(db, course_id, user)
+        sandbox.keep_sample(user, course_id)
         enrollment = db.query(models.StudentCourse).filter_by(course_id=course_id, student_email=email).first()
         require(enrollment, 404, "Student is not enrolled in this course")
         lecture_ids = {lecture.id for lecture in course.sessions}

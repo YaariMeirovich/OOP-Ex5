@@ -1051,8 +1051,11 @@ html[dir="rtl"] :is(input, textarea)[dir="auto"]:placeholder-shown { direction: 
 /* A public test account does not see the controls that the server refuses. */
 .public-note { display: none; }
 .public-account .public-note { display: block; margin: 0 0 16px; padding: 10px 14px; border: 1px solid var(--rule-2); border-radius: var(--r); font-size: 14px; }
-.public-account :is(#btn-enroll, #lecturer-course-actions, .course-card-tools, .rename-btn, #btn-create-assignment, #btn-add-student, .roster-remove,
-  .lecture-delete, #btn-delete-lecture, #photo-estimate) { display: none !important; }
+.public-account :is(#photo-estimate, .assignment-upload, label[for="new-assignment-brief"], label[for="edit-assignment-file"], #edit-assignment-file, #edit-assignment-current-file, #drop-zone, .sample-course-card .course-card-tools),
+.public-account.in-sample-course :is(.rename-btn, .roster-remove) { display: none !important; }
+.ask-choices:not(.hidden) { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.public-only { display: none; }
+.public-account .public-only { display: block; }
 
 /* ---- Shown only when the server has Gemini ---- */
 .no-ai .needs-ai { display: none; }

@@ -252,7 +252,7 @@ flowchart TB
         AI["ai.py: Gemini client"]
     end
 
-    DB[("SQLite: models.py, database.py")]
+    DB[("SQLite: models, database.py")]
     FILES[("Data folder: slides, homework")]
     SMTP[Email server]
     GEM[Gemini API]
@@ -285,6 +285,9 @@ flowchart TB
 | **backend/classroom/attendance_report.py, backend/classroom/report_words.py** | The Excel and CSV files, and their Hebrew wording |
 | **backend/classroom/lost_signals.py** | Who is lost right now: only in memory, under keys that cannot be turned back into a student |
 | **backend/classroom/exceptions.py** | Students at home, late or without a phone. Every one is a decision of the lecturer |
+| **backend/core/models/** | The tables, and the rules of the state of a lecture, a poll and a class part |
+| **backend/classroom/room_check.py, backend/classroom/rotating_code.py** | The comparison of check-ins with the headcount, and the code inside the QR |
+| **backend/classroom/part_kinds.py** | What a talk, a task, a question and a break do when they start and stop |
 | **backend/classroom/runner.py** | The parts of a class: order, start, one clock, totals, and what moves to the next class |
 | **backend/classroom/promises.py** | Answers that the lecturer promised, and who waits for them |
 | **backend/classroom/topics.py** | The last question the class had about the slide of a topic |

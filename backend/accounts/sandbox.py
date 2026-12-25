@@ -1,7 +1,8 @@
 """What the public test accounts may do, and how much. Everything that is not listed here is refused.
 
-The public test lecturer runs lectures with the sample slides. Files, courses, homework, names and paid services
-are outside the list, so a new route is closed to visitors until somebody adds it here on purpose.
+Visitors create, change and delete their own courses, lectures and homework, as with a real account. The sample course
+stays as it is, so the next visitor finds it. Files, links and paid services are outside the list, so a new route is
+closed to visitors until somebody adds it here on purpose.
 """
 import logging
 import re
@@ -10,6 +11,7 @@ from datetime import timedelta
 from fastapi import HTTPException
 
 from backend.core import config, invites, models
+from backend.core.rules import refuse, require
 
 log = logging.getLogger("smartclass.sandbox")
 SAMPLE_SLIDES = config.EXAMPLES / "demo.pdf"
@@ -20,12 +22,15 @@ ALLOWED = re.compile("/api/(" + "|".join([
     r"sessions/\d+/(from-home|exceptions|exceptions/decide|exceptions/\d+)", r"sessions/\d+/(notes|another-look)/\d+", r"sessions/\d+/another-look/\d+/ask", r"forum/\d+/(replies|status|me-too|promise)", r"promises/\d+(/(answer|wait))?",
     r"polls/\d+/(vote|revote|close|comments|practice)", r"(practice|retry)/\d+/(answer|reveal)",
     r"checks/\d+/(explain|decide)", r"courses/join", r"courses/[\w-]+/(prep|prep/answer|plan|promises|parts|parts/order)", r"plan/\d+", r"parts/\d+(/(start|end|extend|leave|signal))?",
-    r"notifications(/.*)?"]) + ")")
+    r"notifications(/.*)?", r"courses", r"courses/[\w-]+(/(students|students/[^/]+|join-requests|assignments))?", r"sessions/\d+",
+    r"assignments/\d+(/submissions)?", r"submissions/\d+/grade"]) + ")")
+SAMPLE_ONLY = "The sample course stays the same for every visitor. Create your own course to try this"
+KEPT_COURSES = 10  # of all visitors together, besides the sample course
 KEPT_LECTURES = 20
 KEPT_PROMISES = 5  # promises said aloud, when a new lecture starts
 LONGEST_LECTURE = timedelta(hours=3)
 LIMITS = {models.ForumPost: 100, models.ForumReply: 30, models.PollComment: 50, models.Poll: 20,
-          models.PlanItem: 30, models.Prep: 50, models.Promise: 30, models.ClassPart: 30}
+          models.PlanItem: 30, models.Prep: 50, models.Promise: 30, models.ClassPart: 30, models.Assignment: 20}
 
 
 def check_action(method: str, path: str):
@@ -33,10 +38,35 @@ def check_action(method: str, path: str):
         raise HTTPException(403, REFUSED)
 
 
+def keep_sample(user, course_id: str):
+    """For changes that would spoil the sample course for the next visitor."""
+    if invites.is_open(user.email) and course_id == invites.COURSE:
+        refuse(403, "SAMPLE_COURSE", SAMPLE_ONLY)
+
+
+def no_files(user, files):
+    """A visitor could publish anything here in the name of the site, so nobody uploads."""
+    require(not (files and invites.is_open(user.email)), 403, REFUSED)
+
+
+def course_to_replace(db, user) -> models.Course | None:
+    """The oldest course of the visitors when there is no room for a new one. A course with a live lecture stays."""
+    if not invites.is_open(user.email):
+        return None
+    courses = (db.query(models.Course).filter(models.Course.lecturer_email == user.email, models.Course.course_id != invites.COURSE)
+               .order_by(models.Course.id).all())
+    if len(courses) < KEPT_COURSES:
+        return None
+    quiet = [course for course in courses if not any(lecture.is_active for lecture in course.sessions)]
+    require(quiet, 429, "All test courses have a live lecture. Try again later")
+    return quiet[0]
+
+
 def check_room(db, user, table, **where):
     """A public lecture holds a limited number of questions, polls and topics."""
     if invites.is_open(user.email) and db.query(table).filter_by(**where).count() >= LIMITS[table]:
-        raise HTTPException(429, "The public test course is full. Start a new lecture to continue")
+        raise HTTPException(429, "This course has the most assignments a test course can have. Delete one to continue"
+                            if table is models.Assignment else "The public test course is full. Start a new lecture to continue")
 
 
 def tidy(db, course_id: str, keep: tuple = (), finish=lambda db, lecture: None) -> tuple[list[int], list[int]]:

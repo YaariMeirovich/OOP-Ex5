@@ -49,8 +49,7 @@
     'Join a course': 'הצטרפות לקורס',
     'Course code': 'קוד קורס', 'Cancel': 'ביטול', 'Open course': 'כניסה לקורס', 'Course options': 'אפשרויות קורס',
     'Rename': 'שינוי שם', 'Delete course': 'מחיקת קורס', 'Untitled course': 'קורס ללא שם',
-    'Course name cannot be empty.': 'שם הקורס לא יכול להיות ריק.',
-    'Enter the new course name:': 'שם חדש לקורס:',
+    'Add a student': 'הוספת סטודנט', 'Add student': 'הוספה לקורס',
     'This course was deleted or your access was removed.': 'הקורס נמחק או שהגישה אליו הוסרה.',
     'No courses yet': 'אין קורסים עדיין', '✓ Copied': '✓ הועתק',
     // ---- course page
@@ -60,7 +59,7 @@
     'Live now': 'מתקיימת עכשיו', 'Lecture history': 'היסטוריית הרצאות', 'Finished lectures keep their questions, polls, attendance and summary.': 'הרצאות שהסתיימו שומרות את השאלות, הסקרים, הנוכחות והסיכום.',
     'Loading lectures…': 'טוענים הרצאות…', 'Loading lecture history…': 'טוענים היסטוריה…',
     'No summary yet': 'אין סיכום עדיין', 'Summary available': 'יש סיכום', 'Finished': 'הסתיימה', 'Live': 'עכשיו', 'live': 'עכשיו', 'Open it for attendance, polls and questions': 'כניסה לנוכחות, סקרים ושאלות',
-    'Add': 'הוספה', 'New': 'חדשה', 'Remove from course': 'הסרה מהקורס', 'Institutional email of the student to add:': 'המייל המוסדי של הסטודנט שרוצים להוסיף:',
+    'Add': 'הוספה', 'New': 'חדשה', 'Remove from course': 'הסרה מהקורס',
     'Loading assignments…': 'טוענים מטלות…', 'No assignments have been posted yet.': 'עדיין לא פורסמו מטלות.',
     'Unable to load assignments.': 'לא ניתן לטעון מטלות.', 'Not submitted': 'לא הוגש', 'Submitted': 'הוגש', 'Submissions': 'הגשות',
     // ---- create / edit assignment
@@ -263,7 +262,7 @@
     'Your full name (new students only)': 'שם מלא (לסטודנטים חדשים בלבד)', 'New student? Enter your email. Your account is created when you confirm the code.': 'סטודנטים חדשים? הזינו כתובת מייל. החשבון נוצר אחרי אימות הקוד.',
     'Check your inbox and spam folder for an 8-digit code.': 'חפשו קוד בן 8 ספרות בתיבת המייל ובתיקיית הספאם.',
     'Too many codes for this email today. Try again tomorrow': 'נשלחו יותר מדי קודים לכתובת הזאת היום. נסו שוב מחר', 'The daily email limit is reached. Try again tomorrow': 'הגענו למכסת המיילים היומית. נסו שוב מחר',
-    'The test accounts are very busy. Try again in a few minutes': 'חשבונות הבדיקה עמוסים מאוד. נסו שוב בעוד כמה דקות', 'This is turned off for public test accounts': 'הפעולה הזאת חסומה בחשבונות הבדיקה הציבוריים', 'The public test course is full. Start a new lecture to continue': 'קורס הבדיקה הציבורי מלא. התחילו הרצאה חדשה כדי להמשיך', 'Shared test account. Other visitors see what you write here.': 'חשבון בדיקה משותף. מבקרים אחרים רואים את מה שכותבים כאן.', 'Test accounts cannot use AI or Zoom': 'אי אפשר להשתמש ב-AI או ב-Zoom מחשבונות בדיקה',
+    'The test accounts are very busy. Try again in a few minutes': 'חשבונות הבדיקה עמוסים מאוד. נסו שוב בעוד כמה דקות', 'This is turned off for public test accounts': 'הפעולה הזאת חסומה בחשבונות הבדיקה הציבוריים', 'The public test course is full. Start a new lecture to continue': 'קורס הבדיקה הציבורי מלא. התחילו הרצאה חדשה כדי להמשיך', 'Shared test account. Other visitors see what you write here. Only the 10 newest courses are kept.': 'חשבון בדיקה משותף. מבקרים אחרים רואים את מה שכותבים כאן. נשמרים רק עשרת הקורסים החדשים ביותר.', 'The sample course stays the same for every visitor. Create your own course to try this': 'קורס הדוגמה נשאר זהה לכל המבקרים. צרו קורס משלכם כדי לנסות את זה', 'All test courses have a live lecture. Try again later': 'בכל קורסי הבדיקה מתקיימת הרצאה עכשיו. נסו שוב מאוחר יותר', 'This course has the most assignments a test course can have. Delete one to continue': 'קורס הבדיקה הגיע למספר המטלות המרבי. מחקו מטלה כדי להמשיך', 'Files are turned off for test accounts. You hand in a sample answer, the file stack.py.': 'אי אפשר להעלות קבצים מחשבונות בדיקה. במקום זה תוגש תשובה לדוגמה, הקובץ stack.py.', 'Test students': 'סטודנטים לבדיקה', 'Test accounts cannot use AI or Zoom': 'אי אפשר להשתמש ב-AI או ב-Zoom מחשבונות בדיקה',
     'Lecturer entry is not enabled on this site yet.': 'הכניסה כמרצה עוד לא מופעלת באתר הזה.', 'This email is not in the demo. Use one of the two buttons above.': 'המייל הזה לא קיים בהדגמה. היכנסו עם אחד משני הכפתורים למעלה.',
     'A lecture summary is not saved yet. Sign out and lose it?': 'יש סיכום הרצאה שעוד לא נשמר. להתנתק ולאבד אותו?',
     'Needs an invite code': 'צריך קוד הזמנה', 'Email sign-in is not connected on this site yet. Use a test account for now.': 'הכניסה עם מייל עוד לא מחוברת באתר הזה. בינתיים אפשר להיכנס עם חשבון בדיקה.',

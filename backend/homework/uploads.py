@@ -117,6 +117,14 @@ def store(files: list[UploadFile], prefix: str) -> tuple[str, str, str, str | No
     return stored, shown[:240], text, note
 
 
+def store_text(text: str, prefix: str, suffix: str) -> str:
+    """A file of our own, for the examples."""
+    ROOT.mkdir(parents=True, exist_ok=True)
+    name = f"{prefix}-{uuid.uuid4().hex}{suffix}"
+    (ROOT / name).write_text(text, encoding="utf-8")
+    return name
+
+
 def path_of(stored: str | None) -> Path | None:
     """Only the file name is kept in the database, so the data folder can be moved."""
     path = ROOT / Path(stored).name if stored else None

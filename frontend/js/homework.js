@@ -1,6 +1,12 @@
 let currentAssignmentDetails = null;
 /* Submission popup (requirement: clicking an assignment opens a popup with the option to add files) */
 const MAX_SUBMIT_FILES = 10, MAX_SUBMIT_BYTES = 50 * 1024 * 1024;
+/* A title in the student's own result, which comes right under the name of the assignment. */
+function reviewTitle(text) {
+  const title = el('h4', '', text);
+  title.setAttribute('aria-level', '2');
+  return title;
+}
 let pendingFiles = [];
 let currentAssignmentMeta = null;   // {id, title, due_date, submitted}
 
@@ -190,7 +196,7 @@ function reviewLists(parsed, className) {
 }
 
 function reviewParts(parsed) {
-  const parts = [el('h4', '', 'Feedback'), el('p', 'my-review-text', parsed.review || '', true)];
+  const parts = [reviewTitle('Feedback'), el('p', 'my-review-text', parsed.review || '', true)];
   parts.push(...reviewLists(parsed, 'my-review-cols'));
   if (Array.isArray(parsed.criteria) && parsed.criteria.length) {
     const table = el('table', 'my-criteria');
@@ -229,7 +235,7 @@ function answeredChecklist(revision) {
 }
 
 function lecturerWords(version) {
-  return version.feedback ? [el('h4', '', 'Feedback from your lecturer'), el('p', 'my-review-text lecturer-words', version.feedback, true)] : [];
+  return version.feedback ? [reviewTitle('Feedback from your lecturer'), el('p', 'my-review-text lecturer-words', version.feedback, true)] : [];
 }
 
 function displayMySubmission(data) {
@@ -261,7 +267,7 @@ function displayMySubmission(data) {
     box.appendChild(wait);
     if (!previous) return;
     box.appendChild(gradeCard(previous.grade, 'Current grade, from your previous version', previous.file_url), ...lecturerWords(previous));
-    if (previous.revision) box.append(el('h4', '', 'Your answer to the revision request'), answeredChecklist(previous.revision));
+    if (previous.revision) box.append(reviewTitle('Your answer to the revision request'), answeredChecklist(previous.revision));
     const review = parseReview(previous.review);
     if (review) {
       const old = el('details', 'my-previous');
@@ -274,7 +280,7 @@ function displayMySubmission(data) {
   if (previous) box.appendChild(el('p', 'my-earlier', `Grade of your previous version: ${previous.grade}`));
   if (data.revision) {
     const card = el('section', 'revision-card'), list = el('ul', 'revision-list');
-    card.append(el('h4', '', 'Your lecturer asks for a revision'));
+    card.append(reviewTitle('Your lecturer asks for a revision'));
     if (data.revision.due_date) card.append(el('p', 'revision-due', `Revision due: ${data.revision.due_date}`));
     data.revision.items.forEach(item => {
       const li = el('li'), mark = el('span', 'revision-mark', '○'); mark.setAttribute('aria-hidden', 'true');
@@ -451,11 +457,12 @@ async function submitAssignment() {
   const fail = (msg) => { createProgress(holder).fail('✕ ' + msg); };
   const m = currentAssignmentMeta || {id: currentAssignmentId};
   const keepsGrade = gradeStays(mySubmission && mySubmission.assignmentId === m.id ? mySubmission : null);
-  if (!pendingFiles.length) return fail('Add at least one file (click the box above).');
+  if (!pendingFiles.length && !currentUser.public) return fail('Add at least one file (click the box above).');
   const total = pendingFiles.reduce((n, f) => n + f.size, 0);
   if (total > MAX_SUBMIT_BYTES) return fail(`Your files are ${(total / 1048576).toFixed(1)} MB together. The limit is 50 MB, so leave out videos and data files and keep the code.`);
   const body = new FormData();
   pendingFiles.forEach(f => body.append('files', f));
+  if (currentUser.public) body.append('sample', 'true');  // visitors upload nothing: the server hands in its own file
   body.append('checklist', byId('submit-revision').dataset.seen || '[]');
   if (byId('submit-revision').dataset.seen !== '[]') {
     document.querySelectorAll('#submit-revision-items input:checked').forEach(tick => body.append('done', tick.value));

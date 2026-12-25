@@ -153,10 +153,10 @@ The scores did not simply rise, because every round looked at other pages. The d
 ## Results
 | Check | Result |
 |---|---|
-| Unit and API tests | 693 passed on Linux, with Python 3.13 and 3.14, with LibreOffice, so the conversion of a real PPTX is included. Without LibreOffice this one test is skipped |
-| Browser tests | 175 passed in each look: light, future and classic |
+| Unit and API tests | 697 passed on Linux, with Python 3.13 and 3.14, with LibreOffice, so the conversion of a real PPTX is included. Without LibreOffice this one test is skipped |
+| Browser tests | 178 passed in each look: light, future and classic |
 | Private routes checked for permissions | 121, found automatically. The rest are public on purpose, such as sign-in and the health check |
-| GitHub Actions | **The last published version (`bfcd28d`, 24 December) failed.** All 533 API tests passed, and the Docker image was built, started and restarted. In the light look 69 browser tests passed and one ran out of time: the picture of the QR code. The other looks and the load test did not start. The library misses a few sharp codes at one size, so the app now tries more sizes. The version described here was not published yet, so GitHub has not checked it |
+| GitHub Actions | The published version (`99d8e7c`, 25 December) **passed**: unit and API tests with LibreOffice, browser tests in the three looks, the load test, and the Docker image, which was built, started and restarted. The version before it failed because the picture of the QR code ran out of time |
 | Real phones on the class network | **Not done yet.** Only a phone-size window, and a scanner that reads a film of the code instead of a camera |
 
 **Load test**, 100 students, one worker, server and clients on the same computer: **pass**, nothing lost (Windows, Python 3.14, 16 logical processors). All times are in milliseconds.
@@ -245,7 +245,7 @@ The stack is empty
 - A student who was added as late is never "one too many", so the app only warns that the lecturer may have counted that student.
 - No screen reader was used. Tests check names, focus and spoken texts in the page.
 - When 100 students open the course page at the same second on a small server with 4 cores, "Your next steps" can take several seconds (seen once, about 8; not part of the load test).
-- On the public test site the plan parts that one visitor writes stay for the next one.
+- On the public test site visitors share one lecturer account: one visitor can change or delete a course that another one created.
 - Chromium only. Safari and Firefox were not tested automatically.
 - The filmed code and the phone-size window are not a real phone. Real phones need the manual check above.
 - No test with real students, so we have no evidence about learning.

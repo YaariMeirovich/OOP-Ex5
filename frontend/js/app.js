@@ -277,6 +277,7 @@ async function openCourseView(courseId, title, description = '') {
   lastCoursePayload = '';
   courseHasLectures = true;
   byId('course-guide').classList.add('hidden');
+  document.body.classList.toggle('in-sample-course', courseId === currentUser?.sample_course);
   hideAllSections();
   rememberPage({course: courseId, title: title || currentCourseTitle || '', about: description});
   byId('course-view-section').classList.remove('hidden');
@@ -404,13 +405,14 @@ async function answerJoinRequest(request, approve, row) {
 }
 
 async function promptAddCourseStudent() {
-  const email = prompt('Institutional email of the student to add:');
-  if (!email || !email.trim()) return;
-  try {
-    await api(`/api/courses/${encodeURIComponent(currentCourseId)}/students`, {method: 'POST', json: {email: email.trim().toLowerCase()}});
-    await Promise.all([loadCourseStudents(), loadJoinRequests(), loadCourseOverview()]);
-    showToast('Student added successfully');
-  } catch (error) { showToast(error.message, true); }
+  const courseId = currentCourseId;
+  ask({title: 'Add a student', label: 'Institutional email', submit: 'Add student', type: 'email', maxLength: 254,
+    choices: currentUser.public ? [1, 2, 3, 4, 5].map(n => [`Test Learner ${n}`, `learner${n}@${currentUser.email.split('@')[1]}`]) : [],
+    save: async email => {
+      await api(`/api/courses/${encodeURIComponent(courseId)}/students`, {method: 'POST', json: {email: email.toLowerCase()}});
+      await Promise.all([loadCourseStudents(), loadJoinRequests(), loadCourseOverview()]);
+      showToast('Student added successfully');
+    }});
 }
 
 async function removeCourseStudent(email) {
@@ -481,6 +483,7 @@ function renderCoursesList(courses) {
       <span class="course-description" dir="auto"></span>
       <div class="course-card-footer"><span>Open course</span><span class="course-card-actions"><button class="course-id-copy" type="button" title="Copy course code">ID: <span class="course-id"></span></button><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></div>`;
     card.dataset.courseId = course.course_id || '';
+    card.classList.toggle('sample-course-card', course.course_id === currentUser.sample_course);
     card.querySelector('.course-id').textContent = course.course_id || 'COURSE';
     card.querySelector('.course-title').textContent = course.title || 'Untitled course';
     card.querySelector('.course-description').textContent = course.description || 'Course workspace';
@@ -543,13 +546,10 @@ async function createCourse() {
 }
 
 async function renameCourse(course) {
-  const newTitle = prompt('Enter the new course name:', course.title || '');
-  if (newTitle === null) return;
-  if (!newTitle.trim()) return showToast('Course name cannot be empty.', true);
-  try {
-    await api(`/api/courses/${encodeURIComponent(course.course_id)}`, {method: 'PATCH', json: {title: newTitle.trim()}});
+  ask({title: 'Rename course', label: 'Course title', submit: 'Save', value: course.title || '', maxLength: 100, save: async title => {
+    await api(`/api/courses/${encodeURIComponent(course.course_id)}`, {method: 'PATCH', json: {title}});
     await loadCourses();
-  } catch (error) { showToast(error.message, true); }
+  }});
 }
 
 async function deleteCourse(course) {
@@ -584,6 +584,40 @@ document.addEventListener('keydown', event => {
     event.preventDefault();
     (event.shiftKey ? last : first).focus();
   }
+});
+
+/* One field in a window of the page. save(value) may throw: then the window stays open, with the reason beside the field. */
+let askSave = null;
+function ask({title, label, submit, value = '', type = 'text', maxLength, choices = [], save}) {
+  const input = byId('ask-input');
+  byId('ask-title').textContent = title;
+  byId('ask-label').textContent = label;
+  byId('ask-submit').textContent = submit;
+  byId('ask-error').textContent = '';
+  Object.assign(input, {type, maxLength, value, dir: type === 'email' ? 'ltr' : 'auto'});
+  byId('ask-choices').classList.toggle('hidden', !choices.length);
+  byId('ask-choices').replaceChildren(...choices.map(([name, email]) => {
+    const button = Object.assign(document.createElement('button'), {type: 'button', className: 'btn btn-quiet btn-sm', textContent: name});
+    button.setAttribute('data-no-translate', '');
+    button.addEventListener('click', () => { input.value = email; byId('ask-submit').focus(); });
+    return button;
+  }));
+  askSave = save;
+  openDialog('ask-overlay', 'ask-input');
+  if (value) input.select();
+}
+function closeAsk() { askSave = null; closeDialog('ask-overlay'); }
+byId('ask-form').addEventListener('submit', async event => {
+  event.preventDefault();
+  const save = askSave, value = byId('ask-input').value.trim(), button = byId('ask-submit');
+  if (!save || !value || button.disabled) return;
+  button.disabled = true;
+  byId('ask-error').textContent = '';
+  try {
+    await save(value);
+    if (askSave === save) closeAsk();
+  } catch (error) { if (askSave === save) byId('ask-error').textContent = error.message; }
+  finally { button.disabled = false; }
 });
 
 function promptEnrollCourse() {
@@ -627,6 +661,7 @@ document.addEventListener('keydown', event => {
 });
 function closeWindows() {
   closeCourseMenu();
+  closeAsk();
   closeJoinCourseDialog();
   closeEditAssignment();
   closeSubmitPopup();

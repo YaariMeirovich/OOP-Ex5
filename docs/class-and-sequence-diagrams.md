@@ -1,7 +1,7 @@
 # Class & Sequence Diagrams
 
 ## 1. Class diagram
-All tables are in `backend/core/models.py`. `LostSignals` is not a table: it is kept in memory only (`backend/classroom/lost_signals.py`). Children are deleted with their parent. One student has at most one `AttendanceRecord`, one `AttendanceException` and one `LectureVisit` in a lecture, and one `PartSignal` in a part. The eleven newest tables were added without changing an old one, so a database of an earlier version still opens.
+The tables are in `backend/core/models/`, one file for each subject. A table also holds the rules of its own state: a `Session` knows when check-in may open again, a `Poll` when a second vote may start, and a `ClassPart` when it may still be changed. Three classes are not tables: `RoomCheck`, `RotatingCode`, and `PartKind` with one class for each kind of part. The lecturer can change the kind of a part before it starts, so the kind is an object beside the row and not a subclass of the table. `LostSignals` is not a table: it is kept in memory only (`backend/classroom/lost_signals.py`). Children are deleted with their parent. One student has at most one `AttendanceRecord`, one `AttendanceException` and one `LectureVisit` in a lecture, and one `PartSignal` in a part. The eleven newest tables were added without changing an old one, so a database of an earlier version still opens.
 
 ```mermaid
 classDiagram
@@ -75,6 +75,12 @@ classDiagram
         +str zoom_meeting_id
         +str ai_summary
         +str transcript_summary
+        +open_check_in()
+        +count_people(people)
+        +approve_attendance(check, class_list, allow_mismatch)
+        +restart_attendance()
+        +require_no_vote(alone)
+        +end()
     }
     class AttendanceRecord {
         +int id
@@ -129,6 +135,10 @@ classDiagram
         +int plan_item_id
         +votes_in(number)
         +before_and_after()
+        +start_second_vote()
+        +require_vote(option, round)
+        +after_press(chosen, option, wanted)
+        +close()
     }
     class LostSignals {
         <<in memory only>>
@@ -143,6 +153,8 @@ classDiagram
         +datetime explained_at
         +str decision
         +datetime decided_at
+        +explain()
+        +decide(decision)
     }
     class PollVote {
         +int id
@@ -325,6 +337,10 @@ classDiagram
         +int poll_id
         +int moved_from
         +end()
+        +start()
+        +end()
+        +leave_out()
+        +move_to_next_class(position)
     }
     class PartTopic {
         +int part_id
@@ -346,6 +362,38 @@ classDiagram
         +bool summary_seen
         +bool finished
     }
+    class RoomCheck {
+        +int scanned
+        +int people
+        +int no_phone
+        +int late
+        +status
+        +message
+    }
+    class RotatingCode {
+        +int lecture_id
+        +at(moment)
+        +accepts(code, moment)
+    }
+    class PartKind {
+        +bool has_clock
+        +bool takes_signals
+        +start(db, part, user)
+        +stop(part)
+        +extend(part)
+        +require_vote_allowed()
+    }
+    class TimedPart
+    class Task
+    class Break
+    class Question
+    PartKind <|-- TimedPart
+    TimedPart <|-- Task
+    TimedPart <|-- Break
+    PartKind <|-- Question
+    ClassPart ..> PartKind : kind
+    Session ..> RoomCheck : approve_attendance
+    RotatingCode ..> Session : lecture_id
     Course "1" *-- "*" Session : sessions
     Course "1" *-- "*" Assignment : assignments
     Course "1" *-- "*" StudentCourse : students
@@ -424,15 +472,15 @@ A filled diamond means "belongs to and is deleted with". A plain arrow is an opt
 | Identity | `auth.identify`, `auth.current_user`, `roster.import_csv`, `mail.send_code`, `limits.count_and_check` |
 | Who may enter | `members.compare`, `members.apply`, `members.blocked`, `invites.is_open`, `sandbox.check_action` |
 | Permissions | `common.member_course`, `common.lecturer_course`, `common.lecture_for_member`, `common.lecture_for_lecturer` |
-| QR and attendance | `attendance.qr_at`, `attendance.qr_is_valid`, `attendance.crosscheck`, `attendance.approve_list` |
-| Class plan | `runner.begin`, `runner.finish`, `runner.signal_totals`, `runner.live_view` |
+| QR and attendance | `RotatingCode.at`, `RotatingCode.accepts`, `RoomCheck.status`, `Session.approve_attendance` |
+| Class plan | `PartKind.start`, `PartKind.stop`, `runner.finish`, `runner.signal_totals`, `runner.live_view` |
 | Promised answers | `promises.views`, `promises.waiting`, `promises.open_again` |
 | Home, late, no phone | `exceptions.call_number`, `exceptions.receipt`, `exceptions.lecturer_view` |
 | Where to continue | `resume.for_course`, `resume.reached` |
 | Worth another look | `another_look.reasons`, `another_look.decide`, `another_look.my_retry`, `another_look.ask_in_class`, `evidence.add_requests`, `topic_visibility.shown_places` |
 | Photo estimate | `count.prepare`, `count.ask_gemini`, `count.summarize` |
 | Live | `live.snapshot`, `hub.publish`, `hub.kick` |
-| Polls | `discussion.poll_view`, `discussion.student_safe`, `discussion.require_free` |
+| Polls | `discussion.poll_view`, `discussion.student_safe`, `Poll.start_second_vote`, `Session.require_no_vote` |
 | Slide check | `slide_check.open_check`, `slide_check.decide`, `discussion.check_view`, `planning.bring_back`, `planning.take_off` |
 | Homework | `review.review_once`, `assignments.student_view`, `assignments.set_grade` |
 

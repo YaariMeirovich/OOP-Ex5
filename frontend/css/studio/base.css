@@ -172,7 +172,11 @@ html[dir="rtl"] :is(#current-course-title, #course-description-text, #assignment
 /* A shared test account does not see what the server refuses, and a server without Gemini does not offer it */
 .public-note { display: none; }
 .public-account .public-note { display: block; margin: 0 0 16px; padding: 10px 16px; border-radius: var(--press); background: var(--apricot-2); font-size: 15px; }
-.public-account :is(#btn-enroll, #lecturer-course-actions, .course-card-tools, .rename-btn, #btn-create-assignment, #btn-add-student, .roster-remove, .lecture-delete, #btn-delete-lecture, #photo-estimate) { display: none !important; }
+.public-account :is(#photo-estimate, .assignment-upload, label[for="new-assignment-brief"], label[for="edit-assignment-file"], #edit-assignment-file, #edit-assignment-current-file, #drop-zone, .sample-course-card .course-card-tools),
+.public-account.in-sample-course :is(.rename-btn, .roster-remove) { display: none !important; }
+.ask-choices:not(.hidden) { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.public-only { display: none; }
+.public-account .public-only { display: block; }
 .no-ai .needs-ai { display: none; }
 
 @media (max-width: 640px), (pointer: coarse) {

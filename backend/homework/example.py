@@ -1,8 +1,6 @@
 """An invented homework for the local demo, so the approved versions and the text comparison have something to show.
 
-Every name and answer is invented, the title says so, and nothing here came from an AI. The public test site does not
-get it: its visitors cannot upload. The texts are in core/example_texts.py."""
-import uuid
+Every name and answer is invented, the title says so, and nothing here came from an AI. The texts are in core/example_texts.py."""
 from datetime import timedelta
 
 from backend.core import models
@@ -25,22 +23,15 @@ def add(session_factory, course_id: str, students: list[str], words=EN):
             for number, (email, text) in enumerate(zip(students, (first, linked, first))))
         approve(corrected, "75", words.feedback_first)
         archive(corrected, {"items": [{"text": point, "done": True, "note": ""} for point in words.checklist], "due_date": None})
-        corrected.stored_path = keep(better)
+        corrected.stored_path = uploads.store_text(better, "submission", ".py")
         corrected.extracted_text, corrected.submitted_at = better, now - timedelta(days=2)
         approve(corrected, "95", words.feedback_better)
         approve(approved, "90", words.feedback_linked)
 
 
-def keep(text: str) -> str:
-    uploads.ROOT.mkdir(parents=True, exist_ok=True)
-    name = f"submission-{uuid.uuid4().hex}.py"
-    (uploads.ROOT / name).write_text(text, encoding="utf-8")
-    return name
-
-
 def submit(db, homework, email, text, moment) -> models.Submission:
     work = models.Submission(assignment_id=homework.id, student_email=email, filename="stack.py", submitted_at=moment,
-                             stored_path=keep(text), extracted_text=text,
+                             stored_path=uploads.store_text(text, "submission", ".py"), extracted_text=text,
                              ai_status="pending_configuration", history=[])
     db.add(work)
     db.flush()

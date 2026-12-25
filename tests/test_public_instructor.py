@@ -141,9 +141,93 @@ def test_every_other_change_is_refused(stage):
             if not (answer.status_code == 403 and sandbox.REFUSED in answer.text):
                 opened.add(path)
     assert not [p for p in opened if any(word in p for word in (
-        "/slides", "/photos", "/zoom", "/summarize", "/assignments", "/submissions", "/students", "/join-requests"))]
-    assert "/api/courses" not in opened and "/api/courses/{course_id}" not in opened
-    assert "/api/sessions/{session_id}" not in opened  # no deleting, and no renaming on the page of others
+        "/slides", "/photos", "/zoom", "/summarize", "/comparison", "/rerun-review"))]
+
+
+def own_course(teacher, title="Mine"):
+    return teacher.post("/api/courses", json={"title": title}).json()["course_id"]
+
+
+def test_a_visitor_manages_a_course_from_start_to_end(stage):
+    """Create, rename, students, lectures, homework, delete: as with a real lecturer account."""
+    teacher, (first, second, _) = stage
+    course = own_course(teacher)
+    here = f"/api/courses/{course}"
+    assert teacher.patch(here, json={"title": "Renamed"}).status_code == 200
+    assert first.post("/api/courses/join", json={"course_id": course}).json()["status"] == "requested"
+    asked = teacher.get(f"{here}/join-requests").json()[0]["email"]
+    assert teacher.post(f"{here}/join-requests", json={"email": asked, "approve": True}).status_code == 200
+    other = LEARNERS[1] + invites.DOMAIN
+    assert teacher.post(f"{here}/students", json={"email": other}).status_code == 200
+    assert second.get(here).json()["title"] == "Renamed"
+    assert teacher.delete(f"{here}/students/{other}").status_code == 200
+    assert second.get(here).status_code == 403
+    lecture = teacher.post("/api/sessions/start", json={"course_id": course}).json()["session_id"]
+    assert teacher.get(f"{here}/next-class").json()["parts"] == []  # nothing was planned by somebody else
+    assert teacher.delete(f"/api/sessions/{lecture}").status_code == 409  # it is live
+    assert teacher.patch(f"/api/sessions/{lecture}", json={"title": "Queues"}).status_code == 200
+    assert teacher.post(f"/api/sessions/{lecture}/close", json={}).status_code == 200
+    assert teacher.delete(f"/api/sessions/{lecture}").status_code == 200
+    assert teacher.delete(here).status_code == 200
+    assert teacher.get("/api/courses").json()[0]["course_id"] == invites.COURSE and len(teacher.get("/api/courses").json()) == 1
+
+
+def test_homework_without_files(stage, db):
+    """A visitor writes homework and grades it. The student hands in our own file, so nobody publishes a file here."""
+    teacher, (student, *_) = stage
+    course = own_course(teacher)
+    teacher.post(f"/api/courses/{course}/students", json={"email": LEARNERS[0] + invites.DOMAIN})
+    fields = {"title": "Stack", "due_date": "2030-01-01", "description": "Write a stack"}
+    new = teacher.post(f"/api/courses/{course}/assignments", data=fields)
+    assert new.status_code == 200
+    task = f"/api/assignments/{new.json()['assignment_id']}"
+    file = {"file": ("x.html", b"<h1>x</h1>")}
+    assert teacher.post(f"/api/courses/{course}/assignments", data=fields, files=file).status_code == 403
+    assert teacher.patch(task, data={**fields, "title": "Stack 2"}).status_code == 200
+    assert teacher.patch(task, data=fields, files=file).status_code == 403
+    assert student.post(f"{task}/submissions", files={"files": ("x.html", b"x")}, data={"sample": "true"}).status_code == 403
+    assert student.post(f"{task}/submissions", data={"note": "x"}).status_code == 400
+    texts = []
+    for grade in ("75", "95"):
+        assert student.post(f"{task}/submissions", data={"sample": "true"}).status_code == 200
+        work = teacher.get(f"{task}/submissions").json()[0]
+        assert teacher.post(f"/api/submissions/{work['id']}/grade", json={"grade": grade, "approved": True, "version": work["version"]}).status_code == 200
+        texts.append(student.get(f"/api/submissions/{work['id']}/file").text)
+        assert student.get(f"{task}/my-submission").json()["llm_grade"] == grade
+    assert texts[0] != texts[1] and all("class Stack" in text for text in texts)
+    assert teacher.post(f"{task}/comparison").status_code == 403
+    assert teacher.delete(task).status_code == 200
+
+
+def test_the_sample_course_stays_for_the_next_visitor(stage):
+    teacher, _ = stage
+    example.prepare(SessionLocal, invites.COURSE)
+    lectures = teacher.get(f"{HERE}/sessions").json()
+    for method, path, body in (("PATCH", HERE, {"title": "x"}), ("DELETE", HERE, None),
+                               ("DELETE", f"{HERE}/students/{LEARNERS[0]}{invites.DOMAIN}", None),
+                               ("DELETE", f"/api/sessions/{lectures[0]['id']}", None),
+                               ("PATCH", f"/api/sessions/{lectures[0]['id']}", {"title": "x"})):
+        answer = teacher.request(method, path, json=body)
+        assert (answer.status_code, answer.json()["detail"]["code"]) == (403, "SAMPLE_COURSE"), path
+    mine = begin(teacher)
+    assert teacher.patch(f"/api/sessions/{mine}", json={"title": lectures[0]["title"]}).status_code == 403
+    teacher.post(f"/api/sessions/{mine}/close", json={})
+    assert teacher.delete(f"/api/sessions/{mine}").status_code == 200  # a lecture that a visitor started
+    assert [item["id"] for item in teacher.get(f"{HERE}/sessions").json()] == [item["id"] for item in lectures]
+
+
+def test_the_oldest_quiet_course_makes_room(stage, monkeypatch):
+    teacher, _ = stage
+    monkeypatch.setattr(sandbox, "KEPT_COURSES", 2)
+    first, second = own_course(teacher, "1"), own_course(teacher, "2")
+    teacher.post("/api/sessions/start", json={"course_id": first})  # somebody is teaching in it
+    third = own_course(teacher, "3")
+    assert [c["course_id"] for c in teacher.get("/api/courses").json()] == [invites.COURSE, first, third] and second != third
+    teacher.post("/api/sessions/start", json={"course_id": third})
+    assert teacher.post("/api/courses", json={"title": "4"}).status_code == 429
+    monkeypatch.setitem(sandbox.LIMITS, models.Assignment, 0)
+    fields = {"title": "T", "due_date": "2030-01-01", "description": "D"}
+    assert teacher.post(f"/api/courses/{third}/assignments", data=fields).status_code == 429
 
 
 def test_no_way_from_the_public_lecturer_to_real_data(stage, app, monkeypatch, db):

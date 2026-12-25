@@ -312,7 +312,7 @@ Db = Annotated[Session, Depends(get_db)]
 
 def profile(user: models.User) -> dict:
     person = {"email": user.email, "name": user.name, "role": user.role}
-    return {**person, "public": True} if invites.is_open(user.email) else person  # the page hides what is refused
+    return {**person, "public": True, "sample_course": invites.COURSE} if invites.is_open(user.email) else person  # the page hides what is refused
 
 
 @router.get("/me")

@@ -28,7 +28,7 @@ function resetSummaryPanel() {
   savedSummaryText = '';
   byId('summary-editor').value = '';
   byId('ai-summary-text').textContent = 'Loading summary…';
-  ['transcript-summary-box', 'slide-summary-box', 'video-summary-progress'].forEach(id => byId(id).classList.add('hidden'));
+  ['transcript-summary-box', 'video-summary-progress'].forEach(id => byId(id).classList.add('hidden'));
   byId('video-summary-status').textContent = '';
   byId('summarize-video-button').disabled = serverFeatures.gemini === false;
 }
@@ -39,9 +39,8 @@ async function loadSessionSummary() {
     const data = await api(`/api/sessions/${sessionId}/summary`);
     if (sessionId !== currentSessionId) return;
     const summary = data.summary || '';
-    byId('summary-saved').classList.toggle('hidden', !summary);
     if (summary) byId('ai-summary-text').innerHTML = `<div data-no-translate>${renderSummaryText(summary)}</div>`;
-    else byId('ai-summary-text').textContent = 'No summary has been saved for this lecture yet.';
+    else byId('ai-summary-text').textContent = 'There is no summary yet.';
     const editor = byId('summary-editor');
     if (editor.value === savedSummaryText) {  // never replace text the lecturer is typing
       const draft = summaryDrafts[lectureKey()] || {text: summary, base: summary};
@@ -53,18 +52,6 @@ async function loadSessionSummary() {
   } catch (error) {
     if (sessionId === currentSessionId && !savedSummaryText) byId('ai-summary-text').textContent = 'Unable to load summary.';
   }
-}
-
-// Key sentences copied from the slide text by the server. No AI is involved, and the page says so.
-async function loadSlideSummary() {
-  const sessionId = currentSessionId;
-  let slides = [];
-  try { slides = (await api(`/api/sessions/${sessionId}/slide-summary`)).slides.filter(s => s.text); }
-  catch (error) { console.warn('Slide summary unavailable:', error); }
-  if (sessionId !== currentSessionId) return;
-  byId('slide-summary-box').classList.toggle('hidden', !slides.length);
-  byId('slide-summary-list').innerHTML = slides.map(s =>
-    `<li><strong>Slide ${Number(s.slide)}</strong><p dir="auto" data-no-translate>${escapeHtml(s.text)}</p></li>`).join('');
 }
 
 async function generateVideoSummary() {

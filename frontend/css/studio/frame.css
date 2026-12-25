@@ -4,7 +4,7 @@ body:has(#user-badge.hidden) .topbar { display: none; }
 .brand { display: flex; align-items: center; gap: 11px; padding: 0; border: 0; background: none; text-align: start; }
 .brand-mark { width: 42px; height: 33px; flex: none; background: url("/static/art/mark.svg") center / contain no-repeat; }
 html[dir="rtl"] .brand-mark { transform: none; }
-.brand-mark svg, .brand-caption, .side-nav-label, .eyebrow, .form-eyebrow { display: none; }
+.brand-mark svg, .brand-caption, .side-nav-label { display: none; }
 .brand-name { font: 400 21px/1 var(--head); white-space: nowrap; }
 .side-nav { position: relative; display: flex; align-items: center; gap: 4px; min-width: 0; margin-inline-start: 26px; }
 .side-link { display: flex; align-items: center; gap: 8px; min-width: 0; min-height: 44px; padding: 0 14px; border: 0; border-radius: var(--press); background: none; color: inherit; font-weight: 600; }

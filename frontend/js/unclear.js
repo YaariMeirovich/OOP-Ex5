@@ -1,0 +1,84 @@
+/* What was not understood, after the lecture (lecturer only): the topics that Gemini found, and under them the slides
+   that students marked, with their notes. The server sends no names. */
+(function () {
+  const box = byId('unclear-box');
+  let shownFor = 0, asking = false;
+
+  async function load() {
+    const session = currentSessionId;
+    if (!session || currentUser?.role !== 'lecturer' || currentSessionIsActive) return;
+    if (shownFor !== session) { shownFor = session; asking = false; box.replaceChildren(); delete box.dataset.signature; }
+    try {
+      const data = await api(`/api/sessions/${session}/unclear`);
+      if (session === currentSessionId) draw(data);
+    } catch (error) { if (!box.childElementCount) box.replaceChildren(makeNode('p', 'course-empty', 'Could not load this part.')); }
+  }
+
+  const students = count => (count === 1 ? '1 student' : `${count} students`);
+  function openSlide(slide) {
+    SCLive.show(slide);
+    byId('live-stage').scrollIntoView({block: 'nearest'});
+  }
+
+  function draw(data) {
+    const signature = JSON.stringify([data, asking]);
+    if (box.dataset.signature === signature) return;
+    box.dataset.signature = signature;
+    box.replaceChildren();
+    if (!data.slides.length) {
+      box.append(makeNode('p', 'course-empty', 'Nobody marked a slide or asked a question in this lecture.'));
+      return;
+    }
+    if (data.report) box.append(topics(data.report));
+    if (data.can_ask_ai) {
+      const button = makeButton(data.report ? 'btn btn-quiet btn-sm' : 'btn btn-ink', asking ? 'The AI is writing…' : data.report ? 'Write the topics again' : 'Find the topics with AI', askGemini);
+      button.disabled = asking;
+      box.append(button);
+    }
+    box.append(makeNode('h4', '', 'By slide'), ...data.slides.map(slideRow));
+  }
+
+  function topics(report) {
+    const part = makeNode('div', 'un-report'), list = makeNode('ol', 'un-topics');
+    report.topics.forEach(topic => {
+      const row = makeNode('li');
+      row.append(userText('strong', '', topic.title));
+      if (topic.why) row.append(userText('p', '', topic.why));
+      if (topic.idea) { const idea = makeNode('p', 'un-idea'); idea.append(makeNode('b', '', 'An idea for next time:'), ' ', userText('span', '', topic.idea)); row.append(idea); }
+      if (topic.slides.length) { const links = makeNode('div', 'un-links'); links.append(...topic.slides.filter(Boolean).map(slide => makeButton('link-btn', `Slide ${slide}`, () => openSlide(slide)))); row.append(links); }
+      list.append(row);
+    });
+    part.append(userText('p', 'un-overview', report.overview), list, makeNode('p', 'sc-hint', 'Written by AI from the notes and questions of the students. It can be wrong.'));
+    return part;
+  }
+
+  function slideRow(row) {
+    const node = makeNode('article', 'un-slide'), head = makeNode('div', 'un-head'), title = makeNode('div', 'un-title');
+    title.append(makeNode('strong', '', row.slide ? `Slide ${row.slide}` : 'General'));
+    if (row.title) title.append(userText('span', '', row.title));
+    head.append(title);
+    if (row.students) head.append(makeNode('span', 'un-count', `${students(row.students)} did not understand`));
+    node.append(head);
+    if (row.notes.length) { const notes = makeNode('ul', 'un-notes'); notes.append(...row.notes.map(note => userText('li', '', note))); node.append(notes); }
+    const links = makeNode('div', 'un-links');
+    if (row.slide) links.append(makeButton('link-btn', 'See the slide', () => openSlide(row.slide)));
+    if (row.questions) links.append(makeButton('link-btn', row.questions === 1 ? '1 question' : `${row.questions} questions`, () => SCLive.pick(row.slide)));
+    if (links.childElementCount) node.append(links);
+    return node;
+  }
+
+  async function askGemini() {
+    const session = currentSessionId;
+    asking = true;
+    const redraw = async work => { try { return await work(); } catch (error) { showToast(error.message, true); } finally { asking = false; } };
+    box.querySelectorAll('button.btn').forEach(button => { button.disabled = true; button.textContent = 'The AI is writing…'; });
+    const data = await redraw(() => api(`/api/sessions/${session}/unclear/report`, {method: 'POST'}));
+    if (session !== currentSessionId) return;
+    delete box.dataset.signature;
+    if (data) draw(data); else load();
+  }
+
+  document.addEventListener('sc:lecture', load);
+  // The report is written in the background when a lecture ends, and later questions change the numbers.
+  document.addEventListener('sc:state', ({detail: {state, prev}}) => { if (prev && !state.is_active && !asking) load(); });
+}());

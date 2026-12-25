@@ -25,11 +25,9 @@ function loginEmail() { return byId('email-input').value.trim().toLowerCase(); }
 async function loadServerFeatures() {
   try { serverFeatures = await api('/api/health'); } catch (error) { console.warn('Server status unavailable:', error); }
   byId('demo-note').classList.toggle('hidden', !serverFeatures.demo);
-  // Without a mail service a code never arrives: the way in stays in its place, switched off and with the reason.
-  const noMail = !serverFeatures.demo && serverFeatures.email === false;
-  byId('mail-on').classList.toggle('hidden', noMail);
-  byId('mail-off').classList.toggle('hidden', !noMail);
-  ['email-input', 'otp-request'].forEach(id => { byId(id).disabled = noMail; });
+  // Without a mail service a code never arrives, so the test accounts are the only way in.
+  const noMail = !serverFeatures.demo && serverFeatures.email === false && serverFeatures.invites;
+  ['email-way', 'or-email'].forEach(id => byId(id).classList.toggle('hidden', noMail));
   if (serverFeatures.invites) loadInviteAccounts();
   else if (serverFeatures.demo) showTryRoles(['instructor', 'learner1'], []);
   byId('signup-note').classList.toggle('hidden', !serverFeatures.signup);
@@ -209,12 +207,10 @@ function enterApp(user, reloaded = false) {
   // Half-written forms wait for the same person after a session ends, and never for somebody else.
   if (lastUser && lastUser !== user.email) {
     document.querySelectorAll('#assignment-create-form, #edit-assignment-form, #poll-compose-form, .forum-composer').forEach(form => form.reset());
-    byId('course-title').value = '';
   }
   lastUser = user.email;
   currentUser = user;
   try { localStorage.setItem('smartclass-signed-in', '1'); localStorage.setItem('smartclass-account', user.email); } catch (e) {}
-  const isLecturer = user.role === 'lecturer';
   document.body.classList.toggle('public-account', Boolean(user.public));
   stopOtpTimer();
   showDemoCode(null);
@@ -226,10 +222,6 @@ function enterApp(user, reloaded = false) {
   byId('badge-role').textContent = user.role;
   byId('badge-avatar').textContent = user.name.split(/\s+/).map(part => part[0]).slice(0, 2).join('').toUpperCase();
   byId('dashboard-user-name').textContent = user.name;
-  byId('account-type').textContent = isLecturer ? 'Lecturer account' : 'Student account';
-  byId('dashboard-role-copy').textContent = isLecturer
-    ? 'Manage your courses, start classroom sessions, and organize assignments.'
-    : 'Pick up where you left off and keep your learning moving forward.';
   notificationInitialized = false;
   loadNotifications();
   startAutoSync();
@@ -272,14 +264,11 @@ function startOtpTimer(seconds) {
 }
 
 async function logout() {
-  if (!await SCStudy.readyToSignOut()) return;  // unsaved notes
   if (hasSummaryDraft() && !confirm('A lecture summary is not saved yet. Sign out and lose it?')) return;
   try { await api('/api/auth/logout', {method: 'POST'}); }
   catch (error) { return showToast('Could not sign out. Check your connection and try again.', true); }
   showSignIn();
-  SCStudy.forgetDrafts();
-  SCAgain.forget();  // the "I'm lost" marks of this device
-  try { [DRAFT, 'smartclass-check'].forEach(key => sessionStorage.removeItem(key)); } catch (e) {}  // the question somebody was writing
+  try { sessionStorage.removeItem(DRAFT); } catch (e) {}  // the question somebody was writing
   forgetSummaryDrafts();
   byId('email-input').value = '';
 }

@@ -118,14 +118,14 @@ async function openNotification(note) {
     if (note.target_type === 'session' && note.target_id) {
       await openLecture(note.target_id);
       // The text of the question is in the notification, so the page goes to the question itself.
-      if (note.kind === 'promise') { setSessionTab('forum'); showQuestionLike(note.message); }
-      else if (/^forum_/.test(note.kind)) setSessionTab('forum');
+      if (/^forum_/.test(note.kind)) setSessionTab('forum');
       else if (/poll/.test(note.kind)) setSessionTab('polls');
       return;
     }
     const course = await api(`/api/courses/${encodeURIComponent(note.course_id)}`);
     await openCourseView(course.course_id, course.title, course.description);
-    if (note.kind === 'join_request') byId('course-students-panel').scrollIntoView({behavior: 'smooth', block: 'center'});
+    if (note.kind === 'join_request') showCourseTab('students');
+    if (note.kind === 'course_page') showCourseTab('page');
     if (note.target_type === 'assignment' && note.target_id) {
       const assignment = await api(`/api/assignments/${note.target_id}`);
       openAssignmentView(assignment.id, assignment.title);

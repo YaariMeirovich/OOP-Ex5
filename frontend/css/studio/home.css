@@ -1,64 +1,31 @@
-/* The first page after signing in: what to do now, what comes after it, and the shelf of courses. */
+/* The first page after signing in: the lecture that is live now, and the shelf of courses. */
 #dashboard-section { width: auto; margin: 0; padding: 0 var(--gap); }
 #dashboard-section .page-head { padding: 6px 0 20px; }
 #dashboard-section .page-head h1 { font-size: 40px; }
-#dashboard-section :is(.page-sub, .page-meta) { display: none; }  /* the shelf below shows how many courses there are */
+#dashboard-section .page-sub { display: none; }  /* the shelf below shows how many courses there are */
 #dashboard-section .page-actions { order: 2; }
 #dashboard-section > * { max-width: 1320px; margin-inline: auto; }
 
-.hero { display: grid; grid-template-columns: minmax(0, 1.95fr) minmax(300px, 1fr); gap: 0 48px; min-height: 280px; }
-.hero-now { position: relative; display: flex; flex-direction: column; align-items: flex-start; min-width: 0; padding: 30px 40px; overflow: hidden; border-radius: var(--now); background: var(--ultra); color: #fff; }
-.hero:not(:has(.hero-then)) .hero-now { grid-column: 1 / -1; }
-.hero-now > * { position: relative; z-index: 1; max-width: min(430px, 62%); }
-.hero-now::before { content: ""; position: absolute; inset: 0; background: var(--rings) calc(50% + 230px) bottom / 1500px no-repeat; }
-html[dir="rtl"] .hero-now::before { background-position-x: calc(50% - 230px); }
-.hero-now::after { content: ""; position: absolute; bottom: 0; inset-inline-end: 4px; width: min(64%, 536px); height: 104px; background: url("/static/art/front-row.svg") bottom right / contain no-repeat; }
-html[dir="rtl"] .hero-now::after { background-position: bottom left; }
-.hero-kicker { font-weight: 600; font-size: 16px; }
-.hero-kicker .live-dot { display: inline-block; margin-inline-end: 8px; vertical-align: -4px; }
-.hero-kicker > .live-dot + span { margin-inline-end: 8px; padding: 3px 10px; border-radius: 8px; background: var(--apricot); color: var(--ink); }
-.hero-now h2 { margin: 12px 0 8px; font-size: 42px; line-height: 1.06; overflow-wrap: anywhere; }
-.hero-now p { font-size: 18px; }
-.hero-now .btn { margin-top: auto; background: #fff; color: var(--deep); white-space: normal; }
-.hero-now .btn:hover { background: var(--mist); }
-.hero-now p + .btn, .hero-now h2 + .btn { translate: 0 8px; }
-.hero-now :focus-visible { outline-color: #fff; border-radius: var(--press); }
-.hero-then h2 { margin: 4px 0 8px; font-size: 24px; }
-.hero-more { margin: 10px 0 0; color: inherit; font-size: 15px; }
-.hero-then ul { margin: 0; padding: 0; list-style: none; }
-.hero-row { display: grid; grid-template-columns: 48px minmax(0, 1fr); gap: 16px; align-items: center; width: 100%; padding: 13px 8px; margin-inline: -8px; border: 0; border-radius: var(--press); background: none; text-align: start; }
-.hero-row:hover { background: var(--mist-2); }
-.hero-row strong { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; font-size: 17px; line-height: 1.3; overflow-wrap: anywhere; }
-.hero-row small { color: var(--soft); font-size: 15px; }
-
-/* A square of paper with a drawn sign: the same sign and colour for the same kind of thing on every page */
-:is(.hero-row, .pl-step)::before { content: ""; width: 48px; height: 48px; border-radius: var(--sheet); background: var(--tile, var(--mist)); }
-:is(.hero-row, .pl-step)::after { content: ""; grid-column: 1; grid-row: 1; justify-self: center; width: 25px; height: 25px; background: var(--ink); mask: var(--sign, var(--i-next)) center / contain no-repeat; }
-:is(.hero-row, .pl-step)::before { grid-column: 1; grid-row: 1; }
-.k-talk { --sign: var(--i-lecture); --tile: var(--mist); } .k-task { --sign: var(--i-people); --tile: var(--foam); }
-.k-question { --sign: var(--i-poll); --tile: var(--apricot); } .k-break { --sign: var(--i-break); --tile: var(--off); }
-.k-topic { --sign: var(--i-again); --tile: var(--apricot); }
-:is(.k-practice, .pl-practice) { --sign: var(--i-practice); --tile: var(--foam); }
-:is(.k-due, .pl-due) { --sign: var(--i-work); --tile: var(--mist); }
-:is(.k-prep, .pl-prep-step) { --sign: var(--i-note); --tile: var(--mist); }
-:is(.k-overdue, .pl-overdue) { --sign: var(--i-late); --tile: var(--stop-2); }
-:is(.k-revision, .pl-revision, .k-missed, .pl-missed) { --sign: var(--i-again); --tile: var(--apricot); }
-:is(.k-waiting, .pl-waiting) { --sign: var(--i-question); --tile: var(--mist); }
-:is(.k-confirm, .pl-confirm) { --sign: var(--i-question); --tile: var(--foam); }
-button.pl-live { --sign: var(--i-live); --tile: var(--apricot); }
+/* Only while a lecture is running: the one thing to press */
+.home-live { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 20px 32px; padding: 30px 40px; overflow: hidden; border-radius: var(--now); background: var(--ultra) var(--rings) center bottom / 1500px no-repeat; color: #fff; }
+.home-live > div { min-width: 0; }
+.home-live h2 { margin: 12px 0 6px; font-size: 38px; line-height: 1.06; overflow-wrap: anywhere; }
+.home-live p { font-size: 17px; }
+.home-live .live-word { width: fit-content; padding: 3px 11px; border-radius: 8px; background: var(--apricot); color: var(--ink); font-size: 15px; font-weight: 600; }
+.home-live .btn { flex: none; min-height: 60px; background: #fff; color: var(--deep); font-size: 18px; }
+.home-live .btn:hover { background: var(--mist); }
+.home-live :focus-visible { outline-color: #fff; }
 
 /* ---- The shelf ---- */
+#courses-heading { margin-bottom: 26px; font-size: 30px; }
 #dashboard-section .block { max-width: none; margin: 40px calc(-1 * var(--gap)) 0; padding: 34px max(var(--gap), 50vw - 660px) 0; background: linear-gradient(to top, var(--teal) 34px, var(--foam) 0); min-height: 380px; }
 #dashboard-section .block:has(.empty-state) { background: var(--foam); min-height: calc(100vh - 170px); }
-.block-head { display: flex; align-items: baseline; gap: 14px; margin-bottom: 26px; }
-.block-head h2 { font-size: 30px; }
-.block-head .count-chip { background: none; padding: 0; color: #24505a; font-size: 16px; }
 .waiting-requests { margin: -10px 0 24px; padding: 12px 18px; border-radius: var(--press); background: var(--apricot); }
 #waiting-list bdi + bdi::before { content: ", "; }
 .shelf { display: flex; align-items: flex-end; flex-wrap: wrap; gap: 0 34px; }
 .shelf .empty-state { padding-bottom: 60px; }
-#dashboard-section:has(.shelf .empty-state) :is(#btn-enroll, .inline-create .btn) { background: var(--ultra); color: #fff; }
-#dashboard-section:has(.shelf .empty-state) :is(#btn-enroll, .inline-create .btn):hover { background: var(--deep); }
+#dashboard-section:has(.shelf .empty-state) :is(#btn-enroll, #btn-new-course) { background: var(--ultra); color: #fff; }
+#dashboard-section:has(.shelf .empty-state) :is(#btn-enroll, #btn-new-course):hover { background: var(--deep); }
 .course-card { position: relative; display: flex; flex-direction: column; width: 216px; min-height: 288px; margin-bottom: 34px; padding: 18px 16px 14px 28px; border-radius: 3px 12px 12px 3px; background: var(--field, var(--paper)); color: var(--on, var(--ink)); cursor: pointer; transition: translate .14s; }
 html[dir="rtl"] .course-card { padding: 18px 28px 14px 16px; border-radius: 12px 3px 3px 12px; }
 .shelf:has(.course-card:nth-child(6)) .course-card { margin-bottom: 60px; }
@@ -75,19 +42,15 @@ html[dir="rtl"] .course-card { padding: 18px 28px 14px 16px; border-radius: 12px
 .course-icon { position: absolute; inset: auto 10px 46px 22px; height: 134px; background: var(--art) center bottom / contain no-repeat; pointer-events: none; }
 html[dir="rtl"] .course-icon { inset: auto 22px 46px 10px; }
 .course-icon svg { display: none; }
+.course-card-footer svg { width: 22px; height: 22px; margin-inline-start: auto; }
 .course-card-top { display: contents; }
 .course-notice-count { align-self: flex-start; }
 .course-card-tools { position: absolute; top: 8px; inset-inline-end: 6px; z-index: 3; display: flex; align-items: center; gap: 2px; }
 .course-title { position: relative; display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 4; padding: 0; padding-inline-end: 24px; border: 0; background: none; color: inherit; font: 400 21px/1.12 var(--head); text-align: start; overflow-wrap: anywhere; }
 .course-card:not(:has(.course-card-tools)) .course-title { padding-inline-end: 8px; }
 .course-card :focus-visible { outline-color: currentColor; }
-.course-description { display: none; }
 .course-card-footer { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: auto; min-height: 30px; font-size: 14px; font-weight: 600; }
 .course-card:not(.is-live) .course-card-footer > span:first-child { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-.course-card-actions { display: flex; align-items: center; justify-content: space-between; gap: 6px; flex: 1; }
-.course-card-actions svg { width: 20px; height: 20px; }
-.course-id-copy { min-height: 44px; margin-block: -7px; padding: 0; border: 0; background: none; color: inherit; font-size: 14px; font-weight: 600; }
-.course-id-copy:hover { text-decoration: underline; text-underline-offset: 3px; }
 .is-live .course-card-footer { flex-direction: column; align-items: stretch; margin: auto -16px -14px -16px; padding: 10px 14px; border-end-end-radius: 12px; background: var(--ink); color: #fff; gap: 0; }
 .is-live .course-icon { bottom: 92px; height: 108px; }
 .is-live .course-card-footer > span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -98,11 +61,8 @@ html[dir="rtl"] .course-icon { inset: auto 22px 46px 10px; }
 .course-menu button { display: block; width: 100%; min-height: 44px; padding: 0 12px; border: 0; border-radius: 9px; background: none; text-align: start; font-weight: 500; }
 .course-menu button:hover { background: var(--mist); }
 .course-menu .delete-course-action { color: var(--stop); }
-.inline-create { display: flex; gap: 8px; width: 430px; max-width: 100%; }
-.inline-create .field-control { flex: 1; min-width: 0; }
-.inline-create .btn { background: var(--mist); color: var(--deep); }
 #btn-enroll { background: var(--mist); color: var(--deep); }
-:is(.inline-create .btn, #btn-enroll):hover { background: #cbd5fa; }
+#btn-enroll:hover { background: #cbd5fa; }
 
 /* A short shelf shows its books lying open: title on one side, drawing on the other, all of it on the first screen */
 @media (min-width: 641px) {
@@ -115,23 +75,13 @@ html[dir="rtl"] .course-icon { inset: auto 22px 46px 10px; }
   .shelf:not(:has(.course-card:nth-child(4))) .is-live .course-card-footer { max-width: none; flex-direction: row; align-items: center; gap: 12px; }
 }
 
-@media (max-width: 1023px) {
-  .hero { grid-template-columns: minmax(0, 1fr); gap: 24px; min-height: 0; }
-  .hero-now { min-height: 270px; }
-  .hero-now h2 { font-size: 34px; }
-}
 @media (max-width: 640px) {
   #dashboard-section .page-head { padding: 10px 0 14px; gap: 12px; }
   #dashboard-section .page-head h1 { font-size: 30px; }
   #dashboard-section .page-actions { order: 0; }
-  #dashboard-section .page-head:has(#btn-enroll:not(.hidden)) .page-actions { width: auto; }
-  .hero-now, html[dir="rtl"] .hero-now { margin-inline: calc(-1 * var(--gap)); min-height: 330px; padding: 24px 20px; border-radius: 0 0 28px 28px; }
-  .hero-now > * { max-width: 100%; }
-  .hero-now h2 { font-size: 32px; }
-  .hero-now::before, html[dir="rtl"] .hero-now::before { background-position-x: center; }
-  .hero-now::after, html[dir="rtl"] .hero-now::after { background: url("/static/art/front-row.svg") bottom center / auto 100% no-repeat; height: 72px; width: 100%; inset-inline-end: 0; }
-  .hero-now .btn { margin: 20px 0 82px; width: 100%; translate: none !important; }
-  .hero-then h2 { margin-top: 0; }
+  .home-live { flex-direction: column; align-items: stretch; padding: 22px 20px; }
+  .home-live h2 { font-size: 28px; }
+
   #dashboard-section .block { margin-top: 26px; padding-top: 24px; }
   .shelf { flex-wrap: nowrap; gap: 18px; margin-inline: -16px; padding-inline: 16px; overflow-x: auto; scroll-snap-type: x proximity; }
   .shelf:has(.empty-state) { overflow: visible; }
@@ -140,7 +90,5 @@ html[dir="rtl"] .course-icon { inset: auto 22px 46px 10px; }
   .course-icon { height: 108px; }
   .is-live .course-icon { height: 84px; }
   .course-title { font-size: 19px; }
-  .course-id-copy, .course-menu-btn { min-height: 44px; min-width: 44px; }
-  .inline-create { width: 100%; }
-  .page-actions:has(.inline-create:not(.hidden)) { width: 100%; }
+  .course-menu-btn { min-height: 44px; min-width: 44px; }
 }

@@ -96,7 +96,7 @@ async function createCourseAssignment(event) {
     updateAssignmentBriefName();
     status.textContent = '';
     openCreateAssignmentUI(false);
-    await Promise.all([loadAssignmentsForCourse(),loadCourseOverview(),loadNotifications()]);
+    await Promise.all([loadAssignmentsForCourse(),loadNotifications()]);
     showToast('✓ Assignment published. Students notified.');
   } catch(e) {status.textContent = e.message;}
   finally {btn.disabled=false;btn.textContent='Publish assignment';}

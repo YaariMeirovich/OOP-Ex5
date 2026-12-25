@@ -1,5 +1,5 @@
 /* The lecture is a control room: the slide hangs on the wall and never leaves the eye,
-   and the desk beside it holds what happens now, what comes next, and what the class says. */
+   and the desk beside it holds one thing at a time: attendance, questions or polls. */
 #session-view-section { width: auto; margin: 0; }
 #session-view-section > * { min-width: 0; }
 
@@ -40,15 +40,7 @@
 .ls-nav .btn:last-child:hover { background: var(--mist); }
 .ls-nav .btn[aria-disabled="true"], .ls-nav .btn[aria-disabled="true"]:hover { background: none; box-shadow: inset 0 0 0 1.5px var(--lift); color: #bcc6f9; opacity: 1; cursor: default; }
 .ls-position { min-width: 130px; font-size: 17px; text-align: center; font-variant-numeric: tabular-nums; }
-.ls-nav-note { order: 3; margin-top: 8px; color: #e0e5ff; font-size: 14px; text-align: center; }
 .ls-side > .sc-hint { margin-top: 8px; color: #e0e5ff; font-size: 14px; }
-.ls-readouts { position: relative; display: grid; grid-template-columns: 1fr 1.35fr; overflow: hidden; border-radius: var(--sheet); background: var(--deep); }
-.ls-readout { position: relative; display: flex; align-items: center; gap: 10px; padding: 9px 18px; }
-.ls-readout > span { font-size: 15px; font-weight: 600; }
-.ls-readout strong { font-size: 34px; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; order: -1; }
-.ls-readout small { font-size: 15px; }
-.ls-readouts.has-lost .ls-readout + .ls-readout { background: linear-gradient(to top, var(--burnt) 7px, transparent 0) left bottom / var(--lost, 0%) 100% no-repeat, var(--apricot); color: var(--ink); }
-html[dir="rtl"] .ls-readouts.has-lost .ls-readout + .ls-readout { background-position: right bottom; }
 .ls-offline { position: sticky; top: calc(var(--bar) + 8px); z-index: 29; width: fit-content; max-width: 100%; margin: 0 auto 12px; padding: 9px 18px; border-radius: var(--press); background: var(--ink); color: #fff; font-weight: 600; }
 .ls-upload { display: grid; justify-items: center; align-content: center; gap: 8px; flex: 1; min-height: 340px; padding: 32px 24px; border: 6px solid var(--ink); border-radius: var(--sheet); color: var(--ink); text-align: center; cursor: default; }
 .ls-upload::before { content: ""; width: 74px; height: 74px; background: var(--ultra); mask: var(--i-screen) center / contain no-repeat; }
@@ -71,112 +63,32 @@ html[dir="rtl"] .ls-readouts.has-lost .ls-readout + .ls-readout { background-pos
 .ls-return { position: sticky; top: var(--bar); z-index: 30; display: flex; align-items: center; justify-content: space-between; gap: 10px 16px; padding: 10px 28px; background: var(--apricot); font-weight: 600; }
 .ls-return p { display: flex; flex-wrap: wrap; column-gap: 6px; }
 .ls-vote-bar { position: sticky; bottom: 0; z-index: 30; display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 10px 20px; background: var(--apricot); font-weight: 600; }
-#vote-bar:not(.hidden) ~ #task-bar { display: none; }
-#task-bar { background: var(--foam); }
-#task-bar .rn-clock { margin-inline-start: auto; font-size: 22px; }
 #session-view-section:has(:is(textarea:not(:placeholder-shown), select, input:not([type="checkbox"], [type="file"], :placeholder-shown)):focus) .ls-vote-bar { visibility: hidden; }
 html:has(.ls-vote-bar:not(.hidden)) { scroll-padding-bottom: 96px; }
 html:has(.ls-vote-bar:not(.hidden)) #app-toast { bottom: 92px; }
 
 /* ---- After class: where the questions were ---- */
-.ls-heat { flex: none; margin-top: 18px; }
-.ls-heat h3 { font-size: 24px; }
-.ls-heat .sc-hint { color: #e0e5ff; }
-.ls-heat-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 8px; margin-top: 14px; }
-.ls-heat-grid.ls-with-lost { grid-template-columns: repeat(auto-fill, minmax(156px, 1fr)); }
-.ls-heat-cell { display: grid; align-content: start; justify-items: start; min-height: 88px; padding: 10px 14px; border: 0; border-radius: var(--sheet); background: color-mix(in srgb, var(--apricot) calc(var(--heat) * 2.2), #fff); color: var(--ink); text-align: start; }
-.ls-heat-cell span { font-size: 15px; font-weight: 600; }
-.ls-heat-cell strong { font-size: 28px; font-weight: 700; line-height: 1.15; }
-.ls-heat-cell small { font-size: 14px; }
-.ls-heat-lost { color: #74310a; font-weight: 600; }
-.ls-heat-cell:hover { box-shadow: inset 0 0 0 3px var(--ink); }
-.ls-heat-cell[aria-current="true"] { box-shadow: 0 0 0 3px var(--apricot); }
-.ls-heat-cell[aria-pressed="true"] { box-shadow: 0 0 0 3px var(--ink), 0 0 0 6px #fff; }
 
 /* ---- The desk ---- */
-.room-keys, .session-tabs { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; background: var(--paper); }
-:is(.room-keys, .session-tabs) button { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-width: 0; min-height: 70px; padding: 4px 2px; border: 0; background: none; color: var(--soft); font-size: 14px; font-weight: 600; }
-:is(.room-keys, .session-tabs) button::before { content: ""; width: 23px; height: 23px; background: currentColor; mask: var(--sign) center / contain no-repeat; }
-:is(.room-keys, .session-tabs) button:hover { background: var(--mist-2); color: var(--deep); }
-:is(.session-tabs button.active, .room-keys [aria-current]) { background: var(--mist); color: var(--deep); }
-#session-view-section[data-at]:not([data-at="talk"]) .session-tabs button.active:not(:hover) { background: none; color: var(--soft); }
-:is(.room-keys, .session-tabs) button:focus-visible { outline-offset: -4px; }
-[data-key="plan"] { --sign: var(--i-plan); } [data-key="attendance"] { --sign: var(--i-qr); } [data-key="lesson"] { --sign: var(--i-lecture); }
+.session-tabs { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; background: var(--paper); }
+.session-tabs button { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-width: 0; min-height: 70px; padding: 4px 2px; border: 0; background: none; color: var(--soft); font-size: 14px; font-weight: 600; }
+.session-tabs button::before { content: ""; width: 23px; height: 23px; background: currentColor; mask: var(--sign) center / contain no-repeat; }
+.session-tabs button:hover { background: var(--mist-2); color: var(--deep); }
+.session-tabs button.active { background: var(--mist); color: var(--deep); }
+.session-tabs button:focus-visible { outline-offset: -4px; }
+#tab-unclear { --sign: var(--i-lost); } #tab-attendance { --sign: var(--i-qr); }
 #tab-forum { --sign: var(--i-question); } #tab-polls { --sign: var(--i-poll); } #tab-summary { --sign: var(--i-summary); }
 .tab-badge { position: absolute; top: 5px; inset-inline-start: calc(50% + 6px); }
-.room-keys [data-key="lesson"], #session-view-section:not([data-role="lecturer"]) .room-keys { display: none; }
 
-.rn { background: var(--paper); }
-.rn-staff { display: grid; }
-.rn-label { font-size: 15px; font-weight: 600; }
-.rn-label:empty { display: none; }
-.rn-now { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px 16px; align-items: start; padding: 20px 24px; background: var(--foam); }
-.rn-now .rn-label { color: var(--teal-ink); }
-.rn-now .rn-what strong { font: 400 21px/1.22 var(--head); }
-.rn-time { display: flex; flex-direction: column; align-items: flex-end; }
-.rn-clock { font-size: 50px; font-weight: 700; line-height: 1; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
-.rn-clock.rn-over, .rn-up { color: var(--stop); }
-.rn-up { font-weight: 600; }
-.rn-in { font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; }
-.rn-totals { grid-column: 1 / -1; font-weight: 600; }
-.rn-now .rn-actions { grid-column: 1 / -1; display: flex; gap: 8px; }
-.rn-now .rn-actions .btn { flex: 1; min-height: 44px; padding-inline: 10px; }
-.rn-now .rn-actions .btn-quiet { background: #fff; }
-.rn-now .rn-actions .btn-quiet:hover { background: var(--mist); }
-.rn-taught { display: grid; gap: 12px; padding: 16px 24px; border-top: 1px solid var(--hair); background: var(--mist); }
-.rn-taught .rn-actions { display: flex; gap: 8px; }
-.rn-taught .rn-actions .btn { flex: 1; min-height: 44px; padding-inline: 10px; background: #fff; }
-.rn-next { display: grid; gap: 14px; padding: 20px 24px; }
-.rn-next .rn-label { color: var(--ultra); }
-.rn-next .rn-what strong { font: 400 21px/1.22 var(--head); }
-.rn-next .btn { width: 100%; }
-.rn-now ~ .rn-next .rn-what strong { font: 600 17px/1.3 var(--text); }
-.rn-foot { display: flex; align-items: center; flex-wrap: wrap; gap: 2px 18px; padding: 0 24px 14px; font-size: 15px; }
-.rn-foot > span { flex-basis: 100%; color: var(--soft); }
-.rn-staff:not(:has(.rn-next)) .rn-foot { padding-top: 16px; }
-.rn-staff > .rn-form { margin: 0 24px 20px; padding: 18px; }
-.rn-staff > .rn-list { margin: 0; padding: 4px 24px 16px; }
-.rn > details { padding: 6px 24px 10px; }
-.rn > details > summary { display: flex; align-items: center; gap: 12px; min-height: 60px; }
-.rn > details h2 { font-size: 23px; }
-.rn > details > summary::after, .pl-live summary::after, .ax-card > summary::after { content: ""; flex: none; width: 24px; height: 24px; margin-inline-start: auto; background: var(--ultra); mask: var(--i-down) center / contain; }
-:is(.rn > details, .pl-live, .ax-card)[open] > summary::after { transform: rotate(180deg); }
-#session-view-section .rn-list li { grid-template-columns: 40px minmax(0, 1fr); gap: 0 14px; min-height: 60px; }
-#session-view-section .rn-list li:not(.editing)::before { width: 40px; height: 40px; font-size: 17px; grid-row: 1 / 3; }
-#session-view-section .rn-list li:not(:last-child, .editing)::after { inset-inline-start: 18px; }
-#session-view-section .rn-list .rn-actions { grid-column: 2; }
+.ax-card > summary::after { content: ""; flex: none; width: 24px; height: 24px; margin-inline-start: auto; background: var(--ultra); mask: var(--i-down) center / contain; }
+.ax-card[open] > summary::after { transform: rotate(180deg); }
 
 /* the student: the task fills the screen until it is done */
-.rn-task { display: grid; gap: 14px; padding: 22px 24px 24px; background: var(--foam); }
-.rn-task .rn-what strong { font: 400 25px/1.2 var(--head); }
-.rn-task .rn-time { align-items: flex-start; }
-.rn-task .rn-clock { font-size: 66px; }
-.rn-signals { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
-.rn-signals .btn { min-height: 64px; padding: 6px; background: #fff; color: var(--ink); white-space: normal; line-height: 1.2; }
-.rn-signals .btn:hover { background: var(--mist-2); }
-.rn-signals .btn[aria-pressed="true"] { background: var(--ink); color: #fff; }
-.rn-signals .btn[aria-pressed="true"]::before { content: "✓"; }
-.rn-task .sc-hint { color: #24505a; }
-.rn-line { padding: 14px 24px; overflow-wrap: anywhere; background: var(--mist); }
 
 /* ---- Topics of the plan inside the lecture ---- */
-#lecture-plan:empty { display: none; }
-.pl-live { padding: 0 24px; background: var(--mist-2); }
-.pl-live[open] { padding-bottom: 20px; }
-.pl-live summary { display: flex; align-items: center; flex-wrap: wrap; gap: 2px 12px; min-height: 62px; }
-.pl-live-title { font: 400 21px var(--head); }
-.pl-live h3 { font-size: 19px; }
-.pl-live-prep { padding: 12px 0; }
-.pl-live .pl-plan { margin-top: 8px; }
-.pl-after { display: grid; justify-items: start; gap: 12px; padding: 22px 24px; background: var(--mist); }
-.pl-after h2 { font-size: 23px; }
-.pl-after .po-list { width: 100%; }
-.pl-after .btn { background: var(--ultra); color: #fff; }
 
 /* ---- Attendance on the desk ---- */
 .sc-live-tools { padding: 18px 24px 24px; background: var(--paper); }
-.sc-live-title h2 { font-size: 23px; }
-.sc-live-title p, .live-indicator { display: none; }
 .att-steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 12px 0 16px; padding: 0; list-style: none; }
 .att-steps li { display: block; padding-top: 10px; border-top: 6px solid var(--off); color: var(--soft); font-size: 14px; font-weight: 600; line-height: 1.3; }
 .att-steps b { display: none; }
@@ -199,11 +111,6 @@ html:has(.ls-vote-bar:not(.hidden)) #app-toast { bottom: 92px; }
 .sc-attendance-card > .sc-card-eyebrow { display: none; }
 .sc-live-number { display: flex; align-items: baseline; gap: 10px; }
 .sc-live-number strong { font-size: 44px; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; }
-.checkin-share { margin-top: 6px; font-size: 15px; }
-.checkin-share .timer-track { height: 10px; }
-.checkin-share .timer-fill { background: var(--teal); }
-#lecturer-active-tools:not([data-stage="qr"]) .checkin-next { display: none; }
-.checkin-next { margin-top: 10px; color: var(--soft); }
 .sc-checkin-list { display: grid; gap: 2px; max-height: 260px; margin-top: 8px; overflow: auto; }
 .sc-checkin-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 0; border-bottom: 1.5px solid var(--hair); }
 .sc-checkin-row span { min-width: 0; overflow-wrap: anywhere; }
@@ -260,6 +167,8 @@ html:has(.ls-vote-bar:not(.hidden)) #app-toast { bottom: 92px; }
 #mobile-photo-link { display: inline-flex; align-items: center; min-height: 44px; }
 #session-attendance-summary:not(.hidden) { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 16px; padding: 18px 24px; background: var(--foam); font-weight: 600; }
 #session-attendance-summary.uncounted { background: var(--mist-2); }
+.summary-actions a.link-btn { padding-inline: 16px; background: #fff; text-decoration: none; }
+.checkin-card:has(.checkin-card-msg.ok) > :is(h2, .panel-sub) { display: none; }
 .summary-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 16px; }
 
 /* At home, late, without a phone */
@@ -326,70 +235,27 @@ html:has(.ls-vote-bar:not(.hidden)) #app-toast { bottom: 92px; }
 .ax-row { display: flex; gap: 8px; width: 100%; }
 .ax-row .field-control { flex: 1 1 110px; min-width: 0; max-width: 200px; font-size: 22px; font-weight: 600; letter-spacing: .12em; text-align: center; }
 
-/* ---- Where to continue, inside the lecture ---- */
-.rs { padding: 14px 24px; background: var(--apricot-2); }
-.rs-line { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 18px; padding: 4px 0; }
-.rs-state, .rs-numbers { font-size: 15px; }
-.rs-title { font-size: 19px; }
-.rs .rs-news { margin-top: 4px; }
-/* During class on a phone this is one line, so "I'm lost" stays on the first screen. */
-@media (max-width: 640px) {
-  #session-view-section:has(.lecture-head.live) .rs { padding: 6px var(--gap); }
-  #session-view-section:has(.lecture-head.live) .rs-line { flex-wrap: nowrap; gap: 8px; }
-  #session-view-section:has(.lecture-head.live) .rs-state { font-size: 14px; }
-  #session-view-section:has(.lecture-head.live) .rs-actions { display: flex; flex: none; gap: 4px; }
-  #session-view-section:has(.lecture-head.live) .rs-actions button { min-height: 44px; padding-inline: 10px; font-size: 15px; }
-}
-@media (max-width: 400px) { .sn-hint { display: none; } }
-
-/* ---- A private note under the slide ---- */
-.sn { background: var(--paper); }
-.sn-line { display: flex; align-items: stretch; }
-.sn-toggle { flex: 1; display: flex; align-items: center; gap: 12px; min-width: 0; min-height: 60px; padding: 6px 24px; border: 0; background: none; text-align: start; }
-.sn-toggle::before { content: ""; flex: none; width: 24px; height: 24px; background: var(--ultra); mask: var(--i-note) center / contain; }
-.sn-toggle strong { flex: none; }
-.sn-preview { overflow: hidden; color: var(--soft); text-overflow: ellipsis; white-space: nowrap; }
-.sn-toggle .st-chevron { flex: none; margin-inline-start: auto; }
-.sn-bookmark { display: grid; place-items: center; flex: none; width: 62px; border: 0; background: var(--mist-2); color: var(--soft); }
-.sn-bookmark svg { width: 24px; height: 24px; fill: none; }
-.sn-bookmark:hover { background: var(--mist); }
-.sn-bookmark[aria-pressed="true"] { background: var(--apricot); color: var(--ink); }
-.sn-bookmark[aria-pressed="true"] svg { fill: currentColor; }
-.sn-body { padding: 0 24px 8px; }
-.sn-foot { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0 14px; }
-.sn-state { padding: 0 24px 12px; color: var(--soft); font-size: 15px; }
-:is(.sn-state, .sn-conflict):empty { display: none; }
-.sn-problem { color: var(--apricot-ink); font-weight: 600; }
-.sn-conflict { display: grid; gap: 8px; margin-top: 10px; padding: 16px 18px; border-radius: var(--sheet); background: var(--apricot-2); }
-.sn-theirs { max-height: 160px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; }
-.sn-buttons { display: flex; flex-wrap: wrap; gap: 8px; }
-.sn-back { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 14px; padding: 10px 24px; background: var(--foam); color: var(--ink); }
-.ls-board + .sn-back { order: 1; margin-top: 12px; padding-inline: 16px; }
-.live-stage .sn-back .btn { background: #fff; color: var(--deep); }
-.live-stage .sn-back :focus-visible { outline-color: var(--ink); }
 .lecture-danger { padding: 18px 24px 40px; }
 
 /* ==== The room on a computer: the wall stays, the desk scrolls ==== */
 @media (min-width: 1180px) and (min-height: 600px) {
-  #session-view-section { --desk: 416px; display: grid; grid-template-columns: minmax(0, 1fr) calc(var(--desk) * .4) calc(var(--desk) * .6); grid-template-rows: repeat(18, auto) 1fr; min-height: calc(100vh - var(--bar)); background: linear-gradient(to left, var(--paper) var(--desk), var(--ultra) 0); }
+  #session-view-section { --desk: 416px; display: grid; grid-template-columns: minmax(0, 1fr) var(--desk); grid-template-rows: repeat(18, auto) 1fr; min-height: calc(100vh - var(--bar)); background: linear-gradient(to left, var(--paper) var(--desk), var(--ultra) 0); }
   html[dir="rtl"] #session-view-section { background: linear-gradient(to right, var(--paper) var(--desk), var(--ultra) 0); }
-  /* While people come in, the code has the first place on the desk. When a part is running, the part has it. */
-  #session-view-section:not(:has(.rn-now, .rn-taught)) > #lecturer-active-tools[data-stage="qr"] { order: -1; }
   #lecturer-active-tools[data-stage="qr"] #live-qr-img { width: 216px; }
   /* After class the wall becomes a small screen at the side, and the room goes to what is read and written */
   #session-view-section[data-role="lecturer"]:has(.lecture-head:not(.live)) { --desk: calc(100% - 500px); }
-  #session-view-section[data-role="lecturer"]:has(.lecture-head:not(.live)) > :not(.lecture-head, .live-stage, .room-keys, .session-tabs, #live-return, #session-attendance-summary) { padding-inline: 40px; }
+  #session-view-section[data-role="lecturer"]:has(.lecture-head:not(.live)) > :not(.lecture-head, .live-stage, .session-tabs, #live-return, #session-attendance-summary) { padding-inline: 40px; }
   #session-view-section[data-role="lecturer"]:has(.lecture-head:not(.live)) .session-extras-grid .session-extra-card { padding-inline: 0; }
   #session-view-section[data-role="lecturer"]:has(.lecture-head:not(.live)) .ax-card > :is(summary, *) { margin-inline: 0; padding-inline: 0; }
-  #session-view-section[data-role="lecturer"]:has(.lecture-head:not(.live)) .ls-board { flex: none; container-type: normal; }
-  #session-view-section > #attendance-exceptions:has(li.ax-waiting) { order: -1; }
-  .ls-heat { max-height: 34vh; overflow: auto; padding: 4px; }
+  #session-view-section:has(.lecture-head:not(.live)) .ls-board { flex: none; container-type: normal; }
+  #session-view-section:has(.lecture-head:not(.live)) .ls-board img { max-height: calc(100vh - 210px); }
+
   #session-view-section:has(.lecture-head:not(.live)) .ls-body { flex: none; }
-  #session-view-section:has(.lecture-head:not(.live)) .ls-heat { flex: 1 1 auto; min-height: 120px; max-height: none; }
+
   #session-view-section .title-edit { flex-wrap: nowrap; }
   #session-view-section .title-edit input { flex-basis: 80px; }
   #session-view-section .title-edit .btn { flex: none; min-height: 42px; padding-inline: 14px; }
-  #session-view-section > * { grid-column: 2 / -1; }
+  #session-view-section > * { grid-column: 2; }
   #session-view-section .lecture-head { position: sticky; top: 0; grid-column: 1 / -1; grid-row: 1; align-self: start; display: flex; align-items: center; flex-wrap: nowrap; height: var(--bar); margin: calc(-1 * var(--bar)) 396px 0 78px; background: none; pointer-events: none; }
   html[dir="rtl"] #session-view-section .lecture-head { margin: calc(-1 * var(--bar)) 78px 0 396px; }
   #session-view-section .lecture-head :is(button, input, form) { pointer-events: auto; }
@@ -405,61 +271,42 @@ html:has(.ls-vote-bar:not(.hidden)) #app-toast { bottom: 92px; }
   .live-connection:not(.lost) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   #session-view-section > #live-stage { grid-column: 1; grid-row: 2 / -1; align-self: start; }
   #session-view-section > #live-stage { position: sticky; top: var(--bar); height: calc(100vh - var(--bar)); }
-  .ls-board:has(img) { container-type: size; }
-  .ls-board img { max-height: 100cqh; }
+  .lecture-head.live ~ .live-stage .ls-board:has(img) { container-type: size; }
+  .lecture-head.live ~ .live-stage .ls-board img { max-height: 100cqh; }
   #session-view-section > #live-return { grid-column: 1; grid-row: 2; align-self: start; }
   #session-view-section:has(> #live-return) > #live-stage { grid-row: 3 / -1; }
   #session-view-section:has(> #live-return) > #live-stage { top: calc(var(--bar) + 66px); height: calc(100vh - var(--bar) - 66px); }
-  #session-view-section > .room-keys { grid-column: 2; grid-row: 2; }
-  #session-view-section > .session-tabs { grid-column: 3; grid-row: 2; }
-  #session-view-section:not([data-role="lecturer"]) > .session-tabs { grid-column: 2 / -1; }
-  :is(.room-keys, .session-tabs) { position: sticky; top: var(--bar); z-index: 28; box-shadow: 0 2px 0 var(--hair); }
-  #session-view-section > :is(#vote-bar, #task-bar) { grid-column: 2 / -1; align-self: end; }
-  #session-view-section > :not(.lecture-head, #live-stage, #live-return, .room-keys, .session-tabs) { scroll-margin-top: calc(var(--bar) + 78px); }
-  html:has(#session-view-section:not(.hidden)) { scroll-padding-top: calc(var(--bar) + 78px); }
-  #lecturer-active-tools[data-stage]:not([data-stage=""]) { order: 0; }
-}
-/* the list of names of the class is a short aside; the QR has the first place on the desk while people come in */
-@media (min-width: 1180px) and (min-height: 600px) {
-  #session-view-section > .session-extras-grid, #session-view-section > .lecture-danger { grid-column: 2 / -1; }
-}
 
+  .session-tabs { position: sticky; top: var(--bar); z-index: 28; box-shadow: 0 2px 0 var(--hair); }
+  #session-view-section > #vote-bar { align-self: end; }
+  #session-view-section > :not(.lecture-head, #live-stage, #live-return, .session-tabs) { scroll-margin-top: calc(var(--bar) + 78px); }
+  html:has(#session-view-section:not(.hidden)) { scroll-padding-top: calc(var(--bar) + 78px); }
+}
 /* ==== Between a phone and a computer, and the phone itself ==== */
 @media (max-width: 1179px), (max-height: 599px) {
   .lecture-head { padding: 8px var(--gap) 14px; background: var(--porcelain); }
   .live-stage { padding-inline: var(--gap); }
   .ls-board img { max-height: 62vh; }
   .ls-return { padding-inline: var(--gap); }
-  .room-keys { position: static; }
-  #session-view-section:has(.lecture-head.live)[data-role="lecturer"] { display: flex; flex-direction: column; }
 }
-@media (max-width: 1179px), (max-height: 599px) {
-  .rn-now, .rn-next { padding-inline: var(--gap); }
-}
+
 @media (max-width: 1023px) {
   :root { --dock: 68px; }
   #session-view-section { padding-bottom: calc(var(--dock) + 20px); }
   .session-tabs { position: fixed; inset: auto 0 0; z-index: 36; padding-bottom: env(safe-area-inset-bottom); background: var(--ink); }
-  .room-keys, #session-view-section:not([data-role="lecturer"]) .room-keys { position: fixed; display: grid; inset: auto auto 0 0; inset-inline: 0 auto; z-index: 37; padding-bottom: env(safe-area-inset-bottom); background: var(--ink); }
-  html[dir="rtl"] .room-keys, html[dir="rtl"] #session-view-section:not([data-role="lecturer"]) .room-keys { inset: auto 0 0 auto; }
-  .room-keys [data-key="lesson"] { display: flex; }
-  :is(.room-keys, .session-tabs) button:focus-visible { outline-color: #fff; }  /* the bar is as dark as the usual ring */
-  .room-keys [data-key="plan"], #session-view-section:not([data-role="lecturer"]) [data-key="attendance"] { display: none; }
-  .room-keys, #session-view-section:not([data-role="lecturer"]) .room-keys { width: 25%; }
-  .session-tabs { inset-inline: 25% 0; }
-  #session-view-section[data-role="lecturer"] .room-keys { width: 40%; }
-  #session-view-section[data-role="lecturer"] .session-tabs { inset-inline: 40% 0; }
-  :is(.room-keys, .session-tabs) button { min-height: var(--dock); color: #d5e2e8; font-size: 14px; }
-  :is(.room-keys, .session-tabs) button:hover { background: #17414f; color: #fff; }
-  :is(.session-tabs button.active, .room-keys [aria-current], .room-keys [aria-current]:hover) { background: none; color: var(--apricot); }
-  #session-view-section[data-at]:not([data-at="talk"]) .session-tabs button.active:not(:hover) { background: none; color: #d5e2e8; }
+
+  .session-tabs button:focus-visible { outline-color: #fff; }  /* the bar is as dark as the usual ring */
+
+  .session-tabs button { min-height: var(--dock); color: #d5e2e8; font-size: 14px; }
+  .session-tabs button:hover { background: #17414f; color: #fff; }
+  .session-tabs button.active { background: none; color: var(--apricot); }
   .ls-vote-bar { position: fixed; inset-inline: 0; bottom: calc(var(--dock) + env(safe-area-inset-bottom)); }
   html:has(#session-view-section:not(.hidden)) { scroll-padding-bottom: calc(var(--dock) + 16px); }
   /* The ids here are as strong as the rules above, which would win otherwise and put the toast on the bar */
-  html:has(:is(#vote-bar, #task-bar):not(.hidden)) { scroll-padding-bottom: calc(var(--dock) + 84px); }
+  html:has(#vote-bar:not(.hidden)) { scroll-padding-bottom: calc(var(--dock) + 84px); }
   html:has(.ls-vote-bar:not(.hidden)) #session-view-section { padding-bottom: calc(var(--dock) + 90px); }
   html:has(#session-view-section:not(.hidden)) #app-toast { bottom: calc(var(--dock) + 14px + env(safe-area-inset-bottom)); }
-  html:has(:is(#vote-bar, #task-bar):not(.hidden)) #app-toast { bottom: calc(var(--dock) + 82px + env(safe-area-inset-bottom)); }
+  html:has(#vote-bar:not(.hidden)) #app-toast { bottom: calc(var(--dock) + 82px + env(safe-area-inset-bottom)); }
 }
 @media (max-width: 640px) {
   #session-view-section .title-row h1 { font-size: 24px; }
@@ -476,15 +323,10 @@ html:has(.ls-vote-bar:not(.hidden)) #app-toast { bottom: 92px; }
   .ls-position { min-width: 0; font-size: 15px; }
   .ls-return { padding-block: 8px; }
   .ls-return p span:first-child { display: none; }
-  :is(.rn-task, .rn-line, .rn-next, .rn-now, .checkin-card, .ax-mine, .rs, .sc-live-tools, .pl-after, .ax-card > summary, .sn-toggle, #session-attendance-summary:not(.hidden)) { padding-inline: var(--gap); }
+  :is(.checkin-card, .ax-mine, .sc-live-tools, .ax-card > summary, #session-attendance-summary:not(.hidden)) { padding-inline: var(--gap); }
   .checkin-card.is-done { padding: 0; }
   .checkin-card.is-done .att-student-closed { padding-inline: var(--gap); }
   .ax-card > :not(summary) { margin-inline: var(--gap); }
-  .sn-body, .sn-state { padding-inline: var(--gap); }
-  .rn-foot, .rn > details, .pl-live { padding-inline: var(--gap); }
-  .ls-readout { padding-inline: 12px; }
-  .ls-readout > span { font-size: 14px; line-height: 1.2; }
-  .rs-actions .btn { flex: 1 1 auto; }
 }
 @media (max-width: 640px) { #session-view-section .checkin-card.is-done { padding: 0; } }
 @media (max-width: 640px) { .live-connection:not(.lost) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } #session-view-section .lecture-head { position: relative; } }
@@ -501,96 +343,26 @@ html:has(.ls-vote-bar:not(.hidden)) #app-toast { bottom: 92px; }
 @media (max-width: 640px) { .ax-mine { padding-block: 8px; } .ax-receipt { display: flex; flex-wrap: wrap; gap: 0 10px; font-size: 15px; } }
 @media (max-width: 640px) { .ls-pulse.btn { font-size: 25px; } .ls-pulse.on { font-size: 21px; } }
 
-/* ==== Check this slide: one step at a time, in the place under the tabs, with its main key always at the bottom ==== */
-.ls-check { margin-inline-start: auto; }
-.ls-check:empty { display: none; }
-.ls-check .btn { min-height: 44px; padding: 4px 16px; background: #fff; color: var(--deep); }
-.ls-check .btn:hover { background: var(--mist); }
-.ls-check .btn:focus-visible { outline-color: var(--ink); }
-.ls-readout:has(.ls-check:not(:empty)) small { display: none; }
-#session-view-section.checking > :not(.lecture-head, .live-stage, #live-return, .room-keys, .session-tabs, #slide-check, .sr-only) { display: none; }
-#session-view-section.checking .session-tabs button.active:not(:hover, :focus-visible) { background: none; color: var(--soft); }
-.ck { background: var(--paper); }
-.ck-step { display: flex; flex-direction: column; min-height: 100%; }
-.ck-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 14px 24px; background: var(--apricot); }
-.ck-head h2 { font-size: 23px; }
-.ck-head h2:focus { outline: 0; }
-.ck-close { display: grid; place-items: center; flex: none; width: 44px; height: 44px; margin-block: -4px; margin-inline-end: -10px; border: 0; border-radius: var(--press); background: none; font-size: 28px; line-height: 1; }
-.ck-close:hover { background: #ffc190; }
-.ck-body { flex: 1; padding: 18px 24px 20px; }
-.ck-lead { color: var(--soft); }
-.ck-big { font: 400 24px/1.25 var(--head); }
-.ck-question { margin-top: 16px; padding: 14px 16px; border-radius: var(--sheet); background: var(--mist-2); font-weight: 600; overflow-wrap: anywhere; }
-.ck-fact { margin-top: 14px; font-size: 18px; font-weight: 600; line-height: 1.4; text-wrap: balance; }
-.ck-body > .ck-fact:first-child { margin-top: 0; }
-.ck-lost { margin-top: 14px; padding-top: 14px; border-top: 2px solid var(--hair); color: var(--soft); }
-.ck-body > .sc-hint { margin-top: 14px; }
-.ck-decided { margin-bottom: 18px; padding: 14px 16px; border-radius: var(--sheet); background: var(--foam); }
-.ck-decided.ck-next { background: var(--apricot-2); }
-.ck-bars { display: grid; grid-template-columns: max-content minmax(0, 1fr) max-content; align-items: center; gap: 12px; font-size: 15px; font-weight: 600; }
-.ck-bars .sc-poll-results { height: 18px; margin: 0; }
-.ck-bars + .ck-fact { margin-top: 18px; }
-.ck-foot { position: sticky; bottom: 0; display: grid; gap: 8px; padding: 14px 24px 16px; border-top: 2px solid var(--hair); background: var(--paper); }
-.ck-foot .btn { width: 100%; min-height: 50px; }
-.ck-foot .btn[aria-disabled="true"] { opacity: .6; cursor: default; }
-.ck-problem:empty { display: none; }
-.ck-waiting:empty { display: none; }
-.ck-waiting { display: grid; justify-items: start; margin-block-end: 10px; }
-.ck-waiting .link-btn { min-height: 44px; text-align: start; }
-.ck-explain { display: grid; gap: 4px; margin: 14px 0 0; }
-.ck-explain dt { font-size: 15px; font-weight: 600; }
-.ck-explain dd { margin: 0 0 8px; padding: 10px 14px; border-radius: var(--sheet); background: var(--apricot-2); font-weight: 600; overflow-wrap: anywhere; }
-.ck-explain dt:first-child + dd { background: var(--foam); }
-html[dir="rtl"] #slide-check :is(.ck-explain dd, [data-answer]) { text-align: right; }  /* also an answer that is only a number */
-.ck-step textarea { overflow: hidden; resize: none; }
-.ck-answer textarea { min-height: 48px; }
-.ck-problem { display: grid; gap: 8px; color: var(--stop); font-weight: 600; }
-.ck-plan:empty { display: none; }
-.ck-plan { margin-top: 14px; }
-.ck-plan h3 { font: 600 15px/1.3 var(--text); }
-.ck-plan ul { display: grid; gap: 6px; margin: 8px 0 0; padding: 0; list-style: none; }
-.ck-planned { width: 100%; min-height: 46px; padding: 9px 14px; border: 0; border-radius: var(--press); background: var(--mist-2); color: var(--deep); font-weight: 600; line-height: 1.3; text-align: start; overflow-wrap: anywhere; }
-.ck-planned:hover { background: var(--mist); }
-.ck-planned[aria-pressed="true"] { background: var(--deep); color: #fff; }
-.ck-answers { display: grid; gap: 8px; min-width: 0; margin: 0; padding: 0; border: 0; }
-.ck-answers legend { padding: 0; }
-.ck-answer { display: flex; align-items: center; }
-.ck-answer .field-control { flex: 1; min-width: 0; }
-.ck-mark { display: grid; place-items: center start; flex: none; width: 44px; height: 48px; cursor: pointer; }
-.ck-answers .link-btn { justify-self: start; min-height: 44px; margin-inline-start: 44px; }
 .fq-chip.pv-slide { margin-block-end: 6px; margin-inline-end: 6px; background: var(--apricot); color: var(--ink); }
-.ls-heat-check { font-weight: 600; text-wrap: balance; }
-@media (min-width: 1180px) and (min-height: 600px) {
-  #session-view-section > #slide-check { position: sticky; top: calc(var(--bar) + 72px); align-self: start; height: calc(100vh - var(--bar) - 72px); overflow: auto; }
-}
-@media (max-width: 1179px), (max-height: 599px) {
-  .ck-foot { bottom: 0; }
-  #slide-check { order: 1; }
-}
-@media (max-width: 1023px) {
-  .ck-foot { bottom: calc(var(--dock) + env(safe-area-inset-bottom)); }
-  #session-view-section.checking { padding-bottom: var(--dock); }
-  #session-view-section.checking .session-tabs button.active:not(:hover, :focus-visible) { color: #d5e2e8; }
-}
-@media (max-width: 640px) {
-  :is(.ck-head, .ck-body, .ck-foot) { padding-inline: var(--gap); }
-  .ls-readouts:has(.ls-check:not(:empty)) .ls-readout + .ls-readout { flex-wrap: wrap; grid-column: 1 / -1; }
-  .ls-readouts:has(.ls-check:not(:empty)) .ls-check { flex-basis: 100%; margin: 0 0 6px; }
-  .ls-check .btn { width: 100%; }
-}
 
 /* The attendance list already says "present", so the line "You are checked in" makes room for the slides. */
 #student-active-tools.is-done.is-listed { display: none; }
-@media (hover: none), (pointer: coarse) { .ls-keys { display: none; } }
 
-/* The lecturer's phone and tablet while check-in is open: the slide and its buttons come first, and the QR is right under them. */
-@media (max-width: 1179px) {
-  #session-view-section[data-role="lecturer"]:has(.lecture-head.live):has(.ls-board img):has(> #lecturer-active-tools[data-stage]:not([data-stage=""], .hidden)) {
-    > .lecture-head { order: -4; }
-    > #live-return { order: -3; }
-    > #live-stage { order: -2; }
-    &:not(:has(.rn-now)) > #lecturer-active-tools { order: -1; }  /* before the plan, until a part is running */
-    .ls-side > .sc-hint { display: none; }
-    .ls-board img { max-height: 34vh; }
-  }
-}
+/* ---- How many did not understand this slide, and their notes ---- */
+.ls-lost { display: flex; align-items: center; gap: 12px; padding: 10px 18px; border-radius: var(--sheet); background: var(--deep); }
+.ls-lost strong { font-size: 34px; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; }
+.ls-lost span { flex: 1; font-size: 16px; font-weight: 600; }
+.ls-lost small { font-size: 15px; }
+.ls-lost.has-lost { background: var(--apricot); color: var(--ink); }
+.ls-notes { display: grid; gap: 6px; max-height: 21vh; margin: 8px 0 0; padding: 0; overflow: auto; list-style: none; }
+.ls-notes:empty { display: none; }
+.ls-notes li { padding: 9px 16px; border-radius: var(--sheet); background: #fff; color: var(--ink); overflow-wrap: anywhere; }
+.ls-note { display: flex; gap: 8px; margin-top: 10px; }
+.ls-note .field-control { flex: 1; min-width: 0; color: var(--ink); }
+.ls-note .btn { background: #fff; color: var(--deep); }
+
+/* ---- Before checking in there is one thing to do, so nothing else is on the screen ---- */
+#session-view-section.checking-in:not(.hidden) { display: flow-root; background: var(--mist); min-height: calc(100vh - var(--bar)); }
+.checking-in > .checkin-card { max-width: 508px; margin: 0 auto; padding-top: 7vh; }
+.checking-in > .checkin-card h2 { font-size: 36px; }
+#session-view-section > .checkin-card.is-skipped { padding: 10px 24px; }

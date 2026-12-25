@@ -81,10 +81,6 @@
   function drawLecturer(state) {
     const box = byId('attendance-exceptions'), {entries, can_add, call_number} = state.exceptions;
     if (openFor !== state.session_id) { openFor = state.session_id; open = false; }
-    // With the attendance steps while they are open, and beside the one line that replaces them later.
-    const tools = byId('lecturer-active-tools'), done = !state.is_active || state.attendance_approved;
-    const place = done ? byId('session-attendance-summary') : tools.lastElementChild === box ? null : tools;
-    if (done ? place.nextElementSibling !== box : place) done ? place.after(box) : tools.append(box);
     box.classList.remove('hidden');
     last = state;
     const signature = JSON.stringify([state.session_id, state.is_active, state.attendance_approved, state.exceptions]);
@@ -117,7 +113,6 @@
         send('/decide', {method: 'POST', json: {ids: waiting.map(row => row.id), accept: true}})), 'all'));
     }
     if (can_add.length) card.append(addForm(can_add));
-    card.append(makeNode('p', 'sc-hint', 'Only the room is compared with your headcount: check-ins and students without a phone. People at home are not. A late arrival can only explain a higher count.'));
     box.replaceChildren(card);
     if (focus) (box.querySelector(`[data-key="${CSS.escape(focus)}"]`) || summary).focus({preventScroll: true});
   }

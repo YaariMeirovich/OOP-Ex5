@@ -14,13 +14,13 @@ function lectureKey() { return `${currentUser.email}:${currentSessionId}`; }
 // ---- Questions ----
 const GENERAL = 0;  // "not about a slide" in the filters and in the question form
 const forum = {key: '', loaded: false, posts: [], nodes: new Map(), heads: new Map(), drafts: new Map(),
-               onlyOpen: false, slide: null, slidePicked: false, sorted: null, request: 0, timer: null};
-const QUESTION_STATES = {unanswered: 'Unanswered', promised: 'Answer still coming', not_confirmed: 'Not confirmed', got_it: 'Got it', unclear: 'Still unclear'};
+               onlyOpen: false, slide: null, slidePicked: false, request: 0, timer: null};
+const QUESTION_STATES = {unanswered: 'Unanswered', not_confirmed: 'Not confirmed', got_it: 'Got it', unclear: 'Still unclear'};
 
 const ME_TOO_NOTE = 'Only the number is shown, not your name.';
 
 // A post by the lecturer is an announcement, not a question that waits for an answer.
-function isOpenQuestion(post) { return !post.is_lecturer && ['unanswered', 'promised', 'unclear'].includes(post.status); }
+function isOpenQuestion(post) { return !post.is_lecturer && ['unanswered', 'unclear'].includes(post.status); }
 
 // The question somebody is writing survives a reload of this tab. Nothing is kept after it is sent or after signing out.
 const DRAFT = 'smartclass-question';
@@ -42,7 +42,7 @@ function openForumOf(key) {
   if (person(forum.key) !== person(key)) { forum.drafts.clear(); input.value = ''; if (forum.key) keepDraft(''); }  // somebody else signed in here
   else forum.drafts.set(forum.key, input.value);
   input.value = forum.drafts.get(key) || savedDraft(key);
-  Object.assign(forum, {key, loaded: false, posts: [], onlyOpen: false, slide: null, slidePicked: false, sorted: null});
+  Object.assign(forum, {key, loaded: false, posts: [], onlyOpen: false, slide: null, slidePicked: false});
   forum.nodes.clear(); forum.heads.clear();
   byId('session-forum-posts').replaceChildren();
 }
@@ -65,7 +65,7 @@ async function loadSessionForum() {
   }
 }
 
-// Used by the question heatmap: a slide number, GENERAL, or null for every question.
+// A slide number, GENERAL, or null for every question.
 function filterForumBySlide(slide) {
   forum.slide = slide;
   if (forum.loaded) renderForum();
@@ -78,12 +78,8 @@ function renderForum() {
   renderForumFilters();
   refreshSlideChoice();
   byId('forum-name-note').classList.toggle('hidden', currentUser.role === 'lecturer');
-  byId('forum-me-avatar').textContent = initialsOf(currentUser.name || currentUser.email);
   const nodes = [];
-  if (forum.onlyOpen && forum.sorted) {
-    const place = post => forum.sorted.has(post.id) ? forum.sorted.get(post.id) : Infinity;  // later questions go last
-    nodes.push(...shown.slice().sort((a, b) => (place(a) > place(b)) - (place(a) < place(b))).map(forumNode));
-  } else if (forum.onlyOpen) {
+  if (forum.onlyOpen) {
     const slides = [...new Set(shown.map(post => post.slide || GENERAL))].sort((a, b) => (a || Infinity) - (b || Infinity));
     slides.forEach(slide => {
       const group = shown.filter(post => (post.slide || GENERAL) === slide);
@@ -103,14 +99,7 @@ function showQuestion(postId) {
   Object.assign(forum, {slide: null, onlyOpen: false});
   if (forum.loaded && forum.key === lectureKey()) renderForum();
 }
-let wantedText = '';  // from a notification, which knows the first 150 letters and not the number
-function showQuestionLike(text) {
-  wantedText = text;
-  if (forum.loaded && forum.key === lectureKey()) renderForum();
-}
 function goToWantedQuestion() {
-  const like = wantedText && forum.posts.find(post => post.message.startsWith(wantedText));
-  if (like) { wantedText = ''; if (!wantedQuestion) rememberPlace({question: wantedQuestion = like.post_id ?? like.id}); }
   const entry = wantedQuestion && forum.nodes.get(wantedQuestion);
   if (!entry) return;
   wantedQuestion = null;
@@ -142,40 +131,25 @@ function renderForumFilters() {
   const bar = byId('forum-filters');
   const staff = currentUser.role === 'lecturer';
   const open = forum.posts.filter(isOpenQuestion).length;
-  const signature = JSON.stringify([staff, open, forum.onlyOpen, forum.slide, Boolean(forum.sorted), forum.posts.length > 0]);
+  const signature = JSON.stringify([staff, open, forum.onlyOpen, forum.slide, forum.posts.length > 0]);
   if (bar.dataset.signature === signature) return;
   bar.dataset.signature = signature;
   keepFocus(bar, () => {
     bar.replaceChildren();
     if (staff && forum.posts.length) {
       [[false, 'All questions'], [true, `Open questions (${open})`]].forEach(([value, label]) => {
-        const button = makeButton('fq-filter', label, () => { forum.onlyOpen = value; forum.sorted = null; renderForum(); });
+        const button = makeButton('fq-filter', label, () => { forum.onlyOpen = value; renderForum(); });
         button.setAttribute('aria-pressed', String(forum.onlyOpen === value));
         bar.appendChild(button);
       });
-      if (forum.onlyOpen) {
-        const sort = makeButton('fq-filter', 'Sort by Me too', sortByMeToo);
-        sort.setAttribute('aria-pressed', String(Boolean(forum.sorted)));
-        bar.appendChild(sort);
-      }
     }
     if (forum.slide !== null) {
       const note = makeNode('span', 'fq-slide-filter');
       note.append(makeNode('span', '', forum.slide ? `Showing slide ${forum.slide}` : 'Showing general questions'),
-        makeButton('link-btn', 'Show all questions', () => {
-          filterForumBySlide(null);
-          document.dispatchEvent(new CustomEvent('sc:forum-filter'));
-        }));
+        makeButton('link-btn', 'Show all questions', () => filterForumBySlide(null)));
       bar.appendChild(note);
     }
   });
-}
-
-// The order is taken once, when the lecturer clicks. New clicks on "Me too" change the numbers, not the places.
-function sortByMeToo() {
-  forum.sorted = forum.sorted ? null
-    : new Map(forum.posts.slice().sort((a, b) => b.me_too - a.me_too).map((post, place) => [post.id, place]));
-  renderForum();
 }
 
 // While somebody writes an answer the question stays on screen, even if it stops matching the filter.
@@ -221,17 +195,6 @@ function createForumEntry(post) {
     composer.classList.toggle('hidden');
     if (!composer.classList.contains('hidden')) input.focus();
   });
-  // One tap in the middle of the class. The question stays open until the answer is written.
-  const promise = makeButton('sc-text-btn fq-promise hidden', 'Save for follow-up', async () => {
-    promise.disabled = true;
-    const on = promise.getAttribute('aria-pressed') !== 'true';
-    try {
-      await api(`/api/forum/${post.id}/promise`, {method: 'POST', json: {on}});
-      if (on) showToast('✓ Saved. It stays open until you answer');
-      await loadSessionForum();
-    } catch (error) { showToast(error.message, true); }
-    promise.disabled = false; focusIfLost(promise);
-  });
   composer.addEventListener('submit', async event => {
     event.preventDefault();
     const text = input.value.trim();
@@ -246,14 +209,14 @@ function createForumEntry(post) {
     send.disabled = false;
   });
   root.append(face, userText('strong', '', post.student_name), userText('p', '', post.message),
-    meta, meTooBox, replies, confirmBox, toggle, promise, composer);
-  return {root, meta, promise, meTooBox, meToo, meTooNote, replies, confirmBox, answers, composer, input, signature: ''};
+    meta, meTooBox, replies, confirmBox, toggle, composer);
+  return {root, meta, meTooBox, meToo, meTooNote, replies, confirmBox, answers, composer, input, signature: ''};
 }
 
 function forumNode(post) {
   let entry = forum.nodes.get(post.id);
   if (!entry) { entry = createForumEntry(post); forum.nodes.set(post.id, entry); }
-  const signature = JSON.stringify([post.slide, post.status, post.promised, post.replies, post.me_too, post.me_too_mine]);
+  const signature = JSON.stringify([post.slide, post.status, post.replies, post.me_too, post.me_too_mine]);
   if (entry.signature === signature) return entry.root;
   entry.signature = signature;
 
@@ -261,9 +224,6 @@ function forumNode(post) {
   if (post.slide) entry.meta.appendChild(makeNode('span', 'fq-chip', `Slide ${post.slide}`));
   if (post.is_lecturer) entry.meta.appendChild(makeNode('span', 'fq-role', 'Lecturer'));
   else entry.meta.appendChild(makeNode('span', `fq-chip fq-${post.status}`, post.status === 'got_it' && !post.mine ? 'Clear to the student' : QUESTION_STATES[post.status] || ''));
-  entry.promise.classList.toggle('hidden', currentUser.role !== 'lecturer' || post.is_lecturer || (!post.promised && !isOpenQuestion(post)));
-  entry.promise.setAttribute('aria-pressed', String(post.promised));
-  entry.promise.textContent = post.promised ? 'Saved for follow-up' : 'Save for follow-up';
   const canJoin = currentUser.role === 'student' && !post.mine && !post.is_lecturer;
   entry.meTooBox.classList.toggle('hidden', !canJoin);
   entry.meToo.setAttribute('aria-pressed', String(Boolean(post.me_too_mine)));
@@ -280,7 +240,7 @@ function forumNode(post) {
     return node;
   }));
 
-  entry.confirmBox.classList.toggle('hidden', !post.mine || post.is_lecturer || post.status === 'unanswered' || post.status === 'promised');
+  entry.confirmBox.classList.toggle('hidden', !post.mine || post.is_lecturer || post.status === 'unanswered');
   Object.entries(entry.answers).forEach(([status, button]) => button.setAttribute('aria-pressed', String(post.status === status)));
   return entry.root;
 }
@@ -398,7 +358,7 @@ async function loadSessionPolls() {
     // If a live update arrived meanwhile, keep its newer results and only take my votes from this answer.
     renderPolls(request === polls.request ? items : polls.items);
     goToWantedPoll();
-    if (tabToChoose) setSessionTab(items.some(poll => poll.is_active) ? 'polls' : 'forum');
+    if (tabToChoose) setSessionTab(items.some(canVote) ? 'polls' : 'forum');
   } catch (error) {
     const container = byId('session-polls-list');
     if (!container.childElementCount) container.appendChild(makeNode('div', 'course-empty', 'Unable to load polls.'));
@@ -414,18 +374,16 @@ function renderPolls(items) {
   polls.items = items;
   collectUnread('polls', items);
   const nodes = items.map(pollNode);
-  if (!nodes.length) nodes.push(makeNode('div', 'course-empty', 'No polls yet. New polls will appear automatically.'));
+  if (!nodes.length) nodes.push(makeNode('div', 'course-empty', 'No polls yet.'));
   syncChildren(byId('session-polls-list'), nodes);
   refreshVoteBar();
-  announcePollChange();
   // A timed poll closes by the clock, without a message from the server.
   clearTimeout(polls.timer);
   const waits = items.filter(poll => poll.is_active && poll.expires_at).map(poll => new Date(poll.expires_at) - Date.now());
   if (waits.length) polls.timer = setTimeout(loadSessionPolls, Math.min(Math.max(0, Math.min(...waits)) + 1500, 3600000));
 }
 
-// The first vote on a slide closed and the lecturer explains: the question is still open, and nobody can vote now.
-const canVote = poll => poll.is_active && poll.pause !== 'now';
+const canVote = poll => poll.is_active;
 
 // The first open poll this student has not answered in its current round. Unknown until my votes were loaded.
 function pollWaitingForMe() {
@@ -459,23 +417,14 @@ function goToOpenPoll() {
   card.scrollIntoView({block: 'start'});
   card.querySelector('button.sc-poll-option')?.focus({preventScroll: true});
 }
-document.addEventListener('sc:leave', () => { wantedText = ''; });
 document.addEventListener('sc:leave', () => byId('vote-bar').classList.add('hidden'));
-
-// Tells the lecture plan card that a poll opened, moved to its second vote or closed.
-function announcePollChange() {
-  const shape = JSON.stringify(polls.items.map(poll => [poll.poll_id, poll.round, poll.is_active]));
-  const changed = polls.shape !== null && polls.shape !== shape;
-  polls.shape = shape;
-  if (changed) document.dispatchEvent(new CustomEvent('sc:polls-changed', {detail: {sessionId: currentSessionId}}));
-}
 
 function pollStatusText(poll) {
   const one = poll.total_votes === 1;
   const people = poll.allow_multiple || poll.is_concept ? (one ? 'voter' : 'voters') : (one ? 'vote' : 'votes');
   const until = poll.expires_at
     ? ` · Until ${new Date(poll.expires_at).toLocaleString(pageLocale(), {dateStyle: 'short', timeStyle: 'short'})}` : '';
-  return `${poll.pause === 'now' ? '○ First vote closed' : poll.is_active ? '● Voting open' : '○ Voting closed'} · ${poll.total_votes} ${people}${until}`;
+  return `${poll.is_active ? '● Voting open' : '○ Voting closed'} · ${poll.total_votes} ${people}${until}`;
 }
 
 function resultBar(count, total, extraClass = '') {
@@ -498,7 +447,7 @@ function movementNode({students, to_correct, to_wrong, stayed_correct, stayed_wr
     list.append(cell);
   });
   box.append(makeNode('strong', '', `How the same ${students} students moved`), list,
-    makeNode('p', '', 'Only you see this. Numbers without names, and they do not show why an answer changed.'));
+    makeNode('p', '', 'Only you see this.'));
   return box;
 }
 function pollOptionNodes(poll, {mine = [], onVote = null} = {}) {
@@ -506,15 +455,15 @@ function pollOptionNodes(poll, {mine = [], onVote = null} = {}) {
   const nodes = [];
   if (compare) {
     const head = makeNode('div', 'pv-compare-head');
-    head.append(makeNode('strong', '', poll.pause ? 'Change after the explanation' : 'Change after discussion'),
+    head.append(makeNode('strong', '', 'Change after discussion'),
       makeNode('span', 'pv-key pv-key-first', `First vote: ${poll.first_total_votes} ${poll.first_total_votes === 1 ? 'voter' : 'voters'}`),
-      makeNode('span', 'pv-key pv-key-second', `${poll.pause ? 'After the explanation' : 'After discussion'}: ${poll.total_votes} ${poll.total_votes === 1 ? 'voter' : 'voters'}`));
+      makeNode('span', 'pv-key pv-key-second', `After discussion: ${poll.total_votes} ${poll.total_votes === 1 ? 'voter' : 'voters'}`));
     nodes.push(head);
   }
   // Only people who voted twice, so nobody who left or joined between the votes changes this comparison.
   if (poll.both_rounds) {
     const {students, before_correct, after_correct} = poll.both_rounds;
-    nodes.push(makeNode('p', 'pv-both', `Of the ${students} who voted twice: ${before_correct} correct before, ${after_correct} after${poll.pause ? ' the explanation' : ''}`));
+    nodes.push(makeNode('p', 'pv-both', `Of the ${students} who voted twice: ${before_correct} correct before, ${after_correct} after`));
   }
   if (poll.movement) nodes.push(movementNode(poll.movement));
   poll.options.forEach((option, index) => {
@@ -551,9 +500,6 @@ function pollOptionNodes(poll, {mine = [], onVote = null} = {}) {
 }
 
 function pollHint(poll, staff) {
-  if (poll.pause === 'now') return staff ? 'Only you see the results. Explain again, then open a second vote.'
-    : 'The first vote is closed. A second vote opens after the explanation';
-  if (poll.pause && poll.is_active && !staff) return 'Vote again after the explanation. Results appear after voting closes.';
   if (poll.is_concept && poll.is_active) {
     if (staff) return poll.round === 1
       ? 'Only you see the results. If the answers are split, let students discuss and vote again.'
@@ -569,8 +515,8 @@ function pollHint(poll, staff) {
 function createPollEntry(poll) {
   const root = makeNode('article', 'poll-card');
   const top = makeNode('div', 'pv-top'), body = makeNode('div', 'pv-options'), actions = makeNode('div', 'pv-actions hidden');
-  const comments = makeNode('div', 'sc-poll-comments');
-  const title = makeNode('h4'), list = makeNode('div');
+  const comments = makeNode('details', 'sc-poll-comments');
+  const title = makeNode('summary'), list = makeNode('div');
   const composer = makeNode('form', 'sc-comment-compose');
   const input = makeNode('input', 'field-control');
   input.type = 'text';
@@ -589,11 +535,9 @@ function createPollEntry(poll) {
     if (await postPollComment(poll.poll_id, message)) input.value = '';
     send.disabled = false;
   });
-  const paused = makeNode('p', 'sc-hint', 'Comments open after voting closes.');
-  comments.append(title, list, composer, paused);
-  const practice = makeNode('div', 'pv-practice hidden');
-  root.append(userText('strong', '', poll.question), top, body, actions, practice, comments);
-  return {root, top, body, actions, practice, title, list, composer, paused, signature: '', commentSignature: ''};
+  comments.append(title, list, composer);
+  root.append(userText('strong', '', poll.question), top, body, actions, comments);
+  return {root, top, body, actions, comments, title, list, signature: '', commentSignature: ''};
 }
 
 function pollNode(poll) {
@@ -602,13 +546,11 @@ function pollNode(poll) {
   const staff = currentUser.role === 'lecturer';
   const mine = myVotesIn(poll);
   const {comments = [], my_votes, ...shared} = poll;
-  const fromPlan = staff && currentSessionIsActive && poll.plan_item_id;
-  const signature = JSON.stringify([shared, mine, fromPlan]);
+  const signature = JSON.stringify([shared, mine]);
   if (entry.signature !== signature) {
     entry.signature = signature;
     // During a concept vote nobody can comment, so an answer is not given away.
-    [entry.title, entry.list, entry.composer].forEach(node => node.classList.toggle('hidden', Boolean(poll.comments_paused)));
-    entry.paused.classList.toggle('hidden', !poll.comments_paused);
+    entry.comments.classList.toggle('hidden', Boolean(poll.comments_paused));
     entry.top.replaceChildren();
     if (poll.slide) entry.top.appendChild(makeNode('span', 'fq-chip pv-slide', `Vote about slide ${poll.slide}`));
     if (poll.is_concept) {
@@ -624,21 +566,12 @@ function pollNode(poll) {
       entry.actions.replaceChildren();
       if (staff && poll.is_active) {
         if (poll.is_concept && poll.round === 1) {
-          const again = makeButton('btn btn-marker btn-sm', poll.pause ? 'Vote again' : 'Discuss and revote', () => controlPoll(poll.poll_id, 'revote'));
+          const again = makeButton('btn btn-marker btn-sm', 'Discuss and revote', () => controlPoll(poll.poll_id, 'revote'));
           again.disabled = !poll.total_votes;  // nothing to discuss before the first vote
           if (again.disabled) again.title = 'Nobody has voted yet';
           entry.actions.appendChild(again);
         }
         entry.actions.appendChild(makeButton('btn btn-quiet btn-sm', 'Close voting', () => controlPoll(poll.poll_id, 'close')));
-      }
-      if (staff && poll.is_concept && !poll.is_active) {
-        if (poll.in_practice) entry.actions.appendChild(makeNode('span', 'fq-chip fq-got_it', 'In practice'));
-        entry.actions.appendChild(makeButton(`btn btn-quiet btn-sm${poll.in_practice ? ' row-edit' : ''}`, poll.in_practice ? 'Edit practice' : 'Add to practice',
-          () => openPracticePanel(poll.poll_id)));
-        if (fromPlan) entry.actions.appendChild(
-          makeButton('sc-text-btn', 'Back to the topic', () => announcePage('sc:show-topic', {planItemId: poll.plan_item_id})));
-        if (poll.in_practice) entry.actions.appendChild(
-          makeButton('link-btn row-remove', 'Remove from practice', () => savePractice(poll.poll_id, {in_practice: false})));
       }
       entry.actions.classList.toggle('hidden', !entry.actions.childElementCount);
     });
@@ -646,7 +579,7 @@ function pollNode(poll) {
   const commentSignature = JSON.stringify(comments);
   if (entry.commentSignature !== commentSignature) {
     entry.commentSignature = commentSignature;
-    entry.title.textContent = `Discussion · ${comments.length} ${comments.length === 1 ? 'comment' : 'comments'}`;
+    entry.title.textContent = comments.length ? `Comments (${comments.length})` : 'Add a comment';
     entry.list.replaceChildren(...comments.map(comment => {
       const item = makeNode('div', 'sc-poll-comment');
       item.append(userText('strong', '', comment.name || ''), userText('span', '', comment.message));
@@ -671,78 +604,11 @@ async function voteInSessionPoll(pollId, option) {
 }
 
 async function controlPoll(pollId, action) {
-  const explained = polls.items.find(poll => poll.poll_id === pollId)?.pause;  // a slide check, see slide-check.js
   try {
     await api(`/api/polls/${pollId}/${action}`, {method: 'POST'});
-    if (action === 'revote') showToast(explained ? 'Second vote is open' : 'Second vote is open. Give the class a minute to discuss.');
+    if (action === 'revote') showToast('Second vote is open. Give the class a minute to discuss.');
   } catch (error) { showToast(error.message, true); await loadSessionPolls(); return; }
   await loadSessionPolls();
-  if (action === 'close' && polls.items.find(poll => poll.poll_id === pollId)?.is_concept) openPracticePanel(pollId, false);
-}
-
-/* After a concept question closes, the lecturer can offer it for practice after class. Skipping is fine:
-   the same button stays on the closed poll. The panel is built once, so live updates do not clear it. */
-async function openPracticePanel(pollId, focus = true) {  // focus is false when the form opens by itself
-  const poll = polls.items.find(item => item.poll_id === pollId), entry = polls.nodes.get(pollId);
-  if (!poll || !entry) return;
-  let written = '';
-  if (poll.in_practice) {  // the explanation is not part of the live state, which students also receive
-    try {
-      const cards = await api(`/api/courses/${currentCourseId}/practice`);
-      written = cards.find(card => card.poll_id === pollId)?.explanation || '';
-    } catch (error) { showToast(error.message, true); return; }
-  }
-  const close = () => { entry.practice.classList.add('hidden'); entry.practice.replaceChildren(); };
-  const form = makeNode('form', 'sc-compose-card');
-  const label = (text, control) => {
-    control.id = `practice-${control.tagName.toLowerCase()}-${pollId}`;
-    const node = makeNode('label', 'field-label', text);
-    node.htmlFor = control.id;
-    form.append(node, control);
-  };
-  form.append(makeNode('h4', '', poll.in_practice ? 'Edit practice' : 'Add to practice'),
-    makeNode('p', 'sc-hint', 'Students can try this question again on their own after class. They see your explanation once they solve it.'));
-  let correct = null;
-  if (poll.correct_option === null) {
-    correct = makeNode('select', 'field-control pv-correct-select');
-    const none = makeNode('option', '', 'Choose the correct answer');
-    none.value = '';
-    correct.append(none, ...poll.options.map((text, index) => {
-      const option = userText('option', '', text);
-      option.value = String(index);
-      return option;
-    }));
-    correct.required = true;
-    label('Correct answer', correct);
-  }
-  const explanation = makeNode('textarea', 'field-control');
-  Object.assign(explanation, {maxLength: 1000, required: true, dir: 'auto', value: written});
-  label('Why is this the answer?', explanation);
-  const save = makeNode('button', 'btn btn-ink', poll.in_practice ? 'Save' : 'Add to practice');
-  save.type = 'submit';
-  const buttons = makeNode('div', 'session-form-row');
-  buttons.append(save, makeButton('sc-text-btn', poll.in_practice ? 'Cancel' : 'Skip', close));
-  form.appendChild(buttons);
-  form.addEventListener('submit', async event => {
-    event.preventDefault();
-    const body = {in_practice: true, explanation: explanation.value.trim()};
-    if (!body.explanation) { explanation.focus(); return; }
-    if (correct) body.correct_option = Number(correct.value);
-    save.disabled = true;
-    if (await savePractice(pollId, body)) { close(); showToast(poll.in_practice ? '✓ Saved' : '✓ Added to practice'); }
-    save.disabled = false;
-  });
-  entry.practice.replaceChildren(form);
-  entry.practice.classList.remove('hidden');
-  if (focus) (correct || explanation).focus();
-}
-
-async function savePractice(pollId, body) {
-  try {
-    await api(`/api/polls/${pollId}/practice`, {method: 'PATCH', json: body});
-    await loadSessionPolls();
-    return true;
-  } catch (error) { showToast(error.message, true); return false; }
 }
 
 async function postPollComment(pollId, message) {
@@ -817,7 +683,6 @@ function resetPollComposer() {
   byId('poll-question').value = '';
   byId('poll-allow-multiple').checked = false;
   byId('poll-concept').checked = false;
-  linkPollToPlan(null);
   byId('poll-options-list').replaceChildren();
   addPollOptionField(); addPollOptionField();
   refreshCorrectChoices();
@@ -834,38 +699,8 @@ function togglePollComposer(show = null) {
     if (!byId('poll-options-list').children.length) resetPollComposer();
     refreshConceptForm();
     byId('poll-question').focus();
-  } else linkPollToPlan(null);
-}
-
-// "Ask a concept question" on the lecture plan: the result is later shown beside the plan item.
-const pollPlan = {item: null};
-function linkPollToPlan(item) {
-  pollPlan.item = item;
-  const note = byId('poll-plan-note');
-  note.classList.toggle('hidden', !item);
-  note.replaceChildren();
-  if (item) note.append(makeNode('span', '', 'For your plan:'), document.createTextNode(' '), userText('b', '', item.label));
-}
-document.addEventListener('sc:ask-concept', ({detail: {planItemId, label, question, options, correct_option: correct}}) => {
-  if (!currentSessionIsActive || currentUser?.role !== 'lecturer') return;
-  setSessionTab('polls');
-  if (!byId('poll-question').value.trim()) resetPollComposer();  // a poll the lecturer already started stays
-  togglePollComposer(true);
-  if (!byId('poll-question').value.trim()) {
-    byId('poll-question').value = String(question || label || '').slice(0, 300);
-    if (options) {  // the question of the last time, ready to open or to change
-      byId('poll-options-list').replaceChildren();
-      options.forEach(value => addPollOptionField(value));
-      refreshCorrectChoices();
-      byId('poll-correct').value = options[correct];
-    }
   }
-  byId('poll-concept').checked = true;
-  refreshConceptForm();
-  linkPollToPlan({id: planItemId, label});
-  byId('poll-compose-form').scrollIntoView({block: 'center'});
-  byId('poll-question').select();
-});
+}
 
 // The form that closed was higher than the new poll, so the page would jump to another part of the desk.
 function goToNewPoll(pollId) {
@@ -887,7 +722,6 @@ async function createSessionPollFromForm(event) {
   const body = {question, options, allow_multiple: byId('poll-allow-multiple').checked, is_concept: concept};
   if (concept && byId('poll-correct').value) body.correct_option = options.indexOf(byId('poll-correct').value);
   if (!currentSessionIsActive) body.duration_minutes = Number(byId('poll-duration').value) || 60;
-  if (concept && pollPlan.item) body.plan_item_id = pollPlan.item.id;
   const submit = byId('poll-compose-form').querySelector('button[type="submit"]');
   submit.disabled = true;
   try {

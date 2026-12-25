@@ -14,25 +14,13 @@
 .ls-nav .btn[aria-disabled="true"] { opacity: .45; cursor: default; }
 html[dir="rtl"] .ls-nav .btn svg { transform: scaleX(-1); }
 .ls-position { min-width: 110px; text-align: center; font-weight: 600; font-variant-numeric: tabular-nums; }
-.ls-nav-note { margin-top: 8px; text-align: center; }
-@media (hover: none), (pointer: coarse) { .ls-keys { display: none; } }
+
 #student-active-tools.is-done.is-listed { display: none; }
-.ls-readouts { overflow: hidden; margin-bottom: 10px; border-radius: var(--r); background: var(--board); }
-.ls-readout { display: flex; align-items: baseline; flex-wrap: wrap; column-gap: 8px; padding: 14px 18px; }
-.ls-readout + .ls-readout { border-top: 1px dashed rgba(238,242,246,.28); }
-.ls-readout > span { flex-basis: 100%; color: var(--chalk-dim); font-size: 14px; font-weight: 600; }
-.ls-readout strong { font-family: var(--serif); font-size: 44px; font-weight: 700; line-height: 1.1; font-variant-numeric: tabular-nums; }
-.ls-readout small { color: var(--chalk-dim); font-size: 14px; }
-.ls-readout + .ls-readout strong { color: var(--marker); }
 .ls-pulse { width: 100%; margin-bottom: 10px; background: var(--marker); color: var(--marker-ink); font-weight: 700; box-shadow: 0 2px 0 var(--marker-edge); }
 .ls-pulse:hover { background: var(--marker-hi); }
 .ls-pulse.on { background: var(--tint); color: var(--ink); box-shadow: inset 0 0 0 2px var(--marker); }
-.ls-promise { margin-bottom: 10px; color: var(--ink-2); }
-.ls-heat-lost { margin-top: 5px; padding-top: 5px; border-top: 1px solid var(--rule-2); }
 .ls-pulse-note { margin-top: 10px; color: var(--marker-hi); font-size: 14px; }
 .ls-body:not(.ls-two) .ls-side { max-width: 560px; margin-top: 14px; }
-.ls-body:not(.ls-two) .ls-readouts { display: grid; grid-template-columns: 1fr 1fr; }
-.ls-body:not(.ls-two) .ls-readout + .ls-readout { border-top: 0; border-inline-start: 1px dashed rgba(238,242,246,.28); }
 .ls-upload { display: grid; justify-items: center; gap: 6px; padding: 24px 18px; border: 2px dashed var(--rule-2); border-radius: var(--r); background: var(--paper); text-align: center; }
 .ls-upload.dragging { border-color: var(--ink); background: var(--tint); }
 .ls-upload > span { max-width: 52ch; margin-bottom: 8px; color: var(--ink-3); font-size: 14px; }
@@ -51,23 +39,13 @@ html[dir="rtl"] .ls-nav .btn svg { transform: scaleX(-1); }
 /* Out of the way while somebody writes: the keyboard leaves little room. The space of the bar stays, so nothing jumps. */
 #session-view-section:has(:is(textarea:not(:placeholder-shown), select, input:not([type="checkbox"], [type="file"], :placeholder-shown)):focus) .ls-vote-bar { visibility: hidden; }
 html:has(.ls-vote-bar:not(.hidden)) { scroll-padding-bottom: 96px; }
+html:has(.ls-vote-bar:not(.hidden)) #app-toast { bottom: 92px; }
 
 /* Shown over the slides while the connection is lost */
 .ls-offline { position: sticky; top: 8px; z-index: 29; width: fit-content; max-width: 100%; margin: 0 auto 12px; padding: 8px 16px; border: 1px solid var(--amber-ink); border-radius: var(--r); background: var(--board-2); color: var(--amber-ink); font-size: 14px; font-weight: 600; }
 .ls-return ~ .live-stage .ls-offline { top: 78px; }
 
 /* ---------- Question heatmap ---------- */
-.ls-heat { margin-top: 22px; padding-top: 20px; border-top: 1px solid var(--rule); }
-.ls-heat h3 { font-size: 19px; }
-.ls-heat-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 8px; margin-top: 12px; }
-.ls-heat-grid.ls-with-lost { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
-.ls-heat-cell { display: grid; align-content: start; justify-items: start; gap: 1px; min-height: 78px; padding: 9px 12px; border: 1px solid var(--rule-2); border-radius: 10px; background: color-mix(in srgb, var(--marker) var(--heat), var(--paper)); color: var(--ink); text-align: start; }
-.ls-heat-cell span { font-size: 14px; font-weight: 600; }
-.ls-heat-cell strong { font-family: var(--serif); font-size: 24px; line-height: 1.15; }
-.ls-heat-cell small { font-size: 13.5px; }
-.ls-heat-cell:hover { border-color: var(--ink); }
-.ls-heat-cell[aria-current="true"] { box-shadow: 0 0 0 2px var(--ink-3); }
-.ls-heat-cell[aria-pressed="true"] { box-shadow: 0 0 0 3px var(--ink); }
 
 /* ---------- Questions ---------- */
 .fq-about { grid-column: 2 / -1; grid-row: 2; display: flex; align-items: center; gap: 10px; color: var(--ink-3); font-size: 14px; font-weight: 600; }
@@ -130,11 +108,6 @@ button.sc-poll-option .pv-label { flex-wrap: nowrap; }
 .pv-moves dt { color: var(--ink-2); font-size: 14px; }
 .pv-moves dd { margin: 0; font-size: 22px; font-weight: 600; font-variant-numeric: tabular-nums; }
 .pv-moves p { color: var(--ink-2); font-size: 14px; }
-.pv-practice { margin-top: 14px; }
-.pv-practice h4 { font-size: 17px; }
-.pv-practice .sc-compose-card { margin-bottom: 0; }
-.pv-correct-select { width: 100%; }
-.pv-plan-note { margin-bottom: 12px; color: var(--ink-2); font-size: 14px; }
 
 /* ---------- Projector window ---------- */
 body.projector { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; height: 100vh; overflow: hidden; background: var(--board); color: var(--chalk); }
@@ -204,57 +177,8 @@ body.projector .pj-poll .pv-options:has(.pv-round) div.sc-poll-option { margin-t
 }
 
 /* ---------- Check this slide (slide-check.js): one step at a time under the slide ---------- */
-.ls-check { flex-basis: 100%; }
-.ls-check:empty { display: none; }
-.ls-check .btn { width: 100%; min-height: 44px; margin-top: 8px; background: var(--marker); color: var(--marker-ink); }
-.ls-check .btn:hover { background: var(--marker-hi); }
-.ls-readout:has(.ls-check:not(:empty)) small { display: none; }
-#session-view-section.checking > :not(.lecture-head, .live-stage, #live-return, .session-tabs, #slide-check, .sr-only) { display: none; }
-.ck { margin-top: 18px; border: 1px solid var(--rule); border-radius: var(--r-lg); background: var(--sheet); box-shadow: var(--shadow); }
-.ck-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 14px 22px; border-bottom: 1px solid var(--rule); }
-.ck-head h2 { font-size: 22px; }
-.ck-head h2:focus { outline: 0; }
-.ck-close { display: grid; place-items: center; flex: none; width: 44px; height: 44px; margin-inline-end: -10px; border: 0; border-radius: 10px; background: none; color: inherit; font-size: 26px; line-height: 1; }
-.ck-close:hover { background: var(--tint); }
-.ck-body { max-width: 720px; padding: 18px 22px; }
-.ck-lead, .ck-lost { color: var(--ink-2); }
-.ck-big { font-family: var(--serif); font-size: 21px; font-weight: 700; }
-.ck-question { margin-top: 14px; padding: 12px 16px; border-radius: var(--r); background: var(--tint); font-weight: 600; overflow-wrap: anywhere; }
-.ck-fact { margin-top: 12px; font-size: 17px; font-weight: 600; text-wrap: balance; }
-.ck-lost { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--rule); }
-.ck-body > .sc-hint { margin-top: 12px; }
-.ck-decided { margin-bottom: 14px; }
-.ck-bars { display: grid; grid-template-columns: max-content minmax(0, 1fr) max-content; align-items: center; gap: 10px 12px; font-size: 14px; font-weight: 600; }
-.ck-bars .sc-poll-results { margin: 0; }
-.ck-foot { position: sticky; bottom: 0; display: flex; flex-wrap: wrap; gap: 8px; padding: 14px 22px 16px; border-top: 1px solid var(--rule); border-radius: 0 0 var(--r-lg) var(--r-lg); background: var(--sheet); }
-.ck-foot .btn[aria-disabled="true"] { opacity: .6; cursor: default; }
-.ck-problem:empty { display: none; }
-.ck-waiting:empty { display: none; }
-.ck-waiting { display: grid; justify-items: start; margin-block-end: 10px; }
-.ck-waiting .link-btn { min-height: 44px; text-align: start; }
-.ck-explain { display: grid; gap: 4px; margin: 14px 0 0; }
-.ck-explain dt { font-size: 15px; font-weight: 600; }
-.ck-explain dd { margin: 0 0 8px; padding: 10px 14px; border: 1px solid var(--rule-2); border-radius: 10px; font-weight: 600; overflow-wrap: anywhere; }
-.ck-explain dt:first-child + dd { border-color: var(--live); box-shadow: inset 0 0 0 1px var(--live); }
-.ck-step textarea { overflow: hidden; resize: none; }
-.ck-answer textarea { min-height: 48px; }
-.ck-problem { display: grid; justify-items: start; gap: 8px; flex-basis: 100%; color: var(--red); font-weight: 600; }
-.ck-plan:empty { display: none; }
-.ck-plan { margin-top: 14px; }
-.ck-plan h3 { font: inherit; font-size: 15px; font-weight: 600; }
-.ck-plan ul { display: grid; gap: 6px; margin: 8px 0 0; padding: 0; list-style: none; }
-.ck-planned { width: 100%; min-height: 44px; padding: 8px 14px; border: 1px solid var(--rule-2); border-radius: 10px; background: none; color: inherit; font-weight: 600; text-align: start; overflow-wrap: anywhere; }
-.ck-planned:hover, .ck-planned[aria-pressed="true"] { border-color: var(--ink); background: var(--tint); }
-.ck-answers { display: grid; gap: 8px; min-width: 0; margin: 0; padding: 0; border: 0; }
-.ck-answers legend { padding: 0; }
-.ck-answer { display: flex; align-items: center; }
-.ck-answer .field-control { flex: 1; min-width: 0; }
-.ck-mark { display: grid; place-items: center start; flex: none; width: 44px; height: 44px; cursor: pointer; }
-.ck-mark input { width: 20px; height: 20px; }
-.ck-answers .link-btn { justify-self: start; min-height: 44px; margin-inline-start: 44px; }
 .pj-poll-slide { padding: 4px 16px; border: 2px solid currentColor; border-radius: 999px; font-weight: 700; }
 .pv-slide { margin-block-end: 6px; margin-inline-end: 6px; }
-.ls-heat-check { font-weight: 600; }
-@media (max-width: 640px) { .ck-foot .btn { width: 100%; } :is(.ck-head, .ck-body, .ck-foot) { padding-inline: 16px; } }
+
 #session-view-section.checking .session-tabs button.active:not(:focus-visible) { border-color: transparent; background: none; color: inherit; box-shadow: none; }
 #session-view-section.checking .session-tabs button.active::after { display: none; }

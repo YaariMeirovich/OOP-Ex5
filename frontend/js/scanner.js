@@ -237,6 +237,12 @@ async function scaledPicture(file, scale) {
   return new File([blob], 'qr.png', {type: 'image/png'});
 }
 
+/* While check-in is open it has the page for itself. A student who cannot check in may go on, and come back to it. */
+let skippedFor = null;
+function letIn(inside) { byId('session-view-section').classList.toggle('checking-in', !inside); }
+function skipCheckin() { skippedFor = currentSessionId; refreshSessionStatus(); }
+function returnToCheckin() { skippedFor = null; refreshSessionStatus(); }
+
 /* ---- status from the server (every refresh) ---- */
 function renderStudentAttendance(status) {
   if (checkinSession !== null && checkinSession !== currentSessionId) clearCheckinCard();
@@ -249,6 +255,9 @@ function renderStudentAttendance(status) {
   const closed = byId('student-attendance-closed');
   const open = status.attendance_open !== false;
   const needed = open && !status.checked_in;
+  const skipped = needed && (skippedFor === currentSessionId || Boolean(status.my_attendance?.exception));
+  letIn(!needed || skipped);
+  byId('student-active-tools').classList.toggle('is-skipped', skipped);
   byId('student-checkin-controls').classList.toggle('hidden', !needed);
   byId('checkin-intro').classList.toggle('hidden', !needed);
   byId('student-active-tools').classList.remove('is-done');

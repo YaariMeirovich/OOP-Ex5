@@ -16,12 +16,6 @@ body.projector { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; he
 .pj-qr-wait { display: grid; place-items: center; width: min(33vw, 58vh); aspect-ratio: 1; background: var(--mist); font-size: clamp(18px, 1.6vw, 30px); }
 .pj-code { font-size: clamp(32px, 4vw, 76px); font-weight: 700; letter-spacing: .03em; line-height: 1.05; }
 .pj-help { font-size: clamp(16px, 1.5vw, 28px); }
-.pj-task { width: min(100%, 1560px); text-align: center; }
-.pj-task-kind { display: inline-block; padding: .2em .8em; border-radius: .5em; background: var(--apricot); color: var(--ink); font-size: clamp(18px, 1.8vw, 34px); font-weight: 600; }
-.pj-task-kind:empty { display: none; }
-.pj-task h1 { margin: 2vh 0 3vh; font-size: clamp(32px, 4.4vw, 84px); line-height: 1.14; overflow-wrap: anywhere; }
-.pj-task-clock { font-size: clamp(80px, 15vw, 280px); font-weight: 700; line-height: .95; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
-.pj-task-up { margin-top: 2vh; font-size: clamp(24px, 2.6vw, 50px); font-weight: 600; }
 body.projector .pj-poll { width: min(100%, 1680px); }
 .pj-poll-top { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 24px; margin-bottom: 1.4vh; }
 .pj-poll-step { padding: .15em .8em; border-radius: .5em; background: var(--apricot); color: var(--ink); font-weight: 600; }
@@ -64,16 +58,6 @@ body.projector .pj-poll .pv-options:has(.pv-round) div.sc-poll-option { margin-t
 .projector :focus-visible { outline-color: #fff; }
 @media (max-width: 860px) { .pj-stage.pj-with-checkin { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; overflow: auto; } }
 
-.phone-page { max-width: 520px; margin: 0 auto; }
-.phone-page > header { display: flex; align-items: center; justify-content: space-between; min-height: 64px; padding: 8px 16px; background: var(--ultra); color: #fff; }
-.phone-page .brand-name { display: flex; align-items: center; gap: 10px; white-space: pre; }
-.phone-page .brand-name::before { content: ""; width: 40px; height: 31px; background: url("/static/art/mark-light.svg") center / contain no-repeat; }
-.phone-page .lang-toggle { min-height: 46px; padding: 0 16px; border: 0; border-radius: var(--press); background: var(--deep); color: #fff; font-weight: 600; }
-.phone-page .lang-icon { display: none; }
-.phone-card { padding: 26px 16px 40px; }
-.phone-card h1 { margin-bottom: 8px; font-size: 34px; }
-.phone-card .btn-lg { width: 100%; min-height: 60px; font-size: 18px; }
-#phone-message:not(:empty) { margin-top: 16px; }
 /* While up to four answers are open for voting there is room for larger type */
 body.projector .pj-poll .pv-options:not(:has(.sc-poll-results, .sc-poll-option:nth-child(5))) div.sc-poll-option { margin-top: calc(var(--fit, 1) * 2vh); padding-block: calc(var(--fit, 1) * 2.4vh); font-size: calc(var(--fit, 1) * max(18px, 2vw)); }
 .pj-poll-slide { padding: .15em .8em; border-radius: .5em; background: #fff; color: var(--ink); font-weight: 600; }

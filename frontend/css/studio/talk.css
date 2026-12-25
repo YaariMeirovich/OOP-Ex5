@@ -60,13 +60,11 @@ html[dir="rtl"] .forum-reply { border-radius: 20px var(--sheet) 20px 20px; }
 .poll-option-row button { flex: none; width: 44px; height: 44px; border: 0; border-radius: var(--press); background: none; color: var(--soft); font-size: 20px; }
 .poll-option-row button:hover { background: var(--stop-2); color: var(--stop); }
 .poll-multi-toggle { display: flex; align-items: center; gap: 12px; min-height: 46px; font-weight: 600; cursor: pointer; }
-:is(#poll-correct, .pv-correct-select) { width: 100% !important; }
-.pv-plan-note { margin-bottom: 12px; color: var(--soft); }
+#poll-correct { width: 100% !important; }
 .poll-card { padding: 22px; border-radius: var(--now); background: var(--mist-2); scroll-margin-top: calc(var(--bar) + 84px); }
 .poll-card:first-child { background: var(--mist); }
 .poll-card > strong { display: block; font: 400 22px/1.22 var(--head); overflow-wrap: anywhere; }
 .sc-poll-state { margin: 6px 0 10px; font-size: 15px; color: #35525d; }
-#session-polls .fq-chip { margin-top: 8px; }
 .sc-poll-hint { margin-bottom: 8px; font-weight: 600; }
 .sc-poll-option { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 56px; margin-top: 8px; padding: 10px 16px; border: 0; border-radius: var(--press); background: #fff; text-align: start; font-weight: 500; line-height: 1.35; }
 div.sc-poll-option { min-height: 0; padding: 8px 0 2px; background: none; border-radius: 0; font-weight: 600; }
@@ -102,8 +100,6 @@ button.sc-poll-option .pv-label { flex-wrap: nowrap; }
 .pv-moves dt { font-size: 15px; }
 .pv-moves dd { margin: 0; font-size: 28px; font-weight: 700; }
 .pv-moves p { color: var(--soft); font-size: 15px; }
-.pv-practice { margin-top: 18px; }
-.pv-practice .sc-compose-card { margin-bottom: 0; background: #fff; }
 .sc-poll-comments { margin-top: 18px; }
 .sc-poll-comment { margin-top: 6px; padding: 10px 14px; border-radius: var(--sheet) 16px 16px 16px; background: #fff; }
 .sc-poll-comment strong { display: block; font-size: 15px; }
@@ -118,11 +114,9 @@ button.sc-poll-option .pv-label { flex-wrap: nowrap; }
 .sc-summary-body li { margin: 5px 0; }
 .sc-summary-body li::marker { color: var(--teal); }
 .sc-summary-body code { padding: 1px 6px; border-radius: 5px; background: var(--mist); }
-:is(#assignment-instructions, #ai-summary-text > div, #transcript-summary-text, .slide-summary-list p) { width: fit-content; max-width: 70ch; }
+:is(#assignment-instructions, #ai-summary-text > div, #transcript-summary-text) { width: fit-content; max-width: 70ch; }
 .summary-source { margin: 26px -24px 0; padding: 22px 24px; background: var(--foam-2); }
 .summary-source h4 { font: 400 21px/1.2 var(--head); }
-.slide-summary-list { display: grid; gap: 16px; margin: 14px 0 0; padding: 0; list-style: none; }
-.slide-summary-list strong { color: var(--teal-ink); font-size: 15px; }
 .summary-tools { display: grid; gap: 22px; margin: 26px -24px -24px; padding: 24px; background: var(--mist-2); }
 .summary-tool { display: flex; flex-direction: column; gap: 10px; }
 .summary-tool h4 { font: 400 21px/1.2 var(--head); }

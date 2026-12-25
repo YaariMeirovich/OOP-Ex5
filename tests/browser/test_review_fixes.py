@@ -1,5 +1,5 @@
 """Problems that simulated students, lecturers and a QA reviewer found by using the finished pages."""
-from tests.browser.conftest import COURSE, open_lecture, sideways
+from tests.browser.conftest import COURSE, open_checkin, open_lecture, sideways
 
 
 def test_back_and_reload_stay_inside_the_app(people, classroom):
@@ -20,48 +20,6 @@ def test_back_and_reload_stay_inside_the_app(people, classroom):
     phone.wait_for_selector("#dashboard-section:not(.hidden)")
     phone.go_forward()
     phone.wait_for_selector("#course-view-section:not(.hidden)")
-
-
-def test_a_break_after_a_vote_reaches_the_projector(api, classroom):
-    lecturer = classroom.lecturer
-    classroom.slides()
-    open_lecture(lecturer, classroom.id)
-    with lecturer.context.expect_page() as popup:
-        lecturer.click("#btn-project")
-    projector = popup.value
-
-    def part(**json):
-        api(lecturer, "POST", f"/api/courses/{COURSE}/parts", {"minutes": 5, "session_id": classroom.id, "start": True, **json})
-    part(kind="question", title="Which one?", options=["This", "That"])
-    projector.wait_for_selector("#pj-stage[data-main=poll]")
-    part(kind="break", title="Break")
-    projector.wait_for_selector("#pj-stage[data-main=task]")
-    projector.click("#pj-switch")
-    projector.wait_for_selector("#pj-stage[data-main=slide]")
-    projector.click("#pj-switch")
-    projector.wait_for_selector("#pj-stage[data-main=task]")
-
-
-def test_a_double_click_on_start_does_not_end_the_part(api, classroom):
-    lecturer = classroom.lecturer
-    api(lecturer, "POST", f"/api/courses/{COURSE}/parts", {"kind": "talk", "title": "Loops", "minutes": 5, "session_id": classroom.id})
-    open_lecture(lecturer, classroom.id)
-    lecturer.dblclick("[data-key=start]")
-    lecturer.wait_for_selector("[data-key=end]")
-    lecturer.wait_for_timeout(600)
-    assert lecturer.locator("[data-key=end]").count() == 1
-    assert lecturer.evaluate("document.activeElement !== document.body"), "the keyboard keeps its place"
-
-
-def test_the_next_class_comes_back_after_a_half_written_answer(api, classroom):
-    lecturer = classroom.lecturer
-    api(lecturer, "POST", f"/api/courses/{COURSE}/promises", {"text": "Send the proof"})
-    lecturer.evaluate("id => openCourseView(id)", COURSE)
-    lecturer.click(".po-list .btn")
-    lecturer.fill("#promise-answer", "Half an")
-    open_lecture(lecturer, classroom.id)
-    lecturer.evaluate("id => openCourseView(id)", COURSE)
-    lecturer.wait_for_selector("#course-next [data-key=add-part]")
 
 
 def test_a_long_course_name_fits_a_phone(people, api, classroom):
@@ -104,73 +62,19 @@ def test_a_reload_returns_to_the_slide_and_the_question(people, api, classroom):
     phone.wait_for_selector("#tab-forum[aria-selected=true]")
 
 
-def test_a_task_is_seen_and_said_correctly_further_down_the_page(people, api, classroom):
-    lecturer, phone = classroom.lecturer, people("student@example.com", phone=True)
-    classroom.slides()
-    open_lecture(phone, classroom.id)
-    phone.fill("#session-forum-input", "Is it on?")
-    phone.click(".forum-composer button[type=submit]")
-    phone.wait_for_selector("#session-forum-posts :text('Is it on?')")
-    phone.wait_for_function("document.activeElement !== document.body")  # the keyboard keeps its place
-    phone.wait_for_function("document.querySelector('#live-stage img')?.naturalHeight > 0")
-    phone.wait_for_function("scrollTo({top: document.body.scrollHeight, behavior: 'instant'}) || scrollY > 500")
-    open_lecture(lecturer, classroom.id)
-    lecturer.click("[data-key=now]")  # with the mouse: the first letter already goes into the field
-    lecturer.wait_for_function("document.activeElement.id === 'part-title'")
-    lecturer.keyboard.type("Draw a queue")
-    lecturer.fill("#part-minutes", "1")
-    lecturer.click(".rn-form [type=submit]")
-    phone.wait_for_selector("#task-bar:not(.hidden)")
-    phone.wait_for_function("document.querySelector('#task-bar .rn-clock').textContent.startsWith('0:')")
-    assert phone.inner_text("#class-run-said") == "A new task has started" and sideways(phone) == 0
-    phone.click("#task-bar button")
-    phone.wait_for_selector("#task-bar.hidden", state="attached")
-    phone.wait_for_timeout(9000)
-    phone.reload()
-    phone.wait_for_function("document.querySelector('#class-run-said').textContent === 'Less than a minute left'")
-    lecturer.click("[data-key=more]")
-    phone.wait_for_function("document.querySelector('#class-run-said').textContent === 'More time was added'")
-
-
-def test_a_vote_during_a_task_gives_the_projector_back(api, classroom):
+def test_the_slide_comes_first_once_attendance_is_done(api, classroom):
     lecturer = classroom.lecturer
     classroom.slides()
-    open_lecture(lecturer, classroom.id)
-    with lecturer.context.expect_page() as popup:
-        lecturer.click("#btn-project")
-    projector = popup.value
-    api(lecturer, "POST", f"/api/courses/{COURSE}/parts", {"kind": "task", "title": "Draw", "minutes": 5, "session_id": classroom.id, "start": True})
-    projector.wait_for_selector("#pj-stage[data-main=task]")
-    api(lecturer, "POST", f"/api/sessions/{classroom.id}/polls", {"question": "Ready?", "options": ["Yes", "No"]})
-    projector.wait_for_selector("#pj-stage[data-main=poll]")
-    poll = api(lecturer, "GET", f"/api/sessions/{classroom.id}/polls")[0]["poll_id"]
-    api(lecturer, "POST", f"/api/polls/{poll}/close")
-    projector.wait_for_function("document.querySelector('#pj-switch').textContent === 'Show task'")
-    projector.click("#pj-switch")
-    projector.wait_for_selector("#pj-stage[data-main=task]")
-
-
-def test_the_slide_comes_first_once_attendance_is_done_and_a_promise_waits_after_class(people, api, classroom):
-    lecturer = classroom.lecturer
-    classroom.slides()
-    question = api(people("student@example.com"), "POST", f"/api/sessions/{classroom.id}/forum", {"message": "Is there a proof?"})["id"]
-    api(lecturer, "POST", f"/api/forum/{question}/promise", {"on": True})
     api(lecturer, "POST", f"/api/sessions/{classroom.id}/headcount", {"people": 0})
     api(lecturer, "POST", f"/api/sessions/{classroom.id}/approve", {"approve_mismatch": False})
     lecturer.set_viewport_size({"width": 1366, "height": 768})
     open_lecture(lecturer, classroom.id)
     lecturer.wait_for_function("document.querySelector('#live-stage').getBoundingClientRect().top < 520")
-    api(lecturer, "POST", f"/api/sessions/{classroom.id}/close", {})
-    lecturer.wait_for_selector("#lecture-plan [data-key=next-class]")
-    assert "Is there a proof?" in lecturer.inner_text("#lecture-plan")
-    lecturer.click("#lecture-plan [data-key=next-class]")
-    lecturer.wait_for_selector("#course-next .po-list")
-    assert lecturer.evaluate("document.querySelector('#course-next .po-owed').nextElementSibling.classList.contains('rn-plan')")
 
 
 def test_the_keyboard_keeps_its_place_after_a_check_in(people, api, classroom):
     phone = people("student@example.com", phone=True)
-    open_lecture(phone, classroom.id)
+    open_checkin(phone, classroom.id)
     phone.fill("#scan-qr-token", "00000000")
     phone.keyboard.press("Enter")
     phone.wait_for_function("document.querySelector('#checkin-result').contains(document.activeElement)")
@@ -185,7 +89,7 @@ def test_the_keyboard_keeps_its_place_after_a_check_in(people, api, classroom):
 
 def test_the_student_reads_the_attendance_once(people, api, classroom):
     phone, base = people("student@example.com", phone=True), f"/api/sessions/{classroom.id}"
-    open_lecture(phone, classroom.id)
+    open_checkin(phone, classroom.id)
     phone.fill("#scan-qr-token", api(classroom.lecturer, "GET", f"{base}/qr")["qr_code"][3:])
     phone.keyboard.press("Enter")
     phone.wait_for_function("document.activeElement.id === 'student-attendance-closed'")
@@ -200,11 +104,12 @@ def test_the_attendance_card_never_takes_the_keyboard(people, api, classroom):
     lecturer = classroom.lecturer
     open_lecture(lecturer, classroom.id)
     lecturer.wait_for_selector("#attendance-exceptions summary")
-    lecturer.click("[data-key=now]")
-    lecturer.wait_for_function("document.activeElement.id === 'part-title'")
+    lecturer.click("#tab-polls")
+    lecturer.click("#btn-create-poll")
+    lecturer.fill("#poll-question", "Which")
     api(lecturer, "POST", f"/api/sessions/{classroom.id}/exceptions", {"email": "student2@example.com", "kind": "no_phone"})
     lecturer.wait_for_selector("#attendance-exceptions .count-chip", state="attached")
-    assert lecturer.evaluate("document.activeElement.id") == "part-title"
+    assert lecturer.evaluate("document.activeElement.id") == "poll-question"
 
 
 def test_a_course_is_renamed_in_place(people, classroom):
@@ -228,12 +133,13 @@ def test_an_ended_lecture_has_a_date_and_is_deleted_by_its_name(api, classroom):
     page.evaluate("SC_I18N.toggle()")
     page.evaluate("id => openCourseView(id)", COURSE)
     tile = page.locator(f"#past-sessions-list .lecture-row[data-session-id='{classroom.id}']")
-    page.locator(".stat-strip button").first.click()  # Lectures
     tile.wait_for()
     assert str(page.evaluate("new Date().getFullYear()")) in tile.locator("small").first.inner_text()
+    open_lecture(page, classroom.id)
     asked = []
     page.once("dialog", lambda dialog: (asked.append(dialog.message), dialog.accept()))
-    tile.locator(".lecture-delete").click()
+    page.click("#btn-delete-lecture")
+    page.wait_for_selector("#course-view-section:not(.hidden)")
     tile.wait_for(state="detached")
     assert 'למחוק את ההרצאה "Sorting"?' in asked[0]
 
@@ -256,7 +162,7 @@ def test_code_inside_a_hebrew_sentence_keeps_its_brackets(people, api, classroom
 def test_a_student_is_removed_by_a_named_button(people, api, classroom):
     page = classroom.lecturer
     page.evaluate("id => openCourseView(id)", COURSE)
-    page.locator(".stat-strip button").nth(2).click()  # Students
+    page.click("#course-tabs [data-go=students]")
     page.wait_for_selector(".roster-row")
     names = page.locator(".roster-remove").evaluate_all("nodes => nodes.map(node => [node.innerText, node.getAttribute('aria-label')])")
     assert all(text == "Remove" for text, _ in names) and len({label for _, label in names}) == len(names) > 1

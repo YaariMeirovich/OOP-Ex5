@@ -75,12 +75,12 @@ def test_invite_codes_open_a_lecture_that_survives_a_restart(visitor, public_sit
         teacher.screenshot(path=os.path.join(os.environ["SHOTS"], "login.png"))
     enter(teacher, "instructor", TEACHER_CODE)
     teacher.click(".course-card .course-title")
-    teacher.click("#start-lecture-btn, button:has-text('Start new lecture')")
+    teacher.click("#btn-start-session")
     teacher.wait_for_selector("#session-view-section:not(.hidden)")
 
     learner.click(".login-lang")
     expect(learner.locator("#invite-toggle")).to_have_text("יש לי קוד הזמנה")
-    expect(learner.locator("#invite-account option").nth(1)).to_have_text("סטודנט לבדיקה 1")
+    expect(learner.locator("#invite-account option").nth(1)).to_have_text("חשבון סטודנט 1")
     assert learner.evaluate("document.documentElement.scrollWidth <= innerWidth")
     if os.getenv("SHOTS"):
         learner.screenshot(path=os.path.join(os.environ["SHOTS"], "login-he.png"), full_page=True)
@@ -116,37 +116,31 @@ def test_visitor_picks_a_test_learner_and_enters_without_a_code(visitor, open_si
     page.click("#otp-request")
     expect(page.locator("#signup-name")).to_be_visible()
     page.click("#try-student")
-    expect(page.locator("#badge-name")).to_have_text("Test Learner 1")
+    expect(page.locator("#badge-name")).to_have_text("חשבון סטודנט 1")
     expect(page.locator("#signup-name-box")).to_be_hidden()
     expect(page.locator(".course-card")).to_have_count(1)
     page.reload()
     expect(page.locator(".course-card")).to_have_count(1)
 
 
-def test_opening_page_explains_the_idea_and_leaves_after_sign_in(visitor, open_site):
-    """Everything on it is translated, fits the screen, and is gone once somebody is inside."""
+def test_opening_page_is_short_and_leaves_after_sign_in(visitor, open_site):
+    """One look says what the site is and how to get in, in both languages."""
     wide, phone = visitor(), visitor(phone=True)
-    if os.getenv("TEST_THEME") == "classic":  # keeps the Ex2 look
-        expect(wide.locator("#about")).to_be_hidden()
-        expect(wide.locator(".ld-plan, .ld-more").first).to_be_hidden()
-        return
-    expect(wide.locator("#about h2")).to_have_count(4)
-    expect(wide.locator(".ld-stage")).to_have_count(6)
-    english = """() => { const left = [], texts = document.createTreeWalker(document.querySelector("#about"), NodeFilter.SHOW_TEXT);
+    english = """() => { const left = [], texts = document.createTreeWalker(document.querySelector("#login-section"), NodeFilter.SHOW_TEXT);
         while (texts.nextNode()) { const text = texts.currentNode.data.trim(), box = texts.currentNode.parentElement;
-            if (/[a-z]{3}/i.test(text) && !/[א-ת]/.test(text) && !box.closest("[data-no-translate]")) left.push(text); }
+            if (/[a-z]{3}/i.test(text) && box.checkVisibility() && !box.closest("[data-no-translate], .login-lang, .login-foot")) left.push(text); }
         return left; }"""
     for page in (wide, phone):
-        expect(page.locator("#try-lecturer")).to_be_in_viewport()  # the way in comes first
         for _ in ("Hebrew", "English"):
             page.click(".login-lang")
+            expect(page.locator("#try-lecturer")).to_be_in_viewport()
+            expect(page.locator("#try-student")).to_be_in_viewport()
             assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
             if page.evaluate("document.documentElement.dir") == "rtl":
-                expect(page.locator("#ld-story")).to_have_text("נושא שחוזר")
                 assert page.evaluate(english) == []
     phone.click("#try-student")
     expect(phone.locator(".course-card")).to_have_count(1)
-    expect(phone.locator("#about")).to_be_hidden()
+    expect(phone.locator("#login-section")).to_be_hidden()
 
 
 def test_public_lecturer_and_student_meet_in_a_lecture(visitor, open_site):
@@ -155,11 +149,12 @@ def test_public_lecturer_and_student_meet_in_a_lecture(visitor, open_site):
     expect(teacher.locator(".public-note").first).to_be_visible()
     expect(teacher.locator(".course-card-tools")).to_be_hidden()  # the sample course stays for the next visitor
     teacher.click(".course-card .course-title")
-    teacher.click("button:has-text('Start new lecture')")
+    teacher.click("#btn-start-session")
     expect(teacher.locator("#live-checkin-count")).to_be_visible()
     learner.click(".login-lang")
     try_account(learner, "learner2")
     learner.click(".course-card.is-live .course-card-footer > span:first-child")
+    learner.click("#checkin-later")
     expect(learner.locator("img[src*='/slides/1']").first).to_be_visible()  # the sample slides are there at once
 
 
@@ -167,8 +162,11 @@ def test_a_visitor_makes_a_course_with_a_student_and_homework(visitor, open_site
     teacher, learner = visitor(), visitor(phone=True)
     teacher.on("dialog", lambda dialog: dialog.accept())
     teacher.click("#try-lecturer")
-    teacher.fill("#course-title", "Algorithms")
-    teacher.click("#lecturer-course-actions button")
+    teacher.click("#btn-new-course")
+    teacher.fill("#ask-input", "Algorithms")
+    teacher.click("#ask-submit")
+    expect(teacher.locator("#course-guide")).to_be_visible()  # a new course says what to do first
+    teacher.evaluate("goHome()")
     card = teacher.locator(".course-card", has_text="Algorithms")
     card.locator(".course-menu-btn").click()
     card.locator(".rename-course-action").click()
@@ -177,16 +175,17 @@ def test_a_visitor_makes_a_course_with_a_student_and_homework(visitor, open_site
     teacher.keyboard.press("Escape")
     expect(teacher.locator("#ask-overlay")).to_be_hidden()
     card.locator(".course-title").click()
-    room = lambda name: teacher.locator(f"#course-view-section [data-go={name}]").click() if os.getenv("TEST_THEME", "light") == "light" else None
+    room = lambda name: teacher.click(f"#course-tabs [data-go={name}]")
     room("students")
     teacher.click("#btn-add-student")
-    teacher.fill("#ask-input", "nobody@place.example")
+    teacher.fill("#ask-lines", "nobody@place.example")
     teacher.click("#ask-submit")
-    expect(teacher.locator("#ask-error")).to_contain_text("not registered")  # the window stays, with the reason
+    expect(teacher.locator("#ask-error")).to_contain_text("nobody@place.example")  # the window stays, with the reason
+    teacher.fill("#ask-lines", "")
     teacher.click("#ask-choices button:has-text('Test Learner 1')")
     teacher.click("#ask-submit")
     expect(teacher.locator("#ask-overlay")).to_be_hidden()
-    expect(teacher.locator(".roster-name")).to_have_text(["Test Learner 1"])
+    expect(teacher.locator(".roster-name")).to_have_text(["חשבון סטודנט 1"])
     room("work")
     teacher.click("#btn-create-assignment")
     expect(teacher.locator(".assignment-upload").first).to_be_hidden()
@@ -197,8 +196,7 @@ def test_a_visitor_makes_a_course_with_a_student_and_homework(visitor, open_site
     expect(teacher.locator("#assignments-list")).to_contain_text("Stack")
     learner.click("#try-student")
     learner.locator(".course-card", has_text="Algorithms").locator(".course-title").click()
-    if os.getenv("TEST_THEME", "light") == "light":
-        learner.locator("#course-view-section [data-go=work]").click()
+    learner.click("#course-tabs [data-go=work]")
     learner.locator("#assignments-list .course-assignment-title").click()
     learner.click("#open-submit-popup")
     expect(learner.locator("#drop-zone")).to_be_hidden()
@@ -226,13 +224,12 @@ def test_another_account_in_a_second_tab_stops_the_first(open_site, visitor):
     second.reload()
     first.wait_for_selector("#account-changed:not(.hidden)")
     first.click("#account-reload")
-    expect(first.locator("#badge-name")).to_have_text("Test Learner 1")
+    expect(first.locator("#badge-name")).to_have_text("חשבון סטודנט 1")
 
 
-def test_without_a_mail_service_the_email_way_says_why(visitor):
+def test_without_a_mail_service_only_the_ways_that_work_are_shown(visitor):
     page = visitor()
-    expect(page.locator("#mail-off")).to_be_visible()
-    expect(page.locator("#email-input")).to_be_disabled()
-    expect(page.locator("#otp-request")).to_be_disabled()
     expect(page.locator("#try-lecturer")).to_be_visible()
     expect(page.locator("#try-student")).to_be_visible()
+    expect(page.locator("#email-input")).to_be_hidden()
+    expect(page.locator("#otp-request")).to_be_hidden()

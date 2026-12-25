@@ -16,10 +16,9 @@ def check_in(api, lecturer, lecture, *students):
 
 
 @pytest.mark.parametrize("hebrew", [False, True])
-def test_the_first_poll_stays_in_front_of_the_lecturer(api, classroom, hebrew):
+def test_the_first_poll_stays_in_front_of_the_lecturer(classroom, hebrew):
     lecturer = classroom.lecturer
-    for title in ("Loops", "Lists", "Trees"):
-        api(lecturer, "POST", f"/api/courses/{COURSE}/parts", {"kind": "talk", "title": title, "minutes": 5, "session_id": classroom.id})
+    classroom.slides()
     lecturer.set_viewport_size(LAPTOP)
     if hebrew:
         lecturer.evaluate("SC_I18N.toggle()")
@@ -36,7 +35,6 @@ def test_the_first_poll_stays_in_front_of_the_lecturer(api, classroom, hebrew):
     top, bottom, height = card.evaluate(PLACE)
     assert 60 < top and bottom <= height, (top, bottom)
     assert card.evaluate("node => node === document.activeElement")
-    assert lecturer.evaluate("document.querySelector('.room-keys [data-key=attendance]')?.getAttribute('aria-current')") is None
 
 
 @pytest.mark.parametrize("hebrew", [False, True])
@@ -50,6 +48,8 @@ def test_the_attendance_after_class_says_what_was_measured(people, api, classroo
     everybody = "מתוך 3 סטודנטים בקורס" if hebrew else "of 3 students in the course"
     lecturer.wait_for_function("text => document.querySelector('#checkin-share-text').textContent === text", arg=everybody)
     lecturer.evaluate("void endLecture()")
+    lecturer.wait_for_selector("#session-header:not(.live)")
+    lecturer.click("#tab-attendance")
     lecturer.wait_for_selector("#summary-count-text:visible")
     lecturer.wait_for_timeout(800)
     line = lecturer.inner_text("#summary-count-text").split(" · ")
@@ -74,6 +74,7 @@ def test_present_is_said_only_when_the_check_ins_are_everybody(people, api, clas
     check_in(api, lecturer, classroom.id, people("student@example.com"))
     api(lecturer, "POST", f"/api/sessions/{classroom.id}/headcount", {"people": 1})
     open_lecture(lecturer, classroom.id)
+    lecturer.wait_for_selector("#lecturer-active-tools[data-stage=verify]")
     api(lecturer, "POST", f"/api/sessions/{classroom.id}/approve", {"approve_mismatch": False})
     lecturer.wait_for_selector("#summary-count-text:has-text('1 present of 3 students in the course')")
     lecturer.evaluate("SC_I18N.toggle()")
@@ -129,7 +130,7 @@ def test_the_note_about_an_unreadable_file_stands_apart(people, api, server, heb
         page.wait_for_selector("#assignment-reference-link:not(.hidden)")
         assert page.inner_text("#assignment-instructions") == "Write a stack"
     note = lecturer.inner_text("#assignment-file-note")
-    assert note.startswith("מוצג רק לכם" if hebrew else "Visible only to you")
+    assert ("רק אתם רואים" if hebrew else "Visible only to you") in note
     assert not hebrew or not re.search("Visible|attached|Could not", note)
     assert not student.is_visible("#assignment-file-note") and student.text_content("#assignment-file-note") == ""
 
@@ -144,28 +145,3 @@ def test_the_delete_question_speaks_about_lectures(people):
         lecturer.evaluate("SC_I18N.toggle()")
     assert "its lectures, assignments" in asked[0] and "session" not in asked[0]
     assert "ההרצאות" in asked[1] and "delete" not in asked[1]
-
-
-def test_a_question_without_an_answer_waits_on_the_course_page(people, api, classroom):
-    student = people("student@example.com", phone=True, hebrew=True)
-    posts = [api(student, "POST", f"/api/sessions/{classroom.id}/forum", {"message": text})["id"] for text in ("Why is it empty?", "And a queue?")]
-    api(classroom.lecturer, "POST", f"/api/sessions/{classroom.id}/close", {})
-
-    def course_page():
-        student.reload()
-        student.wait_for_selector("#dashboard-section:not(.hidden), #course-view-section:not(.hidden), #session-view-section:not(.hidden)")
-        student.evaluate("id => openCourseView(id)", COURSE)
-        student.wait_for_selector("#course-next h2")
-        if student.locator("[data-key=all]").count():
-            student.click("[data-key=all]")
-        return student.locator(".pl-waiting")
-    row = course_page()
-    assert row.count() == 1 and "2 מהשאלות שלכם עוד מחכות לתשובה" in row.inner_text()
-    api(classroom.lecturer, "POST", f"/api/forum/{posts[1]}/replies", {"message": "The same"})
-    row = course_page()
-    assert "Why is it empty?" in row.inner_text() and "השאלה שלכם עוד מחכה לתשובה" in row.inner_text()
-    assert sideways(student) == 0
-    row.click()
-    student.wait_for_function("document.activeElement.innerText.includes('Why is it empty?')")
-    api(classroom.lecturer, "POST", f"/api/forum/{posts[0]}/replies", {"message": "Nobody pushed yet"})
-    assert course_page().count() == 0

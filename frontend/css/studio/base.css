@@ -36,10 +36,9 @@ bdi { unicode-bidi: isolate; }
 .future-only { display: revert; }
 b.future-only { display: inline; font-weight: inherit; }
 .future-hidden { display: none; }
-.sr-only { position: absolute; width: 1px !important; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .sr-file { position: absolute !important; width: 1px !important; height: 1px !important; opacity: 0 !important; overflow: hidden !important; pointer-events: none; }
 :focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; border-radius: var(--sheet); }
-h1:focus, h2:focus, #live-stage:focus, .rn-what strong:focus, .pr-card h3:focus, .pr-status:focus, .ax-receipt:focus { outline: 0; }
+h1:focus, h2:focus, #live-stage:focus, .pr-card h3:focus, .ax-receipt:focus { outline: 0; }
 ::selection { background: var(--ultra); color: #fff; }
 summary { cursor: pointer; }
 summary::-webkit-details-marker { display: none; }
@@ -62,8 +61,8 @@ summary::-webkit-details-marker { display: none; }
 .btn-lg { min-height: 54px; padding-inline: 26px; font-size: 17px; }
 :is(.btn, .primary-btn, .secondary-btn, .success-btn, .danger-btn, .join-submit):disabled { background: var(--off); color: var(--soft); cursor: not-allowed; transform: none; }
 /* A second action is a small key, never an underlined word. Only a real link to a file or a page keeps its line. */
-:is(.link-btn, .sc-text-btn, .timer-resend, .nb-open) { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 4px 14px; border: 0; border-radius: 10px; background: #0b2e3a12; color: var(--deep); font-weight: 600; font-size: 15px; line-height: 1.25; text-align: center; text-decoration: none; }
-:is(.link-btn, .sc-text-btn, .timer-resend, .nb-open):hover { background: #0b2e3a24; }
+:is(.link-btn, .sc-text-btn, .timer-resend) { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 4px 14px; border: 0; border-radius: 10px; background: #0b2e3a12; color: var(--deep); font-weight: 600; font-size: 15px; line-height: 1.25; text-align: center; text-decoration: none; }
+:is(.link-btn, .sc-text-btn, .timer-resend):hover { background: #0b2e3a24; }
 a:is(.link-btn, .sc-text-btn) { padding-inline: 2px; background: none; text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 4px; }
 /* Edit and Remove in a row of a list: the same place, the same height, one word that does not break */
 button:is(.row-edit, [data-key^="edit"], .row-remove, [data-key^="remove"]) { display: inline-flex; align-items: center; justify-content: center; flex: none; gap: 7px; min-height: 44px; padding: 4px 13px 4px 11px; border-radius: 10px; font-size: 15px; white-space: nowrap; }
@@ -79,7 +78,7 @@ button:is(.row-remove, [data-key^="remove"])::before { mask-image: var(--i-trash
 .btn.row-edit { background: #0b2e3a12; color: var(--ink); }
 button.roster-remove { border: 0; font-weight: 600; }
 .timer-resend:disabled { color: var(--soft); text-decoration: none; cursor: default; }
-html[dir="rtl"] :is(.crumb, .auth-submit, .course-card-footer, .ls-nav, .hero) svg { transform: scaleX(-1); }
+html[dir="rtl"] :is(.crumb, .auth-submit, .course-card-footer, .ls-nav) svg { transform: scaleX(-1); }
 
 /* ---- Fields: the only thing that is drawn with a line ---- */
 .field-label { display: block; margin: 16px 0 7px; font-size: 15px; font-weight: 600; }
@@ -95,7 +94,7 @@ input:is([type="checkbox"], [type="radio"]) { width: 22px; height: 22px; min-hei
 input[type="file"]:not(.sr-file) { width: 100%; padding: 12px; border-radius: var(--press); background: var(--mist-2); font-size: 15px; }
 input::file-selector-button { margin-inline-end: 12px; padding: 7px 14px; border: 0; border-radius: 9px; background: var(--mist); color: var(--deep); font: 600 15px var(--text); }
 .field-short { max-width: 180px; }
-:is(.hint, .sc-hint, .sc-muted, .session-helper, .pl-note, .assignment-help, .cmp-note, .panel-sub) { color: var(--soft); font-size: 15px; line-height: 1.5; }
+:is(.hint, .sc-hint, .sc-muted, .session-helper, .assignment-help, .cmp-note, .panel-sub) { color: var(--soft); font-size: 15px; line-height: 1.5; }
 .hint { display: block; margin-top: 7px; }
 /* An empty field has no text to take a direction from: its placeholder follows the page. */
 html[dir="rtl"] :is(input, textarea)[dir="auto"]:placeholder-shown { direction: rtl; text-align: right; }
@@ -104,7 +103,6 @@ html[dir="rtl"] :is(input, textarea)[dir="auto"]:placeholder-shown { direction: 
 :is(.chip, .count-chip, .fq-chip, .assignment-chip, .my-status, .sub-chip, .lecture-status, .due) { display: inline-flex; align-items: center; gap: 6px; min-height: 28px; padding: 2px 11px; border-radius: 8px; background: var(--mist); color: var(--deep); font-size: 14px; font-weight: 600; white-space: nowrap; }
 :is(.notice-total, .course-notice-count, .tab-badge) { display: inline-grid; place-items: center; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 11px; background: var(--apricot); color: var(--ink); font: 600 14px/1 var(--text); }
 .avatar { display: grid; place-items: center; flex: none; width: 40px; height: 40px; border-radius: 50%; background: var(--foam); color: var(--ink); font-size: 14px; font-weight: 600; }
-.dot-live, .live-dot { width: 20px; height: 20px; flex: none; background: currentColor; mask: var(--i-live) center / contain no-repeat; }
 .timer-labels { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 15px; }
 .timer-labels strong { font-size: 18px; font-variant-numeric: tabular-nums; }
 :is(.timer-track, .sc-progress-track) { height: 10px; margin-top: 8px; overflow: hidden; border-radius: 5px; background: var(--off); }
@@ -118,14 +116,13 @@ html[dir="rtl"] :is(input, textarea)[dir="auto"]:placeholder-shown { direction: 
 .sc-progress.done .sc-progress-label { color: var(--teal-ink); }
 .sc-progress.failed .sc-progress-label { color: var(--stop); }
 :is(.sc-feedback, .assignment-status) { margin-top: 8px; color: var(--teal-ink); font-size: 15px; font-weight: 600; }
-:is(.ls-error, .pl-error, .ax-problem, .join-error, .invite-msg) { color: var(--stop); font-size: 15px; font-weight: 600; }
-:is(.pl-error, .ax-problem, .join-error, .invite-msg, .sc-feedback):empty { display: none; }
+:is(.ls-error, .ax-problem, .join-error, .invite-msg) { color: var(--stop); font-size: 15px; font-weight: 600; }
+:is(.ax-problem, .join-error, .invite-msg, .sc-feedback):empty { display: none; }
 .or-line { display: flex; align-items: center; gap: 14px; color: var(--soft); font-size: 15px; }
 .or-line::before, .or-line::after { content: ""; flex: 1; height: 2px; background: var(--hair); }
 
 /* ---- Nothing here yet: the room with the light off ---- */
 :is(.course-empty, .empty-state, .forum-empty, .notice-empty) { padding: 24px 20px; color: var(--soft); font-size: 16px; }
-.empty-glyph { display: none; }
 .empty-state, .forum-empty { display: grid; justify-items: start; gap: 6px; padding: 28px 0; }
 .empty-state::before, .forum-empty::before { content: ""; width: 214px; height: 120px; margin-bottom: 8px; background: url("/static/art/empty-room.svg") no-repeat left / contain; }
 html[dir="rtl"] :is(.empty-state, .forum-empty)::before { transform: scaleX(-1); }
@@ -162,12 +159,11 @@ html[dir="rtl"] :is(.empty-state, .forum-empty)::before { transform: scaleX(-1);
 #app-toast.error { background: var(--stop); }
 
 /* Text of people keeps its own reading order and starts at the side of the page */
-html[dir="ltr"] :is(#course-next, #lecture-plan, #slide-notes, #course-study, .rn, .rn-plan, .hero, .rs) :not(input, textarea)[dir="auto"], html[dir="ltr"] :is(.forum-post, .poll-card, .pj-poll) > [dir="auto"], html[dir="ltr"] :is(.forum-reply, .sc-poll-comment) [dir="auto"] { text-align: left; }
-html[dir="rtl"] :is(#course-next, #lecture-plan, #slide-notes, #course-study, .rn, .rn-plan, .hero, .rs) :not(input, textarea)[dir="auto"], html[dir="rtl"] :is(.forum-post, .poll-card, .pj-poll) > [dir="auto"], html[dir="rtl"] :is(.forum-reply, .sc-poll-comment) [dir="auto"] { text-align: right; }
-html[dir="rtl"] :is(#course-next, #lecture-plan) bdi[dir="auto"] { display: inline-block; max-width: 100%; }
-html[dir="rtl"] :is(.lecture-tile-text strong, .course-assignment-title, .title-row h1, #assignment-view-title, #assignment-rubric-text, #assignment-instructions, .slide-summary-list p, button.course-title, #submit-popup-title) { text-align: right; }
+html[dir="ltr"] :is(.forum-post, .poll-card, .pj-poll) > [dir="auto"], html[dir="ltr"] :is(.forum-reply, .sc-poll-comment) [dir="auto"] { text-align: left; }
+html[dir="rtl"] :is(.forum-post, .poll-card, .pj-poll) > [dir="auto"], html[dir="rtl"] :is(.forum-reply, .sc-poll-comment) [dir="auto"] { text-align: right; }
+html[dir="rtl"] :is(.lecture-tile-text strong, .course-assignment-title, .title-row h1, #assignment-view-title, #assignment-rubric-text, #assignment-instructions, button.course-title, #submit-popup-title) { text-align: right; }
 :is(.roster-email, #course-code-value, .sc-qr-code, #badge-name, #ai-summary-text li, .forum-post > p, .forum-reply, .feedback-item p, .my-review-text, .my-review-cols li, .sub-review, .sub-lists li, #summary-editor, #session-forum-input) { unicode-bidi: plaintext; }
-html[dir="rtl"] :is(#current-course-title, #course-description-text, #assignment-view-title, #assignment-instructions, #assignment-rubric-text, .course-title, .course-description, .course-assignment-title, .poll-card > strong, .sc-poll-option > span:first-child, .sc-poll-comment span, .my-criteria td, #ai-summary-text, .roster-name, .sc-checkin-row, .side-link span, #session-course-name, .notice-entry span) { unicode-bidi: plaintext; }
+html[dir="rtl"] :is(#current-course-title, #course-description-text, #assignment-view-title, #assignment-instructions, #assignment-rubric-text, .course-title, .course-assignment-title, .poll-card > strong, .sc-poll-option > span:first-child, .sc-poll-comment span, .my-criteria td, #ai-summary-text, .roster-name, .sc-checkin-row, .side-link span, #session-course-name, .notice-entry span) { unicode-bidi: plaintext; }
 
 /* A shared test account does not see what the server refuses, and a server without Gemini does not offer it */
 .public-note { display: none; }
@@ -180,7 +176,7 @@ html[dir="rtl"] :is(#current-course-title, #course-description-text, #assignment
 .no-ai .needs-ai { display: none; }
 
 @media (max-width: 640px), (pointer: coarse) {
-  :is(.btn, .btn-sm, .primary-btn, .secondary-btn, .danger-btn, .link-btn, .sc-text-btn, .crumb, .fq-filter, .nb-open, .timer-resend, .field-control, .notice-actions button) { min-height: 46px; }
+  :is(.btn, .btn-sm, .primary-btn, .secondary-btn, .danger-btn, .link-btn, .sc-text-btn, .crumb, .fq-filter, .timer-resend, .field-control, .notice-actions button) { min-height: 46px; }
   :is(.btn-lg, .auth-submit) { min-height: 54px; }
 }
 @media (max-width: 640px) {

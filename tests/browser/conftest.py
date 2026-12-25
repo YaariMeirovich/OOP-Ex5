@@ -164,9 +164,18 @@ def classroom(people, api):
     return SimpleNamespace(lecturer=lecturer, id=lecture, slides=slides)
 
 
-def open_lecture(page, lecture):
+def open_checkin(page, lecture):
+    """Open a lecture as people first see it: a student who has to check in sees only that."""
     page.evaluate("id => openLecture(id)", lecture)
     page.wait_for_selector("#session-view-section:not(.hidden)")
+
+
+def open_lecture(page, lecture):
+    """Open a lecture and go in. A student who did not check in presses "Continue without checking in"."""
+    open_checkin(page, lecture)
+    if page.is_visible("#checkin-later"):
+        page.click("#checkin-later")
+        page.wait_for_selector("#session-view-section:not(.checking-in)")
 
 
 def read_qr(page, selector):

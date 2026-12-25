@@ -62,11 +62,6 @@ async function endLecture() {
     const state = await api(`/api/sessions/${id}/live-state`), missing = missingBeforeEnd(state);
     const lines = [END_WITHOUT[missing] || END_LECTURE, ...attendanceAtEnd(state, missing)], waiting = SCExceptions.waiting(state);
     if (waiting) lines.push(waiting === 1 ? REQUEST_WAITS : `${waiting} ${REQUESTS_WAIT}`);
-    const left = SCRun.notReached(), promised = SCPlan.promisedToday();
-    if (left) lines.push(left === 1 ? '1 part was not reached. It moves to the next class.' : `${left} parts were not reached. They move to the next class.`);
-    if (promised) lines.push(promised === 1 ? 'You saved 1 question for follow-up today. It waits first under "Next class".' : `You saved ${promised} questions for follow-up today. They wait first under "Next class".`);
-    const unsent = SCCheck.unsent();
-    if (unsent) lines.push(`Your question about slide ${unsent} was not asked yet. It will not be kept.`);
     if (id !== currentSessionId || !confirm(lines.map(line => SC_I18N.t(line)).join('\n\n'))) return;
     const result = await api(`/api/sessions/${id}/close`, {method: 'POST', json: {approve_mismatch: missing !== null}});
     if (id !== currentSessionId) return;
@@ -101,9 +96,9 @@ function renderAttendanceCrosscheck(state) {
   const btn = (label, cls, fn) => { const b = document.createElement('button'); b.type = 'button'; b.className = cls; b.textContent = label; b.onclick = fn; actions.appendChild(b); };
   if (c.status === 'more_checkins') {
     // Spec: (א) cancel & open a new attendance round, (ב) count again, (ג) approve anyway
-    btn('(a) Cancel & open new attendance', 'btn btn-quiet', () => confirmRestartAttendance(state.attendance_round));
-    btn('(b) Count the room again', 'btn btn-marker', recountRoom);
-    btn('(c) Approve anyway', 'btn btn-quiet', () => approveAttendance(true));
+    btn('Start attendance again', 'btn btn-quiet', () => confirmRestartAttendance(state.attendance_round));
+    btn('Count the room again', 'btn btn-marker', recountRoom);
+    btn('Approve anyway', 'btn btn-quiet', () => approveAttendance(true));
   } else if (c.status === 'more_people' || c.status === 'match') {
     btn(c.status === 'match' ? '✓ Approve' : 'Approve', 'success-btn', () => approveAttendance(false));
     btn('Count again', 'secondary-btn', recountRoom);
@@ -231,14 +226,12 @@ async function loadLecturerLiveState() {
     ['live-checkin-count', 'verify-checkins'].forEach(name => { byId(name).textContent = state.checked_in_count; });
     byId('live-checkin-label').textContent = state.checked_in_count === 1 ? 'student checked in' : 'students checked in';
     byId('checkin-share-text').textContent = ofCourse(state.student_count);
-    byId('checkin-share-bar').style.width = `${Math.min(100, 100 * state.checked_in_count / Math.max(1, state.student_count))}%`;
     byId('live-headcount').textContent = people ?? '—';
     byId('lecturer-active-tools').dataset.photo = people === null ? '' : '1';  // step 2 is done
     renderCheckinList(state.students || []);
     // The report shows the clock of this computer on the day of the lecture (summer time included).
     const offset = -new Date(state.approved_at || Date.now()).getTimezoneOffset();
     byId('attendance-report-link').href = `/api/sessions/${id}/attendance-report?format=xlsx&utc_offset=${offset}&language=${document.documentElement.lang}`;
-    byId('attendance-report-csv').href = `/api/sessions/${id}/attendance-report?format=csv&utc_offset=${offset}&language=${document.documentElement.lang}`;
     if (state.is_active) applyAttendanceStage(state);
     else renderAttendanceSummary(state);
   } catch (error) { console.warn('Could not update lecture attendance:', error); }
@@ -290,7 +283,7 @@ function renderAttendanceSummary(state) {
   if (state.attendance_approved && !state.class_list_saved) parts.push('class list not saved (older version)');
   byId('summary-count-text').textContent = parts.filter(Boolean).join(' · ');
   byId('session-attendance-summary').classList.toggle('uncounted', approved && uncounted);
-  ['attendance-report-link', 'attendance-report-csv'].forEach(name => byId(name).classList.toggle('hidden', !state.report_ready));
+  byId('attendance-report-link').classList.toggle('hidden', !state.report_ready);
   byId('summary-restart').classList.toggle('hidden', !state.is_active);
 }
 
@@ -321,8 +314,8 @@ function applyAttendanceStage(state) {
   tools.classList.toggle('hidden', stage === 'done');
   if (stage !== previous) showCheckinNames(false);
   if (stage === 'qr' && previous === 'verify') byId('manual-people-count').value = '';  // the room is counted again
-  // Once attendance is done, teaching comes first: the slide stands right under the class plan.
-  if (stage === 'done') byId('class-run-said').after(byId('live-stage')); else byId('lecture-plan').after(byId('live-stage'));
+  // A lecture that opens after the attendance is done starts with the questions.
+  if (stage === 'done' && !previous && activeSessionTab() === 'attendance') setSessionTab('forum');
   byId('session-attendance-summary').classList.toggle('hidden', stage !== 'done');
   if (stage === 'done') renderAttendanceSummary(state);
   if (previous === 'qr' && stage === 'verify') {

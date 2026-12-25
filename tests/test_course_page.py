@@ -40,6 +40,9 @@ def test_rules_make_a_page_without_a_key(lecturer, student):
 
 def test_hebrew_syllabus():
     text = "על הקורס:\nמבוא קצר למבני נתונים.\n\nתוכנית:\nשבוע 1: מחסנית\nשבוע 2: תור\n\nהרכב הציון:\nמטלות: 40%\nמבחן: 60%"
+    under_a_name = "מבוא לתכנות\nעל הקורס\nלומדים לכתוב תוכניות.\n\nנושאים\nמשתנים\nלולאות"
+    assert [(s["title"], len(s["items"])) for s in page.by_rules(under_a_name)] == [("על הקורס", 1), ("נושאים", 2)]
+    assert page.by_rules("Topics\nStacks\nQueues")[0]["title"] == "Topics"
     assert [(s["title"], s["kind"]) for s in page.by_rules(text)] == [("על הקורס", "text"), ("תוכנית", "schedule"), ("הרכב הציון", "grades")]
 
 

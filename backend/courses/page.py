@@ -73,8 +73,11 @@ def is_title(line: str, after_blank: bool) -> bool:
 def by_rules(text: str) -> list[dict]:
     """A short line after an empty one, or one that ends with a colon, starts a section."""
     sections, blank = [], True
-    for line in text.splitlines():
-        line = " ".join(line.split())
+    lines = [" ".join(line.split()) for line in text.strip().splitlines()]
+    # The name of the course on top, and right under it the first title with its text
+    if len(lines) > 2 and is_title(lines[0], True) and is_title(lines[1] or ".", True) and lines[2].endswith("."):
+        lines = lines[1:]
+    for line in lines:
         if not line:
             blank = True
             continue

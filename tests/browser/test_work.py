@@ -7,7 +7,7 @@ from pathlib import Path
 import openpyxl
 import pytest
 
-from .conftest import COURSE, open_lecture, sideways
+from .conftest import COURSE, open_checkin, open_lecture, sideways
 
 FIRST = b"class Stack:\n    def push(self, x): ...\n"
 SECOND = b"class Stack:\n    def push(self, x): ...\n    def pop(self): ...\n"
@@ -87,7 +87,7 @@ def test_homework_opens_at_its_top(people, server):
             "title": f"Exercise {number}", "description": "Write a stack\n" * 40, "due_date": "2030-03-01"})
     for page in (lecturer, student):
         page.evaluate("id => openCourseView(id)", COURSE)
-        page.locator(".stat-strip button").nth(1).click()  # Assignments
+        page.click("#course-tabs [data-go=work]")
         page.click(".course-assignment-tile >> nth=11")  # far down the page
         page.wait_for_selector("#assignment-instructions:has-text('Write a stack')")
         assert page.evaluate("scrollY") == 0
@@ -99,7 +99,7 @@ def test_count_approve_and_download(people, api, classroom):
     board.wait_for_selector("#live-qr-img[src^=data]")
     code = board.inner_text("#live-qr-text").strip()
     student = people("student@example.com", phone=True)
-    open_lecture(student, classroom.id)
+    open_checkin(student, classroom.id)
     student.fill("#scan-qr-token", code)
     student.click("#checkin-submit")
     student.wait_for_selector(".checkin-card-msg.ok")
@@ -118,8 +118,8 @@ def test_count_approve_and_download(people, api, classroom):
     text = str(rows)
     assert "student@example.com" in text and "Noa Student" in text
     # The course page has one file for all lectures.
+    api(board, "POST", f"/api/sessions/{classroom.id}/close", {})
     board.evaluate("id => openCourseView(id)", COURSE)
-    board.locator(".stat-strip button").first.click()  # Lectures
     with board.expect_download() as download:
         board.click("#btn-course-attendance")
     header, *rows = openpyxl.load_workbook(io.BytesIO(open(download.value.path(), "rb").read()))["Course attendance"].values
@@ -140,8 +140,8 @@ def test_more_check_ins_than_people_suggests_another_count(people, api, classroo
     board.wait_for_selector("#attendance-crosscheck.more_checkins")
     assert not board.locator("#app-toast.show", has_text="Now count").count()  # that is done
     names = board.locator("#attendance-crosscheck button")
-    assert [text[:3] for text in names.all_inner_texts()] == ["(a)", "(b)", "(c)"]
-    assert board.locator("#attendance-crosscheck .btn-marker").inner_text() == "(b) Count the room again"
+    assert [text[:5] for text in names.all_inner_texts()] == ["Start", "Count", "Appro"]
+    assert board.locator("#attendance-crosscheck .btn-marker").inner_text() == "Count the room again"
     assert board.locator("#attendance-crosscheck .btn-quiet").count() == 2
 
 
@@ -168,7 +168,7 @@ def test_changed_or_withdrawn_request_keeps_what_the_student_prepared(people, ap
     student.evaluate("id => openAssignmentView(id)", assignment)
     student.wait_for_selector(".revision-card")
     label = student.inner_text("#open-submit-popup")
-    assert label == ("הגשת גרסה מתוקנת" if hebrew else "Submit a revised version")
+    assert label == ("הגישו גרסה מתוקנת" if hebrew else "Submit a revised version")
     student.evaluate("loadMyAssignmentSubmission()")  # the regular refresh, without any change
     student.wait_for_load_state("networkidle")
     assert student.inner_text("#open-submit-popup") == label
@@ -187,7 +187,7 @@ def test_changed_or_withdrawn_request_keeps_what_the_student_prepared(people, ap
     student.click("#submit-assignment-button")
     student.wait_for_selector("#submit-revision-items", state="hidden")
     assert prepared() == (1, "Three new tests") and student.is_visible("#submit-revision-note")
-    assert ("לא תישלח" if hebrew else "will not be sent") in student.inner_text("#submit-revision-title")
+    assert ("בלי ההערה" if hebrew else "will not be sent") in student.inner_text("#submit-revision-title")
     # And asked again: the note is sent with the right item.
     ask("Fix title", "Add tests")
     student.click("#submit-assignment-button")
@@ -253,6 +253,7 @@ def test_late_work_and_changed_homework_are_shown(people, api, server):
 
 def test_typed_text_waits_for_its_owner_only(people, api, classroom):
     lecturer = classroom.lecturer
+    api(lecturer, "POST", f"/api/sessions/{classroom.id}/close", {})  # the summary is written after class
     open_lecture(lecturer, classroom.id)
     lecturer.evaluate("setSessionTab('summary')")
     lecturer.fill("#summary-editor", "Half a summary")
@@ -274,6 +275,7 @@ def test_typed_text_waits_for_its_owner_only(people, api, classroom):
 
 def test_summary_is_saved_without_losing_words(people, api, classroom):
     lecturer, url = classroom.lecturer, f"/api/sessions/{classroom.id}/summary"
+    api(lecturer, "POST", f"/api/sessions/{classroom.id}/close", {})  # the summary is written after class
     open_lecture(lecturer, classroom.id)
     lecturer.evaluate("setSessionTab('summary')")
     lecturer.fill("#summary-editor", "First")

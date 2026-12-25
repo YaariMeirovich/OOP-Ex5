@@ -54,18 +54,16 @@ html[dir="rtl"] .page-head h1 { letter-spacing: -.01em; line-height: 1.12; }
 .title-row { flex-wrap: nowrap; align-items: flex-end; }
 .title-row h1 { min-width: 0; text-align: left; }
 html[dir="rtl"] .title-row h1 { text-align: right; }
-.block-head h2, .live-stage h2, .sc-live-title h2, .pl-steps h2, .pl-class h2, .checkin-card h2, .assignment-studio-header h2 { font-size: 26px; font-weight: 500; }
-.panel-top h2, .st-panel h2, .session-extra-card > h3, .panel-head h3, .assignment-detail-card h3 { font-size: 21px; font-weight: 500; }
+.live-stage h2, .checkin-card h2, .assignment-studio-header h2 { font-size: 26px; font-weight: 500; }
+.panel-top h2, .session-extra-card > h3, .panel-head h3, .assignment-detail-card h3 { font-size: 21px; font-weight: 500; }
 
 /* Small captions; only codes, dates and counts are monospaced */
-.eyebrow, .form-eyebrow, .page-meta, .count-chip, .chip, .meta-hint, .course-description, .brand-caption, .login-foot, .auth-terms,
+.count-chip, .chip, .brand-caption, .login-foot,
 .lecture-tile-text small, .roster-email, .notice-entry small, .side-nav-label, .my-grade-meta small, .pr-from, .timer-labels > span { font-size: 13.5px; font-weight: 400; }
-.course-assignment-due, .sc-checkin-row small, .st-count, .versions-answer a, .sub-who a { font-family: var(--mono); font-size: 13px; font-weight: 400; }
-.eyebrow, .form-eyebrow, .page-meta span[aria-hidden] { color: var(--ink-3); }
+.course-assignment-due, .sc-checkin-row small, .versions-answer a, .sub-who a { font-family: var(--mono); font-size: 13px; font-weight: 400; }
 
 /* Codes and counts, built from squares */
-.stat-strip strong, .lecture-mark, .sc-live-number strong, .sc-qr-code, .tally-cell strong, .ls-readout strong,
-.ls-heat-cell strong, .my-grade strong, .student-submission-card .sub-score strong, .cmp-stats strong, .photo-result dd, .pj-code, #otp-input, #scan-qr-token,
+.lecture-mark, .sc-live-number strong, .sc-qr-code, .tally-cell strong, .my-grade strong, .student-submission-card .sub-score strong, .cmp-stats strong, .photo-result dd, .pj-code, #otp-input, #scan-qr-token,
 #manual-people-count, .grade-input { font-family: var(--num); font-weight: 500; letter-spacing: .01em; }
 
 /* ---------- 3. Buttons: capsules ---------- */
@@ -137,7 +135,6 @@ html[dir="rtl"] .login-board h1 { letter-spacing: -.02em; line-height: 1.02; }
 .login-features li { display: block; padding-top: 14px; border-top: 1px solid var(--rule-2); }
 .login-features svg { display: none; }
 .login-features strong { margin-bottom: 4px; font-weight: 500; }
-.landing { --sm-ground: var(--paper); }  /* the words on the line of the semester cover its ticks */
 .login-panel { background: var(--paper); }
 .login-panel::before { content: ""; position: absolute; inset-block: 0; inset-inline-start: -1px; width: 3px; background: var(--light); box-shadow: 0 0 26px rgba(109,242,207,.6); animation: light-on .7s cubic-bezier(.2,.8,.2,1) both; }
 @keyframes light-on { from { transform: scaleY(0); opacity: .2; } }
@@ -155,18 +152,13 @@ html[dir="rtl"] .auth-form h2 { letter-spacing: 0; }
 .lang-toggle.login-lang { border-color: var(--rule-2); background: none; }
 
 /* ---------- 7. Sheets ---------- */
-.course-card, .checkin-card, .live-stage, .assignment-studio, .session-extra-card, .assignment-detail-card, .student-submission-card, .pl-class, .pl-steps, .join-dialog,
-.sc-live-grid > div, .phone-page .phone-card, html[dir="rtl"] .course-card {
+.course-card, .checkin-card, .live-stage, .assignment-studio, .session-extra-card, .assignment-detail-card, .student-submission-card, .join-dialog,
+.sc-live-grid > div, html[dir="rtl"] .course-card {
   border: 1px solid var(--rule); border-radius: var(--r-lg); border-end-end-radius: var(--far); background: var(--sheet); box-shadow: none;
 }
 /* Calm parts of a page have no box, only a line above them */
-.course-layout .panel { padding: 20px 0 8px; border: 0; border-top: 1px solid var(--rule-2); border-radius: 0; background: none; }
-.course-layout { grid-template-columns: minmax(0, 1.55fr) minmax(280px, 1fr); gap: 48px; }
-.course-layout .panel + .panel { margin-top: 32px; }
 .count-chip, .chip { padding: 0; border: 0; background: none; color: var(--ink-3); }
 .course-empty, .empty-state { border: 1px solid var(--rule); background: none; }
-.course-layout .course-empty { padding: 14px 0; border: 0; text-align: start; }
-.empty-glyph { display: none; }
 .empty-state-icon { border-radius: 50%; }
 
 /* ---------- 8. Dashboard ---------- */
@@ -178,20 +170,14 @@ html[dir="rtl"] .auth-form h2 { letter-spacing: 0; }
 .course-title { margin-top: 14px; font-size: 25px; font-weight: 500; line-height: 1.18; letter-spacing: -.02em; }
 html[dir="rtl"] .course-title { letter-spacing: 0; }
 .course-card-footer { border-top: 0; color: var(--ink-2); font-weight: 500; }
-.course-id-copy, .course-code-copy { border: 1px solid var(--rule-2); border-radius: 999px; background: none; font-family: var(--mono); font-weight: 400; }
-.course-id, .course-code-copy { font-family: var(--mono); font-weight: 500; letter-spacing: 0; }
+.course-code-copy { border: 1px solid var(--rule-2); border-radius: 999px; background: none; font-family: var(--mono); font-weight: 400; }
+.course-code-copy { font-family: var(--mono); font-weight: 500; letter-spacing: 0; }
 .course-code-copy { font-size: 14px; }
 .course-menu-btn { border-radius: 50%; background: none; }
 .course-menu { border-color: var(--rule-2); background: var(--tint); }
 .course-menu button:hover { background: var(--sheet); }
 
 /* ---------- 9. Course page ---------- */
-.stat-strip { margin-bottom: 36px; border: 0; background: none; grid-template-columns: repeat(3, auto); justify-content: start; gap: 48px; }
-.stat-strip > button { padding: 0; }
-.stat-strip > button + button { border: 0; }
-.stat-strip strong { font-size: 46px; font-weight: 600; }
-.dot-live { width: 8px; height: 8px; background: var(--ink-3); box-shadow: none; }
-.panel:has(.lecture-tile.live) .dot-live { background: var(--light); box-shadow: var(--halo); }
 .lecture-tile, .course-assignment-tile { padding: 14px 0; border: 0; border-radius: 0; background: none; transition: none; }
 .lecture-row + .lecture-row, .course-assignment-tile + .course-assignment-tile { border-top: 1px solid var(--rule); }
 .course-lecture-stack, .course-assignments-list { gap: 0; }
@@ -205,35 +191,13 @@ html[dir="rtl"] .course-title { letter-spacing: 0; }
 .lecture-tile.live .lecture-status { padding: 0; background: none; color: var(--live-dark); }
 .lecture-tile.live .lecture-tile-text strong { color: var(--ink); font-size: 21px; }
 .lecture-tile.live .lecture-tile-text small { color: var(--ink-2); }
-.lecture-delete { border: 0; background: none; border-radius: 50%; }
 .assignment-mini-icon { display: none; }
-.assignment-chip, .my-status, .sub-chip, .fq-chip, .pv-tag, .assignment-intro .due, .fq-role, .pl-trend span { border-radius: 5px; font: 500 12px/1.6 var(--mono); }
+.assignment-chip, .my-status, .sub-chip, .fq-chip, .pv-tag, .assignment-intro .due, .fq-role { border-radius: 5px; font: 500 12px/1.6 var(--mono); }
 .assignment-chip.todo { background: var(--light-soft); color: var(--live-dark); }
 .join-requests { border-color: var(--light); background: var(--light-soft); }
 .join-requests h3 { color: var(--live-dark); }
 
 /* What to do next (student) and the next class (lecturer) */
-.pl-steps { padding: 26px 30px 22px; }
-.pl-step, .pl-prep { padding-inline: 0; }
-.pl-list > li + li, .pl-steps > .pl-prep { border-top: 1px solid var(--rule); }
-.pl-kind { flex-basis: 96px; font: 500 12.5px var(--mono); color: var(--ink-3); }
-.pl-step-text strong, .pl-prep-head strong { font-size: 18px; font-weight: 500; }
-.pl-list > li:has(.pl-live), .pl-list > li.pl-live { position: relative; }
-.pl-list > li:has(.pl-live)::before, .pl-list > li.pl-live::before { content: ""; position: absolute; inset-block: 8px; inset-inline-start: -31px; width: 3px; background: var(--light); box-shadow: var(--halo); }
-.pl-class { padding: 28px 30px; }
-.pl-class h3, .pl-live h3 { font-size: 18px; }
-.pl-totals li, html[dir="rtl"] .pl-totals li { border-radius: 4px; background-color: var(--board); }
-.st-panel { border: 0; border-top: 1px solid var(--rule-2); border-radius: 0; background: none; }
-.st-panel:not(.hidden) ~ .st-panel { margin-top: 0; }
-.st-toggle { min-height: 68px; padding-inline: 0; }
-.st-body { padding-inline: 0; padding-bottom: 28px; }
-#course-study:not(:empty) { margin-bottom: 36px; border-bottom: 0; }
-.nb-note + .nb-note, .pr-old + .pr-old { border-top: 1px solid var(--rule); }
-.pr-card { max-width: 720px; }
-.pr-card h3 { font-size: 24px; font-weight: 400; letter-spacing: -.01em; }
-.pr-option { min-height: 54px; padding-inline: 18px; border-color: var(--rule-2); border-radius: 27px; background: none; }
-.pr-option:has(input:checked) { background: var(--tint); }
-.pr-option.right { background: var(--light-soft); }
 
 /* ---------- 10. Lecture: the line of light ---------- */
 :where(#session-view-section) > * { position: relative; }
@@ -247,7 +211,7 @@ html[dir="rtl"] .course-title { letter-spacing: 0; }
 .lecture-head.live::after { content: ""; position: absolute; bottom: -2px; inset-inline: var(--wire) 0; height: 3px; border-radius: 2px; background: linear-gradient(to right, var(--light) 55%, rgba(109,242,207,.12)); box-shadow: 0 0 18px -2px rgba(109,242,207,.5); }
 html[dir="rtl"] .lecture-head.live::after { background: linear-gradient(to left, var(--light) 55%, rgba(109,242,207,.12)); }
 /* down the side of every live part, with a short branch into the QR and the slides */
-.lecture-head.live ~ :is(.sc-live-tools, .checkin-card, .sc-summary-strip, #lecture-plan:not(:empty), .live-stage)::before { content: ""; position: absolute; top: -30px; bottom: 0; inset-inline-start: var(--wire); width: 3px; background: var(--light); pointer-events: none; }
+.lecture-head.live ~ :is(.sc-live-tools, .checkin-card, .sc-summary-strip, .live-stage)::before { content: ""; position: absolute; top: -30px; bottom: 0; inset-inline-start: var(--wire); width: 3px; background: var(--light); pointer-events: none; }
 .lecture-head.live ~ :is(.checkin-card, .live-stage)::before { bottom: auto; height: 74px; }
 .lecture-head.live ~ :is(.checkin-card, .live-stage)::after { content: ""; position: absolute; top: 41px; inset-inline-start: calc(var(--wire) - 1px); width: 26px; height: 3px; background: var(--light); }
 .lecture-head.live ~ :is(.checkin-card, .live-stage)::before { margin-inline-start: -1px; }  /* these two have a border */
@@ -263,11 +227,6 @@ html[dir="rtl"] .lecture-head.live::after { background: linear-gradient(to left,
 .lecture-head.live ~ .ls-return ~ .live-stage .ls-board { border-bottom-color: var(--rule-2); box-shadow: none; }
 .ls-nav { margin-top: 20px; }
 .ls-position { font: 500 14px var(--mono); }
-.ls-readouts { margin-bottom: 14px; border-radius: 0; background: none; }
-.ls-readout { padding: 0 0 14px; }
-.ls-readout + .ls-readout { padding-top: 14px; border-top: 1px solid var(--rule); }
-.ls-readout strong { font-size: 62px; line-height: .95; }
-.ls-readout + .ls-readout strong { color: var(--ink); }
 .ls-pulse, .ls-pulse:hover { min-height: 60px; background: transparent; color: var(--ink); border: 1px solid var(--rule-2); box-shadow: none; }
 .ls-pulse:hover { border-color: var(--ink-2); }
 .ls-pulse.on { border-color: var(--amber-ink); background: var(--amber-tint); color: var(--amber-ink); box-shadow: none; }
@@ -276,16 +235,6 @@ html[dir="rtl"] .lecture-head.live::after { background: linear-gradient(to left,
 .ls-return span + span { color: var(--live-dark); }
 .ls-vote-bar { border-color: var(--light) !important; border-radius: 999px !important; background: var(--light) !important; color: var(--light-ink) !important; box-shadow: none !important; }
 .ls-upload, .video-drop, .assignment-drop, .assignment-upload { border: 1px dashed var(--rule-2); background: var(--field); }
-.ls-heat-cell { border-color: var(--rule); border-radius: 4px; }
-.ls-heat-cell strong { font-size: 32px; line-height: 1; }
-.ls-heat-cell small, .ls-heat-cell span { font-family: var(--mono); font-size: 12px; font-weight: 400; }
-details.pl-live, .sn { border: 0; border-top: 1px solid var(--rule-2); border-radius: 0; background: none; }
-details.pl-live { padding: 0; border-bottom: 1px solid var(--rule); }
-.pl-live-title { font-weight: 500; }
-.sn { margin-top: 18px; }
-.sn-toggle, .sn-body, .sn-state, .sn-back { padding-inline: 0; }
-.sn-back { background: none; border-radius: 0; }
-.sn-bookmark { border: 0; }
 
 /* Attendance */
 .att-steps { gap: 10px; margin-bottom: 20px; }
@@ -305,7 +254,6 @@ details.pl-live { padding: 0; border-bottom: 1px solid var(--rule); }
 .sc-qr-code { font-size: 50px; line-height: 1; letter-spacing: .06em; }
 .sc-qr-card #qr-toggle-button { background: var(--ink); color: var(--on-ink); border: 0; box-shadow: none; }
 .sc-qr-card #qr-toggle-button:hover { background: #fff; }
-.sc-qr-card .sc-project-btn { border-color: var(--rule-2); background: none; }
 .sc-attendance-card .sc-live-number strong { color: var(--ink); font-size: 84px; line-height: .85; }
 #lecturer-active-tools[data-stage="verify"] .sc-attendance-card .sc-live-number strong { font-size: 48px; }
 .sc-checkin-row { padding: 9px 0; border: 0; border-bottom: 1px solid var(--rule); border-radius: 0; }
@@ -402,10 +350,6 @@ html[dir="rtl"] .join-dialog h2 { letter-spacing: 0; }
 #app-toast { border-radius: 26px; background: var(--ink); font-weight: 500; box-shadow: 0 18px 50px -8px #000; }
 
 /* ---------- 13. Room photos on a phone ---------- */
-.phone-page h1 { font-size: 32px; font-weight: 300; letter-spacing: -.025em; }
-html[dir="rtl"] .phone-page h1 { letter-spacing: 0; }
-.phone-page .phone-card { padding: 0; border: 0; background: none; }
-.phone-page .lang-toggle { border-radius: 999px; background: none; }
 .photo-step { border-color: var(--rule-2); border-radius: var(--r-lg); background: var(--sheet); }
 .photo-step-number { border: 0; background: var(--tint); font: 500 20px var(--num); }
 
@@ -436,7 +380,6 @@ html[dir="rtl"] .pj-poll h1 { letter-spacing: 0; }
 @media (max-width: 1100px) and (min-width: 861px) { .login-features { grid-template-columns: 1fr; gap: 14px; } }
 @media (max-width: 1023px) {
   .page { width: calc(100% - 64px); }
-  .course-layout { grid-template-columns: minmax(0, 1fr); gap: 32px; }
 }
 @media (max-width: 860px) {
   .login { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; }
@@ -444,7 +387,7 @@ html[dir="rtl"] .pj-poll h1 { letter-spacing: 0; }
   .login-board h1 { font-size: clamp(46px, 14vw, 76px); }
   .login-panel { padding: 36px 24px 44px; }
   /* after the code is sent, everything needed to sign in fits on a small phone without scrolling */
-  .login:has(#otp-box:not(.hidden)) :is(.login-board-copy, .form-eyebrow, .auth-intro) { display: none; }
+  .login:has(#otp-box:not(.hidden)) :is(.login-board-copy, .auth-intro) { display: none; }
   .login:has(#otp-box:not(.hidden)) .login-board { padding-block: 20px; }
   .login:has(#otp-box:not(.hidden)) .login-panel { padding-top: 24px; }
   .login:has(#otp-box:not(.hidden)) .auth-form h2 { margin-top: 0; font-size: 25px; line-height: 36px; }
@@ -458,20 +401,18 @@ html[dir="rtl"] .pj-poll h1 { letter-spacing: 0; }
   .page { width: calc(100% - 36px); margin-top: 24px; }
   .page-head h1, html[dir="rtl"] .page-head h1 { font-size: 36px; }
   .lecture-head.live ~ :is(.checkin-card, .live-stage)::after { width: 13px; }
-  .live-stage, .checkin-card, .assignment-detail-card, .pl-steps, .pl-class { padding: 20px 18px; }
-  .pl-list > li:has(.pl-live)::before, .pl-list > li.pl-live::before { inset-inline-start: -19px; }
-  .stat-strip { gap: 0; justify-content: stretch; grid-template-columns: repeat(3, 1fr); }
+  .live-stage, .checkin-card, .assignment-detail-card { padding: 20px 18px; }
+
   .session-tabs { gap: 0; }
   .session-tabs button { font-size: 17px; }
   .course-card, html[dir="rtl"] .course-card { min-height: 190px; }
   .join-dialog { padding: 28px 22px; }
   .ls-position { font: 500 13.5px var(--sans); }
-  .sub-who a, .versions-answer a, .pl-link, .sc-summary-strip a, .brand { display: inline-flex; align-items: center; min-height: 44px; }
+  .sub-who a, .versions-answer a, .sc-summary-strip a, .brand { display: inline-flex; align-items: center; min-height: 44px; }
   .ls-return { border-radius: 26px; }
   /* room for a thumb */
-  .btn, .btn-sm, .primary-btn, .secondary-btn, .success-btn, .danger-btn, .crumb, .link-btn, .sc-text-btn, .fq-filter, .assignment-close, .timer-resend,
-  .course-id-copy, .course-code-copy, .logout-btn, .login-lang, .notice-actions button, .course-menu button, select.field-control, .assignment-reference-link { min-height: 44px; }
-  .notice-button, .refresh-btn, .rename-btn, .roster-remove, .course-menu-btn, .join-x, .lecture-delete, .poll-option-row button, .pending-files li button { min-width: 44px; min-height: 44px; }
+  .btn, .btn-sm, .primary-btn, .secondary-btn, .success-btn, .danger-btn, .crumb, .link-btn, .sc-text-btn, .fq-filter, .assignment-close, .timer-resend, .course-code-copy, .logout-btn, .login-lang, .notice-actions button, .course-menu button, select.field-control, .assignment-reference-link { min-height: 44px; }
+  .notice-button, .refresh-btn, .rename-btn, .roster-remove, .course-menu-btn, .join-x, .poll-option-row button, .pending-files li button { min-width: 44px; min-height: 44px; }
   .poll-option-row button { flex-basis: 44px; }
 }
 
@@ -490,23 +431,16 @@ html[lang="he"] .versions-diff { font-family: "IBM Plex Mono", Consolas, monospa
 .title-row { align-items: flex-start; }
 .title-row h1 { text-wrap: balance; }
 ::file-selector-button { border: 1px solid var(--rule-2); border-radius: 999px; background: var(--tint); color: var(--ink); padding: 6px 14px; margin-inline-end: 10px; }
-@media (min-width: 700px) {
-  .ls-body:not(.ls-two) .ls-readout + .ls-readout { padding-top: 0; padding-inline-start: 18px; border-top: 0; border-inline-start: 1px solid var(--rule); }
-}
 
 /* The product name, and a count that says what it is out of. */
 .future-only { display: revert; }
 b.future-only { display: inline; color: var(--light); font-weight: 600; }
 .brand-caption { display: none; }
-.checkin-share p { color: var(--ink-3); font-size: 16px; }
-.checkin-share .timer-track { margin: 14px 0 22px; }
-.checkin-share .checkin-next { color: var(--ink); font-size: 17px; line-height: 1.45; }
 #lecturer-active-tools[data-stage="qr"] .sc-attendance-card { border-color: transparent; background: none; box-shadow: none; }
 #lecturer-active-tools[data-stage="qr"] .sc-attendance-card .sc-live-number { margin-bottom: 8px; }
 #lecturer-active-tools[data-stage="qr"] .sc-attendance-card .sc-live-number strong { font-size: 128px; }
 #lecturer-active-tools[data-stage="qr"] .sc-attendance-card .sc-live-number span { display: none; }
 #checkin-names-button { margin-top: 18px; }
-#lecturer-active-tools[data-stage="verify"] .checkin-share { display: none; }
 @media (min-width: 900px) {
   #lecturer-active-tools[data-stage="qr"] .sc-live-grid { grid-template-columns: minmax(0, 1.9fr) minmax(0, 1fr); }
   #lecturer-active-tools[data-stage="qr"] #live-qr-img { width: 300px; height: 300px; max-width: none; }
@@ -525,11 +459,12 @@ html[dir="rtl"] :is(.side-link span, .side-course span, .notice-entry :is(strong
 .lecture-tile.live .lecture-mark { display: grid; place-content: center; gap: 0; font-size: 0; line-height: 0; }
 .lecture-tile.live .lecture-mark::before { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--light-ink); }
 @media (min-width: 641px) {  /* the pencil follows the last word of a long title */
-  .title-row:not(.editing) { display: block; }
+  .title-row:not(.editing) { display: block; margin-block-end: 14px; }
   .title-row:not(.editing) > h1 { display: inline; }
+  #current-course-title { font-size: 46px; line-height: 1.15; }
   .title-row:not(.editing) > .rename-btn { display: inline-grid; margin-inline-start: 12px; vertical-align: .35em; }
 }
 @media (max-width: 640px) { .btn-lg { min-height: 54px; } .auth-submit { min-height: 50px; } }
 /* With a course on the page, the course is the next step, not adding another one. */
-#dashboard-section:has(.course-card) :is(#btn-enroll, #lecturer-course-actions button) { border: 1px solid var(--rule-2); background: none; color: var(--ink); box-shadow: none; }
-#dashboard-section:has(.course-card) :is(#btn-enroll, #lecturer-course-actions button):hover { background: var(--tint); }
+#dashboard-section:has(.course-card) #btn-enroll { border: 1px solid var(--rule-2); background: none; color: var(--ink); box-shadow: none; }
+#dashboard-section:has(.course-card) #btn-enroll:hover { background: var(--tint); }

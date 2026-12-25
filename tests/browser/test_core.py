@@ -8,7 +8,7 @@ import time
 import pytest
 from PIL import Image
 
-from .conftest import COURSE, ROOT, open_lecture, read_qr, sideways
+from .conftest import COURSE, ROOT, open_checkin, open_lecture, read_qr, sideways
 
 
 @pytest.mark.parametrize("phone", [False, True], ids=["desktop", "phone"])
@@ -47,6 +47,7 @@ def test_course_id_only_asks_to_join(people, api):
     outsider.wait_for_function("!document.querySelector('#join-course-overlay').offsetParent")
     api(outsider, "GET", f"/api/courses/{COURSE}/overview", status=403)
     lecturer.evaluate("id => openCourseView(id)", COURSE)
+    lecturer.click("#course-tabs [data-go=students]")
     lecturer.wait_for_selector("#join-requests:not(.hidden)")
     assert "Not Enrolled" in lecturer.inner_text("#join-requests-list")
     lecturer.click("#join-requests-list button:has-text('Approve')")
@@ -159,6 +160,7 @@ def test_lecturer_page_hides_names_and_ends_once(people, api, classroom):
 def test_open_poll_calls_for_a_vote(people, api, classroom, hebrew):
     api(classroom.lecturer, "POST", f"/api/sessions/{classroom.id}/polls",
         {"question": "Which end does pop use?", "options": ["Top", "Bottom"], "is_concept": True})
+    classroom.slides()  # the slide comes first, so the poll is further down
     poll_id = api(classroom.lecturer, "GET", f"/api/sessions/{classroom.id}/polls")[0]["poll_id"]
     student = people("student@example.com", phone=True, hebrew=hebrew)
     open_lecture(student, classroom.id)
@@ -185,21 +187,17 @@ def test_open_poll_calls_for_a_vote(people, api, classroom, hebrew):
     assert bar.is_visible()
     student.click("#tab-polls")
     # Nobody can give the answer away while the class votes.
-    assert student.locator(".sc-comment-compose").is_hidden()
-    assert ("Comments open after voting closes." in student.inner_text(".sc-poll-comments")) != hebrew
+    assert student.locator(".sc-poll-comments").is_hidden()
     option.click()
     student.wait_for_selector("#session-polls-list button.sc-poll-option[aria-pressed=true]")
     student.evaluate("window.scrollTo({top: 0, behavior: 'instant'})")
     student.wait_for_timeout(300)
     assert not bar.is_visible()  # the vote is done
-    student.evaluate("document.addEventListener('sc:polls-changed', () => { window.pollChanges = (window.pollChanges || 0) + 1; })")
     api(classroom.lecturer, "POST", f"/api/polls/{poll_id}/revote")
     student.wait_for_selector("#vote-bar:not(.hidden)")
     api(classroom.lecturer, "POST", f"/api/polls/{poll_id}/close")
     student.wait_for_selector("#vote-bar.hidden", state="attached")
-    student.wait_for_function("window.pollChanges >= 2")
-    student.wait_for_timeout(200)
-    assert student.evaluate("window.pollChanges") == 2
+    student.click(".sc-poll-comments summary")
     assert student.locator(".sc-comment-compose").is_visible()
 
 
@@ -339,7 +337,7 @@ def test_lost_connection_is_shown_over_the_slides(people, classroom):
 def test_home_shows_the_live_lecture_until_it_ends(people, api, hebrew):
     lecturer = people("lecturer@example.com", hebrew=hebrew)
     other = api(lecturer, "POST", "/api/courses", {"title": "Algorithms"})["course_id"]
-    api(lecturer, "POST", f"/api/courses/{other}/students", {"email": "student@example.com"})
+    api(lecturer, "POST", f"/api/courses/{other}/students", {"emails": ["student@example.com"]})
     student = people("student@example.com", phone=True, hebrew=hebrew)
     first = ".course-card:first-child"
     lecturer.evaluate("loadCourses()")
@@ -373,7 +371,7 @@ def test_home_shows_the_live_lecture_until_it_ends(people, api, hebrew):
 @pytest.mark.parametrize("hebrew", [False, True], ids=["en", "he"])
 def test_check_in_card_shrinks_to_one_line(people, api, classroom, hebrew):
     student = people("student@example.com", phone=True, hebrew=hebrew)
-    open_lecture(student, classroom.id)
+    open_checkin(student, classroom.id)
     student.fill("#scan-qr-token", api(classroom.lecturer, "GET", f"/api/sessions/{classroom.id}/qr")["qr_code"])
     student.click("#checkin-submit")
     student.wait_for_selector(".checkin-card-msg.ok")
@@ -392,24 +390,30 @@ def test_live_lecture_comes_first_and_pages_start_at_the_top(people, api, classr
     for page in (classroom.lecturer, student):
         page.evaluate("id => openCourseView(id)", COURSE)
         page.wait_for_selector("#live-now .lecture-tile.live")
-        assert page.evaluate("document.querySelector('#live-now').previousElementSibling.matches('header')")
         tile = page.locator("#live-now .lecture-tile").bounding_box()
         assert tile["y"] + tile["height"] < page.viewport_size["height"] and sideways(page) <= 0
-    assert student.is_hidden("#btn-open-live")
+        assert page.is_hidden("#btn-open-live")  # once is enough
     board = classroom.lecturer
-    assert board.locator("#course-view-section .page-actions .btn-marker:visible").inner_text() == "Open live lecture"
+    for number in range(9):
+        board.request.post(board.url.split("/#")[0].rstrip("/") + f"/api/courses/{COURSE}/assignments", multipart={
+            "title": f"Exercise {number}", "description": "Write a stack", "due_date": "2030-03-01"})
     board.set_viewport_size({"width": 1300, "height": 500})
+    board.evaluate("id => openCourseView(id)", COURSE)
+    board.click("#course-tabs [data-go=work]")  # the other parts of the course have a way in too
+    assert board.locator("#course-view-section .page-actions .btn-marker:visible").inner_text() == "Enter the live lecture"
+    board.wait_for_selector(".course-assignment-tile >> nth=8")
     board.evaluate("window.scrollTo({top: 400, behavior: 'instant'})")
     assert board.evaluate("scrollY") > 100
     board.evaluate("document.querySelector('#btn-open-live').click()")
     board.wait_for_selector("#session-view-section:not(.hidden)")
     assert board.evaluate("scrollY") == 0
+    board.wait_for_selector("#live-stage .ls-upload")
     board.evaluate("window.scrollTo({top: 300, behavior: 'instant'})")
     board.evaluate("refreshCurrentView(true)")
     assert abs(board.evaluate("scrollY") - 300) <= 2  # stays in place; the browser itself may move a pixel when content above settles
     api(board, "POST", f"/api/sessions/{classroom.id}/close", {"approve_mismatch": True})
     board.evaluate("id => openCourseView(id)", COURSE)
-    board.locator(".stat-strip button").first.click()  # Lectures
+    board.click("#course-tabs [data-go=lectures]")
     board.wait_for_selector("#past-sessions-list .lecture-tile")
     assert board.is_hidden("#live-now") and board.is_hidden("#btn-open-live")
     assert "btn-marker" in board.get_attribute("#btn-start-session", "class")
@@ -442,7 +446,7 @@ def test_picture_of_the_qr_checks_in(people, api, classroom):
     board = classroom.lecturer
     open_lecture(board, classroom.id)
     student = people("student@example.com", phone=True)
-    open_lecture(student, classroom.id)
+    open_checkin(student, classroom.id)
     choose = lambda picture: student.locator("input[onchange*=scanQrPicture]").set_input_files(
         {"name": "board.png", "mimeType": "image/png", "buffer": picture})
     choose(board.locator("h1:visible").first.screenshot())
@@ -457,7 +461,7 @@ def test_picture_of_the_qr_checks_in(people, api, classroom):
 def test_scanner_in_the_page_reads_the_board(people, api, classroom):
     """The scanner and the decoding are real. Only the camera is replaced, by a film of the code on the board."""
     student = people("student@example.com", phone=True)
-    open_lecture(student, classroom.id)
+    open_checkin(student, classroom.id)
     code = api(classroom.lecturer, "GET", f"/api/sessions/{classroom.id}/qr")
     student.evaluate("""link => {
         const film = document.createElement('canvas'); film.width = film.height = 640;
@@ -475,7 +479,7 @@ def test_scanner_in_the_page_reads_the_board(people, api, classroom):
 @pytest.mark.parametrize("hebrew", [False, True], ids=["en", "he"])
 def test_every_check_in_problem_has_one_next_step(people, classroom, hebrew):
     student = people("student@example.com", phone=True, hebrew=hebrew)
-    open_lecture(student, classroom.id)
+    open_checkin(student, classroom.id)
     for code in ("QR_EXPIRED", "CLOSED", "NOT_ENROLLED", "NOT_STUDENT", "OTHER_LECTURE", "BAD_CODE", "NO_QR", "CAMERA_BLOCKED",
                  "CAMERA_INSECURE", "CAMERA_MISSING", "no connection"):
         student.evaluate("code => showCheckinCard(checkinErrorCard({code}, 'camera'))", code)
@@ -538,5 +542,5 @@ def test_vote_now_shows_the_question_below_return_to_live(people, api, classroom
     student.click("#vote-bar button")
     student.wait_for_selector("#vote-bar.hidden", state="attached")
     student.wait_for_timeout(700)  # the smooth scroll ends
-    question, bar = (student.locator(s).first.bounding_box() for s in ("#session-polls-list .poll-card h4", ".ls-return"))
+    question, bar = (student.locator(s).first.bounding_box() for s in ("#session-polls-list .poll-card > strong", ".ls-return"))
     assert question["y"] >= bar["y"] + bar["height"]

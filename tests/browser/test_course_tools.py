@@ -1,0 +1,166 @@
+"""The parts of a course around the lecture: slides that were not understood, practice, the course page and joining by email."""
+import contextlib
+import json
+import sqlite3
+from pathlib import Path
+
+import pytest
+
+from tests.browser.conftest import COURSE, open_lecture, sideways
+
+SYLLABUS = """Weekly plan
+Week 1: Stacks
+Week 2: Queues
+
+Grade
+Assignments: 40%
+Exam: 60%"""
+QUESTIONS = [("choice", "Which end does pop use?", ["The bottom", "The top"], 1, "The last item that was added is at the top."),
+             ("code", "Write is_empty.", None, None, "def is_empty(stack):\n    return len(stack) == 0"),
+             ("text", "What is a queue?", None, None, "First in, first out."),
+             ("math", "How many items are left after 5 push and 2 pop?", None, None, "5 - 2 = 3")]
+
+
+def open_tab(page, name):
+    page.evaluate("id => openCourseView(id)", COURSE)
+    page.click(f"#course-tabs [data-go={name}]")
+
+
+@pytest.fixture
+def questions(server):
+    """Practice questions as the AI would have written them. No AI is asked in a test."""
+    with contextlib.closing(sqlite3.connect(Path(server.data, "demo", "smartclass.db"))) as db, db:
+        for kind, question, options, right, solution in reversed(QUESTIONS):  # the newest comes first
+            db.execute("INSERT INTO practice_questions (course_id, kind, question, options, correct_option, solution, source, by_ai, created_at)"
+                       " VALUES (?, ?, ?, ?, ?, ?, 'Lecture 1', 1, '2030-01-01 10:00:00')",
+                       (COURSE, kind, question, json.dumps(options), right, solution))
+
+
+@pytest.mark.parametrize("hebrew", [False, True], ids=["en", "he"])
+def test_a_slide_that_was_not_understood_reaches_the_lecturer(people, api, classroom, hebrew):
+    lecturer, student, other = classroom.lecturer, people("student@example.com", phone=True, hebrew=hebrew), people("student2@example.com", phone=True)
+    classroom.slides()
+    api(lecturer, "POST", f"/api/sessions/{classroom.id}/slide", {"slide": 3})
+    for page in (lecturer, student, other):
+        open_lecture(page, classroom.id)
+    if hebrew:
+        lecturer.evaluate("SC_I18N.toggle()")
+        assert student.locator(".ls-pulse").inner_text().strip() == "לא הבנתי"
+    for page in (student, other):
+        page.click(".ls-pulse")
+        page.wait_for_selector(".ls-pulse.on")
+    student.fill(".ls-note input", "What does pop return?")
+    student.click(".ls-note button")
+    lecturer.wait_for_selector(".ls-notes li:has-text('What does pop return?')")
+    assert "2" in lecturer.inner_text(".ls-lost") and "Noa" not in lecturer.inner_text("#live-stage")
+    assert sideways(student) <= 0
+    lecturer.click("#btn-end-lecture")
+    # After the lecture this is the first thing the lecturer sees. There is no AI here, so no topics are invented.
+    row = lecturer.locator("#unclear-box .un-slide")
+    row.wait_for()
+    assert lecturer.get_attribute("#tab-unclear", "aria-selected") == "true"
+    assert row.count() == 1 and "What does pop return?" in row.inner_text()
+    assert ("2 סטודנטים" if hebrew else "2 students") in row.inner_text()
+    assert lecturer.locator(".un-report").count() == 0 and "Noa" not in lecturer.inner_text("#unclear-box")
+    row.locator(".un-links button").first.click()
+    lecturer.wait_for_function("SCLive.view().slide === 3")
+    # The slides stay with the students, and the note of one is not shown to another.
+    other.wait_for_selector("#live-stage img")
+    assert not other.is_visible("#tab-unclear") and "What does pop return?" not in other.inner_text("body")
+
+
+def test_every_kind_of_question_has_its_own_way_to_answer(people, questions):
+    phone = people("student@example.com", phone=True)
+    open_tab(phone, "practice")
+    phone.click(".pr-option:has-text('The bottom')")
+    phone.wait_for_selector(".pr-result.wrong")
+    assert "The last item" not in phone.inner_text("#practice")  # the solution waits until it is asked for
+    phone.click(".pr-actions button:has-text('Try again')")
+    phone.click(".pr-option:has-text('The top')")
+    phone.wait_for_selector(".pr-result.right")
+    phone.click("button:has-text('Next question')")
+    # Code: an editor that keeps the indent.
+    phone.focus(".pr-code")
+    phone.keyboard.type("def is_empty(stack):")
+    phone.keyboard.press("Enter")
+    phone.keyboard.type("return not stack")
+    assert phone.input_value(".pr-code") == "def is_empty(stack):\n    return not stack"
+    assert phone.inner_text(".pr-lines").split() == ["1", "2"]
+    phone.click(".pr-answer button[type=submit]")
+    phone.wait_for_selector(".pr-solution:has-text('len(stack) == 0')")
+    phone.click("button:has-text('Yes, I got it')")
+    phone.click("button:has-text('Next question')")
+    # Text. What was typed is still there after a look at another question.
+    phone.fill(".pr-answer textarea", "Like people")
+    phone.click(".pr-step >> nth=3")
+    phone.wait_for_selector(".pr-card h3:has-text('How many items')")
+    assert phone.locator(".pr-photo").count() == 0  # a photo needs the AI, so it is not offered here
+    phone.click(".pr-step >> nth=2")
+    assert phone.input_value(".pr-answer textarea") == "Like people"
+    phone.click(".pr-answer button[type=submit]")
+    phone.click("button:has-text('Not completely')")
+    phone.wait_for_selector(".pr-step.partly, .pr-step.wrong")
+    assert phone.locator(".pr-step.right").count() == 2 and sideways(phone) <= 0
+
+
+def test_a_math_question_offers_the_camera_when_the_ai_can_check(people, questions):
+    phone = people("student@example.com", phone=True, hebrew=True)
+
+    def with_ai(route):
+        answer = route.fetch()
+        route.fulfill(response=answer, json={**answer.json(), "can_create": True})
+    phone.route("**/practice", with_ai)
+    open_tab(phone, "practice")
+    phone.click(".pr-step >> nth=3")
+    phone.wait_for_selector(".pr-photo button:has-text('צילום')")
+    assert phone.is_visible(".pr-answer textarea") and sideways(phone) <= 0
+
+
+@pytest.mark.parametrize("hebrew", [False, True], ids=["en", "he"])
+def test_a_syllabus_becomes_a_page_that_students_see_after_publishing(people, hebrew):
+    lecturer, student = people("lecturer@example.com", hebrew=hebrew), people("student@example.com", phone=True, hebrew=hebrew)
+    open_tab(lecturer, "page")
+    lecturer.fill(".cp-upload textarea", SYLLABUS)
+    lecturer.click(".cp-upload button[type=submit]")
+    lecturer.wait_for_selector(".cp-schedule li:has-text('Stacks')")
+    assert lecturer.locator(".cp-grades li").count() == 2
+    open_tab(student, "page")
+    student.wait_for_selector("#course-page .course-empty")
+    assert "Stacks" not in student.inner_text("body")
+    lecturer.click(".row-edit >> nth=0")
+    lecturer.fill(".cp-edit textarea", "Week 1: Stacks and lists\nWeek 2: Queues")
+    lecturer.click(".cp-edit button[type=submit]")
+    lecturer.click(".cp-state button:has-text('%s')" % ("פרסום" if hebrew else "Publish"))
+    lecturer.wait_for_selector(".cp-state.published")
+    open_tab(student, "page")
+    student.wait_for_selector(".cp-schedule li:has-text('Stacks and lists')")
+    assert student.locator("#course-page button").count() == 0 and sideways(student) <= 0
+
+
+def test_students_join_by_email(people, api):
+    lecturer = people("lecturer@example.com")
+    open_tab(lecturer, "students")
+    before = lecturer.locator(".roster-row").count()
+    lecturer.click("#btn-add-student")
+    lecturer.fill("#ask-lines", "extra1@example.com, Extra Two <extra2@example.com>\nstudent@example.com")
+    lecturer.click("#ask-submit")
+    lecturer.wait_for_selector("#ask-overlay", state="hidden")
+    lecturer.wait_for_selector("#app-toast.show:has-text('2 students added')")
+    lecturer.wait_for_function("count => document.querySelectorAll('.roster-row').length > count", arg=before)
+    student = people("extra1@example.com", phone=True)
+    student.wait_for_selector(".course-card >> nth=1")
+    assert COURSE in str(api(student, "GET", "/api/courses"))
+
+
+def test_the_course_shows_one_part_at_a_time_and_keeps_the_place(people, classroom):
+    student = people("student@example.com", phone=True)
+    student.evaluate("id => openCourseView(id)", COURSE)
+    assert student.locator("#course-tabs button:visible").count() == 4  # the list of students is for the lecturer
+    for name in ("practice", "work", "page", "lectures"):
+        student.click(f"#course-tabs [data-go={name}]")
+        assert student.locator(".course-place:visible").count() == 1
+        assert student.get_attribute("#course-tabs [aria-current]", "data-go") == name and sideways(student) <= 0
+    student.click("#course-tabs [data-go=work]")
+    open_lecture(student, classroom.id)
+    student.click("#session-header .crumb")
+    student.wait_for_selector("#course-tabs [data-go=work][aria-current]")

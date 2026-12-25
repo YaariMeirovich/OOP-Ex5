@@ -107,9 +107,6 @@ document.addEventListener('DOMContentLoaded', () => {
   const dropZone = byId('drop-zone');
   const fileInput = byId('student-file-upload');
   const otpInput = byId('otp-input');
-  byId('course-title').addEventListener('keydown', (event) => {
-    if (event.key === 'Enter' && !event.repeat) { event.preventDefault(); createCourse(); }
-  });
   byId('email-input').addEventListener('keydown', (event) => {
     if (event.key === 'Enter' && !event.repeat) { event.preventDefault();
       if (byId('otp-box').classList.contains('hidden') || loginEmail() !== otpEmail) requestOtp(); else verifyOtp(); }
@@ -153,7 +150,7 @@ async function openCheckinLink() {
 }
 window.addEventListener('hashchange', () => { readCheckinLink(); openCheckinLink(); });
 
-/* Page events for planning.js and study.js. sc:leave also comes before every new page, and on sign-out. */
+/* Page events for the other files. sc:leave also comes before every new page, and on sign-out. */
 function announcePage(name, detail = {}) { document.dispatchEvent(new CustomEvent(name, {detail})); }
 function announceCourse() { announcePage('sc:course', {courseId: currentCourseId, role: currentUser.role}); }
 
@@ -261,7 +258,7 @@ function goHome(comesBack = false) {
   if (comesBack !== true) rememberPage({home: true});
   byId('dashboard-section').classList.remove('hidden');
   byId('btn-enroll').classList.toggle('hidden', currentUser.role !== 'student');
-  byId('lecturer-course-actions').classList.toggle('hidden', currentUser.role !== 'lecturer');
+  byId('btn-new-course').classList.toggle('hidden', currentUser.role !== 'lecturer');
   loadCourses();
 }
 
@@ -275,35 +272,45 @@ async function openCourseView(courseId, title, description = '') {
   currentSessionId = null;
   currentAssignmentId = null;
   lastCoursePayload = '';
-  courseHasLectures = true;
   byId('course-guide').classList.add('hidden');
   document.body.classList.toggle('in-sample-course', courseId === currentUser?.sample_course);
   hideAllSections();
   rememberPage({course: courseId, title: title || currentCourseTitle || '', about: description});
   byId('course-view-section').classList.remove('hidden');
   byId('assignment-studio').classList.add('hidden');
-  showCourseDetails(title || currentCourseTitle || 'Course workspace', description);
+  showCourseDetails(title || currentCourseTitle || '', description);
   byId('course-code-value').textContent = courseId;
-  byId('course-role-chip').textContent = currentUser.role === 'lecturer' ? 'Lecturer view' : 'Student view';
   const isLecturer = currentUser.role === 'lecturer';
-  byId('btn-start-session').classList.toggle('hidden', !isLecturer);
+  byId('course-view-section').dataset.role = currentUser.role;
+  byId('course-code').classList.toggle('hidden', !isLecturer);
+  document.querySelector('#course-tabs [data-go="students"]').classList.toggle('hidden', !isLecturer);
+  if (tabOfCourse !== courseId) showCourseTab('lectures');
+  tabOfCourse = courseId;
   showLiveLecture(null);
   byId('btn-rename-course').classList.toggle('hidden', !isLecturer);
   byId('btn-create-assignment').classList.toggle('hidden', !isLecturer);
-  byId('btn-add-student').classList.toggle('hidden', !isLecturer);
-  byId('course-students-panel').classList.toggle('hidden', !isLecturer);
-  byId('go-students').disabled = !isLecturer;  // a student sees how many, not who
-  ['course-total-lectures','course-total-students','course-total-assignments'].forEach(id => byId(id).textContent = '—');
   announceCourse();
-  await Promise.all([loadRealSessionsForCourse(), loadAssignmentsForCourse(), loadCourseStudents(), loadJoinRequests(), loadCourseOverview(), verifyCurrentCourseAccess()]);
+  await Promise.all([loadRealSessionsForCourse(), loadAssignmentsForCourse(), loadCourseStudents(), loadJoinRequests(), verifyCurrentCourseAccess()]);
   await markCourseNotificationsRead(courseId);
+}
+
+// One part of the course at a time. Coming back to the same course opens the part that was on the screen.
+let tabOfCourse = null;
+function showCourseTab(name) {
+  document.querySelectorAll('.course-place').forEach(place => { place.hidden = place.dataset.place !== name; });
+  document.querySelectorAll('#course-tabs button').forEach(button => {
+    if (button.dataset.go === name) button.setAttribute('aria-current', 'true'); else button.removeAttribute('aria-current');
+  });
+  byId('course-view-section').dataset.place = name;
+  announcePage('sc:course-tab', {name});
 }
 
 function showCourseDetails(title, description) {
   currentCourseTitle = title;
   currentCourseDescription = description || '';
   byId('current-course-title').textContent = byId('current-course-title').title = title;
-  byId('course-description-text').textContent = currentCourseDescription || 'Your lectures, assignments and learning materials in one place.';
+  byId('course-description-text').textContent = currentCourseDescription;
+  byId('course-description-text').classList.toggle('hidden', !currentCourseDescription);
 }
 
 async function copyCurrentCourseId(button = document.querySelector('.course-code-copy')) {
@@ -314,17 +321,6 @@ async function copyCurrentCourseId(button = document.querySelector('.course-code
     button.textContent = '✓ Copied';
     setTimeout(() => { if (button) button.innerHTML = before; }, 1400);
   } catch (error) { window.prompt('Copy course code:', currentCourseId); }
-}
-
-async function loadCourseOverview() {
-  const courseId = currentCourseId;
-  try {
-    const data = await api(`/api/courses/${encodeURIComponent(courseId)}/overview`);
-    if (courseId !== currentCourseId) return;
-    byId('course-total-lectures').textContent = data.sessions_count;
-    byId('course-total-students').textContent = data.students_count;
-    byId('course-total-assignments').textContent = data.assignments_count;
-  } catch (error) { console.warn('Could not load course overview:', error); }
 }
 
 async function loadCourseStudents() {
@@ -340,9 +336,8 @@ async function loadCourseStudents() {
     const signature = JSON.stringify(students);
     if (container.dataset.signature === signature) return;
     container.dataset.signature = signature;
-    showCourseGuide();
     container.replaceChildren();
-    if (!students.length) { container.innerHTML = '<div class="course-empty">No students yet. Share the course code, or add a student by email.</div>'; return; }
+    if (!students.length) { container.innerHTML = '<div class="course-empty">No students yet. Add them by email or share the course code.</div>'; return; }
     students.forEach(student => {
       const row = document.createElement('div');
       row.className = 'roster-row';
@@ -350,6 +345,7 @@ async function loadCourseStudents() {
       row.querySelector('.roster-avatar').textContent = (student.name || student.email || 'S').slice(0,1).toUpperCase();
       row.querySelector('.roster-name').textContent = student.name || student.email;
       row.querySelector('.roster-email').textContent = student.email;
+      if (student.waiting) row.querySelector('.roster-remove').before(makeNode('span', 'count-chip roster-waiting', 'Has not signed in yet'));
       row.querySelector('.roster-remove').setAttribute('aria-label', `Remove ${student.name || student.email}`);
       row.querySelector('.roster-remove').addEventListener('click', () => removeCourseStudent(student.email));
       container.appendChild(row);
@@ -401,17 +397,25 @@ async function answerJoinRequest(request, approve, row) {
     showToast(approve ? 'Student added successfully' : 'Request declined');
   } catch (error) { showToast(error.message, true); }  // for example: already answered in another tab
   delete byId('join-requests').dataset.signature;
-  await Promise.all([loadJoinRequests(), loadCourseStudents(), loadCourseOverview()]);
+  await Promise.all([loadJoinRequests(), loadCourseStudents()]);
 }
 
-async function promptAddCourseStudent() {
+// Many addresses at once, in any form they are pasted. Whoever has no account yet joins when they first sign in.
+const EMAILS = /[^\s,;<>()"]+@[^\s,;<>()"]+/g;
+function addStudents() {
   const courseId = currentCourseId;
-  ask({title: 'Add a student', label: 'Institutional email', submit: 'Add student', type: 'email', maxLength: 254,
+  ask({title: 'Add students by email', label: 'Paste one email or many', submit: 'Add students', many: true,
+    note: 'Whoever has no account yet joins the course by signing in with this email. No message is sent.',
     choices: currentUser.public ? [1, 2, 3, 4, 5].map(n => [`Test Learner ${n}`, `learner${n}@${currentUser.email.split('@')[1]}`]) : [],
-    save: async email => {
-      await api(`/api/courses/${encodeURIComponent(courseId)}/students`, {method: 'POST', json: {email: email.toLowerCase()}});
-      await Promise.all([loadCourseStudents(), loadJoinRequests(), loadCourseOverview()]);
-      showToast('Student added successfully');
+    save: async text => {
+      const emails = [...new Set((text.match(EMAILS) || []).map(email => email.toLowerCase()))];
+      if (!emails.length) throw new Error('No email address was found in this text.');
+      const {added, already, waiting, refused} = await api(`/api/courses/${encodeURIComponent(courseId)}/students`, {method: 'POST', json: {emails}});
+      await Promise.all([loadCourseStudents(), loadJoinRequests()]);
+      const done = added.length + waiting.length;
+      if (refused.length) throw new Error(`These could not be added: ${refused.join(', ')}`);
+      showToast(!done ? 'They are already in the course' : done === 1 ? '✓ 1 student added' : `✓ ${done} students added`);
+      if (already.length) console.info('Already in the course:', already.length);
     }});
 }
 
@@ -419,7 +423,7 @@ async function removeCourseStudent(email) {
   if (!confirm(`Remove ${email} from this course?`)) return;
   try {
     await api(`/api/courses/${encodeURIComponent(currentCourseId)}/students/${encodeURIComponent(email)}`, {method: 'DELETE'});
-    await Promise.all([loadCourseStudents(), loadCourseOverview()]);
+    await loadCourseStudents();
     showToast('Student removed successfully');
   } catch (error) { showToast(error.message, true); }
 }
@@ -428,7 +432,7 @@ async function loadCourses() {
   try {
     const [courses, waiting] = await Promise.all([api('/api/courses'), currentUser?.role === 'student' ? api('/api/join-requests').catch(() => []) : []]);
     showWaitingRequests(waiting);
-    if (currentUser) { renderCoursesList(courses); announcePage('sc:courses', {courses}); }
+    if (currentUser) { renderCoursesList(courses); showLiveAtHome(courses); announcePage('sc:courses', {courses}); }
   }
   catch (error) {
     if (!currentUser || byId('courses-list').childElementCount) return;  // a short network problem keeps the cards
@@ -442,6 +446,20 @@ function showWaitingRequests(courseIds) {
   box.classList.toggle('hidden', !courseIds.length);
   byId('waiting-list').replaceChildren(...courseIds.map(id => Object.assign(document.createElement('bdi'), {textContent: id})));
 }
+// The first thing on the home page, only while a lecture is running.
+function showLiveAtHome(courses) {
+  const box = byId('home-live'), course = courses.find(item => item.live);
+  box.classList.toggle('hidden', !course);
+  const signature = JSON.stringify(course ? [course.course_id, course.title, course.live] : null);
+  if (box.dataset.signature === signature) return;
+  box.dataset.signature = signature;
+  box.replaceChildren();
+  if (!course) return;
+  const text = makeNode('div'), title = course.live.title ? userText('h2', '', course.live.title) : makeNode('h2', '', `Lecture #${course.live.session_id}`);
+  title.id = 'home-live-title';
+  text.append(makeNode('p', 'live-word', 'Live now'), title, userText('p', '', course.title));
+  box.append(text, makeButton('btn btn-marker btn-lg', 'Enter the lecture', () => openLiveLecture(course.live)));
+}
 async function openLiveLecture(live) {
   try { await openLecture(live.session_id); }
   catch (error) { showToast(error.message, true); loadCourses(); }  // it was deleted a moment ago
@@ -454,16 +472,14 @@ function renderCoursesList(courses) {
   const container = byId('courses-list');
   container.replaceChildren();
   const total = Array.isArray(courses) ? courses.length : 0;
-  byId('course-count').textContent = `${total} ${total === 1 ? 'course' : 'courses'}`;
-  byId('courses-count-label').textContent = `${total} ${total === 1 ? 'course' : 'courses'}`;
 
   if (!total) {
     const isLecturer = currentUser.role === 'lecturer';
     container.innerHTML = `
       <div class="empty-state">
         <div class="empty-state-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m3 9 9-5 9 5-9 5-9-5Z"/><path d="M7 11.3v5.1c2.9 2.2 7.1 2.2 10 0v-5.1"/></svg></div>
-        <h3>${isLecturer ? 'Your teaching space is ready' : 'You have not joined a course yet'}</h3>
-        <p>${isLecturer ? 'Create your first course using the form above.' : 'Use the “Join a course” button and enter the course code from your lecturer.'}</p>
+        <h3>${isLecturer ? 'You have no courses yet' : 'You are not in a course yet'}</h3>
+        <p>${isLecturer ? 'Create the first one with the button “New course”.' : 'Your lecturer can add you by email, or give you a course code for “Join a course”.'}</p>
       </div>`;
     return;
   }
@@ -480,14 +496,10 @@ function renderCoursesList(courses) {
         ${isLecturer ? `<div class="course-card-tools"><button class="course-menu-btn" type="button" aria-label="Course options" aria-expanded="false">⋯</button><div class="course-menu hidden"><button type="button" class="rename-course-action">Rename course</button><button type="button" class="delete-course-action">Delete course</button></div></div>` : ''}
       </div>
       <button type="button" class="course-title" data-no-translate dir="auto"></button>
-      <span class="course-description" dir="auto"></span>
-      <div class="course-card-footer"><span>Open course</span><span class="course-card-actions"><button class="course-id-copy" type="button" title="Copy course code">ID: <span class="course-id"></span></button><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></div>`;
+      <div class="course-card-footer"><span>Open course</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></div>`;
     card.dataset.courseId = course.course_id || '';
     card.classList.toggle('sample-course-card', course.course_id === currentUser.sample_course);
-    card.querySelector('.course-id').textContent = course.course_id || 'COURSE';
     card.querySelector('.course-title').textContent = course.title || 'Untitled course';
-    card.querySelector('.course-description').textContent = course.description || 'Course workspace';
-    card.querySelector('.course-description').classList.toggle('future-hidden', !course.description);
     if (course.live) {
       const footer = card.querySelector('.course-card-footer'), name = document.createElement('bdi');
       const lecture = document.createElement('span');
@@ -502,18 +514,6 @@ function renderCoursesList(courses) {
         openLiveLecture(course.live);
       }));
     }
-    const copyButton = card.querySelector('.course-id-copy');
-    copyButton.addEventListener('click', async (event) => {
-      event.stopPropagation();
-      try {
-        await navigator.clipboard.writeText(String(course.course_id || ''));
-        copyButton.classList.add('copied');
-        copyButton.innerHTML = '✓ Copied';
-        setTimeout(() => { copyButton.classList.remove('copied'); copyButton.innerHTML = `ID: <span class="course-id"></span>`; copyButton.querySelector('.course-id').textContent = course.course_id || 'COURSE'; }, 1400);
-      } catch (error) {
-        window.prompt('Copy this course code:', course.course_id || '');
-      }
-    });
     card.addEventListener('click', () => openCourseView(course.course_id, course.title, course.description));
     if (isLecturer) {
       const menuButton = card.querySelector('.course-menu-btn');
@@ -534,15 +534,12 @@ function renderCoursesList(courses) {
   updateCourseUnreadBadges();
 }
 
-async function createCourse() {
-  const input = byId('course-title');
-  const title = input.value.trim();
-  if (!title) { input.focus(); return; }
-  try {
-    await api('/api/courses', {method: 'POST', json: {title}});
-    input.value = '';
+function createCourse() {
+  ask({title: 'New course', label: 'Course name', submit: 'Create course', maxLength: 100, save: async title => {
+    const course = await api('/api/courses', {method: 'POST', json: {title}});
     await loadCourses();
-  } catch (error) { showToast(error.message, true); }
+    if (course.course_id) openCourseView(course.course_id, title);
+  }});
 }
 
 async function renameCourse(course) {
@@ -588,28 +585,32 @@ document.addEventListener('keydown', event => {
 
 /* One field in a window of the page. save(value) may throw: then the window stays open, with the reason beside the field. */
 let askSave = null;
-function ask({title, label, submit, value = '', type = 'text', maxLength, choices = [], save}) {
-  const input = byId('ask-input');
+let askInput = 'ask-input';
+function ask({title, label, submit, note = '', value = '', maxLength = 5000, many = false, choices = [], save}) {
+  askInput = many ? 'ask-lines' : 'ask-input';
+  const input = byId(askInput);
+  ['ask-input', 'ask-lines'].forEach(id => { byId(id).hidden = byId(id).disabled = id !== askInput; });
+  byId('ask-label').htmlFor = askInput;
+  byId('ask-note').textContent = note;
   byId('ask-title').textContent = title;
   byId('ask-label').textContent = label;
   byId('ask-submit').textContent = submit;
   byId('ask-error').textContent = '';
-  Object.assign(input, {type, maxLength, value, dir: type === 'email' ? 'ltr' : 'auto'});
+  Object.assign(input, {maxLength, value});
   byId('ask-choices').classList.toggle('hidden', !choices.length);
   byId('ask-choices').replaceChildren(...choices.map(([name, email]) => {
     const button = Object.assign(document.createElement('button'), {type: 'button', className: 'btn btn-quiet btn-sm', textContent: name});
-    button.setAttribute('data-no-translate', '');
-    button.addEventListener('click', () => { input.value = email; byId('ask-submit').focus(); });
+    button.addEventListener('click', () => { input.value = [input.value.trim(), email].filter(Boolean).join('\n'); byId('ask-submit').focus(); });
     return button;
   }));
   askSave = save;
-  openDialog('ask-overlay', 'ask-input');
+  openDialog('ask-overlay', askInput);
   if (value) input.select();
 }
 function closeAsk() { askSave = null; closeDialog('ask-overlay'); }
 byId('ask-form').addEventListener('submit', async event => {
   event.preventDefault();
-  const save = askSave, value = byId('ask-input').value.trim(), button = byId('ask-submit');
+  const save = askSave, value = byId(askInput).value.trim(), button = byId('ask-submit');
   if (!save || !value || button.disabled) return;
   button.disabled = true;
   byId('ask-error').textContent = '';
@@ -674,7 +675,6 @@ async function loadRealSessionsForCourse() {
   const live = byId('live-sessions-list');
   const past = byId('past-sessions-list');
   const courseId = currentCourseId;
-  if (!live.childElementCount) live.innerHTML = '<div class="course-empty">Loading active lectures…</div>';
   if (!past.childElementCount) past.innerHTML = '<div class="course-empty">Loading lecture history…</div>';
   try {
     const sessions = await api(`/api/courses/${encodeURIComponent(courseId)}/sessions`);
@@ -682,21 +682,16 @@ async function loadRealSessionsForCourse() {
     const signature = JSON.stringify(sessions);
     if (signature === lastCoursePayload) return;
     lastCoursePayload = signature;
-    courseHasLectures = sessions.length > 0;
-    announcePage('sc:lectures', {lectures: sessions});
-    showCourseGuide();
+    byId('course-guide').classList.toggle('hidden', currentUser.role !== 'lecturer' || sessions.length > 0);
+    byId('past-lectures-heading').closest('.panel').classList.toggle('hidden', currentUser.role === 'lecturer' && !sessions.length);
     const active = sessions.filter(s => s.is_active);
     const finished = sessions.filter(s => !s.is_active);
     showLiveLecture(active[0] || null);
-    byId('live-sessions-count').textContent = `${active.length} live`;
-    byId('past-sessions-count').textContent = `${finished.length} past`;
-    byId('btn-course-attendance').classList.toggle('hidden', currentUser.role !== 'lecturer' || !sessions.length);
+    byId('btn-course-attendance').classList.toggle('hidden', currentUser.role !== 'lecturer' || !finished.length);
     const render = (container, items, isLive) => {
       container.replaceChildren();
       if (!items.length) {
-        container.innerHTML = isLive
-          ? '<div class="course-empty"><span class="empty-glyph">◯</span>No lecture is live right now.<br>When a lecturer starts one, it will appear here.</div>'
-          : '<div class="course-empty"><span class="empty-glyph">▤</span>No previous lectures yet.<br>Completed lectures are saved here automatically.</div>';
+        if (!isLive) container.innerHTML = '<div class="course-empty">No lectures yet. They appear here when they end.</div>';
         return;
       }
       items.forEach(session => {
@@ -706,19 +701,9 @@ async function loadRealSessionsForCourse() {
         const tile = document.createElement('button');
         tile.type = 'button';
         tile.className = `lecture-tile${isLive ? ' live' : ''}`;
-        tile.innerHTML = `<span class="lecture-tile-main"><span class="lecture-mark">${isLive ? '●' : Number(session.id)}</span><span class="lecture-tile-text"><strong dir="auto"${session.title ? ' data-no-translate' : ''}>${session.title ? escapeHtml(session.title) : (isLive ? `Lecture #${Number(session.id)} is live` : `Lecture #${Number(session.id)}`)}</strong><small>${isLive ? 'Open it for attendance, polls and questions' : `<span data-no-translate>${escapeHtml(new Date(session.started_at).toLocaleDateString(pageLocale(), {dateStyle: 'medium'}))}</span> · <span>${session.has_summary ? 'Summary available' : 'No summary yet'}</span>`}</small></span></span><span class="lecture-end"><span class="lecture-status">${isLive ? 'Live' : 'Finished'}</span><span class="lecture-chevron">›</span></span>`;
+        tile.innerHTML = `<span class="lecture-tile-main"><span class="lecture-mark">${isLive ? '●' : Number(session.id)}</span><span class="lecture-tile-text"><strong dir="auto"${session.title ? ' data-no-translate' : ''}>${session.title ? escapeHtml(session.title) : (isLive ? `Lecture #${Number(session.id)} is live` : `Lecture #${Number(session.id)}`)}</strong><small>${isLive ? 'Click to enter' : `<span data-no-translate>${escapeHtml(new Date(session.started_at).toLocaleDateString(pageLocale(), {dateStyle: 'medium'}))}</span>${session.has_summary ? ' · <span>With a summary</span>' : ''}`}</small></span></span><span class="lecture-end"><span class="lecture-status">${isLive ? 'Live' : 'Finished'}</span><span class="lecture-chevron">›</span></span>`;
         tile.addEventListener('click', () => openSessionView(session.id, isLive));
         row.appendChild(tile);
-        if (!isLive && currentUser.role === 'lecturer') {
-          const remove = document.createElement('button');
-          remove.type = 'button';
-          remove.className = 'lecture-delete';
-          remove.title = `Delete lecture #${Number(session.id)}`;
-          remove.setAttribute('aria-label', remove.title);
-          remove.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>';
-          remove.addEventListener('click', () => deleteLecture(session.id, session.title));
-          row.appendChild(remove);
-        }
         container.appendChild(row);
       });
     };
@@ -726,33 +711,18 @@ async function loadRealSessionsForCourse() {
     render(past, finished, false);
   } catch (error) {
     if (!currentUser || lastCoursePayload) return;  // keep the last list during a short network problem
-    live.innerHTML = `<div class="course-empty">${escapeHtml(error.message)}</div>`;
     past.innerHTML = '<div class="course-empty">Could not load lecture history.</div>';
   }
 }
 
-// While a lecture is live, opening it is the main action of the course page and starting another one is not.
+// One main button: to enter the lecture that is running, or to start one.
 function showLiveLecture(session) {
   const staff = currentUser.role === 'lecturer', open = byId('btn-open-live');
   byId('live-now').classList.toggle('hidden', !session);
-  open.classList.toggle('hidden', !session || !staff);
+  open.classList.toggle('hidden', !session);
+  byId('btn-start-session').classList.toggle('hidden', Boolean(session) || !staff);
   open.onclick = () => openSessionView(session.id, true);
-  showMainCourseAction();
 }
-// One main button at a time: not "Start new lecture" while a lecture runs or while the preparation is being written.
-function showMainCourseAction() {
-  const start = byId('btn-start-session');
-  const quiet = !byId('live-now').classList.contains('hidden') || Boolean(document.querySelector('#course-next .pl-form'));
-  start.classList.toggle('btn-marker', !quiet);
-  start.classList.toggle('btn-quiet', quiet);
-}
-
-// Shown until the first lecture.
-let courseHasLectures = true;
-function showCourseGuide() {
-  byId('course-guide').classList.toggle('hidden', currentUser?.role !== 'lecturer' || courseHasLectures);
-}
-
 async function startSession() {
   if (!currentCourseId) return;
   const btn = byId('btn-start-session');
@@ -775,6 +745,8 @@ async function openLecture(sessionId) {
   currentCourseTitle = status.course_title;
   currentCourseDescription = '';
   openSessionView(sessionId, status.is_active);
+  setLectureTitle(status.title);
+  if (status.is_active && currentUser.role === 'student') renderStudentAttendance(status);  // a student who checked in goes straight in
   return status;
 }
 
@@ -788,21 +760,25 @@ function openSessionView(sessionId, isActive) {
   currentSessionIsActive = Boolean(isActive);
   tabUnread.forum = []; tabUnread.polls = [];
   byId('session-view-section').classList.remove('hidden');
-  byId('lecture-plan').after(byId('live-stage'));
   byId('view-session-id').textContent = currentSessionId;
   setLectureTitle(null);
   byId('btn-rename-lecture').classList.toggle('hidden', currentUser.role !== 'lecturer');
   byId('session-course-name').textContent = currentCourseTitle || '';
+  const tabs = SESSION_TABS[currentUser.role][isActive ? 'live' : 'after'];
+  showSessionTabs(tabs);
   // Whoever is writing a question when the lecture ends stays with it.
-  setSessionTab(isActive || writing ? 'forum' : 'summary');
-  tabToChoose = Boolean(isActive);  // an open poll comes first, see discussion.js
+  setSessionTab(writing ? 'forum' : tabs[0]);
+  byId('session-view-section').dataset.role = currentUser.role;
+  letIn(!isActive || currentUser.role !== 'student');  // a student waits for the status, see scanner.js
+  byId('student-active-tools').classList.remove('is-skipped');
+  tabToChoose = Boolean(isActive) && currentUser.role === 'student';  // an open poll comes first, see discussion.js
   const composer = document.querySelector('.forum-composer'), staff = currentUser.role === 'lecturer';
   // A student comes here to ask, a lecturer to answer.
   if (staff) byId('session-forum-posts').after(composer, byId('forum-name-note')); else byId('forum-filters').before(composer, byId('forum-name-note'));
   if (writing) question.focus({preventScroll: true});  // hiding and moving it took the keyboard away
   byId('student-active-tools').classList.toggle('hidden', !isActive || currentUser.role !== 'student');
   byId('lecturer-active-tools').classList.toggle('hidden', !isActive || currentUser.role !== 'lecturer');
-  byId('session-attendance-summary').classList.toggle('hidden', currentUser.role !== 'lecturer' || Boolean(isActive)); // step 3 shows these numbers during a live lecture
+  byId('session-attendance-summary').classList.toggle('hidden', currentUser.role !== 'lecturer' || Boolean(isActive));  // during a live lecture the steps show these numbers
   byId('btn-create-poll').classList.toggle('hidden', currentUser.role !== 'lecturer');
   byId('poll-time-window').classList.toggle('hidden', isActive);
   byId('poll-compose-form').classList.add('hidden');
@@ -813,8 +789,7 @@ function openSessionView(sessionId, isActive) {
   showCheckinNames(false);
   byId('lecturer-active-tools').dataset.stage = '';
   byId('session-status-text').textContent = isActive
-    ? '● Live now'
-    : 'Lecture ended · Questions and summary stay here';
+    ? '● Live now' : 'This lecture has ended';
   showConnection(null);
   if (isActive && currentUser.role === 'lecturer') {
     qrIsEnabled = true;
@@ -829,7 +804,6 @@ function openSessionView(sessionId, isActive) {
   loadSessionPolls();
   resetSummaryPanel();
   loadSessionSummary();
-  loadSlideSummary();
   resumeSummaryJobIfRunning();
   if (currentUser.role === 'lecturer') loadLecturerLiveState();
   else if (isActive) { byId('student-active-tools').classList.remove('is-done'); byId('student-checkin-controls').classList.remove('hidden'); byId('student-attendance-closed').classList.add('hidden'); }
@@ -861,7 +835,6 @@ document.addEventListener('sc:state', event => {
   if (state.is_active !== currentSessionIsActive) return void refreshSessionStatus();
   if ((state.title || null) !== currentLectureTitle) setLectureTitle(state.title);
   if (prev && state.summary_rev !== prev.summary_rev) loadSessionSummary();
-  if (prev && state.slide_count !== prev.slide_count) loadSlideSummary();
 });
 
 /* Rename course / lecture: the title becomes an input in place (Enter saves, Esc cancels) */
@@ -913,13 +886,13 @@ function renameCurrentLecture() {
 // Delete a finished lecture with everything recorded in it (lecturer only).
 async function deleteLecture(sessionId, title, fromLecturePage = false) {
   if (!currentUser || currentUser.role !== 'lecturer') return;
-  if (!confirm(`${title ? `Delete the lecture "${title}"?` : `Delete lecture #${sessionId}?`}\n\nIts attendance, Excel report, questions, polls, summary and the students' own notes will be removed. This cannot be undone.`)) return;
+  if (!confirm(`${title ? `Delete the lecture "${title}"?` : `Delete lecture #${sessionId}?`}\n\nIts slides, attendance, questions, polls and summary will be removed. This cannot be undone.`)) return;
   try {
     await api(`/api/sessions/${sessionId}`, {method: 'DELETE'});
     showToast(title ? `The lecture "${title}" was deleted` : `Lecture #${sessionId} deleted`);
     lastCoursePayload = '';
     if (fromLecturePage) goBackToCourse();
-    else { loadRealSessionsForCourse(); loadCourseOverview(); }
+    else loadRealSessionsForCourse();
   } catch (error) { showToast(error.message, true); }
 }
 
@@ -1052,7 +1025,7 @@ async function refreshCurrentView(manual = false) {
     const atSession = !byId('session-view-section').classList.contains('hidden');
     if (atDashboard) await loadCourses();
     else if (atCourse) announceCourse(), await Promise.all([
-      loadRealSessionsForCourse(), loadCourseOverview(), loadAssignmentsForCourse(), loadCourseStudents(), loadJoinRequests()
+      loadRealSessionsForCourse(), loadAssignmentsForCourse(), loadCourseStudents(), loadJoinRequests()
     ]);
     else if (atSession) await Promise.all([
       refreshSessionStatus(), loadSessionForum(), loadSessionPolls(),
@@ -1109,8 +1082,8 @@ async function refreshSessionStatus() {
       const writing = document.activeElement === byId('session-forum-input') && byId('session-forum-input').value.trim();
       openSessionView(id, status.is_active);
       if (writing && !status.is_active) return showToast('The lecture has ended. You can still send your question.');
-      if (!status.is_active) showToast(currentUser.role === 'lecturer' ? 'Lecture has ended. You can create time-limited polls.'
-        : 'The lecture has ended. Questions and the summary stay available.');
+      if (!status.is_active) showToast(currentUser.role === 'lecturer' ? 'The lecture has ended.'
+        : 'The lecture has ended. The slides stay here.');
       return;
     }
     if ((status.title || null) !== currentLectureTitle) setLectureTitle(status.title);
@@ -1128,13 +1101,6 @@ async function refreshSessionStatus() {
 /* Sidebar: "My courses" opens the list of courses under it */
 let sideCourses = [];
 // In the light look the list is a menu under the top bar. A menu closes by itself, so it is not remembered.
-// The buttons under the course name: to the lectures, the homework or the students.
-function goToPart(id) {
-  const heading = byId(id), calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  heading.tabIndex = -1;
-  heading.focus({preventScroll: true});
-  heading.scrollIntoView({behavior: calm ? 'auto' : 'smooth', block: 'start'});
-}
 let courseMenuOpen = false;
 const coursesAreMenu = () => getComputedStyle(byId('side-course-list')).position === 'absolute';
 document.addEventListener('click', event => { if (courseMenuOpen && !event.target.closest('#nav-home')) toggleSideCourses(false); });
@@ -1202,7 +1168,19 @@ function updateSideNav() {
   });
 }
 
+// What this person can open now, the first one first.
+const SESSION_TABS = {
+  lecturer: {live: ['attendance', 'forum', 'polls'], after: ['unclear', 'summary', 'forum', 'polls', 'attendance']},
+  student: {live: ['forum', 'polls'], after: ['summary', 'forum', 'polls']}
+};
+function showSessionTabs(names) {
+  const bar = document.querySelector('.session-tabs');
+  [...bar.children].forEach(tab => tab.classList.toggle('hidden', !names.includes(tab.dataset.tab)));
+  bar.append(...names.map(name => byId(`tab-${name}`)));
+}
+const activeSessionTab = () => document.querySelector('.session-tabs [aria-selected="true"]')?.dataset.tab;
 function setSessionTab(name) {
+  if (byId(`tab-${name}`)?.classList.contains('hidden') !== false) return;
   tabToChoose = false;
   rememberPlace({tab: name, question: null, poll: null});
   document.querySelectorAll('.session-tabs [role="tab"]').forEach(tab => {
@@ -1216,12 +1194,13 @@ function setSessionTab(name) {
     panel.setAttribute('aria-labelledby', `tab-${panel.dataset.panel}`);
   });
   updateTabBadges();
+  announcePage('sc:tab', {name});
 }
 // Arrow keys move between the lecture tabs; in Hebrew the visual order is mirrored.
 document.addEventListener('keydown', event => {
   const tab = event.target.closest?.('.session-tabs [role="tab"]');
   if (!tab || !['ArrowLeft', 'ArrowRight'].includes(event.key)) return;
-  const tabs = [...tab.parentElement.children].filter(t => t.role === 'tab');
+  const tabs = [...tab.parentElement.children].filter(t => !t.classList.contains('hidden'));
   const step = (event.key === 'ArrowRight') === (document.documentElement.dir !== 'rtl') ? 1 : -1;
   const next = tabs[(tabs.indexOf(tab) + step + tabs.length) % tabs.length];
   setSessionTab(next.dataset.tab);

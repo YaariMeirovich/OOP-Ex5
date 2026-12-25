@@ -92,6 +92,17 @@ def receipt(db, lecture, email: str) -> dict:
             "time": iso(record.timestamp) if record else None}
 
 
+def missed(db, lectures, email: str) -> set[int]:
+    """The ended lectures where receipt() says "absent", for the list of a course. The attendance must be approved."""
+    ended = [lecture for lecture in lectures if lecture.approved_at and not lecture.is_active]
+    ids = [lecture.id for lecture in ended]
+    record, row = models.AttendanceRecord, models.AttendanceException
+    came = {n for n, in db.query(record.session_id).filter(record.student_email == email, record.session_id.in_(ids))}
+    came |= {n for n, in db.query(row.session_id).filter(row.student_email == email, row.status != "declined", row.session_id.in_(ids))}
+    return {lecture.id for lecture in ended
+            if lecture.id not in came and lecture.class_list and email in dict(lecture.class_list.people)}
+
+
 def lecturer_view(lecture, people: dict[str, str], came: dict) -> dict:
     """people = the students of the lecture and whoever joined the course later, came = the time of every check-in. Who is in neither can be added."""
     rows = sorted(lecture.exceptions, key=lambda row: row.id)

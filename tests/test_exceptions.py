@@ -251,3 +251,16 @@ def test_a_student_who_joined_after_the_approval_can_be_added(lecturer, student,
     [entry] = entries(lecturer, lecture)
     lecturer.delete(f"/api/sessions/{lecture}/exceptions/{entry['id']}")
     assert late not in rows(lecturer, lecture) and state(lecturer, lecture)["student_count"] == details(lecturer, lecture)["Students in the course"]
+
+
+def test_a_student_sees_which_lectures_they_missed(lecturer, student, student2, lecture):
+    def missed(client):
+        return [row["missed"] for row in client.get(f"/api/courses/{COURSE}/sessions").json()]
+    scan(student, lecture)
+    post(lecturer, lecture, "headcount", people=1)
+    post(lecturer, lecture, "approve", approve_mismatch=False)
+    assert missed(student2) == [False]  # the lecture still runs, and a late student can be added
+    post(lecturer, lecture, "close", approve_mismatch=False)
+    assert (missed(student), missed(student2), missed(lecturer)) == ([False], [True], [False])
+    assert add(lecturer, lecture, STUDENT2, "late").status_code == 200
+    assert missed(student2) == [False]

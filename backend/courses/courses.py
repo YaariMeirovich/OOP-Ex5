@@ -7,7 +7,7 @@ from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel, Field, StringConstraints
 
 from backend.accounts import auth, limits, members, sandbox
-from backend.classroom import media
+from backend.classroom import exceptions, media
 from backend.core import hub, invites, models
 from backend.core.common import (course_members, CourseRef, iso, lecturer_course, member_course, notify,
                                  refuse, require, same_world, valid_email, write_lock)
@@ -195,7 +195,9 @@ def course_overview(course_id: str, user: auth.CurrentUser, db: auth.Db):
 def course_sessions(course_id: str, user: auth.CurrentUser, db: auth.Db):
     member_course(db, course_id, user)
     lectures = db.query(models.Session).filter_by(course_id=course_id).order_by(models.Session.id.desc()).all()
+    missed = exceptions.missed(db, lectures, user.email) if user.role == "student" else ()
     return [{"id": s.id, "number": len(lectures) - place, "course_id": s.course_id, "title": s.title, "is_active": s.is_active,
+             "missed": s.id in missed,
              "has_summary": bool(s.ai_summary or s.transcript_summary),
              "started_at": iso(s.started_at), "ended_at": iso(s.ended_at)} for place, s in enumerate(lectures)]
 

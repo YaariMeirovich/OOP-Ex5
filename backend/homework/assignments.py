@@ -116,6 +116,7 @@ def student_view(submission: models.Submission) -> dict:
     unreadable = submission.ai_status == "pending_content"
     review = without_score(submission.llm_review) if approved else None
     return {"submitted": True, "id": submission.id, "file_url": submission.filename,
+            "can_view": Path(submission.stored_path).suffix.lower() in uploads.VIEW_TYPES,
             "llm_grade": submission.llm_grade if approved else None,
             "llm_review": review, "feedback": submission.feedback if approved else None,
             "final_grade_approved": approved,
@@ -258,10 +259,13 @@ def delete_assignment(assignment_id: int, user: auth.CurrentUser, db: auth.Db):
     return {"message": "Assignment deleted", "deleted_submissions": count}
 
 
-def download(stored: str | None, name: str) -> FileResponse:
+def download(stored: str | None, name: str, view: bool = False) -> FileResponse:
     path = uploads.path_of(stored)
     require(path, 404, "The file is not available")
-    # Always an attachment with a neutral type, so an uploaded HTML page never runs on our address.
+    shown_as = uploads.VIEW_TYPES.get(path.suffix.lower())
+    if view and shown_as:
+        return FileResponse(path, filename=uploads.safe_name(name), media_type=shown_as, content_disposition_type="inline")
+    # An attachment with a neutral type, so an uploaded HTML page never runs on our address.
     return FileResponse(path, filename=uploads.safe_name(name), media_type="application/octet-stream")
 
 
@@ -395,7 +399,7 @@ def list_submissions(assignment_id: int, user: auth.CurrentUser, db: auth.Db):
 
 
 @router.get("/submissions/{submission_id}/file")
-def download_submission(submission_id: int, user: auth.CurrentUser, db: auth.Db):
+def download_submission(submission_id: int, user: auth.CurrentUser, db: auth.Db, view: bool = False):
     submission = db.get(models.Submission, submission_id)
     require(submission, 404, "Submission not found")
     assignment = assignment_for_member(db, submission.assignment_id, user)
@@ -404,7 +408,7 @@ def download_submission(submission_id: int, user: auth.CurrentUser, db: auth.Db)
     name = submission.filename
     if submission.stored_path.endswith(".zip") and not name.lower().endswith(".zip"):
         name = f"submission-{submission.student_email.split('@')[0]}.zip"  # several files packed together
-    return download(submission.stored_path, name)
+    return download(submission.stored_path, name, view)
 
 
 @router.get("/submissions/{submission_id}/previous-file")

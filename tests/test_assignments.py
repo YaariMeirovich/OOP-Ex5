@@ -765,3 +765,20 @@ def test_the_page_offers_every_file_type_that_the_server_takes():
     page = (Path(__file__).parents[1] / "frontend" / "index.html").read_text(encoding="utf-8")
     offered = re.search(r'id="student-file-upload"[^>]* accept="([^"]+)"', page)[1]
     assert set(offered.split(",")) == uploads.ALLOWED_FILES
+
+
+@pytest.mark.parametrize("name, content, shown_as", [("page.html", b"<script>alert(1)</script>", "text/plain; charset=utf-8"),
+                                                     ("notes.zip", None, "application/octet-stream")])
+def test_a_student_opens_their_own_file_and_it_never_runs(student, assignment, name, content, shown_as):
+    if content is None:
+        packed = io.BytesIO()
+        with zipfile.ZipFile(packed, "w") as archive:
+            archive.writestr("a.py", "x = 1")
+        content = packed.getvalue()
+    submission = submitted(student, assignment, content=content, name=name)
+    seen, answer = mine(student, assignment), student.get(f"/api/submissions/{submission}/file?view=true")
+    assert seen["can_view"] is (shown_as != "application/octet-stream") and seen["submitted_at"]
+    assert answer.content == content and answer.headers["content-type"] == shown_as
+    assert answer.headers["content-disposition"].startswith("inline" if seen["can_view"] else "attachment")
+    assert answer.headers["x-content-type-options"] == "nosniff"
+    assert student.get(f"/api/submissions/{submission}/file").headers["content-disposition"].startswith("attachment")

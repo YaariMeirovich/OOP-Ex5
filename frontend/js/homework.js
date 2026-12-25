@@ -160,6 +160,7 @@ async function createCourseAssignment(event) {
 }
 
 function openAssignmentView(assignmentId, title) {
+  let shown;
   currentAssignmentId = assignmentId;
   mySubmission = null;
   hideAllSections();
@@ -180,10 +181,11 @@ function openAssignmentView(assignmentId, title) {
     byId('student-feedback-box').classList.add('hidden');
     byId('student-not-submitted').classList.add('hidden');
     byId('open-submit-popup').textContent = 'Submit assignment';
-    loadMyAssignmentSubmission();
-  } else loadAssignmentSubmissions();
+    shown = loadMyAssignmentSubmission();
+  } else shown = loadAssignmentSubmissions();
   loadAssignmentDetails();
   loadAssignmentFeedbackForum();
+  return shown;  // when the submission is on the page
 }
 
 // An open revision has its own date; the first one stays beside it with its own name.
@@ -278,6 +280,18 @@ function gradeCard(value, statusText, fileName) {
   return top;
 }
 
+/* What I handed in and when. A PDF, a picture and a text file open beside the page, and any other file is downloaded. */
+function myFile(data) {
+  const row = el('div', 'my-file'), words = el('div'), open = el('a', 'btn btn-quiet', data.can_view ? 'Open the file' : 'Download the file');
+  const at = new Date(data.submitted_at), date = at.toLocaleDateString(pageLocale(), {dateStyle: 'medium'});
+  words.append(el('strong', '', `Submitted on ${date} at ${at.toLocaleTimeString(pageLocale(), {hour: '2-digit', minute: '2-digit'})}`),
+    el('small', '', `Submitted file: ${data.file_url}`));
+  open.href = `/api/submissions/${data.id}/file${data.can_view ? '?view=true' : ''}`;
+  if (data.can_view) { open.target = '_blank'; open.rel = 'noopener'; }
+  row.append(words, open);
+  return row;
+}
+
 // The student's answer to a revision request: ticked items and "What I changed".
 function answeredChecklist(revision) {
   const box = el('div', 'revision-answer'), list = el('ul', 'revision-list');
@@ -317,11 +331,10 @@ function displayMySubmission(data) {
     text.append(el('strong', '', unreadable ? 'Your file could not be read' : previous ? 'Your new version is waiting for your lecturer' : 'Waiting for your lecturer\'s grade'),
       el('p', '', unreadable ? (data.ai_error || 'Submit it as PDF, DOCX, ZIP, a picture or source files.')
         : previous ? 'Your approved grade below counts until your lecturer approves the new version.'
-        : 'Your work was submitted. Your grade and feedback appear here after your lecturer approves them.'),
-      el('small', '', data.file_url ? `Submitted file: ${data.file_url}` : ''));
+        : 'Your work was submitted. Your grade and feedback appear here after your lecturer approves them.'));
     wait.appendChild(text);
     wait.classList.toggle('problem', unreadable);
-    box.appendChild(wait);
+    box.append(wait, myFile(data));
     if (!previous) return;
     box.append(gradeCard(previous.grade, 'Current grade, from your previous version', previous.file_url), ...lecturerWords(previous));
     if (previous.revision) box.append(reviewTitle('Your answer to the revision request'), answeredChecklist(previous.revision));
@@ -333,7 +346,7 @@ function displayMySubmission(data) {
     }
     return;
   }
-  box.append(gradeCard(data.llm_grade, 'Final grade, approved by your lecturer', data.file_url), ...lecturerWords(data));
+  box.append(gradeCard(data.llm_grade, 'Final grade, approved by your lecturer'), myFile(data), ...lecturerWords(data));
   if (previous) box.appendChild(el('p', 'my-earlier', `Grade of your previous version: ${previous.grade}`));
   if (previous?.feedback) {
     const old = el('details', 'my-previous');
@@ -558,8 +571,9 @@ async function submitAssignment() {
     closeSubmitPopup();
     byId('submit-revision').dataset.owner = '';
     // After submitting, the student lands on the assignment page: review, grade and class feedback.
-    if (currentAssignmentId !== m.id || byId('assignment-view-section').classList.contains('hidden')) openAssignmentView(m.id, m.title);
+    if (currentAssignmentId !== m.id || byId('assignment-view-section').classList.contains('hidden')) await openAssignmentView(m.id, m.title);
     else await Promise.all([loadMyAssignmentSubmission(), loadAssignmentFeedbackForum()]);
+    SCMotion.filed();
     loadNotifications();
     showToast(data.ai_status === 'pending_content' ? (data.ai_error || 'Your file could not be read. Submit it as PDF, DOCX, ZIP, a picture or source files.')
       : keepsGrade ? '✓ Submitted. Your last approved grade stays until your lecturer approves the new version.' : '✓ Submitted. Your grade appears after your lecturer approves it.', data.ai_status === 'pending_content');

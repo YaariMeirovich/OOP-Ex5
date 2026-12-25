@@ -311,6 +311,7 @@
     [/^Evaluation rubric\n([\s\S]*)$/, (m, r) => `מחוון\n${r}`],
     [/^Submission (\d+)$/, (m, n) => `הגשה ${n}`],
     [/^Grade: (\d+)$/, (m, n) => `ציון: ${n}`],
+    [/^Submitted on (.+) at (.+)$/, (m, date, time) => `הוגש ב-${date} בשעה ${time}`],
     [/^Submitted file: (\d+) files: (.+)$/, (m, n, names) => `הוגשו ${n} קבצים: ${names}`],
     [/^Submitted file: (.+)$/, (m, f) => `קובץ שהוגש: ${f}`],
     [/^Current file: (.+)\. Choose a new file below to replace it\.$/, (m, f) => `הקובץ הנוכחי: ${f}. אפשר לבחור קובץ חדש למטה כדי להחליף אותו.`],

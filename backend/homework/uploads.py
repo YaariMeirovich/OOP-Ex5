@@ -20,6 +20,8 @@ ROOT = DATA_DIR / "uploads"
 TEXT_FILES = {".txt", ".md", ".py", ".java", ".js", ".ts", ".jsx", ".tsx", ".html", ".css", ".json", ".csv",
               ".cpp", ".c", ".h", ".hpp", ".cs", ".sql", ".xml", ".ipynb"}
 PICTURES = pictures.FILE_ENDINGS  # a photo of the notebook, or a screenshot
+VIEW_TYPES = {".pdf": "application/pdf", ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp",
+              **dict.fromkeys(TEXT_FILES, "text/plain; charset=utf-8")}  # what a browser shows by itself. Code is shown, never run
 ALLOWED_FILES = TEXT_FILES | PICTURES | {".pdf", ".docx", ".zip"}
 MAX_UPLOAD = 50 * 1024 * 1024  # ZIPs often include data files; only text and code inside is sent to the AI
 FORM_OVERHEAD = 2 * 1024 * 1024  # form fields and multipart headers

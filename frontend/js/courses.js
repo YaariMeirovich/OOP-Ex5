@@ -83,6 +83,7 @@ async function copyCurrentCourseId(button = document.querySelector('.course-code
   if (!currentCourseId) return;
   try {
     await navigator.clipboard.writeText(currentCourseId);
+    SCMotion.copied(byId('course-code-value'));
     const before = button.innerHTML;
     button.textContent = '✓ Copied';
     setTimeout(() => { if (button) button.innerHTML = before; }, 1400);
@@ -431,7 +432,7 @@ async function loadRealSessionsForCourse() {
         const tile = document.createElement('button');
         tile.type = 'button';
         tile.className = `lecture-tile${isLive ? ' live' : ''}`;
-        tile.innerHTML = `<span class="lecture-tile-main"><span class="lecture-mark">${isLive ? '●' : Number(session.number)}</span><span class="lecture-tile-text"><strong dir="auto"${session.title ? ' data-no-translate' : ''}>${session.title ? escapeHtml(session.title) : (isLive ? `Lecture #${Number(session.number)} is live` : `Lecture #${Number(session.number)}`)}</strong><small>${isLive ? 'Click to enter' : `<span data-no-translate>${escapeHtml(new Date(session.started_at).toLocaleDateString(pageLocale(), {dateStyle: 'medium'}))}</span>${session.has_summary ? ' · <span>With a summary</span>' : ''}`}</small></span></span><span class="lecture-end"><span class="lecture-status">${isLive ? 'Live' : 'Finished'}</span><span class="lecture-chevron">›</span></span>`;
+        tile.innerHTML = `<span class="lecture-tile-main"><span class="lecture-mark">${isLive ? '●' : Number(session.number)}</span><span class="lecture-tile-text"><strong dir="auto"${session.title ? ' data-no-translate' : ''}>${session.title ? escapeHtml(session.title) : (isLive ? `Lecture #${Number(session.number)} is live` : `Lecture #${Number(session.number)}`)}</strong><small>${isLive ? 'Click to enter' : `<span data-no-translate>${escapeHtml(new Date(session.started_at).toLocaleDateString(pageLocale(), {dateStyle: 'medium'}))}</span>${session.has_summary ? ' · <span>With a summary</span>' : ''}`}</small></span></span><span class="lecture-end">${session.missed ? '<span class="assignment-chip todo">Missed</span>' : ''}<span class="lecture-status">${isLive ? 'Live' : 'Finished'}</span><span class="lecture-chevron">›</span></span>`;
         tile.addEventListener('click', () => openSessionView(session.id, isLive));
         row.appendChild(tile);
         if (!isLive && currentUser.role === 'lecturer') {

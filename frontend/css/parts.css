@@ -301,3 +301,10 @@ html:not(.studio) {
 
 /* A heading and its button stand one under the other when the screen is too narrow for both */
 .panel-top { flex-wrap: wrap; }
+
+/* What the student handed in, when, and a key that opens it */
+.my-file { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 20px; margin-top: 14px; padding: 4px; }
+.my-file > div { display: grid; gap: 3px; flex: 1 1 220px; min-width: 0; }
+.my-file + .my-result-top { margin-top: 14px; }
+.my-file small { font-size: 15px; overflow-wrap: anywhere; }
+.lecture-end .assignment-chip { margin: 0; white-space: nowrap; }

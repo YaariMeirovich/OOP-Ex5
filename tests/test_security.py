@@ -53,6 +53,7 @@ def test_attendance_changes_reach_phones(lecturer, student, lecture):
 
 
 def test_interrupted_reviews_start_again(lecturer, student, monkeypatch, db):
+    monkeypatch.setattr(ai, "background", lambda *_: None)  # the review of the upload itself must not end after the lines below
     fields = {"title": "Stack", "description": "Write a stack", "due_date": "2030-01-01"}
     made = lecturer.post(f"/api/courses/{COURSE}/assignments",
                          files={name: (None, value) for name, value in fields.items()}).json()["assignment_id"]

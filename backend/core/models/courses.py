@@ -14,6 +14,7 @@ class Course(Base):
     lecturer_email = Column(String(254), nullable=False, index=True)
 
     sessions = children("Session", "course")
+    drafts = children("LectureDraft", "course")
     assignments = children("Assignment", "course")
     students = children("StudentCourse", "course")
     notifications = children("Notification", "course")

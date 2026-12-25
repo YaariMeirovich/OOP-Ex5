@@ -39,7 +39,8 @@ BODIES = {
     "/attendance/scan": {"qr_code": "QR-00000000"}, "/forum": {"message": "x"}, "/replies": {"message": "x"},
     "/me-too": {"on": True},
     "/from-home": {"number": "0000"}, "/exceptions": {"email": STUDENT, "kind": "late"}, "/decide": {"ids": [1], "accept": True},
-    "/status": {"status": "got_it"}, "/polls": {"question": "x", "options": ["a", "b"]}, "/vote": {"option": 0},
+    "/status": {"status": "got_it"}, "/polls": {"question": "x", "options": ["a", "b"]}, "/draft-polls/{poll_id}": {"question": "x", "options": ["a", "b"]},
+    "/drafts": {"title": "x"}, "PATCH /api/drafts/": {"title": "x"}, "/vote": {"option": 0},
     "/comments": {"message": "x"}, "/slide": {"slide": 1}, "/lost": {"lost": True}, "/summary": {"text": "x"},
     "/grade": {"grade": "90", "approved": True, "version": "x"}, "/read-course": {"course_id": COURSE},
 }
@@ -68,6 +69,8 @@ def world(lecturer, student, lecture, db):
     assert lecturer.put(f"/api/courses/{COURSE}/page", json=page).status_code == 200
     db.add(models.ChoiceQuestion(id=1, course_id=COURSE, question="Q", options=["a", "b"], correct_option=0, solution="a"))
     db.commit()
+    draft = lecturer.post(f"/api/courses/{COURSE}/drafts", json={"title": "Next week"}).json()["id"]
+    assert lecturer.post(f"/api/drafts/{draft}/polls", json={"question": "Q", "options": ["a", "b"]}).status_code == 200
     return {"course_id": COURSE, "email": STUDENT, "slide": 1, "page": 1, "number": 1, "n": 1, "session_id": lecture}
 
 
@@ -125,9 +128,10 @@ def test_another_courses_lecturer_gets_nothing(other_lecturer, world):
 def test_the_sweep_is_not_fooled_by_missing_objects(outsider, other_lecturer, world):
     """These routes answer 404 when their object is missing. Here it exists, so only the permission check can refuse."""
     paths = [("GET", "/api/assignments/{assignment_id}/reference"), ("GET", "/api/submissions/{submission_id}/previous-file"),
-             ("GET", "/api/submissions/{submission_id}/compare")]
+             ("GET", "/api/submissions/{submission_id}/compare"), ("GET", "/api/drafts/{draft_id}"),
+             ("POST", "/api/drafts/{draft_id}/start"), ("POST", "/api/draft-polls/{poll_id}/open")]
     for person in (outsider, other_lecturer):
-        assert [call(person, path, method, world).status_code for method, path in paths] == [403] * 3
+        assert [call(person, path, method, world).status_code for method, path in paths] == [403] * len(paths)
     assert outsider.post("/api/courses/join", json={"course_id": COURSE}).json()["status"] == "requested"
     answer = other_lecturer.post(f"/api/courses/{COURSE}/join-requests", json={"email": "outsider@example.com", "approve": True})
     assert answer.status_code == 403 and outsider.get("/api/courses").json() == []

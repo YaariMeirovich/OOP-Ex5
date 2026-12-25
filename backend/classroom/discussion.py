@@ -186,13 +186,23 @@ def me_too(post_id: int, body: MeToo, user: auth.CurrentUser, db: auth.Db):
 MIN_MOVEMENT = 5  # students who voted twice, before the lecturer sees how they moved
 
 
-class NewPoll(BaseModel):
+class PollText(BaseModel):
+    """What the lecturer writes, now or while preparing the lecture."""
     question: limited_text(300)
     options: list[limited_text(100)] = Field(min_length=2, max_length=12)
     allow_multiple: bool = False
-    duration_minutes: int | None = Field(default=None, ge=1, le=10080)
     is_concept: bool = False
     correct_option: int | None = None
+
+    def require_sense(self):
+        require(len(set(self.options)) == len(self.options), 400, "Each option must be different")
+        require(not (self.is_concept and self.allow_multiple), 400, "A concept question has a single choice")
+        require(self.correct_option is None or self.is_concept and 0 <= self.correct_option < len(self.options),
+                400, "Invalid correct option")
+
+
+class NewPoll(PollText):
+    duration_minutes: int | None = Field(default=None, ge=1, le=10080)
 
 
 class Vote(BaseModel):
@@ -307,12 +317,8 @@ def create_poll(session_id: int, body: NewPoll, user: auth.CurrentUser, db: auth
 def add_poll(db: Session, lecture: models.Session, user: models.User, body: NewPoll) -> models.Poll:
     """Inside an open transaction."""
     sandbox.check_room(db, user, models.Poll, session_id=lecture.id)
-    require(len(set(body.options)) == len(body.options), 400, "Each option must be different")
-    if body.is_concept:
-        require(lecture.is_active, 409, "A concept question needs a live lecture")
-        require(not body.allow_multiple, 400, "A concept question has a single choice")
-    require(body.correct_option is None or body.is_concept and 0 <= body.correct_option < len(body.options),
-            400, "Invalid correct option")
+    body.require_sense()
+    require(lecture.is_active or not body.is_concept, 409, "A concept question needs a live lecture")
     require(lecture.is_active or body.duration_minutes, 400, "A poll after the lecture needs a duration")
     lecture.require_no_vote(alone=body.is_concept)
     closes_at = None if lecture.is_active else models.utcnow() + timedelta(minutes=body.duration_minutes)

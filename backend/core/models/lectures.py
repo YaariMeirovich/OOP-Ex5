@@ -46,6 +46,7 @@ class Session(Base):
     unclear_report = relationship("UnclearReport", back_populates="session", uselist=False, cascade="all, delete-orphan")
     class_list = relationship("ClassList", back_populates="session", uselist=False, cascade="all, delete-orphan")
     exceptions = children("AttendanceException", "session")
+    draft = relationship("LectureDraft", back_populates="session", uselist=False, cascade="all, delete-orphan")
 
     @property
     def number(self) -> int:

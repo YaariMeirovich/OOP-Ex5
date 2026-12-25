@@ -34,12 +34,21 @@ MAX_TRANSCRIPT, MAX_WEBHOOK = 5_000_000, 1_000_000
 _render_lock = Lock()  # PDFium is not thread safe
 
 
+class DraftSlides(int):
+    """The number of a lecture in preparation, where the functions of this file take the number of a lecture."""
+
+
 def folder(session_id: int) -> Path:
-    return DATA_DIR / "media" / str(int(session_id))
+    return DATA_DIR / "media" / f"{'draft-' if isinstance(session_id, DraftSlides) else ''}{int(session_id)}"
 
 
 def remove(session_id: int):
     shutil.rmtree(folder(session_id), ignore_errors=True)
+
+
+def move_to_lecture(draft_id: int, session_id: int):
+    """The slides that were prepared become the slides of the lecture."""
+    folder(DraftSlides(draft_id)).rename(folder(session_id))
 
 
 def key_sentences(text: str, count=3, limit=350) -> str:

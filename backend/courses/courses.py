@@ -165,6 +165,8 @@ def remove(db, course: models.Course) -> list[int]:
         uploads.remove(course.page.stored_path)
     for lecture_id in lecture_ids:
         media.remove(lecture_id)
+    for draft in course.drafts:
+        media.remove(media.DraftSlides(draft.id))
     db.delete(course)
     return lecture_ids
 

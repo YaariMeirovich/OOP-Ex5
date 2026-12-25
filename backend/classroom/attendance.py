@@ -51,14 +51,20 @@ def start_lecture(body: CourseRef, user: auth.CurrentUser, db: auth.Db):
         lecture = db.query(models.Session).filter_by(course_id=course.course_id, is_active=True).first()
         already_active = lecture is not None
         if not lecture:
-            sandbox.check_room(db, user, models.Session, course_id=course.course_id)
-            lecture = models.Session(course_id=course.course_id)
-            db.add(lecture)
-            db.flush()
-            notify(db, course_members(db, course.course_id), course.course_id, "new_session",
-                   "New lecture started", "A live lecture is now available in your course", "session", lecture.id)
+            lecture = open_lecture(db, course, user)
         result = {"session_id": lecture.id, "course_id": course.course_id, "already_active": already_active}
     return result
+
+
+def open_lecture(db, course: models.Course, user: models.User, **prepared) -> models.Session:
+    """A new live lecture, and a message to the class. Inside the open transaction."""
+    sandbox.check_room(db, user, models.Session, course_id=course.course_id)
+    lecture = models.Session(course_id=course.course_id, **prepared)
+    db.add(lecture)
+    db.flush()
+    notify(db, course_members(db, course.course_id), course.course_id, "new_session",
+           "New lecture started", "A live lecture is now available in your course", "session", lecture.id)
+    return lecture
 
 
 @router.get("/api/sessions/{session_id}/status")

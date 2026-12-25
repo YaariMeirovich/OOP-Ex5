@@ -15,6 +15,7 @@ UPLOADS_PER_ADDRESS, UPLOADS_PER_DAY = 100, 1000  # in an hour from one address,
 FREE_SPACE = 100 * 1024 * 1024  # that uploads leave on the disk
 COURSES_PER_ADDRESS = 30  # in an hour
 LIMITS = {models.Course: 100, models.Session: 200, models.Assignment: 100, models.Poll: 100,
+          models.LectureDraft: 50, models.DraftPoll: 50,
           models.ForumPost: 1000, models.ForumReply: 200, models.PollComment: 500}
 
 

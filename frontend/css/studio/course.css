@@ -505,3 +505,6 @@ html[dir="rtl"] .join-request-who > * { justify-self: start; }
 #course-view-section[data-role="student"][data-place="overview"] > .course-layout { display: block; grid-column: 2; padding-top: 12px; background: none; }
 #course-view-section[data-role="student"][data-place="overview"] :is(.col-main, #course-students-panel, .course-assignment-tile:nth-child(n+4)) { display: none; }
 @media (min-width: 1024px) { #course-view-section[data-role="student"][data-place="overview"] > .page-head ~ #course-study { grid-row: 1 / -1; grid-column: 3; align-content: start; } }
+
+/* Students wait for a topic: said once, at the top of the next class */
+.pl-asked { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 14px; margin: 10px 0 0; padding: 10px 16px; border-radius: var(--sheet); background: var(--apricot-2); font-weight: 600; }

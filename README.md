@@ -42,7 +42,7 @@ In a large lecture the lecturer does not know who is lost, and a topic that was 
 
 1. **Students show what is hard**: before class, with a question, with a poll, or with "I'm lost".
 2. **The lecturer chooses** which topics return, from a short list with the reasons.
-3. **The topic comes back** in the next preparation and the next lecture.
+3. **The topic comes back** in the next preparation and the next lecture. A student who is still unsure after class can ask for that, and the lecturer sees only a number, from 3 students up.
 4. **The class checks it again**, the lecturer ticks it off, and the students see that it was taught.
 
 [![The next class: one topic that came back, with its results, and one that still waits](docs/screenshots/next-class.png)](docs/screenshots/next-class.png)
@@ -55,9 +55,9 @@ In a large lecture the lecturer does not know who is lost, and a topic that was 
 4. **Follow** – every phone shows the lecturer's slide. A student can look back at earlier slides and return to live, write a private note, ask about a slide, add "Me too", or press "I'm lost". When 3 are lost, **Check this slide** asks a short question, waits for the explanation, and shows what a second vote changed.
 5. **Ask** – **Save for follow-up** keeps a question open until everybody can read the answer, also after the lecture.
 6. **Practise** – in class: vote, discuss with a classmate, vote again. After class: the questions the lecturer approved, with an explanation. A missed question becomes a private next step that opens its slide, and disappears once solved.
-7. **Continue** – each student sees which slides are not opened yet and what was answered since the last visit, also after a missed lecture. "Worth another look" lists the slides that were not clear, with their question to try again.
+7. **Continue** – each student sees which slides are not opened yet and what was answered since the last visit, also after a missed lecture. "Worth another look" lists the slides that were not clear, with their question to try again. The list is private, and a slide on it can be sent as a request for the next class.
 8. **Improve** – Gemini can suggest homework feedback, and the lecturer decides. The lecturer can ask for a revision with a short checklist and compare the old and new versions.
-9. **Plan the next class** – open questions, hard poll questions, lost slides and preparation needs are offered as topics. The lecturer picks a few, and they come back in the next preparation and lecture.
+9. **Plan the next class** – open questions, hard poll questions, lost slides, requests of students and preparation needs are offered as topics. The lecturer picks a few, and they come back in the next preparation and lecture.
 
 Everything works in **English and Hebrew** (right to left), on desktop and phone.
 
@@ -77,6 +77,7 @@ Everything works in **English and Hebrew** (right to left), on desktop and phone
 | Homework ends with a grade | The lecturer can ask for a focused revision and compare versions |
 | A student who could not scan was simply absent | At home, late or without a phone: the lecturer decides, and the report says which |
 | A question without an answer was forgotten | A follow-up question comes back until its answer is written |
+| A confusing slide stays confusing | A short question about that slide, an explanation and a second vote, with the result beside the slide |
 | Each lecture stands alone | Hard topics move from one lecture to the next |
 
 The full comparison, with the reason and the limit of every addition, is in [Ideas](docs/ideas.md).

@@ -6,8 +6,8 @@ from tests.browser.test_another_look import course, end, FOCUSED, PANEL, ROW, sa
 
 STUDENTS = ("student@example.com", "student2@example.com", "student3@example.com")
 ASK, HE = ".al-ask .btn", {
-    "ask": "לבקש לחזור לזה בשיעור", "note": "המרצה רואה רק מספר, ורק כשיש לפחות 3 סטודנטים. בלי שמות.",
-    "asked": "ביקשתם לחזור לזה בשיעור", "back": "ביטול הבקשה", "planned": "מתוכנן לשיעור הבא"}
+    "ask": "לבקש לחזור על זה בשיעור", "note": "המרצה רואה רק כמה סטודנטים ביקשו, בלי שמות, ורק אם ביקשו לפחות 3.",
+    "asked": "ביקשתם לחזור על זה בשיעור", "back": "ביטול הבקשה", "planned": "מתוכנן לשיעור הבא"}
 
 
 def open_list(page):
@@ -20,6 +20,7 @@ def open_list(page):
 def not_yet(page):
     page.click(ROW)
     page.locator(".al-choice .btn").nth(1).click()
+    page.wait_for_selector(".al-body", state="detached")
     page.wait_for_selector(ASK)
 
 
@@ -54,9 +55,17 @@ def test_from_the_third_request_to_the_plan_and_back(people, api, classroom):
     course(lecturer)
     row = lecturer.locator(".pl-suggestions li")
     row.wait_for()
-    assert "3 סטודנטים ביקשו לחזור לזה" in row.inner_text() and "בקשות של סטודנטים" in row.inner_text()
+    assert "סטודנטים ביקשו לחזור על נושא אחד" in lecturer.inner_text(".pl-asked")
+    lecturer.click(".pl-asked button")
+    assert lecturer.evaluate("Boolean(document.activeElement.closest('.pl-suggestions'))")
+    assert "3 סטודנטים ביקשו לחזור על זה" in row.inner_text() and "בקשות של סטודנטים" in row.inner_text()
     row.locator("button").click()
     lecturer.wait_for_selector(".pl-plan li")
+    assert lecturer.locator(".pl-asked").count() == 0
+    parts = lecturer.locator(".rn-plan .rn-list > li").count()
+    lecturer.click(".pl-plan [data-key^=part]")  # one press puts the topic into the parts of the class
+    lecturer.wait_for_selector(".pl-plan .pl-note:has-text('נמצא בחלקי השיעור')")
+    assert lecturer.locator(".rn-plan .rn-list > li").count() == parts + 1
     open_list(phone)
     assert HE["planned"] not in phone.inner_text("#course-view-section")  # the plan is private until it is shared
     lecturer.click(".pl-class .btn-marker")

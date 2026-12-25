@@ -279,7 +279,7 @@ async function logout() {
   showSignIn();
   SCStudy.forgetDrafts();
   SCAgain.forget();  // the "I'm lost" marks of this device
-  try { sessionStorage.removeItem(DRAFT); } catch (e) {}  // the question somebody was writing
+  try { [DRAFT, 'smartclass-check'].forEach(key => sessionStorage.removeItem(key)); } catch (e) {}  // the question somebody was writing
   forgetSummaryDrafts();
   byId('email-input').value = '';
 }

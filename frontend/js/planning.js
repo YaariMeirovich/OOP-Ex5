@@ -39,7 +39,7 @@
   }
   function storedLabel(text) {
     const slide = /^שקופית (\d+)(:| מתוך) (.+)$/s.exec(text.trim());
-    if (slide) return `Slide ${slide[1]}${slide[2] === ':' ? ':' : ' of'} ${slide[3].replace(/^הרצאה #(\d+)$/, 'Lecture #$1')}`;
+    if (slide) return `Slide ${slide[1]}${slide[2] === ':' ? ':' : ' of'} ${slide[3].replace(/^הרצאה #?(\d+)$/, 'Lecture #$1')}`;
     return text.trim();
   }
   function button(className, text, key, onClick) {
@@ -237,10 +237,21 @@
   function lecturerCard() {
     const head = el('div', 'pl-head');
     head.append(heading('Next class'));
+    const wanted = data.suggestions.filter(item => item.evidence?.asked).length;
+    if (wanted) {  // the topics are further down, so the page says at the top that students wait for an answer
+      const note = el('p', 'pl-asked');
+      note.append(el('span', '', wanted === 1 ? 'Students asked to go over a topic again' : `Students asked to go over ${wanted} topics again`), ' ',
+        button('btn btn-quiet btn-sm', 'See the topics', 'asked', () => {
+          const first = byId('course-next').querySelector('.pl-suggestions .btn');
+          first.focus({preventScroll: true});
+          bringIntoView(() => first.closest('.pl-suggestions'));
+        }));
+      head.append(note);
+    }
     const line = planLine();
     const columns = el('div', 'pl-columns'), prep = el('section'), plan = el('section');
     prep.append(el('h3', '', 'Students prepare'), ...(prepForm ? [prepEditor()] : prepSummary(data.prep)));
-    plan.append(el('h3', '', 'My plan'), ...planList());
+    plan.append(el('h3', '', 'Topics to go back to'), ...planList());
     columns.append(plan, prep);
     const owed = el('section', 'po-owed');
     owed.append(el('h3', '', 'Follow-up questions'), data.promises.length ? SCPromises.list(data.promises, true, reloadCourse)
@@ -458,6 +469,14 @@
       await load();
     }));
     const actions = el('div', 'pl-actions');
+    const words = shownLabel(item.label).trim(), inParts = data.parts.some(part => [words, item.label.trim()].includes(part.title.trim()));
+    if (!item.done && !inParts && data.parts.length < 8) {
+      const plan = button('btn btn-quiet btn-sm', 'Add to the class parts', `part${item.id}`, () => run(plan, async () => {
+        await api(coursePath('parts'), {method: 'POST', json: {kind: 'talk', title: words, minutes: 10}});
+        await load();
+      }));
+      actions.append(plan);
+    } else if (!item.done && inParts) actions.append(el('small', 'pl-note', 'In the class parts'));
     actions.append(check, button('sc-text-btn', 'Edit', `edit${item.id}`, () => {
       editing = item.id; draw(); byId('pl-rename').select();
     }));

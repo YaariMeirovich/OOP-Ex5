@@ -145,12 +145,13 @@ def test_requests_join_the_row_of_the_same_slide(lecturer, db):
         ("asked", 4): 6, ("question", 4): None, ("asked", 3): 5, ("poll", 2): 4, ("lost", 1): 3}
 
 
-def test_an_old_lecture_is_not_suggested_and_a_lecture_without_slides_is(lecturer, db):
+def test_a_request_about_an_old_lecture_or_one_without_slides_is_suggested(lecturer, db):
     old = deck(db)
     crowd(db, old, 1, 3)
     for _ in range(5):
         new = ended(db, title="Sockets")
-    assert suggested(lecturer) == []
+    assert suggested(lecturer) == [("asked", 1, 3)]  # nobody who asked is forgotten because newer lectures came
+    assert add(lecturer, by_kind(lecturer)["asked"]).status_code == 200
     crowd(db, new, 0, 3)
     row = by_kind(lecturer)["asked"]
     assert (row["label"], row["slide"], row["source_id"]) == ("Sockets", None, f"{new}:0")
@@ -216,7 +217,7 @@ def test_a_covered_topic_comes_back_only_after_three_new_requests(lecturer, grou
     lecturer.patch(f"/api/plan/{item}", json={"done": True})
     for person in group[:2]:
         ask(person, lecture)
-    assert suggested(lecturer) == [] and lists(group[0], lecture) == ([1], [], [])  # a hidden topic says nothing
+    assert suggested(lecturer) == [] and lists(group[0], lecture) == ([1], [], [])  # a new request, and the topic was never shared
     ask(group[2], lecture)
     assert suggested(lecturer) == [("asked", 1, 3)]
     assert add(lecturer, row).json() == {"id": item, "already": False}
@@ -244,3 +245,15 @@ def test_deleting_the_lecture_or_the_course_deletes_the_requests(lecturer, stude
     db.delete(db.query(models.Course).filter_by(course_id=COURSE).one())
     db.commit()
     assert db.query(models.SlideRequest).count() == 0
+
+
+def test_whoever_asked_learns_that_the_class_went_back_also_when_the_topic_was_not_shared(lecturer, group, db):
+    lecture = deck(db)
+    for person in group:
+        ask(person, lecture)
+    item = add(lecturer, by_kind(lecturer)["asked"]).json()["id"]
+    lecturer.patch(f"/api/plan/{item}", json={"done": True})
+    assert lists(group[0], lecture) == ([], [], [1])
+    # Removing the covered topic does not bring back requests that were already answered.
+    lecturer.delete(f"/api/plan/{item}")
+    assert suggested(lecturer) == [] and db.query(models.SlideRequest).count() == 0

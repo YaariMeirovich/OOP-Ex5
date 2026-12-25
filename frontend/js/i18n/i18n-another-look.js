@@ -33,10 +33,10 @@ Object.assign((window.SC_HE = window.SC_HE || {}), {
   'Remove the mark': 'הסרת הסימון', 'The mark was removed from this phone.': 'הסימון הוסר מהטלפון הזה.',
   'The mark was removed from this device.': 'הסימון הוסר מהמכשיר הזה.',
   // ---- ask to go over it in class
-  'Ask to go over it in class': 'לבקש לחזור לזה בשיעור', 'You asked to go over it in class': 'ביקשתם לחזור לזה בשיעור',
-  'Your lecturer sees only a number, and only from 3 students. No names.': 'המרצה רואה רק מספר, ורק כשיש לפחות 3 סטודנטים. בלי שמות.',
+  'Ask to go over it in class': 'לבקש לחזור על זה בשיעור', 'You asked to go over it in class': 'ביקשתם לחזור על זה בשיעור',
+  'Your lecturer sees only a number, and only from 3 students. No names.': 'המרצה רואה רק כמה סטודנטים ביקשו, בלי שמות, ורק אם ביקשו לפחות 3.',
   'Take it back': 'ביטול הבקשה', 'Your request was taken back': 'הבקשה בוטלה',
-  'Planned for the next class': 'מתוכנן לשיעור הבא', 'The class went back to this': 'הכיתה חזרה לזה',
+  'Planned for the next class': 'מתוכנן לשיעור הבא', 'The class went back to this': 'חזרנו על זה בכיתה',
   '1 slide planned for the next class': 'שקופית אחת מתוכננת לשיעור הבא', '1 topic planned for the next class': 'נושא אחד מתוכנן לשיעור הבא',
   // ---- on the page of a finished lecture
   'From this lecture:': 'מההרצאה הזאת:', 'See them': 'לרשימה',

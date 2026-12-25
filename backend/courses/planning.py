@@ -340,7 +340,7 @@ def suggestions(found: dict, recent, items) -> list[dict]:
     for kind in ("asked", "question", "poll", "lost", "prep", "practice"):
         strong = [item for item in found.values() if ("asked" if "asked" in item["evidence"] else item["kind"]) == kind
                   and item["strength"] is not None
-                  and (item["session_id"] in recent or kind == "prep") and not in_plan(item, items)]
+                  and (item["session_id"] in recent or kind in ("asked", "prep")) and not in_plan(item, items)]
         groups.append(sorted(strong, key=lambda item: (item["evidence"].get("asked", 0), item["strength"], item["session_id"] or 0),
                              reverse=True))
     mixed = [item for item in chain.from_iterable(zip_longest(*groups)) if item]
@@ -488,7 +488,11 @@ def change_plan_item(item_id: int, body: PlanChange, user: auth.CurrentUser, db:
 @router.delete("/plan/{item_id}")
 def remove_plan_item(item_id: int, user: auth.CurrentUser, db: auth.Db):
     with write_lock(db):
-        db.delete(plan_item(db, item_id, user))
+        item = plan_item(db, item_id, user)
+        if item.done and item.covered_at and (place := place_of(item)):  # these requests were answered in class
+            db.query(models.SlideRequest).filter(models.SlideRequest.session_id == place[0], models.SlideRequest.slide == place[1],
+                                                 models.SlideRequest.created_at <= item.covered_at).delete()
+        db.delete(item)
     return {"removed": True}
 
 

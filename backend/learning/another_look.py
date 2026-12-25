@@ -90,11 +90,12 @@ def another_look(course_id: str, user: auth.CurrentUser, db: auth.Db):
     tries = {table: {row.poll_id: row for row in db.query(table).filter(
         table.poll_id.in_([poll.id for poll in polls]), table.student_email == user.email)}
         for table in (models.PracticeAttempt, models.QuestionRetry)}
-    planned, covered = shown_places(db, course_id)
-    # A request stays in the list until it is taken back or the student can see that the class went back to the slide.
-    requests = {(row.session_id, row.slide) for row in db.query(models.SlideRequest).filter(
-        models.SlideRequest.session_id.in_(ids), models.SlideRequest.student_email == user.email)
-        if (row.session_id, row.slide) not in covered or row.created_at > covered[row.session_id, row.slide]}
+    planned, covered, answered = shown_places(db, course_id)
+    # A request stays in the list until it is taken back or the class went back to the slide.
+    mine = {(row.session_id, row.slide): row.created_at for row in db.query(models.SlideRequest).filter(
+        models.SlideRequest.session_id.in_(ids), models.SlideRequest.student_email == user.email)}
+    requests = {place for place, at in mine.items() if place not in answered or at > answered[place]}
+    covered = {*covered, *(mine.keys() - requests)}
     asked, listed = defaultdict(list), defaultdict(list)
     for poll in polls:
         asked[poll.session_id].append(poll)

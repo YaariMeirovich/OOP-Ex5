@@ -100,6 +100,12 @@ python manage.py load-test
 | A student who had scrolled down did not see a new task, and a screen reader heard "one minute left" at 6 seconds | Simulated users | `test_a_task_is_seen_and_said_correctly_further_down_the_page` |
 | When a student joined the attendance list, the attendance card took the keyboard from a lecturer who was typing elsewhere | Repeated browser tests on a busy computer | `test_the_attendance_card_never_takes_the_keyboard` |
 | Results of a vote hid a running task on the projector | Simulated users | `test_a_vote_during_a_task_gives_the_projector_back` |
+| After "Bring back next class" and then "Clear now" the topic stayed in the plan | Simulated users | `test_slide_check.py` |
+| The projector cut off the fourth answer of a long question while the QR was shown | Simulated users | browser: `test_slide_check.py` |
+| A task could start during a slide check and end it without a word | Simulated users | `test_slide_check.py` |
+| Trying a question again could tell the server who had pressed "I'm lost" | Simulated users | `test_a_question_that_only_the_phone_lists_is_checked_on_the_phone` |
+| After a session ended by itself, the next student on the same page could see the private list of the last one | Code review | `test_the_list_of_one_student_is_never_shown_to_the_next_one` |
+| Requests about a lecture disappeared after five newer lectures | Simulated users, code review | `test_a_request_about_an_old_lecture_or_one_without_slides_is_suggested` |
 | On the public site one visitor could block the check-in of the next one | Simulated users | `test_wrong_codes_of_one_visitor_do_not_lock_the_next_one_out` |
 
 ## Review by simulated users

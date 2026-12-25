@@ -66,7 +66,7 @@ Object.assign((window.SC_HE = window.SC_HE || {}), {
   "Write the talks, tasks, questions and breaks of the next class. In class, one button starts the next one on every screen.": "כתבו את ההסברים, המשימות, השאלות וההפסקות של השיעור הבא. בשיעור, כפתור אחד מתחיל את החלק הבא בכל המסכים.",
   "Add a part": "הוספת חלק",
   "1 minute": "דקה אחת",
-  "1 part was not reached. It moves to the next class.": "לא הגעתם לחלק אחד. הוא עובר לשיעור הבא.",
+  "1 part was not reached. It moves to the next class.": "חלק אחד לא נלמד. הוא עובר לשיעור הבא.",
   "This part already started or was left out": "החלק הזה כבר התחיל או הושמט",
   "This part no longer exists": "החלק הזה כבר לא קיים",
   "This part is no longer running": "החלק הזה כבר לא פעיל",
@@ -96,7 +96,7 @@ Object.assign((window.SC_HE = window.SC_HE || {}), {
 const minutes = n => (n === '1' ? 'דקה אחת' : `${n} דקות`);
 (window.SC_HE_PATTERNS = window.SC_HE_PATTERNS || []).push(
   [/^(\d+) minutes$/, (m, n) => `${n} דקות`],
-  [/^(\d+) minutes together\. In class, one button starts the next part\.$/, (m, n) => `${n} דקות יחד. בשיעור, כפתור אחד מתחיל את החלק הבא.`],
+  [/^(\d+) minutes together\. In class, one button starts the next part\.$/, (m, n) => `סך הכול ${n} דקות. בשיעור, כפתור אחד מתחיל את החלק הבא.`],
   [/^1 minute together\. In class, one button starts the next part\.$/, () => 'דקה אחת. בשיעור, כפתור אחד מתחיל את החלק הבא.'],
   [/^(\d+) of (\d+) minutes?$/, (m, a, b) => b === '1' ? `${a} מתוך דקה אחת` : `${a} מתוך ${b} דקות`],
   [/^1 part left, (\d+) minutes?$/, (m, n) => `נשאר חלק אחד, ${minutes(n)}`],
@@ -106,7 +106,7 @@ const minutes = n => (n === '1' ? 'דקה אחת' : `${n} דקות`);
   [/^Took (\d+) minutes?, as planned$/, (m, a) => `${minutes(a)}, כמו בתוכנית`],
   [/^Answer (\d+) is correct$/, (m, n) => `תשובה ${n} נכונה`],
   [/^Answer (\d+)$/, (m, n) => `תשובה ${n}`],
-  [/^(\d+) parts were not reached\. They move to the next class\.$/, (m, n) => `לא הגעתם ל-${n} חלקים. הם עוברים לשיעור הבא.`],
+  [/^(\d+) parts were not reached\. They move to the next class\.$/, (m, n) => `${n} חלקים לא נלמדו. הם עוברים לשיעור הבא.`],
   [/^(\d+) more answers$/, (m, n) => `עוד ${n} תשובות`],
   [/^Practice: (\d+) questions left$/, (m, n) => `תרגול: נשארו ${n} שאלות`],
   [/^You opened (\d+) of (\d+) slides$/, (m, a, b) => a === '1' ? `פתחתם שקופית אחת מתוך ${b}` : `פתחתם ${a} מתוך ${b} שקופיות`],

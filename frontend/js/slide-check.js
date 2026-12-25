@@ -145,18 +145,22 @@ window.SCCheck = (() => {
   async function act(node, work) {
     // Right after a step changed, the second click of a double click must not press the button that took its place.
     if (working || performance.now() - changedAt < 700) return;
+    const asked = lecture;
     working = true;
     node.setAttribute('aria-disabled', 'true');
     problem(null);
-    try { mine = await work() || mine; working = false; draw(); }
-    catch (error) { problem({text: error.message}); }
+    try {
+      const answer = await work();
+      if (asked !== lecture) return;  // another lecture is open by now
+      mine = answer || mine; working = false; draw();
+    } catch (error) { if (asked === lecture) problem({text: error.message}); }
     finally { working = false; node.removeAttribute('aria-disabled'); }
   }
   const post = (path, json) => api(path, {method: 'POST', json});
   const closeFirst = check => post(`/api/checks/${check.poll_id}/explain`);
   const closeAll = check => post(`/api/polls/${check.poll_id}/close`).then(() => null);
   const again = check => post(`/api/polls/${check.poll_id}/revote`).then(() => ({...check, stage: 'second', round: 2, voted: 0}));
-  const TOPIC = {removed: slide => `The topic of slide ${slide} was taken off My plan`, kept: slide => `Your own topic about slide ${slide} stays in My plan`};
+  const TOPIC = {removed: slide => `The topic of slide ${slide} was taken off the topics of the next class`, kept: slide => `Your own topic about slide ${slide} stays in the topics of the next class`};
   async function decide(check, decision) {
     finished = check.poll_id;
     try {
@@ -413,7 +417,7 @@ window.SCCheck = (() => {
   }
 
   /* ---- The result in words. The lost and the voters are two groups, so they are never one number. ---- */
-  const DECISIONS = {clear: 'Marked as clear', next: 'Added to next class'};
+  const DECISIONS = {clear: 'Marked as clear in class', next: 'Added to next class'};
   const lostText = check => (check.lost ? `Lost when you asked: ${check.lost}` : 'Lost when you asked: fewer than 3');
   function results(check) {
     if (check.both) return [`Correct in both votes compared: first ${check.both.before_correct} of ${check.both.students}, now ${check.both.after_correct} of ${check.both.students}`];

@@ -1,7 +1,7 @@
 # Class & Sequence Diagrams
 
 ## 1. Class diagram
-All tables are in `backend/core/models.py`. Children are deleted with their parent. One student has at most one `AttendanceRecord`, one `AttendanceException` and one `LectureVisit` in a lecture, and one `PartSignal` in a part. The eight newest tables were added without changing an old one, so a database of an earlier version still opens.
+All tables are in `backend/core/models.py`. Children are deleted with their parent. One student has at most one `AttendanceRecord`, one `AttendanceException` and one `LectureVisit` in a lecture, and one `PartSignal` in a part. The eleven newest tables were added without changing an old one, so a database of an earlier version still opens.
 
 ```mermaid
 classDiagram

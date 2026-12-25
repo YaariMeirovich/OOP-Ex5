@@ -249,3 +249,26 @@ Three separate directions were drawn, and a simulated student and a simulated le
 | Drawings are ours | The symbol (an open book that broadcasts), the hall, the icons. No image or font comes from another site |
 
 Two new critics then compared the running screens with the old ones. Their main findings were fixed: the lit tab did not match the part in view, the QR code was below the first screen, the page after class was a narrow column, and a small screen repeated its headings.
+
+## 12. Round 8: from a confusing slide to the next class
+The main idea had two gaps. The lecturer saw how many students were lost but could do nothing about it in one step, and a student had no place with "what I did not understand". Two teams of simulated users walked through the whole app and brought ten ideas. A strict simulated grader and a design reviewer scored them, each alone.
+
+| Idea | Value | Demo | New | Small | Safe | Decision |
+|---|---:|---:|---:|---:|---:|---|
+| Slide check: question, explanation, second vote | 9 | 10 | 7 | 6 | 6 | **Built** |
+| A private list of slides that were not clear | 9 | 8 | 7 | 5 | 6 | **Built** ("Worth another look") |
+| "Still not clear" reaches the next class | 6 | 6 | 6 | 7 | 6 | **Built** after the list, because it closes the circle |
+| One explanation and one question added after class | 7 | 6 | 6 | 4 | 5 | Not built: votes on understanding belong to a live lecture |
+| Open the class with last week's question | 7 | 6 | 2 | 8 | 8 | Exists: a question can be asked from a topic of the plan |
+| Ten minutes before the exam | 6 | 5 | 3 | 7 | 8 | Not built: a filter over the practice questions |
+| The lecture without a connection | 6 | 5 | 9 | 2 | 2 | Not built: old pages and private data would stay on phones |
+| Homework mistakes feed the plan | 5 | 4 | 7 | 6 | 6 | Not built |
+| Questions attached to slides before class | 5 | 4 | 4 | 4 | 5 | Not built: slides are uploaded when the lecture starts |
+
+**Rules that shaped them**
+- "I'm lost" stays anonymous. The mark that a student sees later is kept only on that phone, and nothing the student does with it is sent.
+- A request is a separate press. The lecturer sees a number from 3 students up, never a name or a reason.
+- "First 1 of 3, now 3 of 3" compares the same students in two votes. It is not called learning.
+- The app never writes a question or marks an answer as correct.
+
+The scores are simulated. Fresh testers then tried to break each feature, and what they found is in the [Testing Strategy](testing-strategy.md).

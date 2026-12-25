@@ -44,7 +44,7 @@ def forget(session_ids, email: str):
 
 
 def clear_signals(session_id: int):
-    """The slide changed or it is clear now. The caller holds _pulse_lock."""
+    """The slide changed or it is clear now."""
     _lost.pop(session_id, None)
     _ready.pop(session_id, None)
 

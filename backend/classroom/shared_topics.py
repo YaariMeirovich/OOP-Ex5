@@ -37,8 +37,10 @@ def covered_places(items) -> dict[tuple[int, int], datetime]:
     return covered
 
 
-def shown_places(db, course_id: str) -> tuple[set, dict]:
-    """What students may know about the slides of the plan: (planned, {covered: when}).
+def shown_places(db, course_id: str) -> tuple[set, dict, dict]:
+    """What students may know about the slides of the plan: (planned, {covered: when}), and every covered place.
+
+    The last one answers only the students who asked for that slide themselves: they were in the class that went back to it.
 
     A topic is visible only while its words are in a preparation, so other topics of the plan stay private."""
     items = db.query(models.PlanItem).filter_by(course_id=course_id).all()
@@ -48,4 +50,4 @@ def shown_places(db, course_id: str) -> tuple[set, dict]:
     planned = {place_of(item) for item in items if not item.done and topic_key(item.label) in waiting} - {None}
     covered = covered_places(item for item in items if item.covered_at and any(
         topic_key(item.label) in topics and item.covered_at >= start for start, topics in back))
-    return planned, covered
+    return planned, covered, covered_places(items)

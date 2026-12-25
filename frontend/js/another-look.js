@@ -49,6 +49,12 @@ window.SCAgain = (() => {
     memory.clear();
     course = null;
   }
+  document.addEventListener('sc:leave', () => {  // signed out here or by the server: the next student of this browser sees nothing
+    if (currentUser) return;
+    known.clear();
+    memory.clear();
+    course = null;
+  });
   document.addEventListener('sc:state', ({detail: {state}}) => {
     if (state.is_active || !me()) return;
     const entry = entries().find(item => item.key === keyOf(state.session_id));
@@ -245,14 +251,14 @@ window.SCAgain = (() => {
     return item;
   }
 
-  /* ---- Ask to go over it in class: only this button sends it, after "Not yet" ---- */
+  /* ---- Ask to go over it in class: only this button sends it ---- */
   function inClass(row) {
     const box = el('div', 'al-ask');
     const state = row.planned ? 'Planned for the next class' : row.covered && !row.asked ? 'The class went back to this' : null;
     if (row.asked) box.append(el('span', 'al-mark', 'You asked to go over it in class'));
     if (state) box.append(el('span', 'al-state', state));
     if (row.asked) box.append(button('sc-text-btn', 'Take it back', `ask:${row.key}`, () => request(row, false)));
-    else if (seen().noted === row.key && !row.planned && known.has(course.id)) {
+    else if ([seen().open, seen().noted].includes(row.key) && !row.planned && known.has(course.id)) {
       const ask = button('btn btn-quiet btn-sm', 'Ask to go over it in class', `ask:${row.key}`, () => request(row, true));
       const note = el('p', 'sc-hint', 'Your lecturer sees only a number, and only from 3 students. No names.');
       note.id = 'al-ask-note';
@@ -437,8 +443,8 @@ window.SCAgain = (() => {
   document.addEventListener('sc:practice-changed', ({detail}) => { if (!detail?.inList) load(); });
   // On the page of a finished lecture: how many of its slides wait in the list. Asked for every lecture, so the request tells nothing.
   async function amountIn(id, session) {
-    const data = await api(`/api/courses/${encodeURIComponent(id)}/another-look`), lecture = data.lectures.find(item => item.session_id === session);
-    if (!lecture) return null;
+    const who = me(), data = await api(`/api/courses/${encodeURIComponent(id)}/another-look`), lecture = data.lectures.find(item => item.session_id === session);
+    if (!lecture || who !== me()) return null;
     known.set(id, data);
     const slides = new Set([...lecture.items.map(item => item.slide), ...lecture.requests, ...(marks(id).find(entry => entry.session === session)?.slides || [])]);
     return slides.size ? amount([...slides].map(slide => ({slide}))) : null;

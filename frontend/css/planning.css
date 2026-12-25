@@ -139,3 +139,5 @@ html[dir="rtl"] :is(#course-next, #lecture-plan) bdi[dir="auto"] { display: inli
 .pl-after h2 { margin: 0; font-size: 17px; }
 .pl-after .po-list { width: 100%; }
 #notification-items { overflow-wrap: anywhere; }
+
+.pl-asked { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 14px; margin: 8px 0 0; font-weight: 600; }

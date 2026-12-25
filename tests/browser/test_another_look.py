@@ -355,3 +355,20 @@ def test_a_mark_is_listed_without_the_server_even_when_the_phone_did_not_see_the
     phone.click(PANEL)
     phone.wait_for_selector(ROW)
     assert phone.locator(ROW).count() == 1
+
+
+def test_the_list_of_one_student_is_never_shown_to_the_next_one(people, api, classroom):
+    """The session ended by itself and somebody else signed in on the same page, without a reload."""
+    classroom.slides(3)
+    page = people(STUDENT)
+    ask(api, classroom.lecturer, classroom.id, 1, page)
+    end(api, classroom)
+    course(page)
+    page.click(PANEL)
+    page.wait_for_selector(ROW)
+    page.evaluate("sessionExpired()")
+    page.route("**/another-look", lambda route: route.abort())
+    page.evaluate("currentUser = {email: 'student2@example.com', name: 'Another student', role: 'student'}")
+    page.evaluate("id => openCourseView(id)", COURSE)
+    page.wait_for_selector(".al-failed", state="attached")
+    assert page.locator(ROW).count() == 0

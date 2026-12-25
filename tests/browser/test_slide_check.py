@@ -92,7 +92,7 @@ def test_from_lost_to_clear(classroom, lost, hebrew):
     step(desk, "result")
     text = desk.inner_text(".ck-body")
     assert ("קודם אחת מתוך 3, עכשיו 3 מתוך 3" if hebrew else "first 1 of 3, now 3 of 3") in text
-    assert ("לא הבינו כששאלתם: 3" if hebrew else "Lost when you asked: 3") in text
+    assert ("כשפתחתם את השאלה, 3 סטודנטים לא הבינו" if hebrew else "Lost when you asked: 3") in text
     if hebrew:
         assert not re.search(r"[A-Za-z]{3,}", desk.inner_text(".ck-head") + desk.inner_text(".ck-foot") + desk.inner_text("#slide-check-said"))
     desk.click(MAIN)
@@ -399,7 +399,7 @@ def test_what_to_explain_and_the_offer_when_nothing_rose(api, classroom, lost):
     desk.click(MAIN)
     step(desk, "result")
     desk.click(MAIN)
-    desk.wait_for_selector("#app-toast:has-text('The topic of slide 2 was taken off My plan')")
+    desk.wait_for_selector("#app-toast:has-text('The topic of slide 2 was taken off the topics of the next class')")
 
 
 def test_long_answers_grow_and_the_end_mentions_the_question(classroom, lost):

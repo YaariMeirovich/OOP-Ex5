@@ -21,7 +21,8 @@
   buttons.append(back, dots, next);
   card.append(top, title, text, buttons, arrow);
 
-  let at = -1, busy = false, target = null, before = '', scrolled = false;  // scrolled: the person moved the page, and it is not pulled back
+  let at = -1, busy = false, target = null, before = '', arrived = 0;
+  let scrolled = false;  // the person moved the page, and it is not pulled back
   const leave = how => parent.SCTour.finish(how);
 
   async function go(index) {
@@ -35,6 +36,7 @@
     say();
   }
   function say() {
+    arrived = Date.now();
     count.textContent = `Step ${at + 1} of ${STOPS.length}`;
     title.textContent = STOPS[at].title;
     text.textContent = STOPS[at].text;
@@ -62,9 +64,9 @@
     }
     if (!target) [...document.body.children].forEach(other => { if (other !== card && other !== light && other.tagName !== 'SCRIPT' && !other.inert) { other.inert = true; other.dataset.tourOff = ''; } });
   }
-  // A part that was drawn again after that is caught here.
+  // A part that was drawn again after that is caught here, and so is a press that was meant for the card, when the card has just moved away.
   for (const name of ['click', 'submit', 'pointerdown', 'dragstart']) {
-    addEventListener(name, event => { if (event.isTrusted && !card.contains(event.target) && !target?.contains(event.target)) { event.preventDefault(); event.stopImmediatePropagation(); } }, true);
+    addEventListener(name, event => { if (event.isTrusted && !card.contains(event.target) && (!target?.contains(event.target) || busy || Date.now() - arrived < 420)) { event.preventDefault(); event.stopImmediatePropagation(); } }, true);
   }
 
   const GAP = 18, EDGE = 12, PAD = 6, START = 10;  // card to light, card to window, light around the target, target to the bar on top
@@ -144,13 +146,21 @@
     arrow.style.top = along ? '' : `${Math.max(28, Math.min(y - cardTop, high - 28))}px`;
   }
   // The page under the card scrolls, turns, and changes by itself, so the place is checked with every picture of the screen.
-  function follow() { if (at >= 0 && !busy) look(); requestAnimationFrame(follow); }
+  // Whoever got to another page in some way is brought back to the stop, and never stays with a card that points at nothing.
+  let lostSince = 0;
+  function follow() {
+    if (at >= 0 && !busy) {
+      look();
+      if (target) lostSince = 0; else if (!lostSince) lostSince = Date.now(); else if (Date.now() - lostSince > 800) { lostSince = 0; go(at); }
+    }
+    requestAnimationFrame(follow);
+  }
 
   addEventListener('keydown', event => { if (event.key === 'Escape') { event.preventDefault(); event.stopImmediatePropagation(); leave('skipped'); } }, true);
   for (const name of ['wheel', 'touchmove']) addEventListener(name, () => { scrolled = true; }, {passive: true});
   addEventListener('resize', () => { if (target) bringTarget(); });
   // Whoever did it alone is already at the next stop.
-  for (const name of ['sc:course', 'sc:lecture']) document.addEventListener(name, () => setTimeout(() => { if (!busy && STOPS[at]?.next === name) go(at + 1); }));
+  for (const name of ['sc:course', 'sc:lecture']) document.addEventListener(name, () => setTimeout(() => { if (!busy && STOPS[at]?.next?.includes(name)) go(at + 1); }));
 
   addEventListener('load', async () => {
     document.body.classList.add('touring');

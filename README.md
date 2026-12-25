@@ -59,11 +59,11 @@ In a large lecture the lecturer does not know who is lost, and students leave wi
 ## What it does
 
 1. **Attendance** – students scan a QR code that changes every 10 seconds, or type its 8 digits. The lecturer counts the room, or takes up to three photos from different sides and gets an estimate of **how many** people are there. Then the lecturer approves and downloads Excel or CSV. A student at home, late or without a phone is a decision of the lecturer.
-2. **Slides on every screen** – phones follow the lecturer's slide. A student can look back and return to live. After class the slides stay in the course.
+2. **Slides on every screen** – phones follow the lecturer's slide, and only the lecturer moves the slides during class. After class the slides stay in the course and everybody moves freely.
 3. **"I'm lost"** – one press marks the slide, and a note can say what was not clear. The lecturer sees the number and the notes, without names.
 4. **Questions and polls** – questions belong to a slide, and "Me too" replaces asking again. A question can be voted on twice, before and after a talk with a classmate.
-5. **After class** – "What was not understood" lists the slides that students marked, the hardest first. With a Gemini key the notes and questions are also grouped into topics. The lecture has a summary that the lecturer can write or edit.
-6. **Practice** – Gemini writes questions from the slides and the assignments. The way to answer fits the question: choose, write code, write text, or photograph a page of the notebook for math.
+5. **After class** – "What was not understood" opens by itself. It lists the slides that students marked, with the percentage of the class, the hardest first. With a Gemini key the notes and questions are also grouped into topics. The lecture has a summary that the lecturer can write or edit.
+6. **Practice** – Gemini writes questions from the slides and the assignments. It is for students only, and it is also in the bar of a lecture. The way to answer fits the question: choose, a code window, or a text field that also takes a photo of the notebook or a screenshot. Math questions add buttons for signs.
 7. **Assignments** – students submit files, Gemini can suggest feedback, and the lecturer decides. The lecturer can ask for a revision with a short checklist.
 8. **Course page** – the lecturer chooses the syllabus file, and the app takes out only what is about the course: schedule, grades, books, contact. Students see it after the lecturer reads and publishes it.
 9. **Joining by email** – the lecturer pastes email addresses. Whoever has no account yet joins at the first sign-in.
@@ -179,7 +179,7 @@ The results, the bugs we found and the demo script are in the [Testing Strategy]
 - **"Names are not shown" is not full anonymity.** In a very small class the lecturer can guess who marked a slide.
 - **The app does not measure learning.** Numbers describe answers, not knowledge.
 - **Photo counts are an estimate**, and we never measured how accurate Gemini is.
-- Email, Gemini and Zoom were not tested with the real services, and no real class has used the app yet.
+- Gemini was tried once on the live site ([what we saw](docs/testing-strategy.md#one-trial-with-the-real-gemini)). That is not a measure of accuracy. Email and Zoom were not tested with the real services, and no real class has used the app yet.
 
 [All known limits](docs/testing-strategy.md#known-limits)
 

@@ -48,7 +48,7 @@ PDFium is not safe for two threads at once, so decks are rendered one at a time.
 | YOLOv8 | Good detection, but needs PyTorch, which made the server heavy |
 | **Gemini vision** ✓ | Counted sitting and distant students well, no extra libraries |
 
-In this project we made **no new trial with Gemini and measured no accuracy**. What changed is the role of the number: the lecturer's headcount decides, and the photos are advice.
+In this project we made [one small trial](testing-strategy.md#one-trial-with-the-real-gemini) with 6 public photos and **measured no accuracy**. What changed is the role of the number: the lecturer's headcount decides, and the photos are advice.
 
 **Do three angles help?** This is a hypothesis. Another angle can show people who were hidden, but two bad angles can also pull the median away from a good photo. Each photo must show the whole room, so the numbers are compared and never added together.
 
@@ -69,17 +69,17 @@ Attendance from home needed no new library. The number for the call is an HMAC, 
 Marked slides, practice questions and the course page needed no new tool or service. They use the same database, the same upload code and the same Gemini client.
 
 ## 7. AI for summaries and homework
-**Google Gemini API** (`gemini-3.5-flash`, with `gemini-3.5-flash-lite` as a backup), from Ex2. The Ex2 trials covered PDF, Word and ZIP homework and recordings of 1–2 hours, and showed that Gemini is sometimes busy (429 / 503). We kept the retries and the backup model. In this project it ran only with prepared answers in tests.
+**Google Gemini API** (`gemini-3.5-flash`, with `gemini-3.5-flash-lite` as a backup), from Ex2. The Ex2 trials covered PDF, Word and ZIP homework and recordings of 1–2 hours, and showed that Gemini is sometimes busy (429 / 503). We kept the retries and the backup model. In this project homework review and video summary ran only with prepared answers in tests.
 
 For slides and Zoom transcripts we do not use AI. A small function picks the sentences whose words repeat most. It costs nothing, works offline and copies text instead of writing it. It does not understand charts or scanned pages.
 
-How many students did not understand a slide is counted by us. Gemini only groups their notes and questions into topics, writes practice questions, checks open answers, and reads the syllabus. It receives a PDF syllabus as a file, so a scanned one can be read too. All of this ran only with prepared answers in tests.
+How many students did not understand a slide is counted by us. Gemini only groups their notes and questions into topics, writes practice questions, checks open answers, and reads the syllabus. It receives a PDF syllabus as a file, so a scanned one can be read too. Tests use prepared answers, and [one small trial](testing-strategy.md#one-trial-with-the-real-gemini) used the real service.
 
 ## 8. Not tried for real
 | Tool | State |
 |---|---|
 | Sending email (SMTP, or Brevo or Resend over HTTPS) | Simulated in tests |
-| Gemini in this project | Simulated in tests |
+| Gemini in this project | Simulated in tests, and [one small trial](testing-strategy.md#one-trial-with-the-real-gemini) of the syllabus, counting, practice and topics. Notebook photos, homework review and video were not tried |
 | Zoom API and webhook | Simulated in tests |
 | PPTX conversion | Simulated in local tests. One real PPTX was converted on Linux with LibreOffice. Not tried in the Docker image |
 | Docker image | Built on GitHub, started, checked on its health page and restarted with a volume (24 December). Not built on our own computers |

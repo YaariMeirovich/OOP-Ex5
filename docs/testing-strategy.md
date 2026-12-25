@@ -62,7 +62,7 @@ Bugs of features that were taken out later are not listed, because their tests w
 | Counting online students could crash while somebody joined | This project | `test_online_is_safe_while_students_join_and_leave` |
 | Starting a lecture filled the lecturer's screen with the QR, and leaving that view showed names on the wall | Review | `test_lecturer_page_hides_names_and_ends_once` |
 | Comments gave the answer away while a concept vote was open | Review | `test_comments_wait_until_a_concept_vote_closes` |
-| "Vote now" on a phone scrolled the question behind "Return to live" | Simulated class | `test_vote_now_shows_the_question_below_return_to_live` |
+| "Vote now" on a phone scrolled the question behind a bar | Simulated class | `test_vote_now_shows_the_question` |
 | Late homework was accepted but not marked late, and an open page kept the old instructions | Simulated class | `test_late_work_and_changed_homework_are_shown` |
 | An unsaved summary was lost, and the next lecturer on the same computer saw a half-written assignment | Simulated class | `test_typed_text_waits_for_its_owner_only` |
 | Two tabs could overwrite each other's summary, and words typed while saving were lost | Review | `test_a_second_tab_never_overwrites_an_unseen_summary`, `test_summary_is_saved_without_losing_words` |
@@ -157,7 +157,7 @@ The test fails if one message, vote or check-in is missing, or if a result reach
 | 0–2 | Open the finished lecture: **Not understood** | Which slides were hard, with notes and without names | [Screenshot](screenshots/unclear.png) |
 | 2–4 | **Start new lecture**, upload [examples/demo.pdf](../examples/demo.pdf), **Project**. Three students scan the QR | The code changes every 10 seconds | Type the 8 digits |
 | 4–5 | **Close check-in**, type a number **lower** than the check-ins, see the warning, correct it, approve, open the Excel | The person decides, not the AI | CSV instead of Excel |
-| 5–6 | Move to slide 3. A student presses **I'm lost** and writes a note, looks back and returns to live | The lecturer sees a number and the note | Second browser instead of a phone |
+| 5–6 | Move to slide 3. A student presses **I'm lost** and writes a note | The lecturer sees the percentage of the class and the note | Second browser instead of a phone |
 | 6–8 | A question in two votes: vote, talk, vote again, close | Students see no results until the end | Vote from the second browser |
 | 8–9 | **End lecture**. **Not understood** shows the new note. The student opens **Practice** and answers a code question | Each kind of question has its own way to answer | [Screenshot](screenshots/practice.png) |
 | 9–10 | **Course page**, then switch to Hebrew | Made from a syllabus. Limits: QR is not proof, AI was not tested with the real service | |
@@ -179,7 +179,7 @@ Correct answer: the third.
 - **The QR does not prove presence.** A code works for up to 20 seconds, so it limits sharing. A student in the room can still send it to a friend quickly. That is why the lecturer counts the room.
 - **The comparison is about numbers, not names.** One check-in for an absent friend and one present student who did not scan cancel each other. The app says so and suggests calling a few names.
 - **Attendance from home is declared, not verified.** The number that the lecturer says in the call can be forwarded.
-- **Photo counts are an estimate.** We never measured Gemini's accuracy here, and that several angles help is only a hypothesis. `tools/evaluate_counts.py` can check it later on real paired counts.
+- **Photo counts are an estimate.** Six photos are not a measure of accuracy, and that several angles help is only a hypothesis. `tools/evaluate_counts.py` can check it later on real paired counts.
 - **In a very small class** the lecturer can guess who marked a slide, although no name is shown.
 - **Somebody who knows your email can block your sign-in for a few minutes** by asking for codes and typing wrong ones. The code itself has 8 digits and stops after 5 tries. People who are already signed in are not affected.
 - **Homework:** late versions are accepted and marked late, and of the older versions only the last approved one is kept.
@@ -187,7 +187,7 @@ Correct answer: the third.
 - **Invite codes are for a test site.** They prove that somebody has the code, not who the person is.
 - **One browser holds one account.** Open the second role in a private window or on a phone.
 - The light look has its fonts in the project. The other two looks load fonts from Google, and without internet they use system fonts.
-- Email, Gemini and Zoom were not tested with the real services. PowerPoint was not used in a real class.
+- Email and Zoom were not tested with the real services, and Gemini only in the one trial below. PowerPoint was not used in a real class.
 - A student who was added as late is never "one too many", so the app only warns that the lecturer may have counted that student.
 - No screen reader was used. Tests check names, focus and spoken texts in the page.
 - On the public test site visitors share one lecturer account: one visitor can change or delete a course that another one created, and see files that another one uploaded.
@@ -196,3 +196,16 @@ Correct answer: the third.
 - No test with real students, so we have no evidence about learning.
 - The load test covers one lecture. Several full lectures at the same time were not tested.
 - A test of all routes finds missing permission checks, not every possible security problem.
+
+## One trial with the real Gemini
+On 25 December 2026, on the live site, with the test accounts. Everything was entered by us, and the temporary course was deleted afterwards.
+
+| What | Result |
+|---|---|
+| Syllabus: a scanned Hebrew PDF without readable text | The goal, 4 weeks, the grade parts, the book and the office hour were on the course page. A parking notice and two advertisements in the file were left out. About 32 seconds |
+| Counting people: 6 public photos from the COCO dataset, one photo each | People marked in the dataset → count: 13 → 13, 12 → 13, 11 → 15, 11 → 11, 9 → 9, 9 → 9. Up to about 90 seconds each. In the third photo the dataset may miss people in the background |
+| Practice: 3 questions from a deck about stacks | 2 choice questions and 1 open question, all about the slides |
+| Checking an open answer ("I don't know") | "Not yet", with a hint and without the solution |
+| Topics from 2 notes and 1 question about one slide | 1 topic, linked to the right slide |
+
+This shows that the connection works. It is not a measure of accuracy: the photos were not of our classroom, and several angles of one room were not tried. A photo of a notebook, homework review and video summary were not tried with the real service in this project.

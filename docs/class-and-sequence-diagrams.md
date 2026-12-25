@@ -593,11 +593,11 @@ sequenceDiagram
     G-->>P: Questions with solutions
     P->>DB: Private for this student
     P-->>S: Questions without solutions
-    S->>P: Answer: choice, code, text or a photo of the notebook
+    S->>P: Answer: choice, code, text or a picture
     alt Choice
         P->>P: Compare with the correct option
     else Gemini key exists
-        P->>G: Check the answer. The photo is not saved
+        P->>G: Check the answer. The picture is not saved
     else No key
         P-->>S: Compare with the solution yourself
     end

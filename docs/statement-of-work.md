@@ -7,7 +7,7 @@ Turn our Ex2 website into one simple place for a lecture. Students check in, fol
 **In scope:**
 - **Access:** one-time code by email, people from CSV files, joining by email or with a course code and lecturer approval
 - **Attend:** changing QR, headcount by the lecturer, approval, Excel / CSV report, optional estimate from 1–3 photos of the same room, and students at home, late or without a phone, decided by the lecturer
-- **Follow:** slides on every phone that stay after class, look back, questions per slide, polls, projector window, reconnect
+- **Follow:** slides on every phone, moved only by the lecturer, that stay after class, questions per slide, polls, projector window, reconnect
 - **What was not understood:** "I'm lost" on a slide with a note, and after class the slides and topics that were hard
 - **Practise:** questions from the slides and assignments, each kind with its own way to answer
 - **Homework:** review by AI with lecturer approval, revision checklist, comparison

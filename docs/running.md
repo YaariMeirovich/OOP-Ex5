@@ -55,7 +55,7 @@ For whoever tries the demo alone. [tools/demo_students.py](../tools/demo_student
 | Service | In the demo | For real use | Tested for real? |
 |---|---|---|---|
 | Email codes | Shown on the login page | `JWT_SECRET`, `BREVO_API_KEY` or `RESEND_API_KEY` with `EMAIL_FROM`, or `SMTP_*`; HTTPS, and no `DEMO` | **No.** Tests replace all three |
-| Gemini (photo estimate, video summary, homework review) | Off. The app says so and offers the manual way | `GEMINI_API_KEY` | **Not in this project.** Tests use prepared answers. Ex2 used it with real files |
+| Gemini (photo estimate, video summary, homework review) | Off. The app says so and offers the manual way | `GEMINI_API_KEY` | Photo estimate: [one small trial](testing-strategy.md#one-trial-with-the-real-gemini). Homework and video: **not in this project**, Ex2 used them with real files. Tests use prepared answers |
 | Zoom link and transcript | Off. The button is hidden | Server-to-server app, `ZOOM_*`, a public HTTPS address | **No.** Tests use a simulated Zoom |
 | PowerPoint slides | PDF always works. PPTX needs LibreOffice | LibreOffice (included in the Docker image) | **Yes, one real file**, in a test on Linux with LibreOffice. We did not try a conversion inside the Docker image |
 

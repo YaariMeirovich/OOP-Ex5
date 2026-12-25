@@ -67,10 +67,10 @@ The numbers show the order in which requirements were added, so a newer number c
 |---|---|---|---|---|
 | FR-34 | Open lecture screens update by WebSocket. Other pages refresh every 5 seconds. After a disconnect they reconnect and receive the full current state, and the message about the lost connection goes away. | M | ● | `test_slide_sync_and_reconnect`, `tools/load_test.py` |
 | FR-35 | The lecturer uploads one PDF or PPTX per lecture (20 MB, 100 slides). Phones follow the lecturer's slide. | M | ● | `test_upload_slides`, `test_real_pdf_and_failed_upload`, `test_pptx` (simulated converter) |
-| FR-36 | During the lecture a student can look back at slides already shown and return to live with one tap. Slides not shown yet are refused by the server. All slides open after class. | S | ● | `test_students_cannot_look_ahead_during_the_lecture` |
+| FR-36 | During the lecture only the lecturer moves the slides, and every student sees the same slide. A note that is being written stays with its slide. Slides not shown yet are refused by the server. All slides open after class. | S | ● | `test_students_cannot_look_ahead_during_the_lecture`. Browser: `test_only_the_lecturer_moves_the_slides` |
 | FR-37 | The projector window shows the slide, QR, check-in count and poll. It receives no names, emails, comments or questions. | M | ● | `test_projector_shows_no_personal_or_forum_content` |
-| FR-38 | A student can mark a slide as not clear with "I'm lost", and add a note of up to 300 characters. It works for every slide that was already shown, and the same press takes it back. The lecturer sees the number and the notes, without names. | M | ● | `test_a_mark_with_a_note_reaches_the_lecturer_without_a_name`, `test_an_earlier_slide_can_be_marked_and_a_later_one_cannot`, `test_who_and_when`, browser: `test_a_slide_that_was_not_understood_reaches_the_lecturer` |
-| FR-87 | After class the lecturer sees all marked slides and questions by slide, the hardest first. | M | ● | `test_the_hardest_slide_comes_first`, `test_a_removed_student_is_not_counted` |
+| FR-38 | A student can mark a slide as not clear with "I'm lost", and add a note of up to 300 characters. It works for every slide that was already shown, and the same press takes it back. Without slides the button is not shown. The lecturer sees the percentage of the class, the number and the notes, without names. | M | ● | `test_a_mark_with_a_note_reaches_the_lecturer_without_a_name`, `test_an_earlier_slide_can_be_marked_and_a_later_one_cannot`, `test_who_and_when`, browser: `test_a_slide_that_was_not_understood_reaches_the_lecturer` |
+| FR-87 | After class the lecturer sees without a click all marked slides and questions by slide, the hardest first, with the percentage of the class. The class is whoever checked in or marked a slide, or the whole course when nobody checked in. | M | ● | `test_percentages_of_the_class`, `test_the_hardest_slide_comes_first`, `test_a_removed_student_is_not_counted` |
 | FR-88 | With a Gemini key the notes and questions are grouped into topics when the lecture ends, or with a button. Names and emails are removed first. Without a key, or after a bad answer, nothing is invented. | S | ● | `test_the_report_is_written_when_the_lecture_ends`, `test_no_key_and_bad_answers_invent_nothing`, `test_nothing_is_sent_when_nothing_was_marked` (simulated Gemini) |
 
 ### Questions
@@ -94,9 +94,9 @@ The numbers show the order in which requirements were added, so a newer number c
 ### Practice
 | ID | Requirement | P | New | Verified by |
 |---|---|---|---|---|
-| FR-89 | Gemini writes practice questions from the slides and assignments that the person chose. A question that a student asked for is private, and one of the lecturer is for the whole course. Slides that the class did not see yet are not used. | M | ● | `test_a_student_makes_private_questions`, `test_questions_of_the_lecturer_are_for_everybody`, `test_only_the_wanted_kind_and_source`, `test_slides_that_were_not_shown_stay_out` (simulated Gemini) |
-| FR-90 | Each kind has its own way to answer: choice, code editor, text, and a photo of the notebook for math. | M | ● | Browser: `test_every_kind_of_question_has_its_own_way_to_answer`, `test_a_math_question_offers_the_camera_when_the_ai_can_check` |
-| FR-91 | The solution leaves the server only after a right answer, or when the student opens it. Nobody else sees the answers of a student. Without a key a choice is still checked, and an open answer is compared with the solution by the student. | S | ● | `test_a_choice_is_checked_here`, `test_an_open_answer_is_compared_with_the_solution`, `test_answers_are_private_and_the_lecturer_sees_solutions`, `test_a_photo_of_the_notebook` |
+| FR-89 | Gemini writes practice questions from the slides and assignments that the student chose. The questions are private. The training zone is only for students. Slides that the class did not see yet are not used. | M | ● | `test_a_student_makes_private_questions`, `test_the_training_zone_is_only_for_students`, `test_only_the_wanted_kind_and_source`, `test_slides_that_were_not_shown_stay_out` (simulated Gemini) |
+| FR-90 | Each kind has its own way to answer: choice, a code window, and a text field that also takes a photo of the notebook or a screenshot. Math adds buttons for signs. Students find the training zone also in the bar of a lecture. | M | ● | Browser: `test_every_kind_of_question_has_its_own_way_to_answer`, `test_a_math_answer_takes_signs_text_and_a_picture`, `test_the_training_zone_is_in_the_bar_of_the_lecture_for_students_only` |
+| FR-91 | The solution leaves the server only after a right answer, or when the student opens it. Nobody else sees the answers of a student. Without a key a choice is still checked, and an open answer is compared with the solution by the student. | S | ● | `test_a_choice_is_checked_here`, `test_an_open_answer_is_compared_with_the_solution`, `test_answers_are_private`, `test_a_photo_of_the_notebook` |
 
 ### Course page and joining by email
 | ID | Requirement | P | New | Verified by |
@@ -138,7 +138,7 @@ The numbers show the order in which requirements were added, so a newer number c
 | NFR-5 | **Other sites** cannot send commands or open the live connection. | `test_cross_site_write_is_blocked`, `test_other_sites_cannot_connect` |
 | NFR-6 | **AI honesty:** no key or a bad answer gives a clear message, never an invented count, grade or summary. | `test_without_a_key_nothing_is_invented`, `test_unusable_answer_is_refused`, `test_without_key_nothing_is_invented`, `test_invalid_ai_answers_give_no_grade` |
 | NFR-7 | **Student data for AI:** the student's name and email addresses in the text of homework are removed before it is sent. | `test_names_and_emails_do_not_reach_gemini_or_classmates` |
-| NFR-8 | **No names:** the lecturer never receives who marked a slide, and the answers of a student in practice are private. How the same students changed their vote is shown only from 5 students in a group. | `test_a_mark_with_a_note_reaches_the_lecturer_without_a_name`, `test_answers_are_private_and_the_lecturer_sees_solutions`, `test_movement_shows_what_equal_totals_hide` |
+| NFR-8 | **No names:** the lecturer never receives who marked a slide, and the answers of a student in practice are private. How the same students changed their vote is shown only from 5 students in a group. | `test_a_mark_with_a_note_reaches_the_lecturer_without_a_name`, `test_answers_are_private`, `test_movement_shows_what_equal_totals_hide` |
 | NFR-9 | **Runs anywhere:** Windows, macOS, Linux or Docker. One worker, SQLite. | Local runs on Windows, and all tests on Linux. Docker: built, started and restarted on GitHub. macOS was not tested |
 
 ## 4. Privacy: what is kept
@@ -151,7 +151,7 @@ We write "names are not shown" and not "anonymous", because the server knows mor
 | People removed from the lists | The account is switched off, not deleted, so attendance and grades stay correct |
 | Class photos | Made smaller, location and other metadata removed, sent to Gemini, not saved by the app. The upload can pass through a temporary file. Google has its own rules for what it receives |
 | "I'm lost" | See below |
-| Practice answers | Kept with the email, so the student can continue. The lecturer has no page or route that shows them. A photo of a notebook is sent to Gemini and not saved |
+| Practice answers | Kept with the email, so the student can continue. The lecturer has no page or route that shows them. A photo of a notebook or a screenshot is sent to Gemini and not saved |
 | Syllabus | The file and the page are kept with the course. With a key the file is sent to Gemini |
 | Emails that wait for a first sign-in | Kept with the course until the person signs in or the lecturer removes them |
 | "Me too" | The database keeps the email, only to count each student once. No screen or route returns it |

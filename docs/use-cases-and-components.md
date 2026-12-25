@@ -9,7 +9,7 @@ We wrote these stories ourselves. They are not interviews with real lecturers or
 | 2 | student | understand what went wrong when check-in fails | I know the next step |
 | 3 | lecturer | compare check-ins with my own count | a shared code is noticed more easily |
 | 4 | lecturer | download attendance with absent students too | I have a full record |
-| 5 | student | see the slide on my own screen and look back | I don't lose the lecture because of one slide |
+| 5 | student | see the slide on my own screen, also after class | I don't lose the lecture because of one slide |
 | 6 | student | open the slides after class | I can study from them |
 | 7 | student | say that a slide is not clear, and write what exactly, without my name | I don't have to be the one who stops the class |
 | 8 | lecturer | see after class what was not understood | I know what to explain again |
@@ -110,7 +110,7 @@ flowchart LR
 **Actors:** lecturer, student
 
 1. The lecturer uploads the slides and moves between them. All phones follow.
-2. The student looks back at an earlier slide and returns to live.
+2. The student sees the same slide and cannot move it. Without slides this part of the screen is not shown.
 3. The phone loses Wi-Fi and reconnects. It shows the current slide.
 4. After class the slides stay in the course.
 
@@ -162,12 +162,12 @@ flowchart LR
 ### UC-10: Practise
 **Actors:** student, Gemini (optional)
 
-1. The student opens **Practice** and answers the questions of the course.
+1. The student opens **Practice**, in the course or in the bar of a lecture, and answers the questions of the course.
 2. The student asks for new questions: from which lectures or assignments, and of which kind.
-3. The answer fits the question: choose, write code, write text, or photograph a page of the notebook.
+3. The answer fits the question: choose, a code window, or text with a photo of the notebook or a screenshot.
 4. The page says right, partly or wrong, explains, and links to the slide.
 
-**Other cases:** no key → the ready questions work, a choice is checked, and an open answer is compared with the solution by the student. The lecturer asks for questions → they are for the whole course.
+**Other cases:** no key → the ready questions work, a choice is checked, and an open answer is compared with the solution by the student.
 
 ### UC-11: Make a course page
 **Actors:** lecturer, Gemini (optional)

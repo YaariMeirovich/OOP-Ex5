@@ -35,13 +35,13 @@ What we added to Ex2, which ideas we considered, and why we rejected some of the
 | Live updates | Refresh every 5 s | WebSocket with reconnect | Slides and votes must move together | `test_slide_sync_and_reconnect`, `tools/load_test.py` | One worker |
 | Slides | Nothing | PDF / PPTX on every phone | Gives questions a place, and stays after class | `test_upload_slides` | One deck per lecture, no animations. PPTX: one real file was converted in a test on Linux |
 | Projector | Full-screen QR | Separate window without personal data | Names must not appear on a wall | `test_projector_shows_no_personal_or_forum_content` | The lecturer's own screen must not be mirrored |
-| Look back | Nothing | Earlier slides, then "Return to live" | One missed slide should not cost the rest | `test_students_cannot_look_ahead_during_the_lecture` | Only slides already shown |
+| One hand on the slides | Nothing | During class only the lecturer moves the slides. After class everybody does | The whole class looks at the same slide | `test_only_the_lecturer_moves_the_slides` | A student who missed a slide waits until after class |
 
 ### What was not understood
 | Feature | Ex2 before | Now | Why | Evidence | Limit |
 |---|---|---|---|---|---|
 | "I'm lost" with a note | Nothing | One press marks the slide, and a note can say why. The lecturer sees the number and the notes, no names | Many students will not ask aloud | `test_a_mark_with_a_note_reaches_the_lecturer_without_a_name` | A feeling, not a measure. See [privacy](srs.md#4-privacy-what-is-kept) |
-| After class | Nothing | Slides and questions, the hardest first. With a key, topics made from the notes | A silent hard slide looked fine | `test_the_hardest_slide_comes_first`, `test_no_key_and_bad_answers_invent_nothing` | The real Gemini was not tried |
+| After class | Nothing | Opens by itself: slides with the percentage of the class, the hardest first. With a key, topics made from the notes | A silent hard slide looked fine | `test_the_hardest_slide_comes_first`, `test_no_key_and_bad_answers_invent_nothing` | Percentages are out of whoever checked in or marked a slide. The real Gemini was tried once |
 
 ### Questions, polls and practice
 | Feature | Ex2 before | Now | Why | Evidence | Limit |
@@ -54,7 +54,7 @@ What we added to Ex2, which ideas we considered, and why we rejected some of the
 ### Improve, and the course page
 | Feature | Ex2 before | Now | Why | Evidence | Limit |
 |---|---|---|---|---|---|
-| Practice zone | Nothing | Questions from the slides and assignments: choice, code, text, or a photo of the notebook | A second chance at home, in the way that fits the question | `tests/test_practice.py` | Self-study, not a test. AI questions can be wrong |
+| Practice zone | Nothing | Questions from the slides and assignments: choice, a code window, text, a photo of the notebook or a screenshot. For students only | A second chance at home, in the way that fits the question | `tests/test_practice.py` | Self-study, not a test. AI questions can be wrong |
 | Course page | Nothing | Made from the syllabus file, edited and published by the lecturer | Students look for the same facts again and again | `tests/test_course_page.py` | Without a key the rules are simple |
 | Joining by email | The course code | The lecturer pastes emails, and new people join at the first sign-in | A list is faster than a code | Browser: `test_students_join_by_email` | The app does not send the invitation |
 | Homework privacy | Text sent as written | Names and emails removed before AI | Less personal data outside | `test_names_and_emails_do_not_reach_gemini_or_classmates` | Not possible inside scanned pages |
@@ -148,7 +148,7 @@ This time two challengers attacked the plan before the code was written.
 - *A limit higher than 3.* 5 protects better, but a small class would never see totals. We chose 3 and documented the cost.
 
 **What round 3 changed in earlier decisions**
-- *Look back (R5)* was rejected because a second slide position could confuse sync and "I'm lost". It was accepted with rules: only slides already shown, a clear "Return to live", "I'm lost" hidden while looking back, and a question belongs to the slide on the screen.
+- *Look back (R5)* was rejected because a second slide position could confuse sync and "I'm lost". It was accepted with rules: only slides already shown, a clear "Return to live", "I'm lost" hidden while looking back, and a question belongs to the slide on the screen. On 25 December it was taken out again: during class only the lecturer moves the slides.
 - *Open questions from last time (R4)* repeated existing data. Inside the plan it leads to a decision.
 
 **Status:** all parts of the loop were built and tested. Most of them were taken out in [round 9](#11-round-9-fewer-things).
@@ -284,7 +284,7 @@ After round 8 the project owner opened the site as a new user and could not unde
 
 ## 12. What we do not claim
 - No proof that students learn more. "Before" and "after" are answers, sometimes to different questions and from different students.
-- No accuracy for Gemini. It was not measured in this project.
+- No accuracy for Gemini. One small trial is not a measurement.
 - No proof that three photos are better than one. `tools/evaluate_counts.py` can compare them on real paired counts later.
 - No proof of presence. The QR limits sharing to about 20 seconds, and the lecturer's count is the check.
 

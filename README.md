@@ -18,7 +18,15 @@ It continues our Ex2 project, [SmartClass](https://github.com/YairCohen3/OOP-Ex2
 2. On a phone, or in a private window, open the same site and press **Enter as a student**.
 3. The student opens the live lecture and checks in with the QR or its 8 digits.
 
-The course already holds two finished lectures. **Next class** on the lecturer's page shows the main idea: a topic that three students found hard, how it came back, and the result.
+**The idea in 90 seconds** (lecturer on the computer, three students in private windows or on phones):
+
+1. Start a lecture, upload [the small deck](examples/demo.pdf) and move to slide 2. Three students press **I'm lost**.
+2. The lecturer sees "3" and presses **Check this slide**. A short question about that slide opens on every phone.
+3. The lecturer sees which wrong answer was common, explains, and opens a second vote. The result says what changed.
+4. End the lecture. Each student finds the slide in a private list, **Worth another look**, and can ask to go over it in class.
+5. The topic waits in **Next class**, with the reason beside it.
+
+Without three students, open the course as a lecturer: it already holds two finished lectures, and **Next class** shows a topic that three students found hard, how it came back, and the result.
 
 These are test accounts with invented names. Online they are shared by all visitors.
 
@@ -31,6 +39,10 @@ These are test accounts with invented names. Online they are shared by all visit
 | [![Lecturer screen](docs/screenshots/lecturer.png)](docs/screenshots/lecturer.png) | [![Student screen](docs/screenshots/student.png)](docs/screenshots/student.png) |
 | **Projector** | **Student, Hebrew** |
 | [![Projector window](docs/screenshots/projector.png)](docs/screenshots/projector.png) | [![Student screen in Hebrew](docs/screenshots/student-he.png)](docs/screenshots/student-he.png) |
+
+A slide that three students did not understand, after the second vote:
+
+[![Check this slide: the first and the second vote side by side](docs/screenshots/slide-check.png)](docs/screenshots/slide-check.png)
 
 ## The problem
 
@@ -65,19 +77,13 @@ Everything works in **English and Hebrew** (right to left), on desktop and phone
 
 | Ex2 | SmartClass Live |
 |---|---|
-| Login code shown on screen, identity sent as an email in the URL | One-time code by email, signed session cookie, identity checked by the server on every request |
-| Users written in the code | Users and courses from a CSV roster |
-| A course code was enough to join a course | The code only sends a request. The lecturer approves it |
+| Identity sent as an email in the URL | One-time code, signed session cookie, checked by the server on every request |
 | Anybody could read the current QR code from the server | Only the lecturer's screen receives it |
-| Screens refresh every 5 seconds | A WebSocket moves the lecture: slides, polls, questions, "I'm lost". It reconnects by itself. The other pages still refresh every 5 seconds |
+| Screens refresh every 5 seconds | A WebSocket moves slides, polls, questions and "I'm lost", and reconnects by itself |
 | No slides | PDF / PowerPoint slides that every phone follows |
-| Questions in one list | Questions belong to a slide, can get "Me too", and the asker says if the answer helped |
-| Ordinary polls | Also "vote, discuss, vote again", and practice after class |
-| One photo decides the count | The lecturer's own headcount decides. 1–3 photos are optional advice |
-| Homework ends with a grade | The lecturer can ask for a focused revision and compare versions |
+| A confusing slide stays confusing | A short question about that slide, an explanation and a second vote |
+| One photo decides the count | The lecturer's own headcount decides. Photos are optional advice |
 | A student who could not scan was simply absent | At home, late or without a phone: the lecturer decides, and the report says which |
-| A question without an answer was forgotten | A follow-up question comes back until its answer is written |
-| A confusing slide stays confusing | A short question about that slide, an explanation and a second vote, with the result beside the slide |
 | Each lecture stands alone | Hard topics move from one lecture to the next |
 
 The full comparison, with the reason and the limit of every addition, is in [Ideas](docs/ideas.md).
@@ -166,25 +172,18 @@ No activation is needed. On macOS and Linux write `.venv/bin/python` instead.
 
 [GitHub Actions](.github/workflows/tests.yml) is configured to run the API tests, the browser tests in all three looks and the load test, and to build the Docker image, on every push to `main`. Tests never call email, Gemini or Zoom.
 
-The results, the bugs we found and the demo script are in the [Testing Strategy](docs/testing-strategy.md). In short: all tests pass on our computer, including 100 students in one lecture. GitHub Actions is configured, but **we have not seen a run yet**.
+The results, the bugs we found and the demo script are in the [Testing Strategy](docs/testing-strategy.md#results). In short: all tests pass on our computer. **On GitHub the last published version (24 December) did not pass:** one browser test, a picture of the QR code, ran out of time, and the runs before it stopped at two other browser tests. The Docker image was built and started there without a problem. The changes since then were not published yet, so GitHub has not checked them.
 
 ## Known limits
 
-- **One worker and SQLite.** Live rooms, the "I'm lost" signals and login limits are in the memory of one process. Do not start it with several workers. Enough for a class, not for a whole university.
-- **The QR does not prove presence.** A code works for up to 20 seconds, so it limits sharing. A student in the room can still send it to a friend quickly. That is why the lecturer counts the room.
-- **The comparison is about numbers, not names.** One check-in for an absent friend and one present student who did not scan cancel each other. The app says so and suggests calling a few names.
-- **Attendance from home is declared, not verified.** The number that the lecturer says in the call can be forwarded.
-- **"Opened" does not mean "read".** The app knows which slides were on the screen of a student.
-- **Photo counts are an estimate.** We never measured Gemini's accuracy here, and that several angles help is only a hypothesis. `tools/evaluate_counts.py` can check it later on real paired counts.
+- **One worker and SQLite.** Live rooms and the "I'm lost" signals are in the memory of one process. Enough for a class, not for a whole university.
+- **The QR does not prove presence.** A code works for up to 20 seconds, so it limits sharing. That is why the lecturer counts the room.
 - **Totals from 3 answers can still hint at one person**, for example if two of the three compare their answers.
-- **Somebody who knows your email can block your sign-in for a few minutes** by asking for codes and typing wrong ones. The code itself has 8 digits and stops after 5 tries. People who are already signed in are not affected.
-- **Homework:** late versions are accepted and marked late, and of the older versions only the last approved one is kept.
-- **"Names are not shown" is not full anonymity.** The [SRS](docs/srs.md#4-privacy-what-is-kept) explains what the server keeps.
 - **The app does not measure learning.** "Before" and "after" numbers describe answers, not knowledge.
-- **Invite codes are for a test site.** They prove that somebody has the code, not who the person is.
-- **One browser holds one account.** Open the second role in a private window or on a phone.
-- Email, Gemini, Zoom and PowerPoint conversion were not tested with the real services in this project.
-- The light look has its fonts in the project. The other two looks load fonts from Google, and without internet they use system fonts.
+- **Photo counts are an estimate**, and we never measured how accurate Gemini is.
+- Email, Gemini and Zoom were not tested with the real services, and no real class has used the app yet.
+
+[All known limits](docs/testing-strategy.md#known-limits)
 
 ## Documents
 

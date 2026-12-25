@@ -183,6 +183,19 @@ def test_the_keyboard_keeps_its_place_after_a_check_in(people, api, classroom):
     assert phone.evaluate("document.activeElement.id") == "student-attendance-closed"
 
 
+def test_the_student_reads_the_attendance_once(people, api, classroom):
+    phone, base = people("student@example.com", phone=True), f"/api/sessions/{classroom.id}"
+    open_lecture(phone, classroom.id)
+    phone.fill("#scan-qr-token", api(classroom.lecturer, "GET", f"{base}/qr")["qr_code"][3:])
+    phone.keyboard.press("Enter")
+    phone.wait_for_function("document.activeElement.id === 'student-attendance-closed'")
+    api(classroom.lecturer, "POST", f"{base}/headcount", {"people": 1})
+    api(classroom.lecturer, "POST", f"{base}/approve", {"approve_mismatch": False})
+    phone.locator("#my-attendance").get_by_text("You are on the attendance list").wait_for()
+    assert phone.is_hidden("#student-attendance-closed")
+    assert phone.evaluate("document.activeElement.className") == "ax-receipt"  # the keyboard keeps its place
+
+
 def test_the_attendance_card_never_takes_the_keyboard(people, api, classroom):
     lecturer = classroom.lecturer
     open_lecture(lecturer, classroom.id)

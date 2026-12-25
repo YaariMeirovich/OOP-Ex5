@@ -395,7 +395,7 @@
       parts.push(`${evidence.correct} of ${evidence.voters} correct in class`);
       if (evidence.both && !evidence.both.few) parts.push(`${evidence.both.voters} voted twice: ${evidence.both.before} correct, then ${evidence.both.after}`);
     }
-    if (evidence.type === 'lost') parts.push(`Up to ${evidence.peak} students were lost at the same time`);
+    if (evidence.type === 'lost') parts.push(`At the peak, ${evidence.peak} students were lost`);
     if (evidence.check) parts.push(...SCCheck.story(evidence.check, evidence.type === 'lost'));
     if (evidence.type === 'prep') parts.push(`${evidence.needs} of ${evidence.answered} need help`);
     if (evidence.type === 'practice') parts.push(`${evidence.correct} of ${evidence.students} correct on the first try`);
@@ -407,7 +407,7 @@
     if (evidence.type === 'asked') return evidenceText(evidence);
     if (evidence.few) return 'fewer than 3 students';
     if (evidence.type === 'question') return evidence.me_too ? `${evidence.me_too + 1} students asked this` : 'a student asked this';
-    if (evidence.type === 'lost') return `up to ${evidence.peak} students lost at once`;
+    if (evidence.type === 'lost') return `${evidence.peak} students lost at the peak`;
     if (evidence.type === 'poll') return `${evidence.correct} of ${evidence.voters} correct in class`;
     return evidenceText(evidence);
   }

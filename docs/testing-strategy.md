@@ -122,10 +122,10 @@ Each round found more defects, and they were fixed after its scores. Nobody scor
 ## Results
 | Check | Result |
 |---|---|
-| Unit and API tests | 619 passed on Linux with LibreOffice, so the conversion of a real PPTX is included. Without LibreOffice this one test is skipped |
-| Browser tests | 98 passed in each look: light, future and classic |
-| Private routes checked for permissions | 115, found automatically. The rest are public on purpose, such as sign-in and the health check |
-| GitHub Actions | Configured, but **no run seen yet**. So the Docker image is not verified |
+| Unit and API tests | @API@ passed on Linux, with Python 3.13 and 3.14, with LibreOffice, so the conversion of a real PPTX is included. Without LibreOffice this one test is skipped |
+| Browser tests | @WEB@ passed in each look: light, future and classic |
+| Private routes checked for permissions | 121, found automatically. The rest are public on purpose, such as sign-in and the health check |
+| GitHub Actions | **The last published version (`bfcd28d`, 24 December) failed.** All 533 API tests passed, and the Docker image was built, started and restarted. In the light look 69 browser tests passed and one ran out of time: the picture of the QR code. The other looks and the load test did not start. The library misses a few sharp codes at one size, so the app now tries more sizes. The version described here was not published yet, so GitHub has not checked it |
 | Real phones on the class network | **Not done yet.** Only a phone-size window, and a scanner that reads a film of the code instead of a camera |
 
 **Load test**, 100 students, one worker, server and clients on the same computer: **pass**, nothing lost (Windows, Python 3.14, 16 logical processors). All times are in milliseconds.
@@ -195,6 +195,20 @@ This is the tightest part. If time is short, give the discussion only 20 seconds
 **Do not show live:** Gemini, Zoom, PPTX. Say that they are optional. Gemini and Zoom were not tested with the real services in this project.
 
 ## Known limits
+- **One worker and SQLite.** Live rooms, the "I'm lost" signals and login limits are in the memory of one process. Do not start it with several workers. Enough for a class, not for a whole university.
+- **The QR does not prove presence.** A code works for up to 20 seconds, so it limits sharing. A student in the room can still send it to a friend quickly. That is why the lecturer counts the room.
+- **The comparison is about numbers, not names.** One check-in for an absent friend and one present student who did not scan cancel each other. The app says so and suggests calling a few names.
+- **Attendance from home is declared, not verified.** The number that the lecturer says in the call can be forwarded.
+- **"Opened" does not mean "read".** The app knows which slides were on the screen of a student.
+- **Photo counts are an estimate.** We never measured Gemini's accuracy here, and that several angles help is only a hypothesis. `tools/evaluate_counts.py` can check it later on real paired counts.
+- **Totals from 3 answers can still hint at one person**, for example if two of the three compare their answers.
+- **Somebody who knows your email can block your sign-in for a few minutes** by asking for codes and typing wrong ones. The code itself has 8 digits and stops after 5 tries. People who are already signed in are not affected.
+- **Homework:** late versions are accepted and marked late, and of the older versions only the last approved one is kept.
+- **"Names are not shown" is not full anonymity.** The [SRS](srs.md#4-privacy-what-is-kept) explains what the server keeps.
+- **Invite codes are for a test site.** They prove that somebody has the code, not who the person is.
+- **One browser holds one account.** Open the second role in a private window or on a phone.
+- The light look has its fonts in the project. The other two looks load fonts from Google, and without internet they use system fonts.
+- Email, Gemini, Zoom and PowerPoint in a real class were not tested with the real services in this project.
 - The comparison with the headcount is about numbers, not names. One friend with a shared code and one present student who did not scan cancel each other.
 - A student who was added as late is never "one too many", so the app only warns that the lecturer may have counted that student.
 - "Home" is what the student says. The number of the call can be forwarded.

@@ -96,7 +96,7 @@ Object.assign((window.SC_HE = window.SC_HE || {}), {
 const minutes = n => (n === '1' ? 'דקה אחת' : `${n} דקות`);
 (window.SC_HE_PATTERNS = window.SC_HE_PATTERNS || []).push(
   [/^(\d+) minutes$/, (m, n) => `${n} דקות`],
-  [/^(\d+) minutes together\. In class, one button starts the next part\.$/, (m, n) => `סך הכול ${n} דקות. בשיעור, כפתור אחד מתחיל את החלק הבא.`],
+  [/^(\d+) minutes in total\. In class, one button starts the next part\.$/, (m, n) => `סך הכול ${n} דקות. בשיעור, כפתור אחד מתחיל את החלק הבא.`],
   [/^1 minute together\. In class, one button starts the next part\.$/, () => 'דקה אחת. בשיעור, כפתור אחד מתחיל את החלק הבא.'],
   [/^(\d+) of (\d+) minutes?$/, (m, a, b) => b === '1' ? `${a} מתוך דקה אחת` : `${a} מתוך ${b} דקות`],
   [/^1 part left, (\d+) minutes?$/, (m, n) => `נשאר חלק אחד, ${minutes(n)}`],

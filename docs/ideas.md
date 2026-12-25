@@ -219,24 +219,7 @@ Then eight agents looked for problems and proposed 24 ideas, and ten other agent
 
 **Test by simulated users.** Six new agents used the finished pages as two students, two lecturers, a QA engineer and a strict grader. Four others repeated it after the fixes. They found real defects, for example a break that never reached the projector after a vote, and an old headcount that still approved later check-ins. The defects and their tests are in the [Testing Strategy](testing-strategy.md#review-by-simulated-users).
 
-## 9. What we do not claim
-- No proof that students learn more. "Before" and "after" are answers, sometimes to different questions and from different students.
-- No accuracy for Gemini. It was not measured in this project.
-- No proof that three photos are better than one. `tools/evaluate_counts.py` can compare them on real paired counts later.
-- No proof of presence. The QR limits sharing to about 20 seconds, and the lecturer's count is the check.
-
-## 10. Possible future work
-| Idea | What must be solved first |
-|---|---|
-| Try it with a real class and ask students and lecturers | Permission, real accounts, HTTPS |
-| Measure photo counts with one and three angles | Consent, manual counts, enough different rooms |
-| Question on the board (D4) | A quick and safe way to check the text |
-| Ask without a name (R3) | One place in the code that decides about names |
-| Slide as text (R6) | Correct reading order in Hebrew |
-| Phone remote (D2), offline actions (D1) | Clear rules for two controls and for late votes |
-| Several workers | A shared message service instead of memory |
-
-## 11. Round 7: a new identity
+## 9. Round 7: a new identity
 The calm grey look was correct but had no face, so the light look was drawn again from an empty page. Features, data and server stayed the same.
 
 Three separate directions were drawn, and a simulated student and a simulated lecturer chose between them. "The Lit Room" won: the product is one lecture hall, from the sign-in page to the projector.
@@ -250,7 +233,7 @@ Three separate directions were drawn, and a simulated student and a simulated le
 
 Two new critics then compared the running screens with the old ones. Their main findings were fixed: the lit tab did not match the part in view, the QR code was below the first screen, the page after class was a narrow column, and a small screen repeated its headings.
 
-## 12. Round 8: from a confusing slide to the next class
+## 10. Round 8: from a confusing slide to the next class
 The main idea had two gaps. The lecturer saw how many students were lost but could do nothing about it in one step, and a student had no place with "what I did not understand". Two teams of simulated users walked through the whole app and brought ten ideas. A strict simulated grader and a design reviewer scored them, each alone.
 
 | Idea | Value | Demo | New | Small | Safe | Decision |
@@ -272,3 +255,20 @@ The main idea had two gaps. The lecturer saw how many students were lost but cou
 - The app never writes a question or marks an answer as correct.
 
 The scores are simulated. Fresh testers then tried to break each feature, and what they found is in the [Testing Strategy](testing-strategy.md).
+
+## 11. What we do not claim
+- No proof that students learn more. "Before" and "after" are answers, sometimes to different questions and from different students.
+- No accuracy for Gemini. It was not measured in this project.
+- No proof that three photos are better than one. `tools/evaluate_counts.py` can compare them on real paired counts later.
+- No proof of presence. The QR limits sharing to about 20 seconds, and the lecturer's count is the check.
+
+## 12. Possible future work
+| Idea | What must be solved first |
+|---|---|
+| Try it with a real class and ask students and lecturers | Permission, real accounts, HTTPS |
+| Measure photo counts with one and three angles | Consent, manual counts, enough different rooms |
+| Question on the board (D4) | A quick and safe way to check the text |
+| Ask without a name (R3) | One place in the code that decides about names |
+| Slide as text (R6) | Correct reading order in Hebrew |
+| Phone remote (D2), offline actions (D1) | Clear rules for two controls and for late votes |
+| Several workers | A shared message service instead of memory |

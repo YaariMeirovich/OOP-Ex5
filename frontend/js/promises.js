@@ -76,7 +76,7 @@ window.SCPromises = (() => {
   }
   function aloudForm(courseId, reload) {
     const form = makeNode('form', 'pl-own'), input = makeNode('input', 'field-control'), add = makeNode('button', 'btn btn-quiet', 'Save');
-    Object.assign(input, {type: 'text', maxLength: 300, dir: 'auto', placeholder: 'Which question is still open?'});
+    Object.assign(input, {type: 'text', maxLength: 300, dir: 'auto', placeholder: 'Which question is open?'});
     input.dataset.key = 'aloud';
     input.setAttribute('aria-label', 'A question for follow-up');
     add.type = 'submit';

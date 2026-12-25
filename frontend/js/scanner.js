@@ -5,7 +5,7 @@
 let html5QrCode = null;
 
 const QR_PICTURE_SIZES = [1600, 1000, 600];
-const QR_SMALL_SCALES = [1.5, .75, .6, 1.25, 2];  // the library misses some sharp codes at one size and reads them at another
+const QR_SMALL_SCALES = [1.5, .75, .6, 1.25, 2, .5, .4, 3];  // the library misses some sharp codes at one size and reads them at another
 let checkinCardKey = '';        // which card is on screen, so a refresh does not redraw it
 let checkinSession = null;      // the lecture that card belongs to
 let checkedInAt = 0;            // a status answer that left before the check-in must not undo it
@@ -163,7 +163,7 @@ function showCheckinDone() {
   line.textContent = '✓ You are checked in';
   line.classList.remove('hidden', 'missed');
   byId('student-active-tools').classList.add('is-done');
-  if (focused) { line.tabIndex = -1; line.focus({preventScroll: true}); }
+  if (focused) { line.tabIndex = -1; line.focus({preventScroll: true}); focusIfLost(byId('my-attendance').querySelector('.ax-receipt')); }
 }
 
 /* ---- live camera ---- */

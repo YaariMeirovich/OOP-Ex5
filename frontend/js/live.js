@@ -422,7 +422,7 @@ window.SCLive = (() => {
         if (value === slide) button.setAttribute('aria-current', 'true');
         button.append(makeNode('span', '', label), makeNode('strong', '', String(count)));
         if (open) button.appendChild(makeNode('small', '', `${open} open`));
-        if (lostPeak) button.appendChild(makeNode('small', 'ls-heat-lost', `Most students lost at once: ${lostPeak}`));
+        if (lostPeak) button.appendChild(makeNode('small', 'ls-heat-lost', `${lostPeak} lost at the peak`));
         if (check) SCCheck.story(check, lostPeak).forEach(text => button.appendChild(makeNode('small', 'ls-heat-check', text)));
         grid.appendChild(button);
       };

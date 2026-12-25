@@ -414,7 +414,7 @@ window.SCStudy = (() => {
     root.classList.toggle('hidden', !cards.length);
     if (!cards.length) return;
     if (!student) {
-      count.textContent = String(cards.length);
+      count.textContent = cards.length === 1 ? '1 question' : `${cards.length} questions`;
       body.replaceChildren(makeNode('p', 'sc-hint', 'Students see these after class. You see class totals only, without names.'),
         ...cards.map(lecturerCard));
       return;

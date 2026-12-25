@@ -105,7 +105,7 @@
     '✧ Generate AI comparative report': '✧ יצירת דוח השוואה ב-AI', 'Comparing submissions with Gemini…': 'משווים הגשות עם Gemini…',
     '✓ AI comparison generated for the lecturer': '✓ דוח ההשוואה מוכן', 'AI report': 'דוח AI', 'Outdated AI report — regenerate after new submissions': 'הדוח לא עדכני. צרו אותו מחדש אחרי ההגשות החדשות',
     // ---- lecture page
-    'Lecture': 'הרצאה', 'Lecture #': 'הרצאה', 'Attendance': 'נוכחות',
+    'Lecture': 'הרצאה', 'Lecture #': 'הרצאה\u00a0', 'Attendance': 'נוכחות',
     'Completed lecture · Questions and summary remain available': 'הרצאה שהסתיימה · השאלות והסיכום נשארים זמינים',
     'Step 1: Attendance QR': 'שלב 1: QR לנוכחות',
     'Check-ins locked': 'הרישום נעול', 'Paused': 'מושהה',

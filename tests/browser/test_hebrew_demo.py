@@ -1,6 +1,6 @@
 """A demo that was started in Hebrew opens in Hebrew, and the visitor's own choice wins."""
 import pytest
-from tests.browser.conftest import Server, sideways
+from tests.browser.conftest import Server, open_lecture, sideways
 
 
 @pytest.fixture
@@ -30,3 +30,10 @@ def test_the_people_and_the_course_are_hebrew(people):
     student.locator("#courses-list").get_by_text("מבוא למדעי המחשב").wait_for()
     assert student.inner_text("#dashboard-user-name") == "נועם אלון"
     assert sideways(student) == 0
+
+
+def test_a_lecture_without_a_name_keeps_the_space_before_its_number(people, api):
+    lecturer = people("lecturer@example.com")
+    lecture = api(lecturer, "POST", "/api/sessions/start", {"course_id": "CRS-101"})["session_id"]
+    open_lecture(lecturer, lecture)
+    lecturer.wait_for_function("id => document.querySelector('#lecture-title').innerText.replace('\\u00a0', ' ').includes(`הרצאה ${id}`)", arg=lecture)

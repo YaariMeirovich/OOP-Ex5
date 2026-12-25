@@ -332,7 +332,7 @@ window.SCRun = (() => {
     const again = onlyDraw => reload(onlyDraw === true);
     section.append(el('h3', '', 'The parts of the class'));
     if (parts.length) {
-      section.append(el('p', 'pl-note', `${minutesText(total)} together. In class, one button starts the next part.`));
+      section.append(el('p', 'pl-note', `${minutesText(total)} in total. In class, one button starts the next part.`));
       const list = el('ol', 'rn-list'), ids = parts.map(part => part.id);
       const move = async (node, from, to) => { const wanted = [...ids]; wanted.splice(to, 0, wanted.splice(from, 1)[0]); if (await act(node, `/api/courses/${encodeURIComponent(courseId)}/parts/order`, {ids: wanted})) again(); };
       parts.forEach((part, index) => {

@@ -23,13 +23,17 @@
     const box = byId('my-attendance');
     if (shownFor !== status.session_id) { shownFor = status.session_id; asking = false; }
     const mine = status.my_attendance, text = mine && studentText(mine);
+    // The list already says it, so the line "You are checked in" makes room for the slides.
+    const line = byId('student-attendance-closed'), listed = Boolean(text && mine.said === 'present');
+    const reading = listed && document.activeElement === line;  // the keyboard moves on with the text
+    byId('student-active-tools').classList.toggle('is-listed', listed);
     const canAsk = Boolean(status.is_active && mine && !status.checked_in && !mine.exception);
     const signature = JSON.stringify([status.session_id, status.is_active, text, canAsk, asking]);
     box.classList.toggle('hidden', !text && !canAsk);
     if (box.dataset.signature === signature) return;
     box.dataset.signature = signature;
     box.setAttribute('aria-live', asking ? 'off' : 'polite');  // a form is not news
-    const focused = box.contains(document.activeElement);
+    const focused = reading || box.contains(document.activeElement);
     box.replaceChildren();
     if (text) {
       const said = makeNode('div', 'ax-receipt');

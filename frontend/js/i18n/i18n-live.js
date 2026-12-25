@@ -16,7 +16,7 @@ Object.assign((window.SC_HE = window.SC_HE || {}), {
   'You no longer have access to this lecture.': 'אין לכם יותר גישה להרצאה הזאת.',
   'The browser blocked the projector window. Allow pop-ups for this site.': 'הדפדפן חסם את חלון ההקרנה. אפשרו חלונות קופצים לאתר הזה.',
   'Questions by slide': 'שאלות לפי שקופית', 'General': 'כללי',
-  'The number is how many questions were asked. Choose a slide to see it with its questions.': 'המספר הוא כמות השאלות שנשאלו. בחרו שקופית כדי לראות אותה ואת השאלות עליה.',
+  'The number is how many questions were asked. Choose a slide to see it with its questions.': 'זהו מספר השאלות שנשאלו. בחרו שקופית כדי לראות אותה ואת השאלות עליה.',
   // ---- questions
   'This question is': 'השאלה היא', 'General question': 'כללית', 'All questions': 'כל השאלות',
   'Unanswered': 'ללא תשובה', 'Not confirmed': 'ממתינה לאישור השואל', 'Got it': 'הבנתי', 'Still unclear': 'עדיין לא ברור',
@@ -136,7 +136,7 @@ Object.assign((window.SC_HE = window.SC_HE || {}), {
   [/^Slide (\d+)$/, 'שקופית $1'],
   [/^About slide (\d+)$/, 'על שקופית $1'],
   [/^Showing slide (\d+)$/, 'מוצגות שאלות על שקופית $1'],
-  [/^Most students lost at once: (\d+)$/, 'עד $1 סטודנטים לא הבינו באותו רגע'],
+  [/^(\d+) lost at the peak$/, 'בשיא, $1 סטודנטים לא הבינו'],
   [/^of (\d+) online$/, 'מתוך $1 מחוברים'],
   [/^Open questions \((\d+)\)$/, 'שאלות פתוחות ($1)'],
   [/^Me too \((\d+)\)$/, 'גם אני ($1)'],

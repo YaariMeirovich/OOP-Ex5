@@ -554,3 +554,7 @@ html:has(.ls-vote-bar:not(.hidden)) #app-toast { bottom: 92px; }
   .ls-readouts:has(.ls-check:not(:empty)) .ls-check { flex-basis: 100%; margin: 0 0 6px; }
   .ls-check .btn { width: 100%; }
 }
+
+/* The attendance list already says "present", so the line "You are checked in" makes room for the slides. */
+#student-active-tools.is-done.is-listed { display: none; }
+@media (hover: none), (pointer: coarse) { .ls-keys { display: none; } }

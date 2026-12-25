@@ -16,6 +16,7 @@ html[dir="rtl"] .ls-nav .btn svg { transform: scaleX(-1); }
 .ls-position { min-width: 110px; text-align: center; font-weight: 600; font-variant-numeric: tabular-nums; }
 .ls-nav-note { margin-top: 8px; text-align: center; }
 @media (hover: none), (pointer: coarse) { .ls-keys { display: none; } }
+#student-active-tools.is-done.is-listed { display: none; }
 .ls-readouts { overflow: hidden; margin-bottom: 10px; border-radius: var(--r); background: var(--board); }
 .ls-readout { display: flex; align-items: baseline; flex-wrap: wrap; column-gap: 8px; padding: 14px 18px; }
 .ls-readout + .ls-readout { border-top: 1px dashed rgba(238,242,246,.28); }

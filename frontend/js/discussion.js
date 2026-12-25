@@ -846,12 +846,20 @@ function linkPollToPlan(item) {
   note.replaceChildren();
   if (item) note.append(makeNode('span', '', 'For your plan:'), document.createTextNode(' '), userText('b', '', item.label));
 }
-document.addEventListener('sc:ask-concept', ({detail: {planItemId, label}}) => {
+document.addEventListener('sc:ask-concept', ({detail: {planItemId, label, question, options, correct_option: correct}}) => {
   if (!currentSessionIsActive || currentUser?.role !== 'lecturer') return;
   setSessionTab('polls');
   if (!byId('poll-question').value.trim()) resetPollComposer();  // a poll the lecturer already started stays
   togglePollComposer(true);
-  if (!byId('poll-question').value.trim()) byId('poll-question').value = String(label || '').slice(0, 300);
+  if (!byId('poll-question').value.trim()) {
+    byId('poll-question').value = String(question || label || '').slice(0, 300);
+    if (options) {  // the question of the last time, ready to open or to change
+      byId('poll-options-list').replaceChildren();
+      options.forEach(value => addPollOptionField(value));
+      refreshCorrectChoices();
+      byId('poll-correct').value = options[correct];
+    }
+  }
   byId('poll-concept').checked = true;
   refreshConceptForm();
   linkPollToPlan({id: planItemId, label});

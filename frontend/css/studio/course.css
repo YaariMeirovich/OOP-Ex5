@@ -149,7 +149,7 @@ html[dir="rtl"] :is(.pl-plan, .pl-suggestions) li { padding: 13px 24px 13px 0; }
 .pl-plan li.done .pl-topic-text > strong { font-weight: 500; }
 .pl-trend { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; font-size: 14px; font-weight: 600; }
 .pl-trend span { padding: 3px 10px; border-radius: 8px; background: var(--apricot-2); color: var(--apricot-ink); }
-.pl-trend span + span { background: var(--foam-2); color: var(--teal-ink); }
+.pl-trend span:last-child:not(:first-child) { background: var(--foam-2); color: var(--teal-ink); }
 .pl-plan .pl-actions { margin-top: 0; }
 .pl-plan li.editing { display: block; }
 .pl-own { display: flex; gap: 8px; margin: 12px 0; }

@@ -320,7 +320,7 @@ def test_plan_item_lifecycle(lecturer, db):
     assert data["plan"][0] == {
         "id": item["id"], "kind": "question", "label": "Explain recursion", "session_id": lecture,
         "lecture_title": f"Lecture #{lecture}", "slide": 3, "done": False,
-        "evidence": {"type": "question", "me_too": 1, "status": "unanswered"}, "before": None, "now": None,
+        "evidence": {"type": "question", "me_too": 1, "status": "unanswered"}, "before": None, "now": None, "question": None, "last_time": None,
         "returned_in": None}
     own = lecturer.post(PLAN, json={"kind": "own", "label": " Exam tips "}).json()["id"]
     assert lecturer.patch(f"/api/plan/{own}", json={"done": True, "label": "Exam"}).json() == {

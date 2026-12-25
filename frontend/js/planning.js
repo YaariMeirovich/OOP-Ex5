@@ -428,9 +428,11 @@
     if (item.now) {
       const trend = el('div', 'pl-trend');
       if (beforeText(item.evidence)) trend.append(el('span', '', `Earlier: ${beforeText(item.evidence)}`));
-      trend.append(el('span', '', `Concept question: ${resultText(item.now)}`));
+      if (item.last_time) trend.append(el('span', '', `Last time: ${resultText(item.last_time)}`));
+      trend.append(el('span', '', `${item.last_time ? 'Now' : 'Concept question'}: ${resultText(item.now)}`));
       text.append(trend);
-      if (item.before) text.append(el('small', 'pl-note', 'Different questions and possibly different voters.'));
+      if (item.last_time) text.append(el('small', 'pl-note', 'The same question, and possibly different voters.'));
+      else if (item.before) text.append(el('small', 'pl-note', 'Different questions and possibly different voters.'));
     }
     return text;
   }
@@ -480,6 +482,14 @@
       }));
       actions.append(plan);
     } else if (!item.done && inParts) actions.append(el('small', 'pl-note', 'In the class parts'));
+    const {question} = item;
+    if (!item.done && question && data.parts.length < 8 && !data.parts.some(part => part.title.trim() === question.question.trim())) {
+      const again = button('btn btn-quiet btn-sm', 'Add its question to the class', `again${item.id}`, () => run(again, async () => {
+        await api(coursePath('parts'), {method: 'POST', json: {kind: 'question', title: question.question, options: question.options, correct_option: question.correct_option, minutes: 5}});
+        await load();
+      }));
+      actions.append(again);
+    }
     actions.append(check, button('sc-text-btn', 'Edit', `edit${item.id}`, () => {
       editing = item.id; draw(); byId('pl-rename').select();
     }));
@@ -600,7 +610,10 @@
         count();
       }));
       const actions = el('div', 'pl-actions');
-      actions.append(check, button('btn btn-quiet btn-sm', 'Ask a concept question', `ask${item.id}`, () =>
+      actions.append(check);
+      if (item.question && !item.now) actions.append(button('btn btn-quiet btn-sm', 'Ask the same question again', `again${item.id}`, () =>
+        announcePage('sc:ask-concept', {planItemId: item.id, label: shownLabel(item.label), ...item.question})));
+      actions.append(button('btn btn-quiet btn-sm', 'Ask a concept question', `ask${item.id}`, () =>
         announcePage('sc:ask-concept', {planItemId: item.id, label: shownLabel(item.label)})));
       row.dataset.item = item.id;
       row.append(topicText(item), actions);

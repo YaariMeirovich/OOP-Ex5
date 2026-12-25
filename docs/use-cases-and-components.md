@@ -215,6 +215,7 @@ flowchart LR
 4. The lecturer closes the vote and explains. Nobody can vote, and phones do not show the answer.
 5. The same question opens for a second vote, and then closes. The result compares both votes.
 6. The lecturer chooses **Clear now** or **Bring back next class**. The second choice puts the slide into the plan of the next class.
+7. In the next class the lecturer presses **Ask the same question again**. The plan shows both results: last time and now.
 
 **Other cases:** nobody voted → there is nothing to compare, so the question closes. A task or a break is running → the check waits until it ends. The class moved to another slide → the app asks the lecturer to go back first. **Limit:** the result shows a change after an explanation. It does not prove learning.
 
@@ -284,6 +285,7 @@ flowchart TB
 | **backend/classroom/exceptions.py** | Students at home, late or without a phone. Every one is a decision of the lecturer |
 | **backend/classroom/runner.py** | The parts of a class: order, start, one clock, totals, and what moves to the next class |
 | **backend/classroom/promises.py** | Answers that the lecturer promised, and who waits for them |
+| **backend/classroom/topics.py** | The slide that a topic goes over, and the last question the class had about it |
 | **backend/learning/resume.py** | Slides that a student did not open yet, and what is new since the last visit |
 | **backend/learning/another_look.py** | Slides that were not clear to this student, "Clear now", and a class question tried again |
 | **backend/core/hub.py** | Sends one fresh state to all open screens of a lecture. Joins many quick changes into one update |

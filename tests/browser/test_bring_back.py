@@ -149,3 +149,44 @@ def test_after_the_class_went_back_to_it_the_student_says_if_it_is_clear(people,
     phone.wait_for_selector(".al-cleared")
     assert phone.locator("[data-key=practiceagain]").count() == 0
     assert sideways(phone) == 0
+
+
+@pytest.mark.parametrize("hebrew", [False, True], ids=["en", "he"])
+def test_the_question_of_a_hard_slide_is_asked_again_and_compared(people, api, classroom, hebrew):
+    """The class got a question about slide 2, most were wrong, and the slide returns. One press fills the same question in."""
+    classroom.slides(3)
+    lecturer, students = classroom.lecturer, [people(email, phone=True) for email in STUDENTS]
+    question = {"question": "Which item leaves first?", "options": ["The first one in", "The last one in"], "correct_option": 1}
+    lecture = f"/api/sessions/{classroom.id}"
+    api(lecturer, "POST", f"{lecture}/slide", {"slide": 2})
+    for page in students:
+        api(page, "POST", f"{lecture}/lost", {"lost": True})
+    check = api(lecturer, "POST", f"{lecture}/check", {"slide": 2, **question})["poll_id"]
+    for page, option in zip(students, (0, 0, 1)):
+        api(page, "POST", f"/api/polls/{check}/vote", {"option": option})
+    api(lecturer, "POST", f"/api/polls/{check}/close")
+    api(lecturer, "POST", f"/api/checks/{check}/decide", {"decision": "next"})
+    end(api, classroom)
+    if hebrew:
+        lecturer.evaluate("SC_I18N.toggle()")
+    course(lecturer)
+    lecturer.click(".pl-plan [data-key^=again]")  # the evening before: a part of the class
+    lecturer.wait_for_selector(".rn-plan .rn-list >> text=Which item leaves first?")
+    assert lecturer.locator(".pl-plan [data-key^=again]").count() == 0
+
+    new = api(lecturer, "POST", "/api/sessions/start", {"course_id": COURSE})["session_id"]
+    lecturer.evaluate("id => openLecture(id)", new)
+    lecturer.click("#lecture-plan summary")
+    lecturer.click("#lecture-plan [data-key^=again]")  # or in class, without a part
+    assert lecturer.input_value("#poll-question") == question["question"] and lecturer.input_value("#poll-correct") == "The last one in"
+    lecturer.click("#poll-compose-form button[type=submit]")
+    lecturer.wait_for_selector("#session-polls-list >> text=Which item leaves first?")
+    poll = api(lecturer, "GET", f"/api/sessions/{new}/polls")[0]["poll_id"]
+    for page in students:
+        api(page, "POST", f"/api/polls/{poll}/vote", {"option": 1})
+    api(lecturer, "POST", f"/api/polls/{poll}/close")
+    last, now = (("בפעם הקודמת, תשובות נכונות: 1 מתוך 3", "עכשיו, תשובות נכונות: 3 מתוך 3") if hebrew
+                 else ("Last time: 1 of 3 correct", "Now: 3 of 3 correct"))
+    lecturer.wait_for_function("words => document.querySelector('#lecture-plan .pl-trend')?.textContent.includes(words)", arg=now)
+    assert last in lecturer.inner_text("#lecture-plan .pl-trend") and lecturer.locator("#lecture-plan [data-key^=again]").count() == 0
+    assert sideways(lecturer) == 0

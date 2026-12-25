@@ -476,3 +476,47 @@ def test_deleting_the_course_deletes_the_check(lecturer, opened, db):
     lecturer.post(f"/api/sessions/{lecture}/close", json={})
     assert lecturer.delete(f"/api/courses/{COURSE}").status_code == 200
     assert db.query(models.SlideCheck).count() == 0
+
+
+@pytest.mark.parametrize("way", ["part", "poll"])
+def test_the_same_question_comes_back_with_the_topic_and_is_compared(lecturer, group, opened, way):
+    """A hard slide returns in the next class with its question. The plan shows last time and now, and students see neither."""
+    lecture, poll = opened
+    vote(group, poll, [0, 0, 1])
+    lecturer.post(f"/api/polls/{poll}/close")
+    step(lecturer, poll, "decide", decision="next")
+    lecturer.post(f"/api/sessions/{lecture}/close", json={"approve_mismatch": True})
+    topic = lecturer.get(f"/api/courses/{COURSE}/next-class").json()["plan"][-1]
+    assert topic["question"] == QUESTION and topic["now"] is None and topic["last_time"] is None
+    question = topic["question"]
+    if way == "part":  # the evening before, as a part of the class
+        body = {"kind": "question", "title": question["question"], "options": question["options"],
+                "correct_option": question["correct_option"], "minutes": 5}
+        part = lecturer.post(f"/api/courses/{COURSE}/parts", json=body).json()["id"]
+    new = lecturer.post("/api/sessions/start", json={"course_id": COURSE}).json()["session_id"]
+    if way == "part":
+        lecturer.post(f"/api/parts/{part}/start")
+        again = screen(lecturer, new)["polls"][0]["poll_id"]
+    else:
+        again = lecturer.post(f"/api/sessions/{new}/polls", json={**question, "is_concept": True, "plan_item_id": topic["id"]}).json()["poll_id"]
+    assert "last_time" not in str(screen(group[0], new)) and "correct_option\": 1" not in str(screen(group[0], new))
+    vote(group, again, [1, 1, 0])
+    lecturer.post(f"/api/polls/{again}/close")
+    row = next(item for item in lecturer.get(f"/api/sessions/{new}/plan").json()["plan"] if item["id"] == topic["id"])
+    assert (row["last_time"]["correct"], row["now"]["correct"], row["now"]["voters"]) == (1, 2, 3)
+
+
+def test_another_question_is_not_compared_with_the_last_one(lecturer, group, opened):
+    lecture, poll = opened
+    vote(group, poll, [0, 0, 1])
+    lecturer.post(f"/api/polls/{poll}/close")
+    step(lecturer, poll, "decide", decision="next")
+    lecturer.post(f"/api/sessions/{lecture}/close", json={"approve_mismatch": True})
+    topic = lecturer.get(f"/api/courses/{COURSE}/next-class").json()["plan"][-1]
+    new = lecturer.post("/api/sessions/start", json={"course_id": COURSE}).json()["session_id"]
+    other = lecturer.post(f"/api/sessions/{new}/polls", json={**QUESTION, "question": "Something new?", "is_concept": True,
+                                                             "plan_item_id": topic["id"]}).json()["poll_id"]
+    vote(group, other, [1, 1, 1])
+    lecturer.post(f"/api/polls/{other}/close")
+    row = next(item for item in lecturer.get(f"/api/sessions/{new}/plan").json()["plan"] if item["id"] == topic["id"])
+    assert row["now"]["correct"] == 3 and row["last_time"] is None

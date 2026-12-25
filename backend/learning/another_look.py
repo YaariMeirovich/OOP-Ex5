@@ -15,7 +15,8 @@ from pydantic import BaseModel
 from backend.accounts import auth
 from backend.classroom import media
 from backend.classroom.discussion import find_poll, poll_open, short_hash
-from backend.classroom.shared_topics import covered_places, shown_places
+from backend.classroom.shared_topics import shown_places
+from backend.classroom.topics import covered_places
 from backend.core import models
 from backend.core.common import (lecture_for_member, lecture_title, member_course, refuse, require, require_student,
                                  write_lock)

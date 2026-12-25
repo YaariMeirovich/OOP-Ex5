@@ -66,6 +66,7 @@ What we added to Ex2, which ideas we considered, and why we rejected some of the
 | Revision | A new submission replaced everything | Checklist up to 5 items, what changed, old and new side by side | Feedback should lead to an action | `test_revision_from_request_to_approval_without_ai` | Text comparison only when both files have text |
 | Where to continue | Nothing | The first slide that was not opened, new answers, and practice that is left | A student who missed a part does not search | `tests/test_resume.py` | "Opened" does not mean "read" |
 | Worth another look | Nothing | A private list of slides that were not clear, with their question to try again | "I'm lost" disappeared when the slide changed | `tests/test_another_look.py` | "I'm lost" is remembered only on the phone where it was pressed |
+| The same question next class | Nothing | A topic brings the question of its slide, and the plan shows last time and now | A single vote does not say if the topic was still clear a week later | `test_the_same_question_comes_back_with_the_topic_and_is_compared` | Voters can be different, and some remember the answer |
 | Requests for the next class | Nothing | A student asks to go over a slide. The lecturer sees a number, from 3 up, and marks the topic as covered | The student had no way to say "still not clear" after class | `tests/test_bring_back.py` | In a small class 3 requests may never come together |
 | Hard topics | Nothing | Suggestions from the last 5 lectures, with numbers | The signs were in five different places | `test_poll_is_suggested_below_70_percent_from_3_voters` | Numbers can mislead. The lecturer chooses |
 | Plan | Nothing | Topics return in the next preparation and lecture | Problems were forgotten after class | `test_plan_item_lifecycle` | Extra work, so it is optional |
@@ -257,9 +258,10 @@ The main idea had two gaps. The lecturer saw how many students were lost but cou
 | Homework mistakes feed the plan | 5 | 4 | 7 | 6 | 6 | Not built |
 | Questions attached to slides before class | 5 | 4 | 4 | 4 | 5 | Not built: slides are uploaded when the lecture starts |
 
-A second pair of test users then used the result and brought two more ideas. Both are small and use only what was there:
+Later test users then used the result and brought three more ideas. All are small and use only what was there:
 - **"Was this topic covered?"** When a part of the class ends and it was made from a topic, the lecturer answers with one press. Before, a topic that was taught still waited for the next class unless the lecturer found its checkbox.
 - **"Is it clear now?"** When the class went back to a slide from the student's list, the student answers "Yes, it is clear" or "Not yet", and "Not yet" offers to ask again. This closes the circle for the student too.
+- **"Ask the same question again."** A hard slide returns to the next class together with its question. One press asks it again, and the plan shows last time beside now. The lecturer does not type it twice, and two classes can be compared. Students may remember the answer, so the lecturer can change the question before it opens, and then nothing is compared.
 
 **Rules that shaped them**
 - "I'm lost" stays anonymous. The mark that a student sees later is kept only on that phone, and nothing the student does with it is sent.

@@ -21,7 +21,8 @@ from backend.core.common import (course_members, lecture_for_lecturer, lecture_t
                                  limited_text, member_course, MIN_GROUP, notify, refuse, require,
                                  require_student, write_lock)
 from backend.classroom.attendance import open_prep
-from backend.classroom.shared_topics import covered_places, place_of, SHARED_PREPS, shared_preps, topic_key
+from backend.classroom.shared_topics import SHARED_PREPS, shared_preps, topic_key
+from backend.classroom.topics import closed_concept, covered_places, last_questions, place_of
 from backend.learning import resume
 from backend.classroom.discussion import check_view, checked_polls, OPEN, question_status
 
@@ -175,12 +176,6 @@ def check_result(poll: models.Poll) -> dict:
     """The question asked from a plan topic. After a discussion the same people are compared, when there are enough."""
     both = both_rounds(poll)
     return {**last_round(poll), **({"both": both} if both and both != FEW else {})}
-
-
-def closed_concept():
-    """Condition for a query that joins Poll and Session: the answer was already shown in class."""
-    return and_(models.Poll.is_concept, models.Poll.correct_option.is_not(None),
-                or_(models.Poll.is_active.is_(False), models.Session.is_active.is_(False)))
 
 
 INTERNAL = ("strength", "at", "plan_item_id", "again")  # parts of a candidate that are never sent
@@ -353,6 +348,7 @@ def plan_view(db, items, found: dict) -> list[dict]:
     checks = {poll.plan_item_id: poll for poll in db.query(models.Poll).join(models.Session)
               .options(selectinload(models.Poll.votes))
               .filter(models.Poll.plan_item_id.in_(ids), closed_concept()).order_by(models.Poll.id)}
+    questions = last_questions(db, items)
     lecture_ids = {item.session_id for item in items}
     started = (db.query(models.Session.id, models.Session.started_at).filter_by(course_id=items[0].course_id)
                .order_by(models.Session.started_at.desc()).all() if any(item.done for item in items) else [])
@@ -363,10 +359,16 @@ def plan_view(db, items, found: dict) -> list[dict]:
         evidence = source and source["evidence"]
         before = evidence and item.kind == "poll" and {
             key: evidence[key] for key in ("correct", "voters", "few") if key in evidence}
+        question, now = questions.get(item.id), checks.get(item.id)
+        same = question and now and now.id > question.id and topic_key(now.question) == topic_key(question.question)
         view.append({"id": item.id, "kind": item.kind, "label": item.label, "session_id": item.session_id,
                      "lecture_title": titles.get(item.session_id), "slide": item.slide, "done": item.done,
                      "evidence": evidence, "before": before or None,
-                     "now": check_result(checks[item.id]) if item.id in checks else None,
+                     "now": check_result(now) if now else None,
+                     # The question this slide had in class, to ask it again, and its result when the same words were asked now.
+                     "question": question and {"question": question.question, "options": question.options,
+                                               "correct_option": question.correct_option},
+                     "last_time": last_round(question) if same else None,
                      "returned_in": returned_in(item, checks.get(item.id), started)})
     return view
 

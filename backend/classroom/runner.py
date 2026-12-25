@@ -15,6 +15,7 @@ from backend.core import hub, models
 from backend.core.common import (is_lecturer, iso, lecture_for_member, lecturer_course, limited_text, member_course,
                                  MIN_GROUP, refuse, require, require_live, require_student, write_lock)
 from backend.classroom import discussion
+from backend.classroom.topics import last_questions
 
 router = APIRouter(prefix="/api", tags=["class plan"])
 MOST_WAITING = 8
@@ -228,11 +229,16 @@ def live_part(db, part_id: int, user) -> models.ClassPart:
 def checked_topic(db, part) -> int | None:
     """The open plan topic that a question part checks, so its result reaches the topic like an ad hoc question.
 
-    A part keeps no link to a topic. Only the same text, without the spaces around it, links them, and only when exactly
-    one open topic has it. A question that is not linked can be asked again; a wrong link would show a false result."""
-    topics = db.query(models.PlanItem.id, models.PlanItem.label).filter_by(course_id=part.course_id, done=False)
-    same = [item_id for item_id, label in topics if label.strip() == part.title.strip()]
-    return same[0] if len(same) == 1 else None
+    A part keeps no link to a topic. Only the same text, without the spaces around it, links them: the name of the topic, or
+    else the question that its slide had before. Exactly one open topic must have it. A question that is not linked can be
+    asked again; a wrong link would show a false result."""
+    topics = db.query(models.PlanItem).filter_by(course_id=part.course_id, done=False).all()
+    questions = {item_id: poll.question for item_id, poll in last_questions(db, topics).items()}
+    for words in ({item.id: item.label for item in topics}, questions):
+        same = [item_id for item_id, text in words.items() if text.strip() == part.title.strip()]
+        if same:
+            return same[0] if len(same) == 1 else None
+    return None
 
 
 def require_no_check(lecture):

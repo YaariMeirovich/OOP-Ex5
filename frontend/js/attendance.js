@@ -62,7 +62,7 @@ async function endLecture() {
     const state = await api(`/api/sessions/${id}/live-state`), missing = missingBeforeEnd(state);
     const lines = [END_WITHOUT[missing] || END_LECTURE, ...attendanceAtEnd(state, missing)], waiting = SCExceptions.waiting(state);
     if (waiting) lines.push(waiting === 1 ? REQUEST_WAITS : `${waiting} ${REQUESTS_WAIT}`);
-    if (id !== currentSessionId || !confirm(lines.map(line => SC_I18N.t(line)).join('\n\n'))) return;
+    if (id !== currentSessionId || !await sure(lines.map(line => SC_I18N.t(line)).join('\n\n'), 'End lecture', {danger: true})) return;
     const result = await api(`/api/sessions/${id}/close`, {method: 'POST', json: {approve_mismatch: missing !== null}});
     if (id !== currentSessionId) return;
     await openLecture(id);  // the same lecture, now with what happened in it
@@ -106,8 +106,8 @@ function renderAttendanceCrosscheck(state) {
   if (actions.childElementCount) box.appendChild(actions);
 }
 
-function confirmRestartAttendance(round) {
-  if (confirm('Discard all check-ins, the requests from home and the students you added, and open a new attendance QR? Students at home get a new number.')) resetAttendanceFlow(round);
+async function confirmRestartAttendance(round) {
+  if (await sure('Discard all check-ins, the requests from home and the students you added, and open a new attendance QR? Students at home get a new number.', 'Start attendance again', {danger: true})) resetAttendanceFlow(round);
 }
 
 function recountRoom() {
@@ -288,22 +288,8 @@ function renderAttendanceSummary(state) {
 }
 
 // One file for the whole course: every approved lecture, every student.
-async function downloadCourseAttendance(button) {
-  const course = currentCourseId;
-  button.disabled = true;
-  try {
-    const answer = await fetch(`/api/courses/${encodeURIComponent(course)}/attendance-report?utc_offset=${-new Date().getTimezoneOffset()}&language=${document.documentElement.lang}`);
-    if (!answer.ok) {
-      const {detail} = await answer.json().catch(() => ({}));
-      throw new Error(detail?.message || detail || 'Could not download the file. Try again.');
-    }
-    const link = document.createElement('a');
-    link.href = URL.createObjectURL(await answer.blob());
-    link.download = `attendance_${course}.xlsx`;
-    link.click();
-    setTimeout(() => URL.revokeObjectURL(link.href), 10000);
-  } catch (error) { showToast(error.message, true); } finally { button.disabled = false; }
-}
+const downloadCourseAttendance = button => downloadExcel(button,
+  `/api/courses/${encodeURIComponent(currentCourseId)}/attendance-report`, `attendance_${currentCourseId}.xlsx`);
 
 const COUNT_NOW = 'Check-ins closed. Now count the students, without yourself.';
 function applyAttendanceStage(state) {
@@ -325,7 +311,7 @@ function applyAttendanceStage(state) {
 }
 
 async function reopenCheckins() {
-  if (!confirm('Reopen check-ins? Students will be able to scan again until you close check-in.')) return;
+  if (!await sure('Reopen check-ins? Students will be able to scan again until you close check-in.', 'Reopen check-ins')) return;
   if (!qrIsEnabled) await toggleAttendanceQr();
 }
 
@@ -367,7 +353,7 @@ async function copyMobilePhotoLink() {
   const url = byId('mobile-photo-link').href;
   if (!mobilePhotoPath || !url) return;
   try { await navigator.clipboard.writeText(url); showToast('Phone upload link copied'); }
-  catch (error) { window.prompt('Copy this phone link:', url); }
+  catch (error) { copyByHand('Copy this phone link:', url); }
 }
 
 function showPhoneQrLarge() {
@@ -524,18 +510,18 @@ function renderPhotoEstimate(photo) {
 }
 
 // A number the photos do not support is only questioned, never refused.
-function confirmHeadcount(people) {
+async function confirmHeadcount(people) {
   const photo = lastAttendanceState && lastAttendanceState.photo;
   if (!photo || (people >= photo.min && people <= photo.max)) return true;
-  return confirm(photo.counts.length === 1 ? `The photo shows ${photo.min}. Save ${people} anyway?`
-    : `The photos show ${photo.min}-${photo.max}. Save ${people} anyway?`);
+  return sure(photo.counts.length === 1 ? `The photo shows ${photo.min}. Save ${people} anyway?`
+    : `The photos show ${photo.min}-${photo.max}. Save ${people} anyway?`, 'Save');
 }
 
 async function submitManualCount() {
   const raw = byId('manual-people-count').value.trim();
   const count = Number(raw);
   if (raw === '' || !Number.isInteger(count) || count < 0 || count > 1000) return showToast('Enter a valid people count, 0–1000.', true);
-  if (!confirmHeadcount(count)) return recountRoom();
+  if (!await confirmHeadcount(count)) return recountRoom();
   try {
     await api(`/api/sessions/${currentSessionId}/headcount`, {method: 'POST', json: {people: count}});
     byId('class-photo-message').textContent = '✓ Headcount saved';

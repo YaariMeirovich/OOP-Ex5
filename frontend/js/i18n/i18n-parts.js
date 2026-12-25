@@ -30,7 +30,7 @@ Object.assign((window.SC_HE = window.SC_HE || {}), {
   'Assignment published': 'המטלה פורסמה', 'Assignment deleted': 'המטלה נמחקה', 'Submission uploaded and saved': 'ההגשה נשמרה', 'Grade updated': 'הציון עודכן',
   // ---- a lecture
   'Parts of the lecture': 'חלקי ההרצאה', 'Not understood': 'לא הובן', 'What was not understood': 'מה לא הובן',
-  'Scan the code on the board, or type its 8 digits.': 'סרקו את הקוד שעל הלוח, או הקלידו את 8 הספרות שלו.', 'Continue without checking in': 'המשך בלי להירשם',
+  'Scan the code on the board, or type its 8 digits.': 'סרקו את הקוד שעל הלוח, או הקלידו את 8 הספרות שלו.', 'Continue without checking in': 'המשיכו בלי לרשום נוכחות',
   'Attendance code': 'קוד נוכחות', 'New code in': 'קוד חדש בעוד', 'Your number is compared with the check-ins.': 'המספר שלכם מושווה למספר הנרשמים.',
   'Start attendance again': 'רישום נוכחות מחדש', 'Count the room again': 'ספירה מחדש', 'Present': 'נוכחים',
   'The lecture has ended.': 'ההרצאה הסתיימה.', 'The lecture has ended. The slides stay here.': 'ההרצאה הסתיימה. המצגת נשארת כאן.',
@@ -93,7 +93,7 @@ Object.assign((window.SC_HE = window.SC_HE || {}), {
   'About the course': 'על הקורס',
   'You have no courses yet': 'עוד אין לכם קורסים', 'Create the first one with the button “New course”': 'צרו את הראשון בכפתור "קורס חדש"',
   'You are not in a course yet': 'עוד לא הצטרפתם לקורס',
-  'Your lecturer can add you by email, or give you a course code for “Join a course”': 'המרצה יכול לצרף אתכם לפי המייל, או לתת לכם קוד לכפתור "הצטרפות לקורס"',
+  'Your lecturer can add you by email, or give you a course code for “Join a course”': 'המרצה יכול לצרף אתכם לפי המייל, או לתת לכם קוד לכפתור "הצטרפו לקורס"',
   'Click to enter': 'לחצו כדי להיכנס',
   // ---- short answers of the server
   'If this email is registered, a code is on its way': 'אם הכתובת רשומה, קוד בדרך אליה', 'Signed out': 'יצאתם מהחשבון', 'Lecture deleted': 'ההרצאה נמחקה', 'Course deleted': 'הקורס נמחק',
@@ -102,11 +102,39 @@ Object.assign((window.SC_HE = window.SC_HE || {}), {
   "Only public YouTube links are supported directly. Download other recordings and upload the video file": "רק קישורי YouTube ציבוריים נתמכים. הורידו הקלטות אחרות והעלו את הקובץ",
   "Gemini API key is not configured. Add GEMINI_API_KEY to the server's environment variables, or write the summary yourself": "מפתח Gemini לא מוגדר בשרת. הוסיפו GEMINI_API_KEY למשתני הסביבה, או כתבו את הסיכום בעצמכם",
   "Text-token overlap is a limited lexical indicator, not proof of copying or plagiarism. Interpret manually alongside the assignment brief.": "חפיפת מילים היא סימן חלקי בלבד, לא הוכחה להעתקה. בדקו ידנית מול הנחיות המטלה.",
-  "This submission changed: a new version, AI review or grade. Check it before you save": "ההגשה השתנתה: גרסה חדשה, משוב AI או ציון. בדקו אותה לפני השמירה"
+  "This submission changed: a new version, AI review or grade. Check it before you save": "ההגשה השתנתה: גרסה חדשה, משוב AI או ציון. בדקו אותה לפני השמירה",
+  // ---- the slides I marked
+  'What I did not understand': 'מה לא הבנתי', 'Topics you marked as not understood': 'הנושאים שסימנתם "לא הבנתי"',
+  'Practice this topic': 'תרגלו את הנושא הזה', 'Practice these topics': 'תרגלו את הנושאים האלה',
+  'You have already practiced the topics you marked': 'כבר תרגלתם את הנושאים שסימנתם',
+  'Write an answer first': 'כתבו תשובה קודם', 'You see the results after you vote': 'התוצאות יוצגו אחרי שתצביעו',
+  // ---- slides
+  'Replace the slides': 'החלפת המצגת', 'Preparing the slides…': 'מכינים את השקופיות…', '✓ The slides were replaced': '✓ המצגת הוחלפה',
+  'Replace the slides? The new file takes the place of the old one at once. Marks and questions stay with the number of their slide.': 'להחליף את המצגת? הקובץ החדש יופיע מיד במקום הקודם. סימונים ושאלות נשארים לפי מספר השקופית.',
+  // ---- yes or no
+  'Continue?': 'להמשיך?', 'Press Ctrl+C to copy': 'לחצו Ctrl+C כדי להעתיק', 'Delete assignment': 'מחיקת המטלה',
+  // ---- assignments
+  'Today': 'היום', 'Tomorrow': 'מחר', 'The due date has passed': 'המועד עבר', '1 waits for a grade': 'אחת מחכה לציון',
+  '↓ Grades (Excel)': '↓ ציונים (Excel)', '✓ Everyone submitted': '✓ כולם הגישו', 'Who submitted': 'מי הגיש',
+  'Photos of your notebook, screenshots, PDF, Word, ZIP or code · up to 10 files, 50 MB in total': 'תמונות מהמחברת, צילומי מסך, PDF, Word, ZIP או קוד · עד 10 קבצים, 50MB בסך הכול',
+  'You can also paste a screenshot here with Ctrl+V.': 'אפשר גם להדביק כאן צילום מסך עם Ctrl+V.',
+  'The submitted file has no readable text (try PDF, DOCX, ZIP, a picture or source files)': 'אין בקובץ טקסט קריא (נסו PDF, DOCX, ZIP, תמונה או קובצי קוד)',
+  // ---- emails that were not added
+  '1 student was added.': 'סטודנט אחד נוסף.', 'Up to 200 emails at a time.': 'עד 200 כתובות בכל פעם.',
+  'this is not a full email address': 'זו לא כתובת מייל מלאה', 'only test accounts can be added to a course of a test account': 'לקורס של חשבון בדיקה אפשר להוסיף רק חשבונות בדיקה',
+  'a test account cannot be added to a real course': 'אי אפשר להוסיף חשבון בדיקה לקורס אמיתי', 'there is no test account with this email': 'אין חשבון בדיקה עם המייל הזה',
+  'this is the account of a lecturer': 'זה חשבון של מרצה', 'the institution switched this account off': 'המוסד סגר את החשבון הזה',
+  'Check-in is closed. If you are in class, tell your lecturer.': 'הרישום נסגר. אם אתם בכיתה, פנו למרצה.'
 });
 (window.SC_HE_PATTERNS = window.SC_HE_PATTERNS || []).push(
   [/^Test Learner (\d+)$/, 'חשבון סטודנט $1'],
-  [/^These could not be added: (.+)$/, 'אי אפשר להוסיף את: $1'],
+  [/^(\d+) students were added\.$/, '$1 סטודנטים נוספו.'],
+  [/^(\d+) of (\d+) submitted$/, '$1 מתוך $2 הגישו'],
+  [/^(\d+) wait for a grade$/, '$1 מחכות לציון'],
+  [/^(\d+) days left$/, 'עוד $1 ימים'],
+  [/^Still missing \((\d+)\)$/, 'מי עוד לא הגיש ($1)'],
+  [/^(.+) could not be opened as a picture\. Use JPG, PNG or WebP$/, 'לא הצלחנו לפתוח את $1 כתמונה. השתמשו ב-JPG, PNG או WebP'],
+  [/^(.+) is too large\. A picture can be up to 12 MB$/, 'הקובץ $1 גדול מדי. תמונה יכולה להיות עד 12MB'],
   [/^✓ (\d+) students added$/, '✓ $1 סטודנטים נוספו'],
   [/^(\d+) of (\d+)$/, '$1 מתוך $2'],
   [/^of the class did not understand \((\d+) of (\d+)\)$/, 'מהכיתה לא הבינו ($1 מתוך $2)'],

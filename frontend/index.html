@@ -168,6 +168,10 @@
       <p id="waiting-requests" class="waiting-requests hidden"><strong>Waiting for your lecturer’s approval:</strong> <span id="waiting-list" data-no-translate></span></p>
       <div id="courses-list" class="shelf"></div>
     </section>
+    <section id="home-work" class="home-work hidden" aria-labelledby="home-work-heading">
+      <h2 id="home-work-heading">Assignments</h2>
+      <div id="home-work-list" class="course-assignments-list"></div>
+    </section>
   </main>
 
   <!-- Course -->
@@ -193,7 +197,7 @@
       <div class="cover-art" aria-hidden="true"></div>
     </header>
 
-    <!-- One part at a time: showCourseTab in app.js -->
+    <!-- One part at a time: showCourseTab in courses.js -->
     <div class="course-place" data-place="lectures">
       <section id="live-now" class="panel live-now hidden" aria-labelledby="live-lectures-heading">
         <h2 id="live-lectures-heading">Live now</h2>
@@ -291,11 +295,13 @@ Documentation: 15%"></textarea><span class="hint needs-ai">The AI suggests feedb
       <section id="my-attendance" class="ax-mine hidden" aria-label="My attendance" aria-live="polite"></section>
       <!-- The slide of the class (js/live.js) -->
       <section id="live-stage" class="live-stage hidden" aria-label="Slides"></section>
+      <!-- After class: the slides this student marked (js/stuck.js) -->
+      <section id="my-marks" class="my-marks panel hidden"></section>
 
-      <!-- One tab at a time. Which tabs there are depends on the role and on whether the lecture is live: SESSION_TABS in app.js -->
+      <!-- One tab at a time. Which tabs there are depends on the role and on whether the lecture is live: SESSION_TABS in lecture.js -->
       <nav class="session-tabs" role="tablist" aria-label="Parts of the lecture"><button type="button" role="tab" id="tab-unclear" data-tab="unclear" onclick="setSessionTab('unclear')">Not understood</button><button type="button" role="tab" id="tab-attendance" data-tab="attendance" onclick="setSessionTab('attendance')">Attendance</button><button type="button" role="tab" id="tab-forum" data-tab="forum" onclick="setSessionTab('forum')">Questions</button><button type="button" role="tab" id="tab-polls" data-tab="polls" onclick="setSessionTab('polls')">Polls</button><button type="button" role="tab" id="tab-summary" data-tab="summary" onclick="setSessionTab('summary')">Summary</button><button type="button" role="tab" id="tab-practice" data-tab="practice" onclick="setSessionTab('practice')">Practice</button><button type="button" role="tab" id="tab-work" data-tab="work" onclick="setSessionTab('work')">Assignments</button></nav>
       <div class="session-extras-grid">
-        <!-- For students: the practice and the assignments of the course, moved here by showCourseParts in app.js -->
+        <!-- For students: the practice and the assignments of the course, moved here by showCourseParts in courses.js -->
         <section class="session-extra-card" data-panel="practice" role="tabpanel"></section>
         <section class="session-extra-card" data-panel="work" role="tabpanel"></section>
         <section class="session-extra-card" data-panel="unclear" role="tabpanel"><h3>What was not understood</h3><div id="unclear-box"></div></section>
@@ -452,6 +458,7 @@ Documentation: 15%"></textarea><span class="hint needs-ai">The AI suggests feedb
           </section>
           <section id="lecturer-assignment-tools" class="assignment-detail-card hidden">
             <div class="panel-head"><h3 aria-level="2">Student submissions</h3><button class="secondary-btn future-hidden" type="button" onclick="loadAssignmentSubmissions()">↻ Refresh</button></div>
+            <section id="assignment-progress" class="hw-progress hidden" aria-label="Who submitted"></section>
             <p class="assignment-help">Read the submitted files before approving a final grade. Comparisons are visible only to the lecturer.</p>
             <div id="lecturer-submissions-container" class="dynamic-list"></div>
           </section>
@@ -523,7 +530,8 @@ Documentation: 15%"></textarea><span class="hint needs-ai">The AI suggests feedb
       <button class="join-x" type="button" aria-label="Close" onclick="closeSubmitPopup()">×</button>
       <h2 id="submit-popup-title" dir="auto">Submit assignment</h2>
       <p id="submit-popup-meta">Add your files. The AI reviews your work right after you submit.</p>
-      <div id="drop-zone" class="assignment-drop"><div class="drop-icon" aria-hidden="true">↥</div><strong>Click to add files, or drop them here</strong><p>PDF, Word, ZIP or code files · up to 10 files, 50 MB in total</p><input type="file" id="student-file-upload" class="sr-file" aria-label="Files to submit" multiple accept=".pdf,.docx,.txt,.md,.zip,.py,.java,.js,.ts,.html,.json,.cpp,.c,.cs,.sql"/></div>
+      <div id="drop-zone" class="assignment-drop"><div class="drop-icon" aria-hidden="true">↥</div><strong>Click to add files, or drop them here</strong><p>Photos of your notebook, screenshots, PDF, Word, ZIP or code · up to 10 files, 50 MB in total</p><input type="file" id="student-file-upload" class="sr-file" aria-label="Files to submit" multiple accept=".pdf,.docx,.txt,.md,.zip,.py,.java,.js,.ts,.html,.json,.cpp,.c,.cs,.sql,.jpg,.jpeg,.png,.webp"/></div>
+      <p class="hint submit-paste">You can also paste a screenshot here with Ctrl+V.</p>
       <ul id="pending-files-list" class="pending-files"></ul>
       <div id="submit-revision" class="submit-revision hidden">
         <strong id="submit-revision-title">Tick what you improved</strong>
@@ -538,6 +546,8 @@ Documentation: 15%"></textarea><span class="hint needs-ai">The AI suggests feedb
   </div>
   <div id="ask-overlay" class="join-overlay hidden" role="presentation" onclick="if(event.target===this)closeAsk()"><section class="join-dialog" role="dialog" aria-modal="true" aria-labelledby="ask-title"><button class="join-x" type="button" aria-label="Close" onclick="closeAsk()">×</button><h2 id="ask-title"></h2><form id="ask-form"><label id="ask-label" for="ask-input"></label><input id="ask-input" type="text" dir="auto" autocomplete="off" required><textarea id="ask-lines" class="field-control" dir="ltr" rows="5" required hidden></textarea><p id="ask-note" class="hint"></p><div id="ask-choices" class="ask-choices hidden" role="group" aria-label="Test students"></div><div id="ask-error" class="join-error" role="alert"></div><div class="join-buttons"><button type="button" class="join-cancel" onclick="closeAsk()">Cancel</button><button id="ask-submit" type="submit" class="join-submit"></button></div></form></section></div>
 
+  <div id="sure-overlay" class="join-overlay sure-overlay hidden" role="presentation" onclick="if(event.target===this)answerSure(false)"><section class="join-dialog sure-dialog" role="alertdialog" aria-modal="true" aria-labelledby="sure-title" aria-describedby="sure-text"><h2 id="sure-title" dir="auto" data-no-translate></h2><div id="sure-text" dir="auto" data-no-translate></div><div class="join-buttons"><button id="sure-no" type="button" class="join-cancel" onclick="answerSure(false)">Cancel</button><button id="sure-yes" type="button" class="join-submit" onclick="answerSure(true)"></button></div></section></div>
+
   <div id="join-course-overlay" class="join-overlay hidden" role="presentation" onclick="if(event.target===this)closeJoinCourseDialog()"><section class="join-dialog" role="dialog" aria-modal="true" aria-labelledby="join-dialog-title"><button class="join-x" type="button" aria-label="Close" onclick="closeJoinCourseDialog()">×</button><span class="join-icon">🎓</span><h2 id="join-dialog-title">Join a course</h2><p>Enter the course code from your lecturer. The course opens after your lecturer approves the request.</p><form id="join-course-form" onsubmit="submitJoinCourse(event)"><label for="join-course-id">Course code</label><input id="join-course-id" placeholder="e.g. CRS-729" autocomplete="off" required maxlength="40"><div id="join-course-error" class="join-error" role="alert"></div><div class="join-buttons"><button type="button" class="join-cancel" onclick="closeJoinCourseDialog()">Cancel</button><button id="join-course-submit" type="submit" class="join-submit">Send request</button></div></form></section></div>
 
 <script src="/static/js/i18n/i18n.js?v=13"></script>
@@ -548,7 +558,10 @@ Documentation: 15%"></textarea><span class="hint needs-ai">The AI suggests feedb
 <script src="/static/js/i18n/i18n-parts.js?v=13"></script>
 <script src="/static/vendor/html5-qrcode.min.js"></script>
 <script src="/static/vendor/qrcode.js"></script>
+<script src="/static/js/dialogs.js?v=13"></script>
 <script src="/static/js/app.js?v=13"></script>
+<script src="/static/js/courses.js?v=13"></script>
+<script src="/static/js/lecture.js?v=13"></script>
 <script src="/static/js/sign-in.js?v=13"></script>
 <script src="/static/js/notifications.js?v=13"></script>
 <script src="/static/js/scanner.js?v=13"></script>
@@ -560,6 +573,7 @@ Documentation: 15%"></textarea><span class="hint needs-ai">The AI suggests feedb
 <script src="/static/js/homework.js?v=13"></script>
 <script src="/static/js/live.js?v=13"></script>
 <script src="/static/js/unclear.js?v=13"></script>
+<script src="/static/js/stuck.js?v=13"></script>
 <script src="/static/js/practice.js?v=13"></script>
 <script src="/static/js/course-page.js?v=13"></script>
 <script src="/static/js/studio.js?v=13"></script>

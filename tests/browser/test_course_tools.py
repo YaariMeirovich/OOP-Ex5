@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from tests.browser.conftest import COURSE, open_lecture, sideways
+from tests.browser.conftest import COURSE, agree, open_lecture, sideways
 
 PICTURE = base64.b64decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==")
 SYLLABUS = """Weekly plan
@@ -59,6 +59,7 @@ def test_a_slide_that_was_not_understood_reaches_the_lecturer(people, api, class
     assert share in lecturer.inner_text(".ls-lost") and "Noa" not in lecturer.inner_text("#live-stage")
     assert sideways(student) <= 0
     lecturer.click("#btn-end-lecture")
+    agree(lecturer)
     # After the lecture this is the first thing the lecturer sees. There is no AI here, so no topics are invented.
     row = lecturer.locator("#unclear-box .un-slide")
     row.wait_for()

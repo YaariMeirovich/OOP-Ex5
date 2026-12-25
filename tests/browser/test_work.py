@@ -215,16 +215,16 @@ def test_number_outside_the_photo_range_asks_first(people, api, server, classroo
     board.click("#qr-toggle-button")
     board.wait_for_selector("#lecturer-active-tools[data-stage=verify]")
 
-    def type_count(number, agree):
-        board.evaluate("agree => { window.confirm = text => { window.asked = text; return agree; }; }", agree)
+    def type_count(number, answer):
         board.fill("#manual-people-count", number)
         board.press("#manual-people-count", "Enter")
-        board.wait_for_function("window.asked")
+        board.wait_for_selector("#sure-overlay:not(.hidden)")
+        assert "30-33" in board.inner_text("#sure-title") + board.inner_text("#sure-text")
+        board.click(answer)
         board.wait_for_timeout(500)
-        assert "30-33" in board.evaluate("() => { const text = window.asked; window.asked = null; return text; }")
         return api(board, "GET", f"/api/sessions/{classroom.id}/live-state")["crosscheck"]["people"]
-    assert type_count("12", agree=False) is None
-    assert type_count("12", agree=True) == 12
+    assert type_count("12", "#sure-no") is None
+    assert type_count("12", "#sure-yes") == 12
 
 
 def test_late_work_and_changed_homework_are_shown(people, api, server):

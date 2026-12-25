@@ -512,8 +512,9 @@ function pollHint(poll, staff) {
       ? 'Think and vote on your own. Results appear after voting closes.'
       : 'Discuss with a classmate, then vote again. Results appear after voting closes.';
   }
-  if (!poll.allow_multiple) return '';
-  return poll.is_active && !staff ? 'Select one or more answers' : 'Multiple answers allowed';
+  const several = !poll.allow_multiple ? '' : poll.is_active && !staff ? 'Select one or more answers' : 'Multiple answers allowed';
+  const hidden = poll.is_active && !staff && !poll.results ? 'You see the results after you vote' : '';
+  return [several, hidden].filter(Boolean).join(' · ');
 }
 
 function createPollEntry(poll) {

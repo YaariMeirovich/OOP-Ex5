@@ -262,6 +262,7 @@ function renderStudentAttendance(status) {
   byId('checkin-intro').classList.toggle('hidden', !needed);
   byId('student-active-tools').classList.remove('is-done');
   closed.classList.toggle('hidden', open);
+  byId('student-active-tools').classList.toggle('is-closed', !open && !status.checked_in);  // one line, without a title
   const showing = byId('checkin-result').firstElementChild;
   const success = Boolean(showing && showing.classList.contains('ok'));
   if (!needed && !byId('camera-container').classList.contains('hidden')) stopCameraScanner();
@@ -270,7 +271,7 @@ function renderStudentAttendance(status) {
     clearCheckinCard();  // an earlier message no longer applies
     closed.classList.add('missed');
     closed.textContent = status.my_attendance?.exception ? 'Check-in is closed'  // the line below says the rest
-      : 'Attendance for this lecture is closed. You did not check in — contact your lecturer if this is a mistake.';
+      : 'Check-in is closed. If you are in class, tell your lecturer.';
   } else if (status.checked_in) {
     if (!success) showCheckedIn(null);
   } else if (success) clearCheckinCard();  // the lecturer restarted attendance: check in again

@@ -87,7 +87,8 @@ function slideMover(sessionId, send, onChange) {
   };
 }
 
-function slideUrl(sessionId, number) { return `/api/sessions/${sessionId}/slides/${number}`; }
+// revision changes when the lecturer replaces the slides, so an old picture is never shown.
+function slideUrl(sessionId, number, revision = '') { return `/api/sessions/${sessionId}/slides/${number}?r=${revision}`; }
 
 // Shows the new slide only when it has loaded, so the screen never flashes empty.
 function showSlideImage(image, url, label) {
@@ -163,6 +164,7 @@ window.SCLive = (() => {
   function close() {
     if (state) last = {id, slide: slideNow()};
     connection?.stop();
+    leaveFull();
     Object.assign(byId('live-stage'), {className: 'live-stage hidden'}).replaceChildren();
     id = connection = state = mover = browsing = parts = null;
     connected = zoomReady = false;
@@ -213,8 +215,8 @@ window.SCLive = (() => {
     if (shape !== wanted) { shape = wanted; parts = build(live, slides); box.replaceChildren(...parts.nodes); }
     const slide = slideNow();
     if (slides) {
-      showSlideImage(parts.image, slideUrl(id, slide), `Slide ${slide}`);
-      if (slide < (state.is_active && !staff() ? state.max_slide || 0 : state.slide_count)) new Image().src = slideUrl(id, slide + 1);
+      showSlideImage(parts.image, slideUrl(id, slide, state.slides_rev), `Slide ${slide}`);
+      if (slide < (state.is_active && !staff() ? state.max_slide || 0 : state.slide_count)) new Image().src = slideUrl(id, slide + 1, state.slides_rev);
       const position = `Slide ${slide} of ${state.slide_count}`;
       if (parts.said !== position) { parts.said = position; parts.position.textContent = position; }  // read aloud only when it changes
       if (parts.back) { setEnd(parts.back, slide <= 1); setEnd(parts.next, slide >= state.slide_count); }
@@ -268,6 +270,7 @@ window.SCLive = (() => {
     const head = makeNode('div', 'ls-head');
     const actions = makeNode('div', 'ls-actions');
     head.append(makeNode('h2', '', 'Slides'), actions);
+    if (slides && staff()) actions.append(replaceButton());
     made.zoom = makeNode('span', 'ls-zoom');
     actions.appendChild(made.zoom);
     made.nodes.push(head);
@@ -285,6 +288,7 @@ window.SCLive = (() => {
       made.next = iconButton('btn btn-quiet', 'next', 'Next', () => step(1), true);
       // During class only the lecturer moves the slides.
       if (live && !staff()) { made.back = made.next = null; nav.append(made.position); } else nav.append(made.back, made.position, made.next);
+      if (!staff()) nav.append(fullButton(main));
       // The lecturer moves the slides all the time, so on a laptop the buttons stand above the slide, always in sight.
       main.append(...(live && staff() ? [nav, board] : [board, nav]));
       body.appendChild(main);
@@ -333,31 +337,73 @@ window.SCLive = (() => {
     return form;
   }
 
+  /* The slide on the whole screen, with its buttons after class. A phone that cannot do it for a part of the page (iPhone)
+     gets the same as a layer over the page. */
+  function fullButton(main) {
+    const button = makeButton('btn btn-quiet btn-sm ls-full', 'Full screen', async () => {
+      if (document.fullscreenElement) return document.exitFullscreen();
+      if (main.classList.contains('is-full')) return over(false);
+      try { await main.requestFullscreen(); } catch (error) { over(true); }
+    });
+    const say = full => { button.textContent = full ? 'Exit full screen' : 'Full screen'; };
+    const over = on => {
+      main.classList.toggle('is-full', on);
+      main.popover = on ? 'manual' : null;  // above everything else on the page, whatever is around the slide
+      if (on) main.showPopover?.();
+      document.body.classList.toggle('slide-over', on);
+      say(on);
+    };
+    main.addEventListener('fullscreenchange', () => say(Boolean(document.fullscreenElement)));
+    main.leaveFull = () => over(false);
+    return button;
+  }
+  const leaveFull = () => { document.querySelector('.ls-main.is-full')?.leaveFull(); document.body.classList.remove('slide-over'); };
+  document.addEventListener('keydown', event => { if (event.key === 'Escape') leaveFull(); });
+
+  async function sendSlides(file) {
+    const form = new FormData();
+    form.append('file', file);
+    await api(`/api/sessions/${id}/slides`, {method: 'POST', form});
+  }
+  function slidesInput(onFile) {
+    const input = makeNode('input', 'sr-file');
+    Object.assign(input, {type: 'file', accept: '.pdf,.pptx', id: 'slides-file', tabIndex: -1});
+    input.setAttribute('aria-label', 'Choose slides');
+    input.addEventListener('change', () => { const file = input.files[0]; input.value = ''; if (file) onFile(file); });
+    return input;
+  }
+
+  // Other slides instead of the ones that are here. The old ones stay until the new ones are ready.
+  function replaceButton() {
+    const holder = makeNode('span', 'ls-replace'), input = slidesInput(async file => {
+      if (!await sure('Replace the slides? The new file takes the place of the old one at once. Marks and questions stay with the number of their slide.', 'Replace the slides')) return;
+      button.disabled = true;
+      button.textContent = 'Preparing the slides…';
+      try { await sendSlides(file); showToast('✓ The slides were replaced'); } catch (error) { showToast(error.message, true); }
+      button.disabled = false;
+      button.textContent = 'Replace the slides';
+    });
+    const button = makeButton('btn btn-quiet btn-sm', 'Replace the slides', () => input.click());
+    holder.append(button, input);
+    return holder;
+  }
+
   function uploadBox(live) {
     const box = makeNode('div', 'ls-upload');
-    const input = makeNode('input', 'sr-file');
-    input.type = 'file';
-    input.accept = '.pdf,.pptx';
-    input.id = 'slides-file';
-    input.setAttribute('aria-label', 'Choose slides');
-    const status = makeNode('p', 'sc-feedback');
+    const input = slidesInput(file => upload(file)), status = makeNode('p', 'sc-feedback');
     status.setAttribute('aria-live', 'polite');
     const button = makeButton('btn btn-ink', 'Choose slides', () => input.click());
     const upload = async file => {
       if (!file || button.disabled) return;
-      const form = new FormData();
-      form.append('file', file);
       button.disabled = true;
       status.classList.remove('ls-error');
       status.textContent = 'Preparing the slides. This can take a minute.';
       try {
-        await api(`/api/sessions/${id}/slides`, {method: 'POST', form});
+        await sendSlides(file);
         status.textContent = '✓ Slides are ready';
       } catch (error) { status.classList.add('ls-error'); status.textContent = error.message; }
       button.disabled = false;
-      input.value = '';
     };
-    input.addEventListener('change', () => upload(input.files[0]));
     box.addEventListener('dragover', event => { event.preventDefault(); box.classList.add('dragging'); });
     box.addEventListener('dragleave', () => box.classList.remove('dragging'));
     box.addEventListener('drop', event => { event.preventDefault(); box.classList.remove('dragging'); upload(event.dataTransfer.files[0]); });

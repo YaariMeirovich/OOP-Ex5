@@ -80,6 +80,72 @@
 .pr-actions { display: flex; flex-wrap: wrap; gap: 10px; }
 .pr-actions .row-remove { margin-inline-start: auto; }
 
+.pr-missing:empty { display: none; }
+.pr-missing { color: var(--p-bad-ink); font-weight: 600; }
+
+/* ---- The slides I marked: after class, and at the top of the practice ---- */
+.my-marks:not(.hidden), .pr-stuck { display: grid; justify-items: start; gap: 14px; }
+.pr-stuck { padding: 20px 22px 22px; border-radius: var(--p-round); background: var(--p-wait); }
+.pr-stuck h3, .my-marks h2 { font: 400 22px/1.25 var(--p-title); }
+.stuck-list { display: grid; gap: 8px; width: 100%; margin: 0; padding: 0; list-style: none; }
+.stuck-slide { display: flex; flex-wrap: wrap; gap: 2px 14px; width: 100%; min-height: 48px; padding: 12px 18px; border: 0; border-radius: var(--p-round); background: var(--p-page); color: var(--p-ink); font: inherit; text-align: start; overflow-wrap: anywhere; }
+.my-marks { padding: 18px 24px; }
+html:not(.studio) .my-marks { margin-top: 18px; }
+.stuck-lecture { width: 100%; }
+.stuck-lecture summary { width: fit-content; min-height: 44px; padding: 10px 0; font-weight: 600; cursor: pointer; }
+.my-marks .stuck-slide { background: var(--p-soft); }
+.stuck-slide:hover { box-shadow: inset 0 0 0 2px var(--p-main); }
+.stuck-note { margin: 6px 18px 4px; color: var(--p-quiet); overflow-wrap: anywhere; }
+
+/* ---- The slide on the whole screen ---- */
+/* its button stands beside the number of the slide, so it never covers the slide */
+.ls-nav:has(.ls-full) { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 14px; }
+.ls-nav:has(.ls-full) .ls-position { flex: none; min-width: 0; white-space: nowrap; }
+.ls-nav .ls-full { flex: none; min-width: 0; min-height: 44px; }
+.studio .ls-nav .ls-full:last-child { background: var(--deep); color: #fff; }
+.ls-main:is(:fullscreen, .is-full) { display: flex; flex-direction: column; margin: 0; padding: 0 0 12px; background: #0b2430; color: #fff; }
+.ls-main.is-full { position: fixed; inset: 0; z-index: 9000; width: 100%; height: 100%; max-width: none; max-height: none; border: 0; }
+.ls-main:is(:fullscreen, .is-full) .ls-board { order: 0; position: relative; flex: 1 1 0; min-height: 0; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; container-type: normal; }
+.live-stage .ls-main:is(:fullscreen, .is-full) .ls-board img { width: 100%; height: 100%; max-width: 100%; max-height: 100%; object-fit: contain; border-radius: 0; background: none; position: absolute; inset: 0; }
+.ls-main:is(:fullscreen, .is-full) .ls-nav { order: 1; margin: 12px 16px 0; }
+.slide-over { overflow: hidden; }
+
+/* ---- Yes or no ---- */
+.sure-dialog h2 { padding-inline-end: 0; }
+.join-dialog #sure-text { display: grid; gap: 10px; }
+.join-dialog #sure-text p { margin: 0; }
+.join-buttons .join-submit.is-danger { background: var(--p-bad); color: var(--p-bad-ink); }
+.join-buttons .join-submit.is-danger:hover { background: var(--p-bad-ink); color: var(--p-bad); }
+#ask-error { white-space: pre-line; overflow-wrap: anywhere; }
+
+/* ---- Assignments: until when, and for the lecturer who submitted ---- */
+.tile-words { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 16px; min-width: 0; }
+.tile-words :is(.course-assignment-title, .tile-course) { min-width: 0; overflow-wrap: anywhere; }
+.tile-words .course-assignment-title { flex-basis: 100%; text-align: start; }
+.tile-words :is(.course-assignment-due, .assignment-chip) { margin-top: 0; }
+.tile-course { color: var(--p-quiet); font-size: 15px; }
+.tile-left { font-size: 15px; font-weight: 600; }
+.tile-left.is-soon { color: var(--p-bad-ink); }
+.home-work { margin-top: 30px; }
+.home-work h2 { margin-bottom: 14px; }
+.hw-progress:not(.hidden) { display: grid; gap: 12px; margin-bottom: 18px; padding: 18px 20px; border-radius: var(--p-round); background: var(--p-soft); }
+.hw-numbers { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
+.hw-numbers .assignment-chip { margin: 0; font-size: 16px; }
+.hw-numbers .btn { margin-inline-start: auto; }
+.hw-bar { height: 12px; overflow: hidden; border-radius: 6px; background: var(--p-page); }
+.hw-bar i { display: block; height: 100%; background: var(--p-main); }
+.hw-progress summary { width: fit-content; min-height: 44px; padding: 10px 0; font-weight: 600; cursor: pointer; }
+.hw-missing { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr)); gap: 8px; margin: 0; padding: 0; list-style: none; }
+.hw-missing li { display: grid; padding: 10px 14px; border-radius: 8px; background: var(--p-page); overflow-wrap: anywhere; }
+.hw-missing small { justify-self: start; color: var(--p-quiet); font-size: 14px; }
+.hw-all { font-weight: 600; }
+
+/* ---- Check-in is closed: one line ---- */
+#session-view-section > .checkin-card.is-closed { max-width: none; padding: 0; border: 0; background: none; box-shadow: none; }
+.checkin-card.is-closed > :not(.att-student-closed) { display: none !important; }
+.checkin-card.is-closed .att-student-closed { max-width: none; margin: 0; padding: 10px 20px; font-size: 15px; text-align: start; }
+.studio .checkin-card.is-closed { margin: 10px 16px; }
+
 /* ---- The page of the course ---- */
 .cp { gap: 30px; }
 .cp-tools { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }

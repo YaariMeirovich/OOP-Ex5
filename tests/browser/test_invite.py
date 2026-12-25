@@ -4,7 +4,7 @@ import os
 import pytest
 from playwright.sync_api import expect
 
-from .conftest import Server, make_pdf
+from .conftest import Server, agree, make_pdf
 
 TEACHER_CODE, LEARNER_CODE = "teacher-code-for-tests-only", "learner-code-for-tests-only"
 
@@ -160,7 +160,6 @@ def test_public_lecturer_and_student_meet_in_a_lecture(visitor, open_site):
 
 def test_a_visitor_makes_a_course_with_a_student_and_homework(visitor, open_site):
     teacher, learner = visitor(), visitor(phone=True)
-    teacher.on("dialog", lambda dialog: dialog.accept())
     teacher.click("#try-lecturer")
     teacher.click("#btn-new-course")
     teacher.fill("#ask-input", "Algorithms")
@@ -172,6 +171,7 @@ def test_a_visitor_makes_a_course_with_a_student_and_homework(visitor, open_site
     teacher.click("#ask-submit")
     expect(teacher.locator("#course-view-section h1")).to_contain_text("Operating systems")
     teacher.click("#btn-delete-course")
+    agree(teacher)
     expect(teacher.locator("#dashboard-section")).to_be_visible()  # the course is gone, so its page closes
     teacher.evaluate("goHome()")
     card = teacher.locator(".course-card", has_text="Algorithms")
@@ -213,6 +213,7 @@ def test_a_visitor_makes_a_course_with_a_student_and_homework(visitor, open_site
     teacher.evaluate("goHome()")
     card.locator(".course-menu-btn").click()
     card.locator(".delete-course-action").click()
+    agree(teacher)
     expect(teacher.locator(".course-card")).to_have_count(1)
 
 

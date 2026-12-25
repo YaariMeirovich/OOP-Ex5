@@ -1,5 +1,5 @@
 /* The practice area of a course, for students: one question at a time, and each kind of question has its own way to answer it.
-   choice: buttons. code: a code window. text: a text field. math: a text field with signs. Text and math also take a picture. */
+   A kind is one class below, like the classes of the server (core/models/practice.py). The rest of the file treats them all the same. */
 (function () {
   const box = byId('practice'), body = makeNode('div', 'pr-body');
   const heading = makeNode('h2', '', 'Practice zone'), add = makeButton('btn btn-quiet btn-sm hidden', 'New questions', () => { creating = !creating; draw(); });
@@ -8,7 +8,6 @@
   top.append(heading, add);
   box.append(top, body);
 
-  const KINDS = {any: 'Mixed', choice: 'Multiple choice', code: 'Code', text: 'Open question', math: 'Math'};
   const RESULTS = {right: '✓ Right', partly: 'Partly right', wrong: 'Not yet'};
   let data = null, course = null, current = null, creating = false, busy = false, again = null;
   const drafts = new Map(), pictures = new Map();  // answers that were typed or chosen, and not sent
@@ -36,7 +35,8 @@
     if (!list.some(question => question.id === current)) current = (list.find(question => !solved(question)) || list[0])?.id ?? null;
     const parts = [];
     if (creating) parts.push(newForm());
-    if (!list.length && !creating) parts.push(empty());
+    else if (data.stuck.length) parts.push(stuckBox());
+    if (!list.length && !creating) parts.push(...(data.stuck.length && data.can_create ? [] : [empty()]));
     else if (list.length) parts.push(steps(list), card(list.find(question => question.id === current)));
     body.replaceChildren(...parts);
   }
@@ -48,6 +48,39 @@
         makeButton('btn btn-ink', 'Write questions for me', () => { creating = true; draw(); }));
     } else note.append(makeNode('p', 'course-empty', data.can_create ? 'There are no slides or assignments in this course yet.' : 'No practice questions yet.'));
     return note;
+  }
+
+  /* ---- Where I got stuck ---- */
+  function stuckBox() {
+    const box = makeNode('section', 'pr-stuck'), count = data.stuck.reduce((sum, lecture) => sum + lecture.slides.length, 0);
+    box.append(makeNode('h3', '', 'Topics you marked as not understood'));
+    // The newest lecture is open, and the ones before it open with a press on their name.
+    data.stuck.forEach(({session_id, title, slides}, index) => {
+      const lecture = makeNode('details', 'stuck-lecture');
+      lecture.open = index === 0;
+      lecture.append((/^Lecture #\d+$/.test(title) ? makeNode : userText)('summary', '', title), stuckTopics(slides.map(slide => ({...slide, session_id}))));
+      box.append(lecture);
+    });
+    if (data.can_create) box.append(makeButton('btn btn-ink', count === 1 ? 'Practice this topic' : 'Practice these topics', () => practiceStuck(box)));
+    return box;
+  }
+  // Questions only from the slides I marked: of one lecture, or of all of them.
+  async function practiceStuck(box, sessionId = null) {
+    const button = box.querySelector('.btn-ink'), before = button.textContent;
+    const made = work(box, () => api(path(), {method: 'POST', json: {source: 'stuck', source_id: sessionId, kind: 'any', count: 3}}));
+    button.textContent = 'The AI is writing…';
+    if (!receive(await made)) button.textContent = before;
+  }
+  // New questions arrived: the first of them comes to the screen.
+  function receive(fresh) {
+    if (!fresh) return false;
+    const before = new Set(data?.questions.map(question => question.id));
+    data = fresh;
+    creating = false;
+    current = data.questions.find(question => !before.has(question.id))?.id ?? current;
+    draw();
+    focusIfLost(body.querySelector('.pr-card h3'));
+    return true;
   }
 
   /* ---- New questions ---- */
@@ -62,22 +95,17 @@
     };
     const option = (value, text, own) => { const node = own ? userText('option', '', text) : makeNode('option', '', text); node.value = value; return node; };
     const [from, source] = field('From', 'practice-source', [option('course:', 'The whole course'), ...data.sources.map(item => option(`${item.kind}:${item.id}`, item.title, true))]);
-    const [type, kind] = field('Type', 'practice-kind', Object.entries(KINDS).map(([value, text]) => option(value, text)));
+    const [type, kind] = field('Type', 'practice-kind', [option('any', 'Mixed'), ...Object.entries(KINDS).map(([value, {name}]) => option(value, name))]);
     const make = makeNode('button', 'btn btn-ink', busy ? 'The AI is writing…' : 'Write 3 questions');
     make.type = 'submit';
     make.disabled = busy;
     form.append(from, type, make, makeButton('link-btn', 'Cancel', () => { creating = false; draw(); }));
     form.addEventListener('submit', async event => {
       event.preventDefault();
-      const [where, id] = source.value.split(':'), before = new Set(data.questions.map(question => question.id));
+      const [where, id] = source.value.split(':');
       make.textContent = 'The AI is writing…';
       const fresh = await work(form, () => api(path(), {method: 'POST', json: {source: where, source_id: id ? Number(id) : null, kind: kind.value, count: 3}}));
-      if (!fresh) { make.textContent = 'Write 3 questions'; return; }
-      data = fresh;
-      creating = false;
-      current = data.questions.find(question => !before.has(question.id))?.id ?? current;
-      draw();
-      focusIfLost(body.querySelector('.pr-card h3'));
+      if (!receive(fresh)) make.textContent = 'Write 3 questions';
     });
     return form;
   }
@@ -94,7 +122,7 @@
   }
 
   async function remove(question, node) {
-    if (!confirm('Remove this question?')) return;
+    if (!await sure('Remove this question?', 'Remove', {danger: true})) return;
     if (await work(node, () => api(`/api/practice/${question.id}`, {method: 'DELETE'}))) { data = null; await load(); }
   }
 
@@ -113,20 +141,12 @@
 
   function solutionOf(question) {
     const part = makeNode('div', 'pr-solution');
-    part.append(makeNode('h4', '', 'Solution'), question.kind === 'code' ? codeBlock(question.solution) : userText('p', '', question.solution));
+    part.append(makeNode('h4', '', 'Solution'), KINDS[question.kind].text(question.solution));
     return part;
   }
-  function codeBlock(text) {
-    const pre = makeNode('pre', '', text);
-    pre.dir = 'ltr';
-    pre.tabIndex = 0;
-    pre.setAttribute('data-no-translate', '');
-    return pre;
-  }
-
   function card(question) {
     const node = makeNode('article', 'pr-card'), from = makeNode('p', 'pr-from');
-    from.append(makeNode('span', '', KINDS[question.kind]));
+    from.append(makeNode('span', '', KINDS[question.kind].name));
     if (question.source) from.append(userText('span', '', question.source));
     if (question.slide && question.session_id) from.append(makeButton('link-btn', `Slide ${question.slide}`, async () => {
       try { await openLecture(question.session_id); SCLive.show(question.slide); } catch (error) { showToast(error.message, true); }
@@ -135,7 +155,7 @@
     title.tabIndex = -1;
     node.append(from, title);
     const done = Boolean(question.answer) && again !== question.id;
-    node.append(done ? result(question) : answerForm(question));
+    node.append(done ? result(question) : KINDS[question.kind].form(question));
     if (question.by_ai) node.append(makeNode('p', 'sc-hint', 'Written by AI. If something looks wrong, ask your lecturer.'));
     return node;
   }
@@ -150,42 +170,84 @@
   }
   const send = (node, question, where, options) => work(node, () => api(`/api/practice/${question.id}/${where}`, {method: 'POST', ...options})).then(show);
 
-  function answerForm(question) {
-    const form = makeNode('form', 'pr-answer');
-    if (question.kind === 'choice') {
-      question.options.forEach((text, index) => form.append(makeButton('pr-option', null, () => send(form, question, 'answer', {json: {option: index}}))));
-      form.querySelectorAll('.pr-option').forEach((button, index) => button.replaceChildren(userText('span', '', question.options[index])));
+  /* ---- The kinds of questions ---- */
+  class OpenQuestion {
+    name = 'Open question';
+    rows = 5;
+    takesPicture = true;
+    compares = true;          // without a check by the AI, the student compares with the solution
+    text(words) { return userText('p', '', words); }        // the answer or the solution, as it is shown
+    fieldClass = 'field-control';
+    tools(field) { field.dir = 'auto'; field.placeholder = 'Write your answer here'; return [field]; }
+
+    form(question) {
+      const form = makeNode('form', 'pr-answer'), field = makeNode('textarea', this.fieldClass);
+      Object.assign(field, {maxLength: 8000, rows: this.rows, value: drafts.get(question.id) ?? question.answer?.text ?? ''});
+      field.setAttribute('aria-label', 'Your answer');
+      field.addEventListener('input', () => { drafts.set(question.id, field.value); missing.textContent = ''; });
+      const missing = makeNode('p', 'pr-missing'), check = makeNode('button', 'btn btn-ink', data.can_create ? 'Check my answer' : 'Compare with the solution');
+      missing.setAttribute('role', 'alert');
+      check.type = 'submit';
+      form.addEventListener('submit', event => {
+        event.preventDefault();
+        const picture = pictures.get(question.id);
+        if (picture) {
+          const photo = new FormData();
+          photo.append('file', picture);
+          photo.append('text', field.value);
+          send(form, question, 'photo', {form: photo});
+        } else if (field.value.trim()) send(form, question, 'answer', {json: {text: field.value}});
+        else { missing.textContent = 'Write an answer first'; field.focus(); }
+      });
+      form.append(...this.tools(field));
+      if (this.takesPicture && data.can_create) form.append(pictureBox(question, form));
+      form.append(missing, check);
       return form;
     }
-    const field = makeNode('textarea', question.kind === 'code' ? 'pr-code' : 'field-control');
-    Object.assign(field, {maxLength: 8000, rows: question.kind === 'code' ? 10 : 5, value: drafts.get(question.id) ?? question.answer?.text ?? ''});
-    field.setAttribute('aria-label', 'Your answer');
-    field.addEventListener('input', () => drafts.set(question.id, field.value));
-    const check = makeNode('button', 'btn btn-ink', data.can_create ? 'Check my answer' : 'Compare with the solution');
-    check.type = 'submit';
-    form.addEventListener('submit', event => {
-      event.preventDefault();
-      const picture = pictures.get(question.id);
-      if (picture) {
-        const photo = new FormData();
-        photo.append('file', picture);
-        photo.append('text', field.value);
-        send(form, question, 'photo', {form: photo});
-      } else if (field.value.trim()) send(form, question, 'answer', {json: {text: field.value}});
-      else field.focus();
-    });
-    if (question.kind === 'code') form.append(codeEditor(field));
-    else {
-      field.dir = 'auto';
-      field.placeholder = 'Write your answer here';
-      if (question.kind === 'math') form.append(mathKeys(field));
-      form.append(field);
-      if (data.can_create) form.append(pictureBox(question, form));
+    answered({answer}) {
+      if (!answer.text) return [];
+      const mine = makeNode('div', 'pr-mine');
+      mine.append(makeNode('h4', '', 'Your answer'), this.text(answer.text));
+      return [mine];
     }
-    form.append(check);
-    return form;
   }
 
+  class MathQuestion extends OpenQuestion {
+    name = 'Math';
+    tools(field) { return [mathKeys(field), ...super.tools(field)]; }
+  }
+
+  class CodeQuestion extends OpenQuestion {
+    name = 'Code';
+    rows = 10;
+    takesPicture = false;
+    fieldClass = 'pr-code';
+    text(words) { return codeBlock(words); }
+    tools(field) { return [codeEditor(field)]; }
+  }
+
+  class ChoiceQuestion extends OpenQuestion {
+    name = 'Multiple choice';
+    compares = false;
+    form(question) {
+      const form = makeNode('form', 'pr-answer');
+      question.options.forEach((text, index) => {
+        const button = makeButton('pr-option', '', () => send(form, question, 'answer', {json: {option: index}}));
+        button.append(userText('span', '', text));
+        form.append(button);
+      });
+      return form;
+    }
+    answered({options, answer, correct_option}) {
+      const list = makeNode('ul', 'pr-options');
+      options.forEach((text, index) => list.append(userText('li', index === correct_option ? 'right' : index === answer.option ? 'wrong' : '', text)));
+      return [list];
+    }
+  }
+
+  const KINDS = {choice: new ChoiceQuestion(), code: new CodeQuestion(), text: new OpenQuestion(), math: new MathQuestion()};
+
+  /* ---- The tools of an answer ---- */
   // Line numbers, a fixed-width font, Tab for an indent, and Enter keeps the indent of the line.
   function codeEditor(field) {
     const editor = makeNode('div', 'pr-editor'), numbers = makeNode('div', 'pr-lines'), bar = makeNode('div', 'pr-window');
@@ -261,24 +323,25 @@
     return bar;
   }
 
+  function codeBlock(text) {
+    const pre = makeNode('pre', '', text);
+    pre.dir = 'ltr';
+    pre.tabIndex = 0;
+    pre.setAttribute('data-no-translate', '');
+    return pre;
+  }
+
+  /* ---- After the answer ---- */
   function result(question) {
     const {answer} = question, node = makeNode('div', `pr-result ${answer.result || ''}`);
     node.tabIndex = -1;
     if (answer.result) node.append(makeNode('strong', 'pr-verdict', RESULTS[answer.result]));
-    if (question.kind === 'choice') {
-      const list = makeNode('ul', 'pr-options');
-      question.options.forEach((text, index) => list.append(userText('li', index === question.correct_option ? 'right' : index === answer.option ? 'wrong' : '', text)));
-      node.append(list);
-    } else if (answer.text) {
-      const mine = makeNode('div', 'pr-mine');
-      mine.append(makeNode('h4', '', 'Your answer'), question.kind === 'code' ? codeBlock(answer.text) : userText('p', '', answer.text));
-      node.append(mine);
-    }
+    node.append(...KINDS[question.kind].answered(question));
     if (answer.feedback) node.append(userText('p', 'pr-feedback', answer.feedback));
     if (question.solution) node.append(solutionOf(question));
     const actions = makeNode('div', 'pr-actions'), left = data.questions.filter(item => !solved(item) && item.id !== question.id);
     // Without a check by the AI the student compares, and says how it went.
-    if (!answer.result && question.kind !== 'choice') {
+    if (!answer.result && KINDS[question.kind].compares) {
       node.append(makeNode('p', 'pr-ask', 'Compare your answer with the solution. Did you get it?'));
       actions.append(makeButton('btn btn-ink', 'Yes, I got it', () => send(node, question, 'self', {json: {right: true}})),
         makeButton('btn btn-quiet', 'Not completely', () => send(node, question, 'self', {json: {right: false}})));
@@ -294,6 +357,13 @@
     return node;
   }
 
+  // After class: "Practice these topics" beside the slides I marked (unclear.js) opens the practice and writes the questions.
+  document.addEventListener('sc:practice-stuck', async ({detail}) => {
+    setSessionTab('practice');
+    await load();
+    const box = body.querySelector('.pr-stuck');
+    if (box?.querySelector('.btn-ink')) practiceStuck(box, detail.sessionId);
+  });
   document.addEventListener('sc:course', load);
   document.addEventListener('sc:tab', ({detail}) => { if (detail.name === 'practice') load(); });
   document.addEventListener('sc:course-tab', ({detail}) => { if (detail.name === 'practice' && data) load(); });

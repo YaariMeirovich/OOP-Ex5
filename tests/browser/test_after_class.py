@@ -3,7 +3,7 @@ import re
 
 import pytest
 
-from tests.browser.conftest import COURSE, open_lecture, sideways
+from tests.browser.conftest import COURSE, agree, open_lecture, sideways
 
 LAPTOP = {"width": 1366, "height": 768}
 PLACE = "node => { const {top, bottom} = node.getBoundingClientRect(); return [top, bottom, innerHeight]; }"
@@ -48,6 +48,7 @@ def test_the_attendance_after_class_says_what_was_measured(people, api, classroo
     everybody = "מתוך 3 סטודנטים בקורס" if hebrew else "of 3 students in the course"
     lecturer.wait_for_function("text => document.querySelector('#checkin-share-text').textContent === text", arg=everybody)
     lecturer.evaluate("void endLecture()")
+    agree(lecturer)
     lecturer.wait_for_selector("#session-header:not(.live)")
     lecturer.click("#tab-attendance")
     lecturer.wait_for_selector("#summary-count-text:visible")
@@ -64,6 +65,7 @@ def test_after_class_the_desk_opens_at_its_top(people, api, classroom):
     open_lecture(lecturer, classroom.id)
     lecturer.wait_for_function("scrollTo({top: 500, behavior: 'instant'}) || scrollY > 200")
     lecturer.evaluate("void endLecture()")
+    agree(lecturer)
     lecturer.wait_for_selector("#session-header:not(.live)")
     lecturer.wait_for_timeout(1000)
     assert lecturer.evaluate("[scrollY, document.activeElement.id]") == [0, "lecture-title"]
@@ -138,10 +140,10 @@ def test_the_note_about_an_unreadable_file_stands_apart(people, api, server, heb
 def test_the_delete_question_speaks_about_lectures(people):
     lecturer = people("lecturer@example.com")
     asked = []
-    lecturer.on("dialog", lambda dialog: asked.append(dialog.message))
     lecturer.route("**/api/courses/*", lambda route: route.abort())  # nothing is deleted here
     for _ in range(2):
-        lecturer.evaluate("deleteCourse({title: 'Trees', course_id: 'CRS-1'})")
+        lecturer.evaluate("void deleteCourse({title: 'Trees', course_id: 'CRS-1'})")
+        asked.append(agree(lecturer))
         lecturer.evaluate("SC_I18N.toggle()")
     assert "its lectures, assignments" in asked[0] and "session" not in asked[0]
     assert "ההרצאות" in asked[1] and "delete" not in asked[1]

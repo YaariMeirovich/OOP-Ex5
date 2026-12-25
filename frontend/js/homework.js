@@ -10,6 +10,81 @@ function reviewTitle(text) {
 let pendingFiles = [];
 let currentAssignmentMeta = null;   // {id, title, due_date, submitted}
 
+/* One assignment in a list: its name, until when, and where it stands. A student sees their own state, and the lecturer
+   sees how many submitted. On the home page the name of the course is there too. */
+function assignmentTile(assignment, {inCourse = true} = {}) {
+  const tile = makeNode('button', 'course-assignment-tile'), words = makeNode('span', 'tile-words'), mine = assignment.my_submission;
+  tile.type = 'button';
+  words.append(userText('strong', 'course-assignment-title', assignment.title));
+  if (!inCourse) words.append(userText('small', 'tile-course', assignment.course_title));
+  const due = mine?.revision_due || assignment.due_date, asked = mine?.revision && !mine.revision_due;
+  words.append(makeNode('small', 'course-assignment-due', mine?.revision_due ? `Revision due: ${due}` : `${asked ? 'Original due date' : 'Due'}: ${due}`));
+  if (needsWork(assignment)) words.append(...timeLeft(due));
+  words.append(...(assignment.progress ? progressChips(assignment.progress) : [myState(mine)]));
+  tile.append(words, Object.assign(makeNode('span', 'tile-chevron', '›'), {ariaHidden: 'true'}));
+  tile.addEventListener('click', () => {
+    if (!inCourse) { currentCourseId = assignment.course_id; currentCourseTitle = assignment.course_title; currentCourseDescription = ''; }
+    openAssignmentView(assignment.id, assignment.title);
+  });
+  return tile;
+}
+const chip = (kind, text) => makeNode('span', `assignment-chip ${kind}`, text);
+function myState(mine) {
+  if (!mine) return chip('todo', 'Not submitted');
+  return chip(mine.revision ? 'todo' : mine.graded ? 'graded' : 'done', [mine.grade != null && `Grade: ${mine.grade}`,
+    mine.revision ? 'Revision requested' : !mine.graded && (mine.grade != null ? 'New version waiting' : 'Waiting for grade')].filter(Boolean).join(' · '));
+}
+function progressChips({students, submitted, waiting}) {
+  return [chip('done', `${submitted} of ${students} submitted`), ...(waiting ? [chip('todo', waiting === 1 ? '1 waits for a grade' : `${waiting} wait for a grade`)] : [])];
+}
+// Something is still expected from this student. For the lecturer: the assignment is still open.
+const needsWork = ({progress, my_submission: mine, due_date}) => (progress ? due_date >= today() : !mine || mine.revision);
+function timeLeft(due) {
+  const days = Math.round((new Date(`${due}T12:00`) - new Date(`${today()}T12:00`)) / 86400000);
+  if (days > 14) return [];
+  return [makeNode('small', `tile-left${days < 2 ? ' is-soon' : ''}`, days < 0 ? 'The due date has passed' : days === 0 ? 'Today' : days === 1 ? 'Tomorrow' : `${days} days left`)];
+}
+
+/* The home page: what is still open in all my courses, the nearest date first. Finished work stays inside its course. */
+function showWorkAtHome(assignments) {
+  const open = assignments.filter(row => needsWork(row) || row.due_date >= today() || row.progress?.waiting)
+    .sort((a, b) => (a.due_date < today()) - (b.due_date < today()) || a.due_date.localeCompare(b.due_date));
+  const list = byId('home-work-list'), signature = JSON.stringify([open, today()]);
+  byId('home-work').classList.toggle('hidden', !open.length);
+  if (list.dataset.signature === signature) return;
+  list.dataset.signature = signature;
+  list.replaceChildren(...open.map(row => assignmentTile(row, {inCourse: false})));
+}
+
+/* For the lecturer, above the submissions: how many submitted, who did not, and a file with the grades. */
+async function loadAssignmentProgress() {
+  const id = currentAssignmentId, box = byId('assignment-progress');
+  if (box.dataset.assignment !== String(id)) { box.classList.add('hidden'); box.dataset.assignment = id; delete box.dataset.signature; }
+  try {
+    const progress = await api(`/api/assignments/${id}/progress`), signature = JSON.stringify(progress);
+    if (id !== currentAssignmentId || box.dataset.signature === signature) return;
+    box.dataset.signature = signature;
+    const {missing, students, submitted} = progress, bar = makeNode('div', 'hw-bar'), fill = makeNode('i'), top = makeNode('div', 'hw-numbers');
+    fill.style.width = `${students ? Math.round(submitted * 100 / students) : 0}%`;
+    bar.append(fill);
+    const download = makeButton('btn btn-quiet btn-sm', '↓ Grades (Excel)', () => downloadExcel(download, `/api/assignments/${id}/grades-report`, `grades_${id}.xlsx`));
+    top.append(...progressChips(progress), download);
+    box.replaceChildren(top, bar);
+    if (missing.length) {
+      const list = makeNode('ul', 'hw-missing'), who = makeNode('details');
+      list.append(...missing.map(({name, email}) => {
+        const row = makeNode('li');
+        row.append(userText('strong', '', name || email));
+        if (name) row.append(Object.assign(userText('small', '', email), {dir: 'ltr'}));
+        return row;
+      }));
+      who.append(makeNode('summary', '', `Still missing (${missing.length})`), list);
+      box.append(who);
+    } else if (students) box.append(makeNode('p', 'hw-all', '✓ Everyone submitted'));
+    box.classList.remove('hidden');
+  } catch (error) { console.warn('Could not load who submitted:', error); }
+}
+
 async function loadAssignmentsForCourse() {
   const courseId = currentCourseId;
   const container = byId('assignments-list');
@@ -22,25 +97,7 @@ async function loadAssignmentsForCourse() {
     container.dataset.signature = signature;
     container.replaceChildren();
     if (!assignments.length) { container.innerHTML = '<div class="course-empty">No assignments have been posted yet.</div>'; return; }
-    assignments.forEach(assignment => {
-      const item = document.createElement('button');
-      item.type = 'button';
-      item.className = 'course-assignment-tile';
-      item.innerHTML = '<span style="display:flex;align-items:center;gap:10px;min-width:0;"><span class="assignment-mini-icon">▧</span><span style="min-width:0;"><strong class="course-assignment-title" data-no-translate dir="auto"></strong><small class="course-assignment-due" style="display:block;"></small></span></span><span class="tile-chevron" aria-hidden="true">›</span>';
-      item.querySelector('.course-assignment-title').textContent = assignment.title;
-      item.querySelector('.course-assignment-due').textContent = `${assignment.my_submission?.revision ? 'Original due date' : 'Due'}: ${assignment.due_date}`;
-      if (currentUser.role === 'student') {
-        const mine = assignment.my_submission;
-        const chip = document.createElement('span');
-        chip.className = 'assignment-chip ' + (!mine || mine.revision ? 'todo' : mine.graded ? 'graded' : 'done');
-        chip.textContent = !mine ? 'Not submitted' : [mine.grade != null && `Grade: ${mine.grade}`,
-          mine.revision ? 'Revision requested' : !mine.graded && (mine.grade != null ? 'New version waiting' : 'Waiting for grade')]
-          .filter(Boolean).join(' · ');
-        item.querySelector('.course-assignment-due').after(chip);
-      }
-      item.addEventListener('click', () => openAssignmentView(assignment.id, assignment.title));
-      container.appendChild(item);
-    });
+    container.replaceChildren(...assignments.map(assignment => assignmentTile(assignment)));
   } catch (error) {
     if (container.dataset.signature) return;  // keep the last list during a short network problem
     container.innerHTML = '<div class="course-empty">Unable to load assignments.</div>';
@@ -79,7 +136,7 @@ async function createCourseAssignment(event) {
     status.textContent = 'Enter a title, due date, and either instructions or an assignment document.';
     return;
   }
-  if (dueDate < today() && !confirm('This due date has passed, so every submission will be late. Publish anyway?')) return;
+  if (dueDate < today() && !await sure('This due date has passed, so every submission will be late. Publish anyway?', 'Publish assignment')) return;
   const body = new FormData();
   body.append('title',title);
   body.append('description',description);
@@ -258,7 +315,7 @@ function displayMySubmission(data) {
     wait.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3h10M7 21h10M8 3c0 5 8 5 8 9s-8 4-8 9M16 3c0 5-8 5-8 9"/></svg>';
     const text = el('div');
     text.append(el('strong', '', unreadable ? 'Your file could not be read' : previous ? 'Your new version is waiting for your lecturer' : 'Waiting for your lecturer\'s grade'),
-      el('p', '', unreadable ? (data.ai_error || 'Submit it as PDF, DOCX, ZIP or source files.')
+      el('p', '', unreadable ? (data.ai_error || 'Submit it as PDF, DOCX, ZIP, a picture or source files.')
         : previous ? 'Your approved grade below counts until your lecturer approves the new version.'
         : 'Your work was submitted. Your grade and feedback appear here after your lecturer approves them.'),
       el('small', '', data.file_url ? `Submitted file: ${data.file_url}` : ''));
@@ -337,7 +394,7 @@ async function saveEditedAssignment(event) {
 
 async function deleteCurrentAssignment() {
   const title = byId('assignment-view-title').textContent;
-  if (!confirm(`Delete "${title}"?\n\nAll student submissions, AI reviews and grades for this assignment will be deleted too. This cannot be undone.`)) return;
+  if (!await sure(`Delete "${title}"?\n\nAll student submissions, AI reviews and grades for this assignment will be deleted too. This cannot be undone.`, 'Delete assignment', {danger: true})) return;
   try {
     const data = await api(`/api/assignments/${currentAssignmentId}`, {method: 'DELETE'});
     currentAssignmentId = null;
@@ -438,6 +495,15 @@ function addPendingFiles(list) {
   renderPendingFiles();
 }
 
+// A screenshot has the same name every time it is pasted, so each gets the next number.
+document.addEventListener('paste', event => {
+  if (byId('submit-assignment-overlay').classList.contains('hidden')) return;
+  const files = [...event.clipboardData.files];
+  if (!files.length) return;
+  event.preventDefault();
+  addPendingFiles(files.map((file, index) => (file.name === 'image.png' ? new File([file], `screenshot-${pendingFiles.length + index + 1}.png`, {type: file.type}) : file)));
+});
+
 function renderPendingFiles() {
   const ul = byId('pending-files-list'); ul.replaceChildren();
   pendingFiles.forEach((f, i) => {
@@ -485,7 +551,7 @@ async function submitAssignment() {
     if (currentAssignmentId !== m.id || byId('assignment-view-section').classList.contains('hidden')) openAssignmentView(m.id, m.title);
     else await Promise.all([loadMyAssignmentSubmission(), loadAssignmentFeedbackForum()]);
     loadNotifications();
-    showToast(data.ai_status === 'pending_content' ? (data.ai_error || 'Your file could not be read. Submit it as PDF, DOCX, ZIP or source files.')
+    showToast(data.ai_status === 'pending_content' ? (data.ai_error || 'Your file could not be read. Submit it as PDF, DOCX, ZIP, a picture or source files.')
       : keepsGrade ? '✓ Submitted. Your last approved grade stays until your lecturer approves the new version.' : '✓ Submitted. Your grade appears after your lecturer approves it.', data.ai_status === 'pending_content');
   } catch (e) { showToast(e.message, true); }
   finally { btn.disabled = false; renderPendingFiles(); }
@@ -514,6 +580,7 @@ async function loadAssignmentFeedbackForum() {
 
 async function loadAssignmentSubmissions() {
   if (currentUser.role!=='lecturer') return;
+  loadAssignmentProgress();
   // Do not redraw a card while the lecturer types in it.
   const typing=document.activeElement?.closest('.sub-grade, .revision-request') && document.activeElement.matches('input, textarea');
   if (typing && byId('lecturer-submissions-container').dataset.signature) return;

@@ -68,7 +68,7 @@ function drawProjector() {
   byId('pj-poll').classList.toggle('hidden', !pollShown);
   byId('pj-title').classList.toggle('hidden', pollShown || slideShown);
 
-  if (slideShown) showSlideImage(byId('pj-slide'), slideUrl(projector.session, slide), `Slide ${slide}`);
+  if (slideShown) showSlideImage(byId('pj-slide'), slideUrl(projector.session, slide, state.slides_rev), `Slide ${slide}`);
   byId('pj-position').classList.toggle('hidden', !slideShown);
   byId('pj-position').textContent = `Slide ${slide} of ${state.slide_count}`;
   byId('pj-title').querySelector('h1').textContent = state.title || state.course_title;

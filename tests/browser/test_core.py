@@ -8,7 +8,7 @@ import time
 import pytest
 from PIL import Image
 
-from .conftest import COURSE, ROOT, open_checkin, open_lecture, read_qr, sideways
+from .conftest import COURSE, ROOT, agree, open_checkin, open_lecture, read_qr, sideways
 
 
 @pytest.mark.parametrize("phone", [False, True], ids=["desktop", "phone"])
@@ -132,8 +132,7 @@ def test_look_switches_while_the_lecture_runs(people, api, server, classroom):
 
 
 def test_lecturer_page_hides_names_and_ends_once(people, api, classroom):
-    board, questions = classroom.lecturer, []
-    board.on("dialog", lambda dialog: questions.append(dialog.message))
+    board = classroom.lecturer
     open_lecture(board, classroom.id)
     link = read_qr(board, "#live-qr-img")
     assert board.locator("button:visible", has_text="Project").count() == 1
@@ -149,10 +148,10 @@ def test_lecturer_page_hides_names_and_ends_once(people, api, classroom):
     with board.context.expect_page() as window:
         board.click("#btn-project")
     assert window.value.url.endswith(f"/projector#{classroom.id}")
-    questions.clear()
     board.click("#btn-end-lecture")
+    question = agree(board)
     board.wait_for_selector("#btn-delete-lecture:not(.hidden)")
-    assert len(questions) == 1 and "cannot be reopened" in questions[0] and "headcount" in questions[0]
+    assert "cannot be reopened" in question and "headcount" in question and board.is_hidden("#sure-overlay")
     window.value.wait_for_selector("text=The lecture has ended")
 
 

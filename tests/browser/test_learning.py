@@ -49,7 +49,7 @@ def test_only_the_lecturer_moves_the_slides(people, api, server, classroom):
     student = people(STUDENTS[0], phone=True)
     open_lecture(student, classroom.id)
     student.wait_for_function("SCLive.view().slide === 3")
-    assert student.locator(".ls-nav button").count() == 0 and "3" in student.inner_text(".ls-position")
+    assert student.locator(".ls-nav button:not(.ls-full)").count() == 0 and "3" in student.inner_text(".ls-position")
     student.keyboard.press("ArrowLeft")
     student.evaluate("SCLive.show(1)")
     student.wait_for_timeout(300)
@@ -64,7 +64,7 @@ def test_only_the_lecturer_moves_the_slides(people, api, server, classroom):
     assert student.input_value(".ls-note input") == "Why the top?" and student.input_value("#forum-slide") == "3"
     student.keyboard.press("Enter")
     student.wait_for_function("document.querySelector('.ls-note').classList.contains('hidden')")
-    assert api(student, "GET", f"/api/sessions/{classroom.id}/unclear") == {"mine": [{"slide": 3, "note": "Why the top?"}]}
+    assert api(student, "GET", f"/api/sessions/{classroom.id}/unclear") ["mine"] == [{"slide": 3, "title": "", "note": "Why the top?"}]
     assert student.request.get(f"{server.url}/api/sessions/{classroom.id}/slides/5").status == 403  # not shown yet
     # After class everybody moves freely.
     classroom.lecturer.request.post(f"{server.url}/api/sessions/{classroom.id}/close", data={"approve_mismatch": True})

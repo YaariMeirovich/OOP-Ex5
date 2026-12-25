@@ -109,9 +109,9 @@
     const ok = makeNode('button', 'btn btn-ink btn-sm', 'Save'), row = makeNode('div', 'cp-tools');
     ok.type = 'submit';
     row.append(ok, makeButton('btn btn-quiet btn-sm', 'Cancel', () => { editing = null; draw(); }),
-      makeButton('btn btn-quiet btn-sm row-remove', 'Remove', () => {
+      makeButton('btn btn-quiet btn-sm row-remove', 'Remove', async () => {
         if (page.sections.length === 1) return showToast('The page needs at least one part.', true);
-        if (confirm('Remove this part from the page?')) save(form, page.sections.filter((_, at) => at !== index), page.published, '✓ Saved');
+        if (await sure('Remove this part from the page?', 'Remove', {danger: true})) save(form, page.sections.filter((_, at) => at !== index), page.published, '✓ Saved');
       }));
     form.append(title, lines, makeNode('p', 'sc-hint', 'One line for each item. Text after a colon stands beside it, for example: Week 1: Stacks'), row);
     form.addEventListener('submit', event => {

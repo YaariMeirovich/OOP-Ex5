@@ -1,0 +1,181 @@
+"""What a lecturer and a student do most days: slides, votes, topics to practice again, and who submitted the homework."""
+import io
+import re
+from pathlib import Path
+
+import openpyxl
+import pytest
+from PIL import Image
+from playwright.sync_api import expect
+
+from .conftest import COURSE, agree, make_pdf, open_checkin, open_lecture
+
+STUDENT = "student@example.com"
+
+
+def picture():
+    file = io.BytesIO()
+    Image.new("RGB", (900, 600), "white").save(file, "PNG")
+    return file.getvalue()
+
+
+@pytest.fixture
+def homework(people, server):
+    """An assignment of the demo course, and the page of its lecturer."""
+    lecturer = people("lecturer@example.com")
+    answer = lecturer.request.post(f"{server.url}/api/courses/{COURSE}/assignments", multipart={
+        "title": "Recursion exercise", "description": "Solve it on paper", "due_date": "2030-03-01"})
+    assert answer.ok, answer.text()
+    return lecturer, answer.json()["assignment_id"]
+
+
+@pytest.mark.parametrize("hebrew", [False, True], ids=["en", "he"])
+def test_a_new_file_takes_the_place_of_the_slides(people, api, classroom, hebrew):
+    classroom.slides(5)
+    student = people(STUDENT, phone=True)
+    lecturer = classroom.lecturer
+    if hebrew:
+        lecturer.evaluate("SC_I18N.toggle()")
+    open_lecture(lecturer, classroom.id)
+    open_lecture(student, classroom.id)
+    before = student.wait_for_selector(".ls-board img").get_attribute("src")
+    lecturer.set_input_files(".ls-replace input", files=[{"name": "new.pdf", "mimeType": "application/pdf", "buffer": make_pdf(2)}])
+    question = agree(lecturer)
+    assert ("להחליף את המצגת?" if hebrew else "Replace the slides?") in question
+    assert not hebrew or not re.search("[a-z]{3}", question)
+    student.wait_for_function("before => document.querySelector('.ls-board img').getAttribute('src') !== before", arg=before)
+    expect(student.locator(".ls-position")).to_contain_text("2")  # the new file has two slides
+    assert student.locator(".ls-replace").count() == 0
+    student.wait_for_function("document.querySelector('.ls-board img').naturalWidth > 100")
+
+
+def test_a_student_sees_the_slide_on_the_whole_screen(people, api, classroom):
+    classroom.slides(3)
+    student = people(STUDENT, phone=True)
+    student.evaluate("() => { Element.prototype.requestFullscreen = () => Promise.reject(new Error('not on an iPhone')); }")
+    open_lecture(student, classroom.id)
+    student.click(".ls-full")
+    box = student.locator(".ls-main").bounding_box()
+    assert (box["x"], box["y"], box["width"], box["height"]) == (0, 0, 375, 780)
+    api(classroom.lecturer, "POST", f"/api/sessions/{classroom.id}/slide", {"slide": 2})  # the class goes on
+    student.wait_for_function("SCLive.view().slide === 2")
+    assert student.locator(".ls-main.is-full").count() == 1
+    student.click(".ls-full")
+    assert student.locator(".ls-main.is-full").count() == 0 and student.locator("body.slide-over").count() == 0
+
+
+def test_a_student_sees_the_results_after_the_vote(people, api, classroom):
+    api(classroom.lecturer, "POST", f"/api/sessions/{classroom.id}/polls", {"question": "Ready?", "options": ["Yes", "No"]})
+    first, second = people(STUDENT, phone=True), people("student2@example.com", phone=True, hebrew=True)
+    for page in (first, second):
+        open_lecture(page, classroom.id)
+        page.click("#tab-polls")
+        page.wait_for_selector("#session-polls-list button.sc-poll-option")
+    first.click("#session-polls-list button.sc-poll-option >> nth=0")
+    expect(first.locator("#session-polls-list")).to_contain_text("100%")
+    expect(second.locator("#session-polls-list")).to_contain_text("התוצאות יוצגו אחרי שתצביעו")
+    assert "%" not in second.inner_text("#session-polls-list")
+    second.click("#session-polls-list button.sc-poll-option >> nth=1")
+    expect(second.locator("#session-polls-list")).to_contain_text("50%")
+    expect(first.locator("#session-polls-list")).to_contain_text("50%")
+
+
+@pytest.mark.parametrize("hebrew", [False, True], ids=["en", "he"])
+def test_what_i_did_not_understand_waits_for_me_after_class(people, api, classroom, hebrew):
+    classroom.slides(3)
+    student = people(STUDENT, phone=True, hebrew=hebrew)
+    api(classroom.lecturer, "POST", f"/api/sessions/{classroom.id}/slide", {"slide": 2})
+    open_lecture(student, classroom.id)
+    student.wait_for_function("SCLive.view().slide === 2")
+    student.click(".ls-pulse")
+    student.fill(".ls-note input", "Why the top?")
+    student.click(".ls-note button")
+    student.wait_for_timeout(300)
+    assert student.is_hidden("#my-marks")  # during class the slide itself is on the screen
+    api(classroom.lecturer, "POST", f"/api/sessions/{classroom.id}/close", {"approve_mismatch": True})
+    student.wait_for_selector("#my-marks:not(.hidden)")
+    text = student.inner_text("#my-marks")
+    assert "Why the top?" in text and ("מה לא הבנתי" if hebrew else "What I did not understand") in text
+    student.click("#my-marks .stuck-slide")
+    student.wait_for_function("SCLive.view().slide === 2")
+    student.evaluate("id => openCourseView(id)", COURSE)
+    student.click("#course-tabs [data-go=practice]")
+    expect(student.locator(".pr-stuck .stuck-lecture[open]")).to_contain_text("Why the top?")
+    lecturer = classroom.lecturer
+    open_lecture(lecturer, classroom.id)
+    assert lecturer.is_hidden("#my-marks")
+
+
+def test_a_closed_check_in_is_one_line(people, api, classroom):
+    api(classroom.lecturer, "POST", f"/api/sessions/{classroom.id}/qr-control", {"enabled": False})
+    student = people(STUDENT, phone=True, hebrew=True)
+    open_checkin(student, classroom.id)
+    line = student.wait_for_selector("#student-attendance-closed:not(.hidden)")
+    assert line.inner_text() == "הרישום נסגר. אם אתם בכיתה, פנו למרצה."
+    assert student.is_hidden("#student-active-tools h2")
+    assert student.locator("#student-active-tools").bounding_box()["height"] < 90
+
+
+def test_the_home_page_lists_the_homework(people, homework):
+    lecturer, _ = homework
+    student = people(STUDENT, phone=True, hebrew=True)
+    tile = student.locator("#home-work-list .course-assignment-tile", has_text="Recursion exercise")
+    expect(tile).to_contain_text("1.3.2030")
+    expect(tile).to_contain_text("לא הוגש")
+    lecturer.evaluate("goHome()")
+    expect(lecturer.locator("#home-work-list")).to_contain_text("Recursion exercise")
+    expect(lecturer.locator("#home-work-list")).to_contain_text(re.compile(r"\d of \d submitted"))
+    tile.click()
+    student.wait_for_selector("#assignment-view-section:not(.hidden)")
+    student.click("#open-submit-popup") if student.is_hidden("#submit-assignment-overlay") else None
+    student.set_input_files("#student-file-upload", files=[{"name": "page.png", "mimeType": "image/png", "buffer": picture()}])
+    student.click("#submit-assignment-button")  # a photo of the notebook is an answer too
+    student.wait_for_selector(".my-waiting")
+    student.evaluate("goHome()")
+    expect(tile).to_contain_text("מחכה לציון")
+
+
+def test_a_screenshot_is_pasted_into_the_homework(people, homework):
+    student = people(STUDENT)
+    student.evaluate("id => openAssignmentView(id)", homework[1])
+    student.wait_for_selector("#assignment-view-section:not(.hidden)")
+    if student.is_hidden("#submit-assignment-overlay"):
+        student.click("#open-submit-popup")
+    student.evaluate("""() => {
+      const data = new DataTransfer();
+      data.items.add(new File([new Uint8Array(20)], 'image.png', {type: 'image/png'}));
+      document.dispatchEvent(new ClipboardEvent('paste', {clipboardData: data, bubbles: true, cancelable: true}));
+    }""")
+    expect(student.locator("#pending-files-list")).to_contain_text("screenshot-1.png")
+
+
+def test_only_the_lecturer_sees_who_did_not_submit(people, api, homework):
+    lecturer, assignment = homework
+    lecturer.evaluate("id => openAssignmentView(id)", assignment)
+    lecturer.wait_for_selector("#assignment-progress:not(.hidden)")
+    lecturer.click("#assignment-progress summary")
+    expect(lecturer.locator(".hw-missing")).to_contain_text(STUDENT)
+    with lecturer.expect_download() as download:
+        lecturer.click("#assignment-progress button")
+    sheet = openpyxl.load_workbook(io.BytesIO(Path(download.value.path()).read_bytes())).active
+    assert any(STUDENT in str(cell) for row in sheet.values for cell in row)
+    student = people(STUDENT)
+    student.evaluate("id => openAssignmentView(id)", assignment)
+    student.wait_for_selector("#assignment-view-section:not(.hidden)")
+    assert student.is_hidden("#assignment-progress")
+    api(student, "GET", f"/api/assignments/{assignment}/progress", status=403)
+    api(student, "GET", f"/api/assignments/{assignment}/grades-report", status=403)
+
+
+def test_an_email_that_was_not_added_is_shown_with_the_reason(people):
+    lecturer = people("lecturer@example.com", hebrew=True)
+    lecturer.evaluate("id => openCourseView(id)", COURSE)
+    lecturer.click("#course-tabs [data-go=students]")
+    lecturer.click("#btn-add-student")
+    lecturer.fill("#ask-lines", "new.person@example.com\nwrong-address\nlecturer2@example.com")
+    lecturer.click("#ask-submit")
+    error = lecturer.locator("#ask-error")
+    expect(error).to_contain_text("wrong-address")
+    text = error.inner_text()
+    assert "זו לא כתובת מייל מלאה" in text and "זה חשבון של מרצה" in text and "סטודנט אחד נוסף" in text
+    assert lecturer.input_value("#ask-lines").split() == ["wrong-address", "lecturer2@example.com"]  # only what is left to fix

@@ -114,7 +114,7 @@ def people(chromium, server):
         page = context.new_page()
         page.set_default_timeout(10_000)
         page.on("pageerror", lambda error: problems.append(f"{email}: {error}"))
-        page.on("dialog", lambda dialog: dialog.accept())
+        page.on("dialog", lambda dialog: (problems.append(f"A window of the browser: {dialog.message}"), dialog.accept()))
         page.goto(server.url + path)
         if email:
             page.wait_for_selector("#dashboard-section:not(.hidden), #session-view-section:not(.hidden)")
@@ -176,6 +176,14 @@ def open_lecture(page, lecture):
     if page.is_visible("#checkin-later"):
         page.click("#checkin-later")
         page.wait_for_selector("#session-view-section:not(.checking-in)")
+
+
+def agree(page):
+    """Say yes to the question on the screen, and return what it asked."""
+    page.wait_for_selector("#sure-overlay:not(.hidden)")
+    question = page.inner_text("#sure-title") + "\n" + page.inner_text("#sure-text")
+    page.click("#sure-yes")
+    return question
 
 
 def read_qr(page, selector):

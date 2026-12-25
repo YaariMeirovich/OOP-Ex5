@@ -1,7 +1,7 @@
 /* SmartClass · Hebrew interface (עב / EN)
    The app is written in English. In Hebrew mode this layer translates what is on screen:
-   static text, text added later by the app (MutationObserver), placeholders/titles, and
-   confirm()/prompt()/alert() messages. User content (course names, questions, AI reviews)
+   static text, text added later by the app (MutationObserver), and placeholders/titles.
+   User content (course names, questions, AI reviews)
    is left as written. Layout mirrors through dir="rtl" + logical CSS properties. */
 (function () {
   const HE = {
@@ -74,7 +74,7 @@
     'Add at least one file (click the box above).': 'הוסיפו לפחות קובץ אחד (לחצו על התיבה למעלה).',
     'Final grade, approved by your lecturer': 'ציון סופי, באישור המרצה',
     'AI review': 'משוב AI', 'What works well': 'מה עובד טוב', 'What to improve': 'מה לשפר',
-    'Criterion': 'קריטריון', 'Score': 'ציון', 'Notes': 'הערות', 'Your file could not be read. Submit it as PDF, DOCX, ZIP or source files.': 'אי אפשר לקרוא את הקובץ. הגישו PDF, DOCX, ZIP או קובצי קוד.',
+    'Criterion': 'קריטריון', 'Score': 'ציון', 'Notes': 'הערות', 'Your file could not be read. Submit it as PDF, DOCX, ZIP, a picture or source files.': 'אי אפשר לקרוא את הקובץ. הגישו PDF, DOCX, ZIP, תמונה או קובצי קוד.',
     'Loading feedback…': 'טוענים משובים…',
     'Student submissions': 'הגשות הסטודנטים', 'Read the submitted files before approving a final grade. Comparisons are visible only to the lecturer.': 'קראו את ההגשה לפני אישור הציון. רק אתם רואים את ההשוואה.',
     'Final grade': 'ציון סופי', 'Approve grade': 'אישור ציון',
@@ -130,7 +130,7 @@
     'The file is too large for the server': 'הקובץ גדול מדי לשרת',
     // ---- server messages
     'Gemini API key is not configured. Add GEMINI_API_KEY to the server\'s environment variables': 'ה-AI לא מוגדר בשרת. צריך להוסיף GEMINI_API_KEY למשתני הסביבה',
-    'Attach at least one file': 'צרפו לפחות קובץ אחד', 'All files together must be under 50 MB': 'כל הקבצים יחד צריכים להיות פחות מ-50MB',
+    'Attach at least one file': 'צרפו לפחות קובץ אחד', 'All files together must be under 50 MB': 'הגודל הכולל של הקבצים צריך להיות עד 50MB',
     'Course not found': 'הקורס לא נמצא', 'We found no course with this code. Check it with your lecturer and try again': 'לא מצאנו קורס עם הקוד הזה. בדקו את הקוד מול המרצה ונסו שוב', 'Correctness: 60%\nCode quality: 25%\nDocumentation: 15%': 'נכונות: 60%\nאיכות הקוד: 25%\nתיעוד: 15%', 'Lecture not found': 'ההרצאה לא נמצאה', 'Assignment not found': 'המטלה לא נמצאה',
     'Lecturers cannot submit as students': 'מרצה לא יכול להגיש כסטודנט', 'You are not enrolled in this course': 'לא הצטרפתם לקורס הזה',
     'Only this course\'s lecturer can do that': 'רק המרצה של הקורס יכול לעשות זאת', 'Student is not registered in the institution': 'אין סטודנט עם המייל הזה',
@@ -264,7 +264,7 @@
     'Connection lost.': 'החיבור נותק.',
     'Phone link unavailable on this network.': 'אי אפשר ליצור קישור לטלפון ברשת הזאת.',
     'Copy this phone link:': 'העתיקו את הקישור לטלפון:',
-    'Submit it as PDF, DOCX, ZIP or source files.': 'הגישו אותו כקובץ PDF,‏ DOCX,‏ ZIP או קובצי קוד.',
+    'Submit it as PDF, DOCX, ZIP, a picture or source files.': 'הגישו אותו כקובץ PDF,‏ DOCX,‏ ZIP, תמונה או קובצי קוד.',
     'Dynamic QR code for attendance': 'קוד QR מתחלף לנוכחות',
     'QR link to phone photo uploader': 'קוד QR להעלאת תמונה מהטלפון',
     'QR code for checking in': 'קוד QR לרישום נוכחות',
@@ -285,7 +285,7 @@
     'Visible only to you: the attached file could not be read automatically.': 'לא הצלחנו לקרוא את הקובץ המצורף. רק אתם רואים את זה.',
     'The AI still receives a PDF itself when possible. If the reviews look wrong, attach the file again as PDF or Word.': 'אם משובי ה-AI נראים שגויים, צרפו את הקובץ שוב כ-PDF או Word.',
     'No machine-readable text found; scanned PDFs or binary files need conversion': 'לא נמצא טקסט בקובץ. נסו קובץ שאינו סרוק',
-    'Gemini API key is not configured on the server': 'מפתח Gemini לא מוגדר בשרת', 'The submitted file has no readable text (try PDF, DOCX, ZIP or source files)': 'אין בקובץ טקסט קריא (נסו PDF, DOCX, ZIP או קובצי קוד)',
+    'Gemini API key is not configured on the server': 'מפתח Gemini לא מוגדר בשרת',
     'Please upload MP4, WebM, MOV, MPEG, AVI, WMV or 3GP video': 'העלו סרטון בפורמט MP4, WebM, MOV, MPEG, AVI, WMV או 3GP', 'The video file is empty': 'קובץ הווידאו ריק', 'The summary is not available yet': 'הסיכום עדיין לא זמין',
     'Not shared yet': 'עדיין לא שותף',
     'New class forum question': 'שאלה חדשה מסטודנט', 'New forum reply': 'תגובה חדשה לשאלה', 'An answer is still unclear': 'תשובה שעדיין לא ברורה',
@@ -326,7 +326,7 @@
     [/^([\d.]+) sec$/, '$1 שנ׳'],
     [/^New code available in (\d+)s$/, (m, n) => `קוד חדש זמין בעוד ${n === '1' ? 'שנייה אחת' : `${n} שניות`}`],
     [/^(.+) is limited to (\d+) characters$/, (m, what, n) => `${{'The title': 'השם', 'The instructions': 'ההנחיות', 'The rubric': 'המחוון', 'The link': 'הקישור'}[what] || 'הטקסט'} יכול להכיל עד ${n} תווים`],
-    [/^Unsupported file type: (.+)\. Use PDF, DOCX, ZIP, text or source code$/, (m, f) => `סוג קובץ לא נתמך: ${f}. השתמשו ב-PDF, DOCX, ZIP, טקסט או קוד`],
+    [/^Unsupported file type: (.+)\. Use PDF, DOCX, ZIP, a picture, text or source code$/, (m, f) => `סוג קובץ לא נתמך: ${f}. השתמשו ב-PDF, DOCX, ZIP, תמונה, טקסט או קוד`],
     [/^(.+) is empty$/, (m, f) => `הקובץ ${f} ריק`],
     [/^Video summary failed: (.+)$/, (m, why) => `יצירת הסיכום נכשלה: ${t(why)}`],
     [/^AI comparison failed: (.+)$/, (m, why) => `ההשוואה נכשלה: ${t(why)}`],
@@ -438,11 +438,6 @@
       }
     } finally { busy = false; }
   });
-  // Dialog messages
-  const _confirm = window.confirm.bind(window), _prompt = window.prompt.bind(window), _alert = window.alert.bind(window);
-  window.confirm = msg => _confirm(lang === 'he' ? t(msg) : msg);
-  window.prompt = (msg, def) => _prompt(lang === 'he' ? t(msg) : msg, def);
-  window.alert = msg => _alert(lang === 'he' ? t(msg) : msg);
   function apply(next) {
     lang = next;
     document.documentElement.lang = lang === 'he' ? 'he' : 'en';

@@ -1,5 +1,5 @@
 """Problems that simulated students, lecturers and a QA reviewer found by using the finished pages."""
-from tests.browser.conftest import COURSE, open_checkin, open_lecture, sideways
+from tests.browser.conftest import COURSE, agree, open_checkin, open_lecture, sideways
 
 
 def test_back_and_reload_stay_inside_the_app(people, classroom):
@@ -136,12 +136,11 @@ def test_an_ended_lecture_has_a_date_and_is_deleted_by_its_name(api, classroom):
     tile.wait_for()
     assert str(page.evaluate("new Date().getFullYear()")) in tile.locator("small").first.inner_text()
     open_lecture(page, classroom.id)
-    asked = []
-    page.once("dialog", lambda dialog: (asked.append(dialog.message), dialog.accept()))
     page.click("#btn-delete-lecture")
+    asked = agree(page)
     page.wait_for_selector("#course-view-section:not(.hidden)")
     tile.wait_for(state="detached")
-    assert 'למחוק את ההרצאה "Sorting"?' in asked[0]
+    assert 'למחוק את ההרצאה "Sorting"?' in asked
 
 
 def test_code_inside_a_hebrew_sentence_keeps_its_brackets(people, api, classroom):
@@ -166,6 +165,9 @@ def test_a_student_is_removed_by_a_named_button(people, api, classroom):
     page.wait_for_selector(".roster-row")
     names = page.locator(".roster-remove").evaluate_all("nodes => nodes.map(node => [node.innerText, node.getAttribute('aria-label')])")
     assert all(text == "Remove" for text, _ in names) and len({label for _, label in names}) == len(names) > 1
-    page.once("dialog", lambda dialog: dialog.accept())
     page.locator(".roster-remove").first.click()
+    page.click("#sure-no")  # nobody is removed
+    assert page.is_hidden("#sure-overlay") and page.locator(".roster-row").count() == len(names)
+    page.locator(".roster-remove").first.click()
+    agree(page)
     page.wait_for_function("count => document.querySelectorAll('.roster-row').length === count", arg=len(names) - 1)

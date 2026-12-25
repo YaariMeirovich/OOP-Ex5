@@ -275,7 +275,7 @@ function startOtpTimer(seconds) {
 }
 
 async function logout() {
-  if (hasSummaryDraft() && !confirm('A lecture summary is not saved yet. Sign out and lose it?')) return;
+  if (hasSummaryDraft() && !await sure('A lecture summary is not saved yet. Sign out and lose it?', 'Sign out', {danger: true})) return;
   try { await api('/api/auth/logout', {method: 'POST'}); }
   catch (error) { return showToast('Could not sign out. Check your connection and try again.', true); }
   showSignIn();

@@ -186,6 +186,7 @@
       <div class="page-actions">
         <button id="btn-open-live" class="btn btn-marker btn-lg hidden" type="button">Enter the live lecture</button>
         <button id="btn-start-session" class="btn btn-marker btn-lg hidden" type="button" onclick="startSession()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Start a lecture</button>
+        <button id="btn-prepare" class="btn btn-quiet btn-lg hidden" type="button" onclick="SCDrafts.create()">Prepare a lecture</button>
       </div>
       <nav id="course-tabs" class="course-tabs" aria-label="Parts of the course">
         <button type="button" data-go="lectures" onclick="showCourseTab('lectures')">Lectures</button>
@@ -214,6 +215,11 @@
       </section>
       <section class="panel" aria-labelledby="past-lectures-heading">
         <div class="panel-top"><h2 id="past-lectures-heading">Lectures</h2><button id="btn-course-attendance" class="btn btn-quiet btn-sm hidden" type="button" onclick="downloadCourseAttendance(this)">↓ Attendance (Excel)</button></div>
+        <!-- For the lecturer only: drafts.js -->
+        <section id="drafts" class="drafts hidden" aria-labelledby="drafts-heading">
+          <h3 id="drafts-heading">Lectures you are preparing</h3>
+          <div id="drafts-list" class="course-lecture-stack"></div>
+        </section>
         <div id="past-sessions-list" class="course-lecture-stack"></div>
       </section>
     </div>
@@ -382,6 +388,7 @@ Documentation: 15%"></textarea><span class="hint needs-ai">The AI suggests feedb
         </section>
         <section class="session-extra-card" data-panel="polls" role="tabpanel">
           <div class="panel-head"><h3>Polls</h3><button id="btn-create-poll" class="secondary-btn hidden" type="button" onclick="togglePollComposer()">＋ New poll</button></div>
+          <div id="prepared-polls" class="prepared-polls hidden"></div>
           <form id="poll-compose-form" class="sc-compose-card hidden" onsubmit="createSessionPollFromForm(event)">
             <label class="field-label" for="poll-question">Poll question</label>
             <input class="field-control" id="poll-question" dir="auto" maxlength="300" placeholder="What do you want to ask the class?" required />
@@ -437,6 +444,22 @@ Documentation: 15%"></textarea><span class="hint needs-ai">The AI suggests feedb
   </main>
 
   <!-- Assignment -->
+  <!-- A lecture before class, for the lecturer only: drafts.js -->
+  <main id="draft-view-section" class="page hidden">
+    <header class="page-head">
+      <div class="page-head-main">
+        <button class="crumb" type="button" onclick="goBackToCourse()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>Back to course</button>
+        <div class="title-row"><h1 id="draft-title" dir="auto"></h1><button id="btn-rename-draft" class="rename-btn " type="button" onclick="SCDrafts.rename()" title="Rename lecture" aria-label="Rename lecture"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/></svg></button></div>
+        <p class="draft-state"><span class="assignment-chip todo">In preparation</span> <span>Only you see it. Students see it when you start the lecture.</span></p>
+      </div>
+      <div class="page-actions">
+        <button id="btn-start-draft" class="btn btn-marker btn-lg" type="button" onclick="SCDrafts.start()">Start the lecture</button>
+        <button type="button" class="btn btn-danger-quiet row-remove" onclick="SCDrafts.remove()">Delete</button>
+      </div>
+    </header>
+    <div id="draft-body" class="draft-body"></div>
+  </main>
+
   <main id="assignment-view-section" class="page hidden">
     <header class="page-head">
       <div class="page-head-main">
@@ -572,6 +595,7 @@ Documentation: 15%"></textarea><span class="hint needs-ai">The AI suggests feedb
 <script src="/static/js/summary.js?v=13"></script>
 <script src="/static/js/homework.js?v=13"></script>
 <script src="/static/js/live.js?v=13"></script>
+<script src="/static/js/drafts.js?v=13"></script>
 <script src="/static/js/unclear.js?v=13"></script>
 <script src="/static/js/stuck.js?v=13"></script>
 <script src="/static/js/practice.js?v=13"></script>

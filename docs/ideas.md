@@ -282,6 +282,7 @@ After round 8 the project owner opened the site as a new user and could not unde
 | Poll results only after a vote | Whoever sees the percentages first tends to follow them |
 | Who submitted, who did not and what waits for a grade, for the lecturer only | The lecturer opened every student one by one to know it |
 | Homework from a photo of the notebook, the slide on the whole screen, new slides in place of old ones | Small things that stopped people in the middle of the work |
+| A lecture can be prepared before class, with slides and polls only | Uploading and typing in front of the class takes time from the lecture. The earlier preparation had also a plan and a clock, and they stayed out |
 | Test accounts work exactly like real accounts | Whoever tries the site sees the real product |
 
 **What we learned:** the simulated reviewers of rounds 6 to 8 scored features one by one. They did not show us what a new user sees when all of them are on the screen together.

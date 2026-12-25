@@ -106,7 +106,7 @@ function editTitleInPlace(heading, currentValue, placeholder, save) {
   const row = heading.parentElement;
   if (row.querySelector('.title-edit')) return;
   const form = document.createElement('form'); form.className = 'title-edit';
-  const input = document.createElement('input'); input.value = currentValue; input.placeholder = placeholder; input.maxLength = 200; input.dir = 'auto'; input.setAttribute('aria-label', heading.id === 'lecture-title' ? 'Lecture name' : 'Course name');
+  const input = document.createElement('input'); input.value = currentValue; input.placeholder = placeholder; input.maxLength = 200; input.dir = 'auto'; input.setAttribute('aria-label', heading.id === 'current-course-title' ? 'Course name' : 'Lecture name');
   const ok = document.createElement('button'); ok.type = 'submit'; ok.className = 'btn btn-ink btn-sm'; ok.textContent = 'Save';
   const cancel = document.createElement('button'); cancel.type = 'button'; cancel.className = 'btn btn-quiet btn-sm'; cancel.textContent = 'Cancel';
   const close = () => { form.remove(); row.classList.remove('editing'); };

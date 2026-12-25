@@ -58,9 +58,10 @@ flowchart LR
         UC15[Zoom link]
         UC16[Try a test account]
         UC17[Update the people]
+        UC18[Prepare a lecture]
     end
 
-    L --- UC1 & UC2 & UC4 & UC5 & UC6 & UC8 & UC9 & UC10 & UC12 & UC13 & UC14 & UC15
+    L --- UC1 & UC2 & UC4 & UC5 & UC6 & UC8 & UC9 & UC10 & UC12 & UC13 & UC14 & UC15 & UC18
     S --- UC1 & UC2 & UC3 & UC5 & UC6 & UC7 & UC9 & UC10 & UC11 & UC12 & UC13 & UC14
     V --- UC16
     A --- UC17
@@ -188,6 +189,16 @@ flowchart LR
 
 **Other cases:** five wrong numbers → wait ten minutes. The student scans the QR after asking from home → the check-in counts, and the lecturer sees both. **Limit:** the number can be forwarded, so it proves nothing by itself.
 
+### UC-13: Prepare a lecture
+**Actor:** lecturer
+
+1. In the course the lecturer presses **Prepare a lecture** and writes its name.
+2. The lecturer adds the slides and writes the polls. Leaving and returning later is fine: the lecture waits in the course, marked **In preparation**.
+3. In class the lecturer presses **Start the lecture**. The slides are ready, check-in opens and students get a notification.
+4. Each prepared poll waits in **Polls** until the lecturer presses **Open the poll**.
+
+**Other cases:** another lecture of the course is live → it has to end first. A poll that was not opened → students never see it.
+
 ## 4. Main software components
 
 ```mermaid
@@ -196,6 +207,7 @@ flowchart TB
         HOME["Course pages: app.js, courses.js, lecture.js, sign-in.js, notifications.js, homework.js, summary.js, course-page.js"]
         CHECK["Attendance: scanner.js, attendance.js, room-photos.js, exceptions.js"]
         LIVEJS["Live lecture: live.js, discussion.js"]
+        PREP["Before class: drafts.js"]
         LOOP["After class: unclear.js, stuck.js, practice.js"]
         PROJ["Projector: projector.js"]
         SHARED["Shared by all pages: dom.js, dialogs.js, i18n/, studio.js (light look)"]
@@ -211,6 +223,7 @@ flowchart TB
         ATT["attendance.py, attendance_report.py, exceptions.py, count.py: QR, headcount, home and late, photos, report"]
         LIVE["live.py: WebSocket, slides"]
         DISC["discussion.py: questions, polls"]
+        DRAFT["drafts.py: lectures in preparation"]
         UNCLEAR["unclear.py: marked slides, notes, topics"]
         STUDY["practice.py: practice questions and answers"]
         PAGE["page.py: course page from a syllabus"]
@@ -265,6 +278,7 @@ flowchart TB
 | **backend/core/hub.py** | Sends one fresh state to all open screens of a lecture. Joins many quick changes into one update |
 | **backend/classroom/live.py** | WebSocket, slide position, Zoom link |
 | **backend/classroom/discussion.py** | Questions, replies, "Me too", polls |
+| **backend/classroom/drafts.py** | A lecture in preparation: slides, polls, starting it, and opening a prepared poll |
 | **backend/homework/assignments.py, backend/homework/uploads.py** | Homework files, submissions, approval, revision |
 | **backend/homework/overview.py** | The assignments of a course and of the home page. For the lecturer: who submitted, and the grades file |
 | **backend/classroom/example.py** | The finished example in the demo and in the public test course |

@@ -1,6 +1,6 @@
 /* An assignment: the brief on paper, the work, and what came back. */
-#assignment-view-section { width: min(1240px, 100% - 2 * var(--gap)); }
-#assignment-view-section .page-head { padding: 6px 0 22px; }
+#assignment-view-section, #draft-view-section { width: min(1240px, 100% - 2 * var(--gap)); }
+#assignment-view-section .page-head, #draft-view-section .page-head { padding: 6px 0 22px; }
 .assignment-intro { margin-bottom: 40px; padding: 28px 32px 30px; border-radius: var(--now); background: var(--mist); }
 .assignment-intro .due { min-height: 32px; background: #fff; font-size: 15px; }
 #assignment-original-due { background: none; }
@@ -145,7 +145,7 @@ html[dir="rtl"] .sub-grade { border-radius: 0 0 var(--sheet) 28px; }
 }
 @media (max-width: 1023px) { .assignment-detail-grid { grid-template-columns: minmax(0, 1fr); gap: 30px; } }
 @media (max-width: 640px) {
-  #assignment-view-section { width: 100%; padding-inline: var(--gap); }
+  #assignment-view-section, #draft-view-section { width: 100%; padding-inline: var(--gap); }
   .assignment-intro { margin-inline: calc(-1 * var(--gap)); margin-bottom: 26px; padding: 22px var(--gap); border-radius: 0 0 28px 28px; }
   .my-review-cols, .sub-lists, .versions-cols { grid-template-columns: minmax(0, 1fr); }
   .cmp-stats { grid-template-columns: 1fr 1fr; }

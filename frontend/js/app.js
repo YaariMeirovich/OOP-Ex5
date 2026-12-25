@@ -127,7 +127,7 @@ function rememberLecture(sessionId) {
 let turns = 0;  // counts the pages that were opened, so a slow answer never replaces a newer page
 function rememberPage(page) {
   const before = history.state?.page;
-  const which = ({home, course, lecture, assignment}) => JSON.stringify([home, course, lecture, assignment]);
+  const which = ({home, course, lecture, assignment, draft}) => JSON.stringify([home, course, lecture, assignment, draft]);
   if (before && which(before) === which(page)) {  // also after Back and a reload: the browser is already there
     if (page.title) history.replaceState({...history.state, page}, '');  // the name may be known only now
     return;
@@ -141,7 +141,8 @@ async function openPage({page, place} = {}) {
     else if (page?.assignment) {
       currentCourseId = page.of; currentCourseTitle = page.title; currentCourseDescription = page.about;
       openAssignmentView(page.assignment, page.name);
-    } else goHome();
+    } else if (page?.draft) await SCDrafts.open(page.draft);
+    else goHome();
   } catch (error) { history.replaceState(null, ''); goHome(); showToast(error.message, true); }
 }
 let lastState = null;  // the history entry of the page on the screen
@@ -182,18 +183,18 @@ function hideAllSections() {
   window.SCLive?.close();
   requestAnimationFrame(updateSideNav);
   if (qrInterval) { clearInterval(qrInterval); qrInterval = null; }
-  ['dashboard-section', 'course-view-section', 'session-view-section', 'assignment-view-section'].forEach(id => byId(id).classList.add('hidden'));
+  ['dashboard-section', 'course-view-section', 'session-view-section', 'assignment-view-section', 'draft-view-section'].forEach(id => byId(id).classList.add('hidden'));
   stopCameraScanner();
   queueMicrotask(startNewPageAtTop);  // once the caller has shown its section
 }
 
 /* A new page starts at its top. The same page drawn again (a lecture that just ended) keeps its place. */
 let shownPage = '';
-const shownSection = () => ['dashboard-section', 'course-view-section', 'session-view-section', 'assignment-view-section']
+const shownSection = () => ['dashboard-section', 'course-view-section', 'session-view-section', 'assignment-view-section', 'draft-view-section']
   .find(id => !byId(id).classList.contains('hidden'));
 function showPageTitle() {
   const name = {'dashboard-section': 'My courses', 'course-view-section': currentCourseTitle, 'session-view-section': currentCourseTitle,
-    'assignment-view-section': byId('assignment-view-title').textContent}[shownSection()];
+    'assignment-view-section': byId('assignment-view-title').textContent, 'draft-view-section': byId('draft-title').textContent}[shownSection()];
   document.title = name ? `${SC_I18N.t(name)} · SmartClass Live` : 'SmartClass Live';
 }
 function startNewPageAtTop() {

@@ -124,10 +124,23 @@ Object.assign((window.SC_HE = window.SC_HE || {}), {
   'this is not a full email address': 'זו לא כתובת מייל מלאה', 'only test accounts can be added to a course of a test account': 'לקורס של חשבון בדיקה אפשר להוסיף רק חשבונות בדיקה',
   'a test account cannot be added to a real course': 'אי אפשר להוסיף חשבון בדיקה לקורס אמיתי', 'there is no test account with this email': 'אין חשבון בדיקה עם המייל הזה',
   'this is the account of a lecturer': 'זה חשבון של מרצה', 'the institution switched this account off': 'המוסד סגר את החשבון הזה',
-  'Check-in is closed. If you are in class, tell your lecturer.': 'הרישום נסגר. אם אתם בכיתה, פנו למרצה.'
+  'Check-in is closed. If you are in class, tell your lecturer.': 'הרישום נסגר. אם אתם בכיתה, פנו למרצה.',
+  // ---- a lecture in preparation
+  'Prepare a lecture': 'הכנת הרצאה', 'Name of the lecture': 'שם ההרצאה', 'Lectures you are preparing': 'הרצאות בהכנה', 'In preparation': 'בהכנה',
+  'Lecture without a name': 'הרצאה בלי שם', 'Only you see it until you start the lecture.': 'רק אתם רואים אותה עד שתתחילו את ההרצאה.',
+  'Only you see it. Students see it when you start the lecture.': 'רק אתם רואים אותה. הסטודנטים יראו אותה כשתתחילו את ההרצאה.',
+  'Start the lecture': 'התחילו את ההרצאה', 'Start the lecture now? Students get a message, and check-in opens.': 'להתחיל את ההרצאה עכשיו? הסטודנטים יקבלו הודעה, והרישום לנוכחות ייפתח.',
+  'Delete this lecture? Its slides and polls will be deleted. Students never saw it.': 'למחוק את ההרצאה? המצגת והסקרים שלה יימחקו. הסטודנטים לא ראו אותה.',
+  'PDF or PowerPoint, up to 20 MB.': 'PDF או PowerPoint, עד 20MB.', 'Write polls now. In class each one opens with a press.': 'כתבו סקרים עכשיו. בכיתה פותחים כל אחד בלחיצה.',
+  'Vote, talk about it, vote again': 'מצביעים, מדברים, מצביעים שוב', 'One answer': 'תשובה אחת', 'Several answers': 'כמה תשובות', 'How do they answer?': 'איך עונים?', 'Save the poll': 'שמירת הסקר', 'Remove this poll?': 'להסיר את הסקר?',
+  'Polls you prepared': 'סקרים שהכנתם', 'Open the poll': 'פתיחת הסקר', 'Continue': 'המשיכו',
+  'Another lecture is live in this course. End it first': 'הרצאה אחרת מתקיימת עכשיו בקורס. סיימו אותה קודם', 'This lecture has already started': 'ההרצאה הזאת כבר התחילה',
+  'Start the lecture first': 'התחילו קודם את ההרצאה', '1 slide': 'שקופית אחת', '1 poll': 'סקר אחד'
 });
 (window.SC_HE_PATTERNS = window.SC_HE_PATTERNS || []).push(
   [/^Test Learner (\d+)$/, 'חשבון סטודנט $1'],
+  [/^(\d+) slides$/, '$1 שקופיות'],
+  [/^(\d+) polls$/, '$1 סקרים'],
   [/^(\d+) students were added\.$/, '$1 סטודנטים נוספו.'],
   [/^(\d+) of (\d+) submitted$/, '$1 מתוך $2 הגישו'],
   [/^(\d+) wait for a grade$/, '$1 מחכות לציון'],

@@ -127,7 +127,8 @@ def test_the_home_page_lists_the_homework(people, homework):
     expect(lecturer.locator("#home-work-list")).to_contain_text(re.compile(r"\d of \d submitted"))
     tile.click()
     student.wait_for_selector("#assignment-view-section:not(.hidden)")
-    student.click("#open-submit-popup") if student.is_hidden("#submit-assignment-overlay") else None
+    student.wait_for_selector("#student-not-submitted:not(.hidden)")  # it moves the button under it
+    student.click("#open-submit-popup")
     student.set_input_files("#student-file-upload", files=[{"name": "page.png", "mimeType": "image/png", "buffer": picture()}])
     student.click("#submit-assignment-button")  # a photo of the notebook is an answer too
     student.wait_for_selector(".my-waiting")

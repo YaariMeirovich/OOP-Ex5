@@ -140,7 +140,7 @@ async function restoreSession() {
     const {page, place, who} = history.state || {}, lecture = sessionStorage.getItem('smartclass-lecture'), fromLink = location.hash.startsWith('#checkin=');
     enterApp(await api('/api/auth/me'), true);
     document.body.classList.remove('restoring');  // signed in: from here a slow page never hides the sign-in board
-    if (who === currentUser.email && (page?.course || page?.assignment) && !fromLink) await openPage({page});
+    if (who === currentUser.email && (page?.course || page?.assignment || page?.draft) && !fromLink) await openPage({page});
     else if (lecture && !fromLink) await openLecture(Number(lecture)).then(() => { if (page?.lecture === Number(lecture)) returnToPlace(place); }, () => history.replaceState({page: {home: true}, who: currentUser?.email}, ''));  // deleted meanwhile: the course list stays
   }
   catch (error) {

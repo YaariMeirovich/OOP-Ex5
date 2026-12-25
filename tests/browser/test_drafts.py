@@ -1,0 +1,97 @@
+"""Preparing a lecture the evening before, and opening it in class."""
+import re
+
+import pytest
+from playwright.sync_api import expect
+
+from .conftest import COURSE, agree, make_pdf, open_lecture, sideways
+
+STUDENT = "student@example.com"
+
+
+def prepare(lecturer, title="Stacks"):
+    lecturer.evaluate("id => openCourseView(id)", COURSE)
+    lecturer.click("#btn-prepare")
+    lecturer.fill("#ask-input", title)
+    lecturer.click("#ask-submit")
+    expect(lecturer.locator("#draft-title")).to_have_text(title)
+    lecturer.set_input_files("#draft-slides-file", files=[{"name": "s.pdf", "mimeType": "application/pdf", "buffer": make_pdf(3)}])
+    expect(lecturer.locator(".draft-slides img")).to_have_count(3)
+
+
+def write_poll(lecturer, question, options, kind="one", correct=None):
+    lecturer.click(".draft-polls .panel-top button")
+    lecturer.fill("#draft-poll-question", question)
+    for number, option in enumerate(options):
+        lecturer.fill(f".draft-poll-form .poll-option-row input >> nth={number}", option)
+    lecturer.select_option("#draft-poll-kind", kind)
+    if correct:
+        lecturer.select_option("#draft-poll-correct", correct)
+    lecturer.click(".draft-poll-form button[type=submit]")
+    expect(lecturer.locator(".draft-poll h3", has_text=question)).to_be_visible()
+
+
+@pytest.mark.parametrize("hebrew", [False, True], ids=["en", "he"])
+def test_a_lecture_is_prepared_and_then_started(people, hebrew):
+    lecturer, student = people("lecturer@example.com", hebrew=hebrew), people(STUDENT, phone=True, hebrew=hebrew)
+    prepare(lecturer)
+    write_poll(lecturer, "Which item leaves first?", ["The last one", "The first one"])
+    write_poll(lecturer, "What is on top?", ["A", "B"], "concept", "B")
+    if hebrew:
+        page = lecturer.inner_text("#draft-view-section")
+        for own in ("Stacks", "Which item leaves first?", "The last one", "The first one", "What is on top?", "PDF", "PowerPoint"):
+            page = page.replace(own, "")
+        assert "בהכנה" in page and not re.search("[a-z]{3}", page), page
+    # The class sees nothing of it, and a reload brings the lecturer back to the same page.
+    student.evaluate("id => openCourseView(id)", COURSE)
+    student.wait_for_selector("#past-sessions-list .course-empty")
+    assert "Stacks" not in student.inner_text("body") and student.is_hidden("#btn-prepare") and student.is_hidden("#drafts")
+    lecturer.reload()
+    expect(lecturer.locator("#draft-title")).to_have_text("Stacks")
+    lecturer.click("#draft-view-section .crumb")
+    row = lecturer.locator("#drafts-list .course-assignment-tile")
+    expect(row).to_contain_text("Stacks")
+    expect(row).to_contain_text("3 שקופיות" if hebrew else "3 slides")
+    row.click()
+    lecturer.click("#btn-start-draft")
+    agree(lecturer)
+    lecturer.wait_for_selector("#session-header.live")
+    lecturer.wait_for_selector(".ls-board img")
+    lecture = lecturer.evaluate("currentSessionId")
+    open_lecture(student, lecture)
+    expect(student.locator("#session-header")).to_contain_text("Stacks")
+    # Every poll waits for the lecturer.
+    student.click("#tab-polls")
+    assert student.locator("#session-polls-list .poll-card").count() == 0 and student.is_hidden("#prepared-polls")
+    lecturer.click("#tab-polls")
+    waiting = lecturer.locator(".prepared-poll")
+    expect(waiting).to_have_count(2)
+    waiting.first.locator("button").click()
+    student.wait_for_selector("#session-polls-list button.sc-poll-option")
+    expect(waiting).to_have_count(1)
+    waiting.first.locator("button").click()  # one vote at a time, and the poll does not disappear
+    expect(lecturer.locator("#app-toast")).to_have_class(re.compile("error"))
+    expect(waiting.first.locator("button")).to_be_enabled()
+
+
+def test_a_prepared_poll_is_changed_and_removed(people):
+    lecturer = people("lecturer@example.com", phone=True)
+    prepare(lecturer)
+    write_poll(lecturer, "What is on top?", ["A", "B"], "concept", "B")
+    lecturer.click(".draft-poll .row-edit")
+    assert lecturer.input_value("#draft-poll-correct") == "B" and lecturer.input_value("#draft-poll-kind") == "concept"
+    lecturer.fill("#draft-poll-question", "What leaves first?")
+    # New slides do not touch a poll that is being written.
+    lecturer.set_input_files("#draft-slides-file", files=[{"name": "s.pdf", "mimeType": "application/pdf", "buffer": make_pdf(2)}])
+    expect(lecturer.locator(".draft-slides img")).to_have_count(2)
+    assert lecturer.input_value("#draft-poll-question") == "What leaves first?"
+    lecturer.click(".draft-poll-form button[type=submit]")
+    expect(lecturer.locator(".draft-poll h3")).to_have_text("What leaves first?")
+    assert lecturer.inner_text(".draft-poll li.right") == "B" and sideways(lecturer) <= 0
+    lecturer.click(".draft-poll .row-remove")
+    agree(lecturer)
+    expect(lecturer.locator(".draft-poll")).to_have_count(0)
+    lecturer.click("#draft-view-section .page-actions .row-remove")
+    agree(lecturer)
+    lecturer.wait_for_selector("#course-view-section:not(.hidden)")
+    assert lecturer.is_hidden("#drafts")

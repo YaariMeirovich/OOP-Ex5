@@ -408,7 +408,7 @@ async function loadRealSessionsForCourse() {
     if (signature === lastCoursePayload) return;
     lastCoursePayload = signature;
     byId('course-guide').classList.toggle('hidden', currentUser.role !== 'lecturer' || sessions.length > 0);
-    byId('past-lectures-heading').closest('.panel').classList.toggle('hidden', currentUser.role === 'lecturer' && !sessions.length);
+    byId('past-lectures-heading').closest('.panel').classList.toggle('no-lectures', currentUser.role === 'lecturer' && !sessions.length);
     const active = sessions.filter(s => s.is_active);
     const finished = sessions.filter(s => !s.is_active);
     sessions.forEach(session => lectureNumbers.set(session.id, session.number));

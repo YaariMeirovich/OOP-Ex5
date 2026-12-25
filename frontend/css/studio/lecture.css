@@ -265,6 +265,7 @@ html:has(.ls-vote-bar:not(.hidden)) #app-toast { bottom: 92px; }
   #session-view-section .page-head-main { flex: 1; flex-wrap: nowrap; }
   #session-view-section .title-row { min-width: 0; }
   #session-view-section .title-row h1 { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding-block: 3px; }
+  @media (max-width: 1500px) { #session-view-section .title-row h1 { display: -webkit-box; font-size: 20px; line-height: 1.2; white-space: normal; -webkit-box-orient: vertical; -webkit-line-clamp: 2; } }
   #session-view-section .crumb { flex: 0 1 auto; max-width: 30%; }
   .lecture-status-line, .live-connection { flex: none; }
   .lecture-head:not(.live) .title-row { flex: 0 1 auto; }

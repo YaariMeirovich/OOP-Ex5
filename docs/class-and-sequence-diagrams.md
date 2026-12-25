@@ -284,7 +284,28 @@ classDiagram
         +at(moment)
         +accepts(code, moment)
     }
+    class LectureDraft {
+        +int id
+        +str course_id
+        +str title
+        +int slide_count
+        +datetime created_at
+        +int session_id
+        +require_not_started()
+    }
+    class DraftPoll {
+        +int id
+        +int draft_id
+        +str question
+        +json options
+        +bool allow_multiple
+        +bool is_concept
+        +int correct_option
+    }
     Course "1" *-- "*" Session : sessions
+    Course "1" *-- "*" LectureDraft : drafts
+    LectureDraft "1" *-- "*" DraftPoll : polls
+    Session "1" *-- "0..1" LectureDraft : draft
     Course "1" *-- "*" Assignment : assignments
     Course "1" *-- "*" StudentCourse : students
     Course "1" *-- "*" Notification : notifications
@@ -315,6 +336,8 @@ classDiagram
 ```
 
 A filled diamond means "belongs to and is deleted with". A plain arrow is an optional link that becomes empty when the other side is deleted.
+
+**A lecture in preparation is not a `Session`.** It is a `LectureDraft`, so nothing that students open, count or search ever meets it. Starting it makes a `Session`, and opening a `DraftPoll` makes a `Poll`.
 
 **People are linked by email, not by a foreign key:** `User.email` is the value in `student_email`, `lecturer_email`, `author_email` and `recipient_email`. A person who left the course therefore stays in an old attendance report.
 

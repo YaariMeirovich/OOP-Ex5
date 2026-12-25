@@ -9,7 +9,8 @@ from fastapi import APIRouter
 from pydantic import BaseModel, Field
 
 from backend.accounts import auth
-from backend.classroom import discussion, live, runner
+from backend.classroom import discussion, runner
+from backend.classroom.lost_signals import signals
 from backend.core import hub, models
 from backend.core.common import (lecture_for_lecturer, limited_text, MIN_GROUP, refuse, require, require_live,
                                  write_lock)
@@ -32,7 +33,7 @@ class Decision(BaseModel):
 
 @router.post("/sessions/{session_id}/check")
 def open_check(session_id: int, body: NewCheck, user: auth.CurrentUser, db: auth.Db):
-    with live._pulse_lock, write_lock(db):  # the class cannot move to another slide between the check and the poll
+    with signals.lock, write_lock(db):  # the class cannot move to another slide between the check and the poll
         lecture = lecture_for_lecturer(db, session_id, user)
         require_live(lecture)
         if not lecture.slide_count:
@@ -49,7 +50,7 @@ def open_check(session_id: int, body: NewCheck, user: auth.CurrentUser, db: auth
         poll = planned_poll(db, lecture, user, body) if body.part_id is not None else discussion.add_poll(
             db, lecture, user, discussion.NewPoll(question=body.question, options=body.options, is_concept=True,
                                                   correct_option=body.correct_option))
-        lost = len(live._lost.get(session_id, ()))
+        lost = signals.count(session_id)
         poll.slide_check = models.SlideCheck(lost=lost if lost >= MIN_GROUP else None)
         db.flush()
         result = discussion.check_view(poll)
@@ -96,7 +97,7 @@ def explain(poll_id: int, user: auth.CurrentUser, db: auth.Db):
 
 @router.post("/checks/{poll_id}/decide")
 def decide(poll_id: int, body: Decision, user: auth.CurrentUser, db: auth.Db):
-    with live._pulse_lock:
+    with signals.lock:
         with write_lock(db):
             poll = find_check(db, poll_id, user)
             if discussion.poll_open(poll):
@@ -117,6 +118,6 @@ def decide(poll_id: int, body: Decision, user: auth.CurrentUser, db: auth.Db):
             on_screen = lecture.slide == poll.slide
             result, session_id = {**discussion.check_view(poll), "topic": topic}, lecture.id
         if first_time and on_screen:  # after the commit, because the signals live in memory
-            live.settle(session_id, clear=body.decision == "clear")
+            signals.settle(session_id, clear=body.decision == "clear")
     hub.publish(session_id)
     return result

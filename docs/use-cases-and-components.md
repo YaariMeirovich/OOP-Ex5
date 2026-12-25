@@ -239,9 +239,9 @@ flowchart TB
         SAND["invites.py, sandbox.py: test accounts"]
         COMMON["common.py: permissions, transactions"]
         COURSE["courses.py: courses, joining, notifications"]
-        ATT["attendance.py, exceptions.py, count.py: QR, headcount, home and late, photos, report"]
+        ATT["attendance.py, attendance_report.py, exceptions.py, count.py: QR, headcount, home and late, photos, report"]
         RUN["runner.py: parts, clock, signals"]
-        LIVE["live.py: WebSocket, slides, lost signal"]
+        LIVE["live.py, lost_signals.py: WebSocket, slides, lost signal"]
         DISC["discussion.py, promises.py: questions, promised answers, polls"]
         PLAN["planning.py, evidence.py, slide_check.py, topics.py: preparation, reasons, plan, check of a slide"]
         STUDY["steps.py, study.py, resume.py, another_look.py: next steps, notes, practice, where to continue, slides to revisit"]
@@ -281,8 +281,9 @@ flowchart TB
 | **backend/core/theme.py** | Which look the pages use |
 | **backend/core/common.py** | Permission checks and the write transaction that all modules share |
 | **backend/courses/courses.py** | Courses, join requests, students, notifications |
-| **backend/classroom/attendance.py, backend/classroom/count.py** | Rotating QR, check-in, headcount, approval, report. Photo estimate |
-| **backend/classroom/report_words.py** | The Hebrew wording of the attendance files |
+| **backend/classroom/attendance.py, backend/classroom/count.py** | Rotating QR, check-in, headcount, approval. Photo estimate |
+| **backend/classroom/attendance_report.py, backend/classroom/report_words.py** | The Excel and CSV files, and their Hebrew wording |
+| **backend/classroom/lost_signals.py** | Who is lost right now: only in memory, under keys that cannot be turned back into a student |
 | **backend/classroom/exceptions.py** | Students at home, late or without a phone. Every one is a decision of the lecturer |
 | **backend/classroom/runner.py** | The parts of a class: order, start, one clock, totals, and what moves to the next class |
 | **backend/classroom/promises.py** | Answers that the lecturer promised, and who waits for them |

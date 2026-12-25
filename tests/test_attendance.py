@@ -10,7 +10,7 @@ import openpyxl
 import pytest
 from sqlalchemy.exc import IntegrityError
 
-from backend.classroom import attendance, media, report_words
+from backend.classroom import attendance, attendance_report, media, report_words
 from backend.core import models
 from conftest import COURSE, STUDENT, STUDENT2
 
@@ -423,9 +423,9 @@ def test_hebrew_files_have_no_english_words_of_ours(lecturer, student, lecture, 
 
 def test_every_word_of_the_report_is_translated():
     """Each fixed text in the rows, also the ones that only an older version or a late student brings."""
-    fixed = [cell for row in attendance.READING for cell in row] + [
-        *attendance.PRESENT.values(), attendance.NOT_KNOWN, attendance.NOT_DECIDED, attendance.HOME,
-        attendance.CLASS_LIST_SAVED, attendance.CLASS_LIST_MISSING, "Asked after approval",
+    fixed = [cell for row in attendance_report.READING for cell in row] + [
+        *attendance_report.PRESENT.values(), attendance_report.NOT_KNOWN, attendance_report.NOT_DECIDED, attendance_report.HOME,
+        attendance_report.CLASS_LIST_SAVED, attendance_report.CLASS_LIST_MISSING, "Asked after approval",
         "Arrived late, 2026-01-01 10:00:00, after approval", "No working phone, 2026-01-01 10:00:00",
         "Arrived late, removed after approval", "Asked from home at 2026-01-01 10:00:00, then checked in", "2026-01-01 Lecture #4"]
     assert not [text for text in fixed if re.search("[A-Za-z]", report_words.hebrew(text))]
@@ -456,7 +456,7 @@ def test_report_does_not_change_when_people_join_or_leave_later(lecturer, studen
     assert rows_of(report(lecturer, lecture, format), format) == before
     assert {row[1]: row[3] for row in before[1:]} == {STUDENT: "Present", STUDENT2: "Absent", "student3@example.com": "Absent"}
     details = dict(openpyxl.load_workbook(io.BytesIO(report(lecturer, lecture).content))["Lecture"].values)
-    assert details["Students in the course"] == 3 and details["Class list"] == attendance.CLASS_LIST_SAVED
+    assert details["Students in the course"] == 3 and details["Class list"] == attendance_report.CLASS_LIST_SAVED
 
 
 def test_a_new_round_saves_a_new_class_list(lecturer, lecture, db):
@@ -475,10 +475,10 @@ def test_an_old_report_says_that_its_class_list_was_not_saved(lecturer, student,
     db.query(models.ClassList).delete()  # like a lecture of an older version
     db.commit()
     rows = {row[1]: row[3] for row in rows_of(report(lecturer, lecture, format), format)[1:]}
-    assert rows[STUDENT] == "Present" and rows[STUDENT2] == attendance.NOT_KNOWN  # never "Absent"
+    assert rows[STUDENT] == "Present" and rows[STUDENT2] == attendance_report.NOT_KNOWN  # never "Absent"
     assert not state(lecturer, lecture)["class_list_saved"]
     details = dict(openpyxl.load_workbook(io.BytesIO(report(lecturer, lecture).content))["Lecture"].values)
-    assert details["Class list"] == attendance.CLASS_LIST_MISSING
+    assert details["Class list"] == attendance_report.CLASS_LIST_MISSING
 
 
 def test_course_file_has_every_approved_lecture(lecturer, student, student2, lecture, db):
@@ -507,7 +507,7 @@ def test_course_file_has_every_approved_lecture(lecturer, student, student2, lec
     header, *rows = book["Course attendance"].values
     assert header[:5] == ("Student Name", "Institutional Email", "In the course today", "Present", "Out of")
     assert [name.split(" ", 1)[1] for name in header[5:]] == [f"Lecture #{lecture}", "=Two", "Three"]
-    unknown = attendance.NOT_KNOWN
+    unknown = attendance_report.NOT_KNOWN
     assert {row[1]: row[2:] for row in rows} == {
         "late@example.com": ("Yes", 0, 1, unknown, "Not enrolled", "Absent"),
         "student3@example.com": ("Yes", 0, 2, unknown, "Absent", "Absent"),

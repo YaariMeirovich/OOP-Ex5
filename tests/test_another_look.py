@@ -5,7 +5,8 @@ from concurrent.futures import ThreadPoolExecutor
 import pytest
 from conftest import COURSE, STUDENT
 
-from backend.classroom import example, live
+from backend.classroom import example
+from backend.classroom.lost_signals import signals
 from backend.core import config, models
 from backend.core.database import SessionLocal
 from test_attendance import error_code
@@ -102,8 +103,7 @@ def test_a_bookmark_offers_the_question_of_its_slide(lecturer, student, slides):
 
 
 def test_a_question_of_a_slide_check_is_listed(lecturer, student, student2, sign_in, slides):
-    for memory in (live._lost, live._ready, live._resets):
-        memory.clear()
+    signals.restart()
     group = [student, student2, sign_in("student3@example.com")]
     for person in group:
         person.post(f"/api/sessions/{slides}/lost", json={"lost": True})

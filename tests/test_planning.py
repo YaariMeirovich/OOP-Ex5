@@ -201,6 +201,21 @@ def test_a_revote_without_votes_does_not_hide_the_first_vote(lecturer, db):
     assert (poll["correct"], poll["voters"]) == (0, 20)
 
 
+@pytest.mark.parametrize("again", [[1], [0, 0]])
+def test_one_or_two_second_votes_do_not_hide_the_first_vote(lecturer, db, again):
+    concept(db, ended(db), [[1] * 20, again])
+    poll = by_kind(lecturer)["poll"]["evidence"]
+    assert (poll["correct"], poll["voters"]) == (0, 20)
+
+
+def test_a_question_that_was_hard_in_class_and_at_home_is_suggested_once(lecturer, db):
+    lecture = ended(db)
+    poll = concept(db, lecture, [[0, 1, 1]], in_practice=True)
+    db.add_all(models.PracticeAttempt(poll_id=poll, student_email=f"s{n}@example.com", first_option=1, last_option=1) for n in range(3))
+    db.commit()
+    assert "poll" in by_kind(lecturer) and "practice" not in by_kind(lecturer)
+
+
 @pytest.mark.parametrize("votes, suggested", [([1, 1], False), ([0, 1, 1], True), ([0] * 7 + [1] * 3, False),
                                               ([0] * 6 + [1] * 4, True), ([], False)])
 def test_poll_is_suggested_below_70_percent_from_3_voters(lecturer, db, votes, suggested):

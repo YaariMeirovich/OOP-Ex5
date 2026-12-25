@@ -121,6 +121,7 @@ python manage.py load-test
 | Past lectures had no date, and the question before deleting one did not say its name | Simulated users | `test_an_ended_lecture_has_a_date_and_is_deleted_by_its_name` |
 | The brackets of `stack.pop()` jumped to the other side of a Hebrew line | Simulated users | `test_code_inside_a_hebrew_sentence_keeps_its_brackets` |
 | "Last time" and "now" could compare a second vote with a first one | Code review | `test_first_votes_are_compared_when_few_voted_twice` |
+| One student who voted again hid the first vote of the whole class, so a hard topic was not suggested | Simulated grader | `test_one_or_two_second_votes_do_not_hide_the_first_vote` |
 
 ## Review by simulated users
 AI agents played students, lecturers, a QA engineer and a strict grader, and used the running pages. **They are not people, and there is no verified rubric of Ex5, so the scores are simulated and not a grade.** They helped to find defects. Every serious defect has a test in the table above.

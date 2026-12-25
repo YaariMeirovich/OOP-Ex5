@@ -61,7 +61,7 @@ agents proposed it independently.
 
 ### The strongest argument against each winner, and what we changed
 - **A** is the largest state machine: next part, open poll, task and leftovers can contradict each other. So one task
-  can run at a time, "Next" names the part it expects, and a part that is no longer the next one is refused.
+  can run at a time, "Next" names the part it expects, and a part that already started or was left out is refused.
 - **B** only helps if the lecturer closes the promise. So it returns at "End lecture", on the page of that lecture and first under "Next class". It has no score and no "late" label.
 - **C** proves little: a friend can send the word of the call. So it says "declared", never "verified", the lecturer
   decides on every request, and the headcount is compared only with the people in the room.

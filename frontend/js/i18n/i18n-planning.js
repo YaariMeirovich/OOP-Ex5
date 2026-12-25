@@ -90,6 +90,7 @@ Object.assign((window.SC_HE = window.SC_HE || {}), {
   [/^Earlier: (\d+) of (\d+) correct in class$/, 'קודם, תשובות נכונות בכיתה: $1 מתוך $2'],
   [/^(Last time|Now): first vote (\d+) of (\d+) correct$/, (m, when, a, b) => `${when === 'Now' ? 'עכשיו' : 'בפעם הקודמת'}, תשובות נכונות: ${a} מתוך ${b} בהצבעה הראשונה`],
   [/^(Last time|Now): first vote (\d+) of (\d+) correct, second vote (\d+) of (\d+)$/, (m, when, a, b, c, d) => `${when === 'Now' ? 'עכשיו' : 'בפעם הקודמת'}, תשובות נכונות: ${a} מתוך ${b} בהצבעה הראשונה, ${c} מתוך ${d} בשנייה`],
+  [/^(Last time|Now): first vote (\d+) of (\d+) correct\. (\d+) voted twice: (\d+) correct, then (\d+)$/, (m, when, a, b, n, x, y) => `${when === 'Now' ? 'עכשיו' : 'בפעם הקודמת'}, תשובות נכונות: ${a} מתוך ${b} בהצבעה הראשונה. ${n} סטודנטים הצביעו פעמיים: ${x} ענו נכון בהתחלה, ואחר כך ${y}`],
   [/^(Last time|Now): fewer than 3 voters$/, (m, when) => `${when === 'Now' ? 'עכשיו' : 'בפעם הקודמת'}: פחות מ-3 מצביעים`],
   [/^Concept question: (\d+) of (\d+) correct$/, 'שאלת הבנה, תשובות נכונות: $1 מתוך $2'],
   [/^Concept question: (\d+) of (\d+) correct, then (\d+) of (\d+) after the discussion$/, 'שאלת הבנה, תשובות נכונות: $1 מתוך $2, ואחרי הדיון $3 מתוך $4'],

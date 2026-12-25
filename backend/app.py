@@ -11,7 +11,7 @@ from fastapi.staticfiles import StaticFiles
 
 from backend.accounts import auth, sync
 from backend.core import config, database, hub, invites, theme
-from backend.classroom import attendance, count, discussion, example, exceptions, live, media, promises, runner
+from backend.classroom import attendance, attendance_report, count, discussion, example, exceptions, live, media, promises, runner
 from backend.core import models  # noqa: F401  (registers the tables)
 from backend.courses import courses, planning, slide_check
 from backend.homework import assignments, comparison, review
@@ -84,7 +84,7 @@ async def protect(request: Request, call_next):
     return response
 
 
-for module in (auth, sync, courses, attendance, exceptions, count, discussion, promises, runner, live, slide_check, media, summaries, assignments,
+for module in (auth, sync, courses, attendance, attendance_report, exceptions, count, discussion, promises, runner, live, slide_check, media, summaries, assignments,
                comparison, planning, steps, resume, study, another_look, theme):
     app.include_router(module.router)
 

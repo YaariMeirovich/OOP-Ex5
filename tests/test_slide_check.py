@@ -3,7 +3,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 import pytest
 
-from backend.classroom import live
+from backend.classroom.lost_signals import signals
 from backend.core import config, models
 from conftest import COURSE, STUDENT
 from test_attendance import error_code
@@ -17,8 +17,7 @@ SECRET = ("checks", "can_check", "lost_count", "decision", "explained_at", "move
 
 @pytest.fixture(autouse=True)
 def fresh_signals():
-    for memory in (live._lost, live._ready, live._resets):
-        memory.clear()  # a new test database starts again from lecture 1
+    signals.restart()  # a new test database starts again from lecture 1
 
 
 @pytest.fixture
@@ -461,7 +460,7 @@ def test_the_table_and_the_lecturer_hold_no_names(lecturer, opened, db, caplog):
     assert stored == {"poll_id": poll, "lost": 3, "explained_at": None, "decision": None, "decided_at": None}
     state = screen(lecturer, lecture)
     for text in (str(state["checks"]), str(state["can_check"]), caplog.text, ask(lecturer, lecture).text):
-        assert "example.com" not in text and live.pulse_id(lecture, STUDENT).hex() not in text
+        assert "example.com" not in text and signals.key(lecture, STUDENT).hex() not in text
 
 
 def test_deleting_the_lecture_deletes_the_check(lecturer, opened, db):

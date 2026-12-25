@@ -41,20 +41,19 @@ def result_of(poll: models.Poll, votes: list) -> dict:
 
 
 def last_round(poll: models.Poll) -> dict:
-    """A revote that nobody used does not hide the first vote."""
-    return result_of(poll, poll.votes_in(poll.round) or poll.votes_in(1))
+    """A second vote that only one or two students used does not hide the first vote of the class."""
+    votes = poll.votes_in(poll.round)
+    return result_of(poll, votes if len(votes) >= MIN_GROUP else poll.votes_in(1))
 
 
 def both_rounds(poll: models.Poll) -> dict | None:
     """First and second answers of the same people: only students who voted twice are compared."""
     if poll.round != 2:
         return None
-    first, second = ({v.student_email: v.option for v in poll.votes_in(number)} for number in (1, 2))
-    same = first.keys() & second.keys()
-    if len(same) < MIN_GROUP:
+    pairs = poll.before_and_after()
+    if len(pairs) < MIN_GROUP:
         return FEW
-    return {"voters": len(same), "before": sum(first[email] == poll.correct_option for email in same),
-            "after": sum(second[email] == poll.correct_option for email in same)}
+    return {"voters": len(pairs), "before": sum(before for before, _ in pairs), "after": sum(after for _, after in pairs)}
 
 
 def check_result(poll: models.Poll) -> dict:
@@ -106,54 +105,55 @@ def wrong_share(correct, base):
     return 1 - correct / base if base and correct / base < WEAK else None
 
 
-def find_evidence(db, course, recent=(), wanted=()) -> dict:
-    """{(kind, source_id): candidate} for the recent lectures and for the wanted sources of plan items.
-
-    One query per table whatever the number of lectures. A source outside the course is never found."""
-    ids = {"question": [], "poll": [], "practice": [], "prep": [], "lost": []}
-    for kind, source in wanted:
-        if re.fullmatch(r"\d{1,15}(:\d{1,6})?", source or "") and kind in ids:
-            ids[kind].append(int(source.split(":")[0]))
-    in_course = models.Session.course_id == course.course_id
-    found = []
-
+# ---- One function for each kind of evidence ----
+def from_questions(db, course, recent, ids) -> list[dict]:
     posts = (db.query(models.ForumPost).join(models.Session)
              .options(joinedload(models.ForumPost.session), selectinload(models.ForumPost.replies),
-                      joinedload(models.ForumPost.promise),
-                      selectinload(models.ForumPost.supports))
-             .filter(in_course, models.ForumPost.student_email != course.lecturer_email,
+                      joinedload(models.ForumPost.promise), selectinload(models.ForumPost.supports))
+             .filter(models.Session.course_id == course.course_id, models.ForumPost.student_email != course.lecturer_email,
                      or_(models.Session.id.in_(recent), models.ForumPost.id.in_(ids["question"]))))
+    found = []
     for post in posts:
         status, me_too = question_status(post), len(post.supports)
         found.append(candidate("question", post.id, post.session, post.slide, post.message,
                                me_too if status in OPEN and status != "promised" else None, at=post.created_at,
                                me_too=me_too, status=status))
+    return found
 
+
+def from_polls(db, course, recent, ids) -> list[dict]:
+    """The vote in class, and what students answered when they practised the same question at home."""
     polls = (db.query(models.Poll).join(models.Session)
              .options(joinedload(models.Poll.session), selectinload(models.Poll.votes), joinedload(models.Poll.slide_check),
                       selectinload(models.Poll.practice_attempts))
-             .filter(in_course, closed_concept(),
+             .filter(models.Session.course_id == course.course_id, closed_concept(),
                      or_(models.Session.id.in_(recent), models.Poll.id.in_(ids["poll"] + ids["practice"]))))
+    found = []
     for poll in polls:
         result = last_round(poll)
-        # A slide check is told on its slide below, so the same topic is not suggested twice.
-        found.append(candidate("poll", poll.id, poll.session, poll.slide, poll.question,
-                               None if poll.slide_check else wrong_share(result["correct"], result["voters"]), plan_item_id=poll.plan_item_id, **result,
-                               both=both_rounds(poll)))
+        # A slide check is told on its slide, so the same topic is not suggested twice.
+        in_class = None if poll.slide_check else wrong_share(result["correct"], result["voters"])
+        found.append(candidate("poll", poll.id, poll.session, poll.slide, poll.question, in_class,
+                               plan_item_id=poll.plan_item_id, **result, both=both_rounds(poll)))
         if poll.in_practice:
             tried = len(poll.practice_attempts)
-            right = sum(a.first_option == poll.correct_option for a in poll.practice_attempts)
+            right = sum(attempt.first_option == poll.correct_option for attempt in poll.practice_attempts)
             numbers = {"correct": right, "students": tried} if tried >= MIN_GROUP else {
                 "correct": None, "students": None, **FEW}
-            found.append(candidate("practice", poll.id, poll.session, poll.slide, poll.question,
-                                   wrong_share(numbers["correct"], numbers["students"]), plan_item_id=poll.plan_item_id,
-                                   **numbers))
+            # A question that was hard in class too is suggested once, by its vote.
+            at_home = wrong_share(numbers["correct"], numbers["students"]) if in_class is None else None
+            found.append(candidate("practice", poll.id, poll.session, poll.slide, poll.question, at_home,
+                                   plan_item_id=poll.plan_item_id, **numbers))
+    return found
 
-    # The last check of every slide.
+
+def from_lost_slides(db, course, recent, ids) -> list[dict]:
+    """The largest group that was lost on a slide, with its last check."""
     checks = {(poll.session_id, poll.slide): check_view(poll) for poll in checked_polls(db, {*recent, *ids["lost"]})}
     pulses = (db.query(models.SlidePulse).join(models.Session).options(joinedload(models.SlidePulse.session))
-              .filter(in_course, or_(models.Session.id.in_(recent), models.Session.id.in_(ids["lost"]))))
-    texts = {}  # one file per lecture
+              .filter(models.Session.course_id == course.course_id,
+                      or_(models.Session.id.in_(recent), models.Session.id.in_(ids["lost"]))))
+    texts, found = {}, []  # texts: one file per lecture
     for pulse in pulses:
         if pulse.session_id not in texts:
             texts[pulse.session_id] = media.slide_names(pulse.session_id)
@@ -163,13 +163,17 @@ def find_evidence(db, course, recent=(), wanted=()) -> dict:
         found.append(candidate("lost", f"{pulse.session_id}:{pulse.slide}", pulse.session, pulse.slide,
                                slide_label(pulse.session, pulse.slide, texts[pulse.session_id]), strength,
                                peak=pulse.peak, **({"check": check} if check else {})))
+    return found
 
-    # The open preparation counts too: its needs are what the next class is about.
+
+def from_preparations(db, course, recent, ids) -> list[dict]:
+    """The open preparation counts too: its needs are what the next class is about."""
     preps = (db.query(models.Prep).options(selectinload(models.Prep.responses))
              .filter(models.Prep.course_id == course.course_id,
                      or_(models.Prep.session_id.in_(recent), models.Prep.is_open, models.Prep.id.in_(ids["prep"]))))
-    lectures = {s.id: s for s in db.query(models.Session).join(
-        models.Prep, models.Prep.session_id == models.Session.id).filter(in_course)}
+    lectures = {lecture.id: lecture for lecture in db.query(models.Session).join(
+        models.Prep, models.Prep.session_id == models.Session.id).filter(models.Session.course_id == course.course_id)}
+    found = []
     for prep in preps:
         totals = prep_totals(prep)
         for index, topic in enumerate(totals["topics"]):
@@ -177,7 +181,20 @@ def find_evidence(db, course, recent=(), wanted=()) -> dict:
             found.append(candidate("prep", f"{prep.id}:{index}", lectures.get(prep.session_id), None, topic["text"],
                                    topic["needs"] or None, at=prep.created_at, needs=topic["needs"],
                                    answered=totals["answered"], **few))
-    return {(item["kind"], item["source_id"]): item for item in found}
+    return found
+
+
+def find_evidence(db, course, recent=(), wanted=()) -> dict:
+    """{(kind, source_id): candidate} for the recent lectures and for the wanted sources of plan items.
+
+    One query per table whatever the number of lectures. A source outside the course is never found."""
+    ids = {"question": [], "poll": [], "practice": [], "prep": [], "lost": []}
+    for kind, source in wanted:
+        if re.fullmatch(r"\d{1,15}(:\d{1,6})?", source or "") and kind in ids:
+            ids[kind].append(int(source.split(":")[0]))
+    return {(item["kind"], item["source_id"]): item
+            for source in (from_questions, from_polls, from_lost_slides, from_preparations)
+            for item in source(db, course, recent, ids)}
 
 
 # ---- Slides that students asked to go over again ----

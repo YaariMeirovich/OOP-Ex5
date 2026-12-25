@@ -136,7 +136,9 @@ def topic_link(part) -> models.PartTopic | None:
 
 
 def finish(db, lecture):
-    """Both ways a lecture can end call this. Nothing that was prepared gets lost."""
+    """Both ways a lecture can end call this. What was not reached waits for the next class.
+
+    Only when twice the usual number of parts waits already are the rest left out, and the lecture still lists them."""
     if part := current(lecture):
         part.end()
     for part in in_order(lecture.parts):

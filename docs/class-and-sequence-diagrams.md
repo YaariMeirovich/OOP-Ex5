@@ -1,7 +1,7 @@
 # Class & Sequence Diagrams
 
 ## 1. Class diagram
-All tables are in `backend/core/models.py`. Children are deleted with their parent. One student has at most one `AttendanceRecord`, one `AttendanceException` and one `LectureVisit` in a lecture, and one `PartSignal` in a part. The eleven newest tables were added without changing an old one, so a database of an earlier version still opens.
+All tables are in `backend/core/models.py`. `LostSignals` is not a table: it is kept in memory only (`backend/classroom/lost_signals.py`). Children are deleted with their parent. One student has at most one `AttendanceRecord`, one `AttendanceException` and one `LectureVisit` in a lecture, and one `PartSignal` in a part. The eleven newest tables were added without changing an old one, so a database of an earlier version still opens.
 
 ```mermaid
 classDiagram
@@ -127,6 +127,15 @@ classDiagram
         +bool in_practice
         +str explanation
         +int plan_item_id
+        +votes_in(number)
+        +before_and_after()
+    }
+    class LostSignals {
+        <<in memory only>>
+        +mark(session_id, email, lost)
+        +count(session_id)
+        +is_lost(session_id, email)
+        +settle(session_id, clear)
     }
     class SlideCheck {
         +int poll_id

@@ -7,6 +7,7 @@ from starlette.websockets import WebSocketDisconnect
 
 from backend.accounts import auth
 from backend.classroom import live, media
+from backend.classroom.lost_signals import signals
 from backend.core import config, database, hub, models
 from conftest import COURSE, LECTURER, STUDENT
 
@@ -15,7 +16,7 @@ DECK = config.EXAMPLES / "demo.pdf"
 
 @pytest.fixture
 def lecture(app):
-    live._lost.clear()  # a new test database starts again from lecture 1
+    signals.restart()  # a new test database starts again from lecture 1
     with database.SessionLocal.begin() as db:
         row = models.Session(course_id=COURSE, title="Trees", slide_count=3)
         db.add(row)
@@ -192,8 +193,8 @@ def test_lost_is_an_anonymous_count(lecture, lecturer, student, student2, db):
         raw = json.dumps(state)
         for private in ("@", "Noa", "Omer"):
             assert private not in raw
-        assert live.pulse_id(lecture, STUDENT) in live._lost[lecture]
-        assert STUDENT not in repr(live._lost)
+        assert signals.is_lost(lecture, STUDENT)
+        assert STUDENT not in repr(vars(signals))
         with connect(student, lecture) as ws:
             assert ws.receive_json()["lost"]
             assert "lost" not in json.dumps(until(ws, lambda s: True))
@@ -238,7 +239,7 @@ def test_lost_peak_is_remembered_for_the_lecturer(lecture, lecturer, class_of, d
     for student in students[:3]:
         post(student, path, lost=False)
     post(lecturer, slide, slide=2)
-    live._lost.clear()  # what a restart does
+    signals.restart()  # what a restart does
     assert peaks(lecturer, lecture) == [3, None, None]
     post(lecturer, slide, slide=1)
     for student in students[:3]:
@@ -262,7 +263,7 @@ def test_lost_without_slides_stores_nothing(lecture, class_of, db):
     db.commit()
     for student in class_of(3):
         post(student, f"/api/sessions/{lecture}/lost", lost=True)
-    assert len(live._lost[lecture]) == 3 and db.query(models.SlidePulse).count() == 0
+    assert signals.count(lecture) == 3 and db.query(models.SlidePulse).count() == 0
 
 
 def test_late_tap_is_not_credited_to_the_next_slide(lecture, lecturer, class_of):
@@ -277,9 +278,9 @@ def test_late_tap_is_not_credited_to_the_next_slide(lecture, lecturer, class_of)
     assert all(tap.result().json()["detail"]["code"] == "SLIDE_CHANGED"
                for tap in taps if tap.result().status_code != 200)
     assert peaks(lecturer, lecture) == [accepted if accepted >= 3 else None, None, None]
-    assert not live._lost.get(lecture)
+    assert not signals.count(lecture)
     late = students[0].post(path, json={"lost": True, "slide": 1})
-    assert late.status_code == 409 and not live._lost.get(lecture)
+    assert late.status_code == 409 and not signals.count(lecture)
     assert post(students[0], path, lost=False, slide=1) == {"lost": False}
 
 

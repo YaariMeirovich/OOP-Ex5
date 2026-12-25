@@ -438,8 +438,12 @@
   }
   // Two classes with the same question: the first vote stands beside the first vote.
   function compared({first, both}) {
-    if (both) return `first vote ${both.before} of ${both.voters} correct, second vote ${both.after} of ${both.voters}`;
-    return first.few ? 'fewer than 3 voters' : `first vote ${first.correct} of ${first.voters} correct`;
+    if (first.few) return 'fewer than 3 voters';
+    const start = `first vote ${first.correct} of ${first.voters} correct`;
+    if (!both) return start;
+    // Only some of the class voted again: their two answers are told apart from the vote of everybody.
+    return both.voters === first.voters ? `${start}, second vote ${both.after} of ${both.voters}`
+      : `${start}. ${both.voters} voted twice: ${both.before} correct, then ${both.after}`;
   }
   function resultText({few, correct, voters, both}) {
     if (both) return `${both.before} of ${both.voters} correct, then ${both.after} of ${both.voters} after the discussion`;
@@ -556,8 +560,8 @@
       const fresh = new Map(plan.map(item => [item.id, item]));
       const known = (asked.plan || []).filter(item => item.done || fresh.has(item.id)).map(item => fresh.get(item.id) || item);
       const next = {plan: [...known, ...plan.filter(item => !known.includes(item))], prep, promises};
-      if (JSON.stringify(next) === JSON.stringify({plan: asked.plan, prep: asked.prep, promises: asked.promises})) return;
-      Object.assign(asked, next);
+      if (!asked.changed && JSON.stringify(next) === JSON.stringify({plan: asked.plan, prep: asked.prep, promises: asked.promises})) return;
+      Object.assign(asked, next, {changed: false});
       drawLecturePlan();
       announcePage('sc:plan');
     } catch (error) { console.warn('Could not load the class plan:', error); }
@@ -568,7 +572,7 @@
     if (!force && box.contains(active) && active.matches('input[type="text"], textarea') && active.value) return;
     redraw(box, lecturePlanCard);
   }
-  const reloadLecture = onlyDraw => { if (onlyDraw === true) { drawLecturePlan(true); return null; } lecture.promises = null; return loadLecturePlan(); };
+  const reloadLecture = onlyDraw => { if (onlyDraw === true) { drawLecturePlan(true); return null; } lecture.changed = true; return loadLecturePlan(); };
   function promisedPart() {
     const old = lecture.promises.filter(item => item.session_id !== lecture.sessionId), today = lecture.promises.filter(item => item.session_id === lecture.sessionId);
     const box = el('div', 'po-owed'), part = (text, items) => { if (items.length) box.append(el('h3', '', text), SCPromises.list(items, true, reloadLecture)); };

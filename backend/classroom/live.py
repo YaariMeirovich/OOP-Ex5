@@ -1,10 +1,6 @@
 """The live lecture: WebSocket, synchronized slides, the anonymous "I'm lost" signal and the Zoom link."""
 import asyncio
 import hashlib
-import hmac
-import secrets
-from collections import Counter
-from threading import Lock
 from urllib.parse import urlsplit
 
 from fastapi import APIRouter, HTTPException, Request, WebSocket, WebSocketDisconnect
@@ -14,6 +10,7 @@ from starlette.concurrency import run_in_threadpool
 from backend.accounts import auth, limits
 from backend.core import config, hub, invites, models
 from backend.classroom import attendance, discussion, media, runner
+from backend.classroom.lost_signals import signals
 from backend.core.common import (is_lecturer, lecture_for_lecturer, lecture_for_member, MIN_GROUP,
                                  no_paid_service, one_at_a_time, require, require_live, require_student,
                                  write_lock)
@@ -22,39 +19,6 @@ from backend.homework import uploads
 
 router = APIRouter(tags=["live lecture"])
 RECHECK_SECONDS = 15
-# "I'm lost" lives only in memory and is keyed by an HMAC with a random key of this process,
-# so neither the database nor any response can tell who pressed it. The database keeps one number per
-# slide, the largest group lost at the same time, for the lecturer's review after class.
-_pulse_key = secrets.token_bytes(32)
-_lost: dict[int, set[bytes]] = {}
-_ready: dict[int, int] = {}  # lecture -> the slide where 3 were lost, so "Check this slide" stays until the slide changes
-_resets: Counter[int] = Counter()  # grows when the lecturer clears the signals, so the phones reset their button
-_pulse_lock = Lock()  # a tap and a slide change happen one after the other, so a tap belongs to one slide
-
-
-def pulse_id(session_id: int, email: str) -> bytes:
-    return hmac.digest(_pulse_key, f"{session_id}:{email}".encode(), "sha256")
-
-
-def forget(session_ids, email: str):
-    """A student who left the course no longer counts as lost."""
-    with _pulse_lock:
-        for session_id in session_ids:
-            _lost.get(session_id, set()).discard(pulse_id(session_id, email))
-
-
-def clear_signals(session_id: int):
-    """The slide changed or it is clear now."""
-    _lost.pop(session_id, None)
-    _ready.pop(session_id, None)
-
-
-def settle(session_id: int, clear: bool):
-    """The lecturer decided about the slide on the screen. The caller holds _pulse_lock."""
-    _ready.pop(session_id, None)
-    if clear:
-        _lost.pop(session_id, None)
-        _resets[session_id] += 1
 
 
 # ---- State sent to every open screen ----
@@ -66,10 +30,10 @@ def snapshot(session_id: int) -> dict | None:
     with SessionLocal() as db:
         lecture = db.get(models.Session, session_id)
         if not lecture:
-            clear_signals(session_id)
+            signals.clear(session_id)
             return None
         if not lecture.is_active:
-            clear_signals(session_id)
+            signals.clear(session_id)
         shared = {
             "session_id": lecture.id, "title": lecture.title, "course_title": lecture.course.title,
             "is_active": lecture.is_active, "slide": lecture.slide, "slide_count": lecture.slide_count,
@@ -86,13 +50,13 @@ def snapshot(session_id: int) -> dict | None:
         polls = [discussion.poll_view(poll, staff=True) for poll in rows]
         # Never part of a poll, because students receive those: a new field there would reach them.
         checks = [discussion.check_view(poll) for poll in rows if poll.slide_check]
-        can_check = lecture.is_active and _ready.get(session_id) == lecture.slide
+        can_check = lecture.is_active and signals.can_check(session_id, lecture.slide)
         checked_in = db.query(models.AttendanceRecord).filter_by(session_id=session_id).count()
     counters = {"online": hub.online(session_id), "checked_in_count": checked_in}
     safe = [discussion.student_safe(poll) for poll in polls]
-    return {"lecturer": {**shared, "polls": polls, **counters, "lost_count": len(_lost.get(session_id, ())),
+    return {"lecturer": {**shared, "polls": polls, **counters, "lost_count": signals.count(session_id),
                          "checks": checks, "can_check": can_check, **for_staff},
-            "student": {**shared, "polls": safe, "signal_rev": _resets[session_id]},
+            "student": {**shared, "polls": safe, "signal_rev": signals.resets(session_id)},
             # Shown to the whole room: no names, comments or forum text.
             "projector": {**shared, **counters, "polls": [
                 {name: value for name, value in poll.items() if not name.startswith("comments")} for poll in safe]}}
@@ -120,7 +84,7 @@ def admit(ws: WebSocket, session_id: int, view: str | None) -> tuple[str, str, d
             role = "projector"
         checked_in = role == "student" and db.query(models.AttendanceRecord).filter_by(
             session_id=session_id, student_email=user.email).first() is not None
-        lost = pulse_id(session_id, user.email) in _lost.get(session_id, ())
+        lost = signals.is_lost(session_id, user.email)
         return user.email, auth.read_token(ws)["jti"], {"type": "me", "role": role, "checked_in": checked_in,
                                                         "lost": lost}
 
@@ -225,7 +189,7 @@ def get_slide(session_id: int, number: int, user: auth.CurrentUser, db: auth.Db)
 @router.post("/api/sessions/{session_id}/slide")
 def move_to_slide(session_id: int, body: SlideNumber, user: auth.CurrentUser, db: auth.Db):
     lecture = lecture_for_lecturer(db, session_id, user)
-    with _pulse_lock:
+    with signals.lock:
         db.refresh(lecture)
         require_live(lecture)
         require(1 <= body.slide <= lecture.slide_count, 400, "This lecture has no such slide")
@@ -234,7 +198,7 @@ def move_to_slide(session_id: int, body: SlideNumber, user: auth.CurrentUser, db
             lecture.max_slide = max(discussion.shown_slides(lecture), body.slide)
             lecture.slide = body.slide
             db.commit()
-            clear_signals(session_id)  # the signal is about one slide
+            signals.clear(session_id)  # the signal is about one slide
     if changed:
         hub.publish(session_id)
     return {"slide": body.slide}
@@ -261,19 +225,17 @@ def remember_peak(db, session_id: int, slide: int, count: int):
 def signal_lost(session_id: int, body: Lost, user: auth.CurrentUser, db: auth.Db):
     lecture = lecture_for_member(db, session_id, user)
     require_student(user)
-    student = pulse_id(session_id, user.email)
-    with _pulse_lock:
+    with signals.lock:
         db.refresh(lecture)
         require_live(lecture)
         if body.slide is not None and body.slide != lecture.slide:
             # The slide change already cleared every signal, so only a new one has to be refused.
             require(not body.lost, 409, {"code": "SLIDE_CHANGED", "message": "The slide changed. Tap again if needed"})
             return {"lost": False}
-        signals = _lost.setdefault(session_id, set())
-        (signals.add if body.lost else signals.discard)(student)
-        if body.lost and lecture.slide_count and len(signals) >= MIN_GROUP:
-            remember_peak(db, session_id, lecture.slide, len(signals))
-            _ready[session_id] = lecture.slide
+        lost_now = signals.mark(session_id, user.email, body.lost)
+        if body.lost and lecture.slide_count and lost_now >= MIN_GROUP:
+            remember_peak(db, session_id, lecture.slide, lost_now)
+            signals.allow_check(session_id, lecture.slide)
     hub.publish(session_id)
     hub.tell(session_id, user.email, {"type": "lost", "lost": body.lost, "slide": lecture.slide})
     return {"lost": body.lost}

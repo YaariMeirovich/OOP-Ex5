@@ -267,13 +267,11 @@ def both_rounds(poll: models.Poll) -> dict | None:
     """Before and after the discussion, only for students who voted in both rounds, so the groups are the same."""
     if not poll.is_concept or poll.correct_option is None or poll.round != 2 or poll_open(poll):
         return None
-    first, second = ({row.student_email: row.option for row in poll.votes_in(number)}
-                     for number in (1, 2))
-    same = first.keys() & second.keys()
-    if len(same) < MIN_GROUP:
+    pairs = poll.before_and_after()
+    if len(pairs) < MIN_GROUP:
         return None
-    return {"students": len(same), "before_correct": sum(first[email] == poll.correct_option for email in same),
-            "after_correct": sum(second[email] == poll.correct_option for email in same)}
+    return {"students": len(pairs), "before_correct": sum(before for before, _ in pairs),
+            "after_correct": sum(after for _, after in pairs)}
 
 
 def check_pause(poll: models.Poll) -> str | None:
@@ -317,9 +315,7 @@ def movement(poll: models.Poll) -> dict | None:
     Numbers without names, and only from MIN_MOVEMENT students who voted twice, because these groups are smaller."""
     if both_rounds(poll) is None:
         return None
-    first, second = ({row.student_email: row.option == poll.correct_option for row in poll.votes_in(number)}
-                     for number in (1, 2))
-    moves = [(first[email], second[email]) for email in first.keys() & second.keys()]
+    moves = poll.before_and_after()
     if len(moves) < MIN_MOVEMENT:
         return None
     return {"students": len(moves), "to_correct": moves.count((False, True)), "to_wrong": moves.count((True, False)),

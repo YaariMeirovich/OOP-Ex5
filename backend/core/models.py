@@ -314,6 +314,12 @@ class Poll(Base):
         """The votes of the first or of the second round."""
         return [vote for vote in self.votes if vote.round == number]
 
+    def before_and_after(self) -> list[tuple[bool, bool]]:
+        """Was the answer right, before and after the discussion? One pair for each student who voted twice, without a name."""
+        first, second = ({vote.student_email: vote.option == self.correct_option for vote in self.votes_in(number)}
+                         for number in (1, 2))
+        return [(first[email], second[email]) for email in first.keys() & second.keys()]
+
 
 class SlideCheck(Base):
     """A question the lecturer asked because students were lost on a slide. A table of its own, so older databases still open.

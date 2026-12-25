@@ -7,7 +7,8 @@ from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field, StringConstraints
 
 from backend.accounts import auth, members
-from backend.classroom import live, media
+from backend.classroom import media
+from backend.classroom.lost_signals import signals
 from backend.core import hub, models
 from backend.core.common import (course_members, CourseRef, iso, lecturer_course, member_course, notify,
                                  refuse, require, same_world, write_lock)
@@ -216,7 +217,7 @@ def remove_student(course_id: str, email: str, user: auth.CurrentUser, db: auth.
         lecture_ids = {lecture.id for lecture in course.sessions}
         db.delete(enrollment)
     hub.kick(email, session_ids=lecture_ids)
-    live.forget(lecture_ids, email)
+    signals.forget(lecture_ids, email)
     for lecture_id in lecture_ids:
         hub.publish(lecture_id)
     return {"message": "Student removed"}

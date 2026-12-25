@@ -21,6 +21,7 @@ body:has(#course-view-section:not(.hidden)) #nav-course { display: none; }
 .side-course span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .side-course:hover { background: var(--mist-2); }
 .side-course.current { background: var(--mist); color: var(--deep); font-weight: 600; }
+.side-course-new { color: var(--deep); font-weight: 600; }
 .side-course-empty { padding: 10px 14px; color: var(--soft); }
 .topbar-right, .topbar-account, .sync-controls { display: flex; align-items: center; gap: 2px; }
 .topbar-right { margin-inline-start: auto; }

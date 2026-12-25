@@ -10,7 +10,7 @@ Object.assign((window.SC_HE = window.SC_HE || {}), {
   'Start and manage a lecture': 'להתחיל הרצאה ולנהל אותה', 'Join a lecture and practice': 'להיכנס להרצאה ולתרגל',
   'These accounts are shared by all visitors. Do not enter personal information.': 'החשבונות האלה משותפים לכל המבקרים. אל תכתבו בהם פרטים אישיים.',
   'Enter your email and we will send you a code.': 'כתבו את כתובת המייל, ונשלח אליה קוד.',
-  'With a summary': 'יש סיכום', 'Hello,': 'שלום,', 'New course': 'קורס חדש', 'Enter the lecture': 'כניסה להרצאה',
+  'With a summary': 'יש סיכום', 'Hello,': 'שלום,', 'New course': 'קורס חדש', '+ New course': '+ קורס חדש', 'Enter the lecture': 'כניסה להרצאה',
   // ---- a course
   'Course code:': 'קוד הקורס:', 'Enter the live lecture': 'כניסה להרצאה', 'Start a lecture': 'התחילו הרצאה', 'Parts of the course': 'חלקי הקורס',
   'Add your students': 'הוסיפו סטודנטים', 'By email, or with the course code.': 'לפי מייל, או עם קוד הקורס.', 'Go to students': 'לרשימת הסטודנטים',

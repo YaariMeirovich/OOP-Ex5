@@ -166,6 +166,11 @@ def test_a_visitor_makes_a_course_with_a_student_and_homework(visitor, open_site
     teacher.fill("#ask-input", "Algorithms")
     teacher.click("#ask-submit")
     expect(teacher.locator("#course-guide")).to_be_visible()  # a new course says what to do first
+    teacher.click("#nav-home")  # another one from inside a course, without going home first
+    teacher.click(".side-course-new")
+    teacher.fill("#ask-input", "Operating systems")
+    teacher.click("#ask-submit")
+    expect(teacher.locator("#course-view-section h1")).to_contain_text("Operating systems")
     teacher.evaluate("goHome()")
     card = teacher.locator(".course-card", has_text="Algorithms")
     card.locator(".course-menu-btn").click()
@@ -207,7 +212,7 @@ def test_a_visitor_makes_a_course_with_a_student_and_homework(visitor, open_site
     teacher.evaluate("goHome()")
     card.locator(".course-menu-btn").click()
     card.locator(".delete-course-action").click()
-    expect(teacher.locator(".course-card")).to_have_count(1)
+    expect(teacher.locator(".course-card")).to_have_count(2)  # the sample course and the second one
 
 
 def test_another_account_in_a_second_tab_stops_the_first(open_site, visitor):

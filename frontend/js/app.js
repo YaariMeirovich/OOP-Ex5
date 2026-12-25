@@ -1133,6 +1133,12 @@ function renderSideCourses(courses) {
     b.onclick = () => openCourseView(course.course_id, course.title, course.description || '');
     list.appendChild(b);
   });
+  if (currentUser?.role === 'lecturer') {  // also from inside a course, where the button of the home page is not on the screen
+    const add = document.createElement('button');
+    add.type = 'button'; add.className = 'side-course side-course-new'; add.textContent = '+ New course';
+    add.onclick = createCourse;
+    list.appendChild(add);
+  }
   updateSideNav();
 }
 

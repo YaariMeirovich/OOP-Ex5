@@ -19,7 +19,12 @@ function startsWrong(text) {
   const hebrew = text.match(/[\u0590-\u05FF]/g).length, latin = text.match(/[A-Za-z]/g).length;
   return document.documentElement.dir === 'rtl' || hebrew > latin / 2;
 }
-function readingOrder(text) { return startsWrong(text) ? `\u200F${text}` : text; }
+/* The brackets of a call at the edge of a Hebrew line jump to its other side ("()stack.pop"), so each call is held together. */
+const CALL = /[A-Za-z_][\w.]*\([^()\u0590-\u05FF\n]*\)/g;
+function readingOrder(text) {
+  if (typeof text !== 'string' || !/[\u0590-\u05FF]/.test(text)) return text;
+  return (startsWrong(text) ? '\u200F' : '') + text.replace(CALL, '\u2066$&\u2069');
+}
 /* The same for a field while somebody writes in it. The text itself gets no mark, because it is sent to the server. */
 ['input', 'focusin'].forEach(name => document.addEventListener(name, ({target}) => {
   if (!target.matches?.('input[dir], textarea[dir]') || !['auto', 'rtl'].includes(target.dir)) return;

@@ -18,7 +18,7 @@ from backend.classroom.topics import closed_concept, last_questions
 from backend.core import invites, models
 from backend.core.common import (course_members, lecture_for_lecturer, lecture_title, lecturer_course,
                                  limited_text, member_course, notify, refuse, require, require_student, write_lock)
-from backend.courses.evidence import add_requests, check_result, find_evidence, prep_totals, slide_label, suggestions
+from backend.courses.evidence import add_requests, check_result, compared_result, find_evidence, prep_totals, slide_label, suggestions
 
 router = APIRouter(prefix="/api", tags=["planning"])
 
@@ -148,11 +148,11 @@ def plan_view(db, items, found: dict) -> list[dict]:
         view.append({"id": item.id, "kind": item.kind, "label": item.label, "session_id": item.session_id,
                      "lecture_title": titles.get(item.session_id), "slide": item.slide, "done": item.done,
                      "evidence": evidence, "before": before or None,
-                     "now": check_result(now) if now else None,
+                     "now": (compared_result if same else check_result)(now) if now else None,
                      # The question this slide had in class, to ask it again, and its result when the same words were asked now.
                      "question": question and {"question": question.question, "options": question.options,
                                                "correct_option": question.correct_option},
-                     "last_time": check_result(question) if same else None,
+                     "last_time": compared_result(question) if same else None,
                      "returned_in": returned_in(item, checks.get(item.id), started)})
     return view
 

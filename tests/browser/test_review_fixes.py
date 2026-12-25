@@ -205,3 +205,49 @@ def test_the_attendance_card_never_takes_the_keyboard(people, api, classroom):
     api(lecturer, "POST", f"/api/sessions/{classroom.id}/exceptions", {"email": "student2@example.com", "kind": "no_phone"})
     lecturer.wait_for_selector("#attendance-exceptions .count-chip", state="attached")
     assert lecturer.evaluate("document.activeElement.id") == "part-title"
+
+
+def test_a_course_is_renamed_in_place(people, classroom):
+    """While the field is open, the old name and its button are not shown beside it."""
+    page = classroom.lecturer
+    page.evaluate("id => openCourseView(id)", COURSE)
+    page.wait_for_selector("#course-view-section:not(.hidden)")
+    page.click("#course-view-section .rename-btn")
+    page.wait_for_selector("#course-view-section .title-row.editing input")
+    assert not page.is_visible("#current-course-title") and not page.is_visible("#course-view-section .title-row > .rename-btn")
+    page.fill("#course-view-section .title-row input", "Data structures")
+    page.keyboard.press("Enter")
+    page.wait_for_function("document.querySelector('#current-course-title').textContent === 'Data structures'")
+    assert page.is_visible("#current-course-title")
+
+
+def test_an_ended_lecture_has_a_date_and_is_deleted_by_its_name(api, classroom):
+    page = classroom.lecturer
+    api(page, "PATCH", f"/api/sessions/{classroom.id}", {"title": "Sorting"})
+    api(page, "POST", f"/api/sessions/{classroom.id}/close", {"approve_mismatch": True})
+    page.evaluate("SC_I18N.toggle()")
+    page.evaluate("id => openCourseView(id)", COURSE)
+    tile = page.locator(f"#past-sessions-list .lecture-row[data-session-id='{classroom.id}']")
+    page.locator(".stat-strip button").first.click()  # Lectures
+    tile.wait_for()
+    assert str(page.evaluate("new Date().getFullYear()")) in tile.locator("small").first.inner_text()
+    asked = []
+    page.once("dialog", lambda dialog: (asked.append(dialog.message), dialog.accept()))
+    tile.locator(".lecture-delete").click()
+    tile.wait_for(state="detached")
+    assert 'למחוק את ההרצאה "Sorting"?' in asked[0]
+
+
+def test_code_inside_a_hebrew_sentence_keeps_its_brackets(people, api, classroom):
+    """Without help, the brackets of "stack.pop()" at the end of a Hebrew line jump to its other side."""
+    text = "מה מחזירה הפעולה stack.pop()"
+    api(classroom.lecturer, "POST", f"/api/sessions/{classroom.id}/polls", {"question": text, "options": ["Top", "Bottom"]})
+    phone = people("student@example.com", phone=True, hebrew=True)
+    open_lecture(phone, classroom.id)
+    heading = phone.wait_for_selector("#session-polls-list .poll-card > strong")
+    word, bracket = heading.evaluate("""node => {
+      const text = node.firstChild, at = text.data.indexOf('stack'), range = document.createRange();
+      return [at, text.data.indexOf(')')].map(start => { range.setStart(text, start); range.setEnd(text, start + 1); return range.getBoundingClientRect().left; });
+    }""")
+    assert bracket > word
+    assert api(phone, "GET", f"/api/sessions/{classroom.id}/polls")[0]["question"] == text  # only the page adds the marks

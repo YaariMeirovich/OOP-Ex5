@@ -142,7 +142,7 @@ Object.assign((window.SC_HE = window.SC_HE || {}), {
   "Students at home type it to ask for attendance. Say it and write it in the chat.": "סטודנטים בבית מקלידים אותו כדי לבקש נוכחות. אמרו אותו וכתבו אותו בצ'אט.",
   "Only the room is compared with your headcount: check-ins and students without a phone. People at home are not. A late arrival can only explain a higher count.": "רק מי שבחדר מושווה לספירה שלכם: מי שנרשם ומי שאין לו טלפון. מי שבבית לא נכלל. מי שאיחר יכול רק להסביר ספירה גבוהה יותר.",
   "after approval": "אחרי האישור", "accepted": "אושר", "not accepted": "לא אושר",
-  "Accept": "אישור", "Not accepted": "לא לאשר", "Change to not accepted": "שינוי ללא מאושר", "Change to accepted": "שינוי למאושר",
+  "Accept": "אישור", "Not accepted": "לא לאשר", "Change to not accepted": "ביטול האישור", "Change to accepted": "אישור",
   "Choose a student": "בחירת סטודנט", "Reason": "סיבה", "Add to the list": "הוספה לרשימה", "✓ Added to the attendance list": "✓ נוסף לרשימת הנוכחות",
   "This includes 1 student without a phone.": "כולל סטודנט אחד בלי טלפון.",
   "1 request from home still waits. You can decide after the lecture too.": "בקשה אחת מהבית עדיין מחכה. אפשר להחליט גם אחרי ההרצאה.",

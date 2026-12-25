@@ -116,6 +116,11 @@ python manage.py load-test
 | "Start" soon after "+2 minutes" was taken for a double click and did nothing | A browser test that failed once, then code review | `test_a_quick_start_after_another_button_counts` |
 | A vote that arrived while the space bar was down made the press on "Start" disappear | Code review | `test_a_vote_that_arrives_during_a_press_of_the_space_bar_does_not_lose_it` |
 | A Hebrew question that started with code was laid out from the left, also on the projector | Simulated users | `test_a_hebrew_question_that_starts_with_code_is_read_from_the_right` |
+| While a course was renamed, its old name stayed beside the field | Simulated users | `test_a_course_is_renamed_in_place` |
+| Excel, CSV and the notes file were in English for a Hebrew page | Simulated users | `test_hebrew_files_have_no_english_words_of_ours`, `test_the_notebook_file_in_hebrew` |
+| Past lectures had no date, and the question before deleting one did not say its name | Simulated users | `test_an_ended_lecture_has_a_date_and_is_deleted_by_its_name` |
+| The brackets of `stack.pop()` jumped to the other side of a Hebrew line | Simulated users | `test_code_inside_a_hebrew_sentence_keeps_its_brackets` |
+| "Last time" and "now" could compare a second vote with a first one | Code review | `test_first_votes_are_compared_when_few_voted_twice` |
 
 ## Review by simulated users
 AI agents played students, lecturers, a QA engineer and a strict grader, and used the running pages. **They are not people, and there is no verified rubric of Ex5, so the scores are simulated and not a grade.** They helped to find defects. Every serious defect has a test in the table above.

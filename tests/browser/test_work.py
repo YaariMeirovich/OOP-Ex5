@@ -31,7 +31,10 @@ def test_homework_revision(people, api, server, hebrew):
     open_homework(student)
     if student.is_hidden("#submit-assignment-overlay"):
         student.click("#open-submit-popup")
+    student.click("#submit-assignment-button")
+    student.wait_for_selector("#submit-progress .failed")  # no file yet
     student.set_input_files("#student-file-upload", upload("stack.py", FIRST))
+    assert student.is_hidden("#submit-progress")  # that message is not true any more
     student.click("#submit-assignment-button")
     student.wait_for_selector(".my-waiting")
     # The lecturer approves the grade and asks for two changes.

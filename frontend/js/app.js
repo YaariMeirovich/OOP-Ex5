@@ -670,7 +670,7 @@ async function loadRealSessionsForCourse() {
         const tile = document.createElement('button');
         tile.type = 'button';
         tile.className = `lecture-tile${isLive ? ' live' : ''}`;
-        tile.innerHTML = `<span class="lecture-tile-main"><span class="lecture-mark">${isLive ? '●' : Number(session.id)}</span><span class="lecture-tile-text"><strong dir="auto"${session.title ? ' data-no-translate' : ''}>${session.title ? escapeHtml(session.title) : (isLive ? `Lecture #${Number(session.id)} is live` : `Lecture #${Number(session.id)}`)}</strong><small>${isLive ? 'Open it for attendance, polls and questions' : (session.has_summary ? 'Summary available' : 'No summary yet')}</small></span></span><span class="lecture-end"><span class="lecture-status">${isLive ? 'Live' : 'Finished'}</span><span class="lecture-chevron">›</span></span>`;
+        tile.innerHTML = `<span class="lecture-tile-main"><span class="lecture-mark">${isLive ? '●' : Number(session.id)}</span><span class="lecture-tile-text"><strong dir="auto"${session.title ? ' data-no-translate' : ''}>${session.title ? escapeHtml(session.title) : (isLive ? `Lecture #${Number(session.id)} is live` : `Lecture #${Number(session.id)}`)}</strong><small>${isLive ? 'Open it for attendance, polls and questions' : `<span data-no-translate>${escapeHtml(new Date(session.started_at).toLocaleDateString(pageLocale(), {dateStyle: 'medium'}))}</span> · <span>${session.has_summary ? 'Summary available' : 'No summary yet'}</span>`}</small></span></span><span class="lecture-end"><span class="lecture-status">${isLive ? 'Live' : 'Finished'}</span><span class="lecture-chevron">›</span></span>`;
         tile.addEventListener('click', () => openSessionView(session.id, isLive));
         row.appendChild(tile);
         if (!isLive && currentUser.role === 'lecturer') {
@@ -680,7 +680,7 @@ async function loadRealSessionsForCourse() {
           remove.title = `Delete lecture #${Number(session.id)}`;
           remove.setAttribute('aria-label', remove.title);
           remove.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>';
-          remove.addEventListener('click', () => deleteLecture(session.id));
+          remove.addEventListener('click', () => deleteLecture(session.id, session.title));
           row.appendChild(remove);
         }
         container.appendChild(row);
@@ -875,19 +875,19 @@ function renameCurrentLecture() {
 }
 
 // Delete a finished lecture with everything recorded in it (lecturer only).
-async function deleteLecture(sessionId, fromLecturePage = false) {
+async function deleteLecture(sessionId, title, fromLecturePage = false) {
   if (!currentUser || currentUser.role !== 'lecturer') return;
-  if (!confirm(`Delete lecture #${sessionId}?\n\nIts attendance, Excel report, questions, polls, summary and the students' own notes will be removed. This cannot be undone.`)) return;
+  if (!confirm(`${title ? `Delete the lecture "${title}"?` : `Delete lecture #${sessionId}?`}\n\nIts attendance, Excel report, questions, polls, summary and the students' own notes will be removed. This cannot be undone.`)) return;
   try {
     await api(`/api/sessions/${sessionId}`, {method: 'DELETE'});
-    showToast(`Lecture #${sessionId} deleted`);
+    showToast(title ? `The lecture "${title}" was deleted` : `Lecture #${sessionId} deleted`);
     lastCoursePayload = '';
     if (fromLecturePage) goBackToCourse();
     else { loadRealSessionsForCourse(); loadCourseOverview(); }
   } catch (error) { showToast(error.message, true); }
 }
 
-function deleteCurrentLecture() { if (currentSessionId) deleteLecture(currentSessionId, true); }
+function deleteCurrentLecture() { if (currentSessionId) deleteLecture(currentSessionId, currentLectureTitle, true); }
 
 function goBackToCourse() {
   openCourseView(currentCourseId, currentCourseTitle, currentCourseDescription);

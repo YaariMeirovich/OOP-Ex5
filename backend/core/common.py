@@ -2,7 +2,7 @@
 import re
 from contextlib import contextmanager
 from threading import Lock
-from typing import Annotated
+from typing import Annotated, Literal
 
 from fastapi import HTTPException
 from pydantic import BaseModel, Field, StringConstraints
@@ -11,6 +11,7 @@ from sqlalchemy.orm import Session
 from backend.core import invites, models
 
 MIN_GROUP = 3  # class totals about needs or answers are hidden from the lecturer below this many students
+Language = Literal["en", "he"]  # of a file that a person downloads. The pages translate themselves in the browser
 
 
 def require(condition, status: int, message: str):

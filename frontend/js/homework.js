@@ -152,10 +152,10 @@ async function loadAssignmentDetails() {
     showPageTitle();
     updateSideNav();
     showDueDates();
-    byId('assignment-instructions').textContent = data.description || 'Instructions are included in the attached official brief.';
+    byId('assignment-instructions').textContent = readingOrder(data.description) || 'Instructions are included in the attached official brief.';
     const rubric = byId('assignment-rubric-text');
     rubric.classList.toggle('hidden',!data.rubric);
-    rubric.textContent = data.rubric ? 'Evaluation rubric\n'+data.rubric : '';
+    rubric.textContent = data.rubric ? 'Evaluation rubric\n'+readingOrder(data.rubric) : '';
     const link = byId('assignment-reference-link');
     link.classList.toggle('hidden',!data.reference_name);
     if (data.reference_name) {
@@ -426,6 +426,7 @@ function addPendingFiles(list) {
     if (pendingFiles.length >= MAX_SUBMIT_FILES) { showToast(`Up to ${MAX_SUBMIT_FILES} files per submission.`, true); break; }
     pendingFiles.push(f);
   }
+  if (pendingFiles.length && !byId('submit-assignment-button').disabled) byId('submit-progress').classList.add('hidden');  // "Add at least one file" is no longer true
   renderPendingFiles();
 }
 

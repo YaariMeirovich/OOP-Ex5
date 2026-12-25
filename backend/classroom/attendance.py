@@ -17,7 +17,8 @@ from sqlalchemy.orm import joinedload, selectinload
 from backend.accounts import auth, limits, sandbox
 from backend.core import config, hub, invites, models
 from backend.classroom import count, example, exceptions, media, runner
-from backend.core.common import (course_members, CourseRef, find_course, is_lecturer, iso,
+from backend.classroom.report_words import hebrew, in_language, UserText
+from backend.core.common import (course_members, CourseRef, find_course, is_lecturer, iso, Language,
                                  lecture_for_lecturer, lecture_for_member, lecture_title, lecturer_course,
                                  notify, one_at_a_time, refuse, require, require_live, write_lock)
 
@@ -387,7 +388,13 @@ CLASS_LIST_MISSING = ("Not saved: approved in an older version. The list shows t
 def safe_cell(text: str) -> str:
     """Excel runs text that starts with one of these characters as a formula. A leading ' keeps it text."""
     text = ILLEGAL_CHARACTERS_RE.sub("", text)
-    return "'" + text if text.startswith(("=", "+", "-", "@", "\t", "\r", "\n")) else text
+    return UserText("'" + text if text.startswith(("=", "+", "-", "@", "\t", "\r", "\n")) else text)
+
+
+def title_cell(lecture, before: str = "") -> str:
+    """A lecture without a name of its own gets a number, and that text follows the language of the file."""
+    text = before + lecture_title(lecture)
+    return safe_cell(text) if lecture.title else text
 
 
 def local_time(moment, offset: int) -> str:
@@ -444,7 +451,7 @@ def report_rows(db, lecture, offset: int) -> list[list[str]]:
     rows = sorted(([name, email, *rest] for email, (name, *rest) in people.items()),
                   key=lambda row: (row[0].casefold(), row[1]))
     return [["Student Name", "Institutional Email", f"Check-in time ({zone_name(offset)})", "Status", "Where",
-             "Added by the lecturer"], *([safe_cell(cell) for cell in row] for row in rows)]
+             "Added by the lecturer"], *([safe_cell(name), safe_cell(email), *rest] for name, email, *rest in rows)]
 
 
 def differs(lecture, checked_in: int) -> bool:
@@ -476,7 +483,7 @@ def lecture_rows(db, lecture, offset: int) -> list[list]:
     saved = lecture.class_list
     return [["Detail", "Value"],
             ["Course", safe_cell(find_course(db, lecture.course_id).title)],
-            ["Lecture", safe_cell(lecture_title(lecture))],
+            ["Lecture", title_cell(lecture)],
             [f"Date ({zone_name(offset)})", local_time(lecture.started_at, offset)],
             ["Headcount", "Not counted" if lecture.headcount is None else lecture.headcount],
             ["Check-ins", checked_in],
@@ -498,12 +505,14 @@ def fill_sheet(sheet, rows, widths):
         sheet.column_dimensions[get_column_letter(number)].width = width
 
 
-def excel_file(sheets) -> bytes:
-    """sheets = [(title, rows, column widths)]"""
+def excel_file(sheets, language: str = "en") -> bytes:
+    """sheets = [(title, rows, column widths)]. A Hebrew file also reads from the right."""
     workbook = openpyxl.Workbook()
     workbook.remove(workbook.active)
     for title, rows, widths in sheets:
-        fill_sheet(workbook.create_sheet(title), rows, widths)
+        sheet = workbook.create_sheet(hebrew(title) if language == "he" else title)
+        sheet.sheet_view.rightToLeft = language == "he"
+        fill_sheet(sheet, in_language(rows, language), widths)
     file = io.BytesIO()
     workbook.save(file)
     return file.getvalue()
@@ -544,13 +553,13 @@ def course_sheets(db, course, offset: int) -> list[tuple]:
         rows.append([safe_cell(name), safe_cell(email), "Yes" if email in now else "No", present,
                      present + row.count("Absent"), *row])
     header = ["Student Name", "Institutional Email", "In the course today", "Present", "Out of",
-              *(safe_cell(f"{local_time(lecture.started_at, offset)[:10]} {lecture_title(lecture)}") for lecture in lectures)]
+              *(title_cell(lecture, f"{local_time(lecture.started_at, offset)[:10]} ") for lecture in lectures)]
     about = [["Lecture", f"Date ({zone_name(offset)})", "Students in the course", "Check-ins", "Headcount",
               "Approved with a difference", "Class list", "Without a phone", "Arrived late", "From home, declared",
               "From home, not decided"]]
     for lecture in lectures:
         saved, scanned = lists[lecture.id], len(came[lecture.id])
-        about.append([safe_cell(lecture_title(lecture)), local_time(lecture.started_at, offset),
+        about.append([title_cell(lecture), local_time(lecture.started_at, offset),
                       "Not saved" if saved is None else len(saved), scanned,
                       "Not counted" if lecture.headcount is None else lecture.headcount,
                       difference_text(lecture, scanned),
@@ -576,15 +585,15 @@ READING = [["Word", "Meaning"],
 
 @router.get("/api/courses/{course_id}/attendance-report")
 def course_attendance_report(course_id: str, user: auth.CurrentUser, db: auth.Db,
-                             utc_offset: Annotated[int, Query(ge=-840, le=840)] = 0):
+                             utc_offset: Annotated[int, Query(ge=-840, le=840)] = 0, language: Language = "en"):
     course = lecturer_course(db, course_id, user)
-    return Response(excel_file(course_sheets(db, course, utc_offset)), media_type=EXCEL, headers={
+    return Response(excel_file(course_sheets(db, course, utc_offset), language), media_type=EXCEL, headers={
         "Content-Disposition": 'attachment; filename="course_attendance.xlsx"'})
 
 
 @router.get("/api/sessions/{session_id}/attendance-report")
 def attendance_report(session_id: int, user: auth.CurrentUser, db: auth.Db, format: str = "xlsx",
-                      utc_offset: Annotated[int, Query(ge=-840, le=840)] = 0):
+                      utc_offset: Annotated[int, Query(ge=-840, le=840)] = 0, language: Language = "en"):
     lecture = lecture_for_lecturer(db, session_id, user)
     require(format in ("xlsx", "csv"), 422, "Choose xlsx or csv")
     if not lecture.approved_at:
@@ -592,10 +601,10 @@ def attendance_report(session_id: int, user: auth.CurrentUser, db: auth.Db, form
     rows = report_rows(db, lecture, utc_offset)
     if format == "csv":
         text = io.StringIO(newline="")
-        csv.writer(text).writerows(rows)
+        csv.writer(text).writerows(in_language(rows, language))
         content, mime = text.getvalue().encode("utf-8-sig"), "text/csv"  # the BOM makes Excel show Hebrew
     else:
         content, mime = excel_file([("Attendance Report", rows, (28, 34, 30, 14, 18, 44)),
-                                    ("Lecture", lecture_rows(db, lecture, utc_offset), (32, 44))]), EXCEL
+                                    ("Lecture", lecture_rows(db, lecture, utc_offset), (32, 44))], language), EXCEL
     return Response(content, media_type=mime, headers={
         "Content-Disposition": f'attachment; filename="attendance_lecture_{session_id}.{format}"'})

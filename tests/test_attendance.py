@@ -1,6 +1,7 @@
 """Lectures, rotating QR, check-in, cross-check, approval and the report. Ported from the Ex2 suite."""
 import csv
 import io
+import re
 import time
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime
@@ -9,7 +10,7 @@ import openpyxl
 import pytest
 from sqlalchemy.exc import IntegrityError
 
-from backend.classroom import attendance, media
+from backend.classroom import attendance, media, report_words
 from backend.core import models
 from conftest import COURSE, STUDENT, STUDENT2
 
@@ -400,6 +401,34 @@ def test_changes_reach_live_screens(lecturer, student, lecture, monkeypatch):
     post(lecturer, lecture, "headcount", people=1)
     post(lecturer, lecture, "approve")
     assert published == [lecture] * 3
+
+
+def test_hebrew_files_have_no_english_words_of_ours(lecturer, student, lecture, db):
+    """Names and titles stay as they were written, also when they are words of the report."""
+    db.query(models.User).filter_by(email=STUDENT2).one().name = "Present"
+    db.commit()
+    scan(student, lecture)
+    post(lecturer, lecture, "approve", approve_mismatch=True)
+    header, *rows = rows_of(report(lecturer, lecture, "csv", language="he"), "csv")
+    assert header == ["שם הסטודנט", "אימייל מוסדי", "שעת הרישום (UTC)", "מצב", "מקום", "נוספו על ידי המרצה"]
+    assert {(row[0], row[3]) for row in rows} == {("Noa Student", "נכח"), ("Present", "נעדר"), ("Lior Student", "נעדר")}
+    own = {"Noa Student", "Lior Student", "Present", "Algorithms", lecturer.get(f"/api/courses/{COURSE}").json()["title"]}
+    for file in (report(lecturer, lecture, language="he"), course_file(lecturer, language="he")):
+        book = openpyxl.load_workbook(io.BytesIO(file.content))
+        assert all(sheet.sheet_view.rightToLeft for sheet in book)
+        cells = [cell for sheet in book for row in sheet.values for cell in row if isinstance(cell, str)] + book.sheetnames
+        assert not [cell for cell in cells if re.search("[A-Za-z]", cell.replace("UTC", "")) and "@" not in cell and cell not in own]
+    assert report(lecturer, lecture, language="fr").status_code == 422
+
+
+def test_every_word_of_the_report_is_translated():
+    """Each fixed text in the rows, also the ones that only an older version or a late student brings."""
+    fixed = [cell for row in attendance.READING for cell in row] + [
+        *attendance.PRESENT.values(), attendance.NOT_KNOWN, attendance.NOT_DECIDED, attendance.HOME,
+        attendance.CLASS_LIST_SAVED, attendance.CLASS_LIST_MISSING, "Asked after approval",
+        "Arrived late, 2026-01-01 10:00:00, after approval", "No working phone, 2026-01-01 10:00:00",
+        "Arrived late, removed after approval", "Asked from home at 2026-01-01 10:00:00, then checked in", "2026-01-01 Lecture #4"]
+    assert not [text for text in fixed if re.search("[A-Za-z]", report_words.hebrew(text))]
 
 
 # ---- The class list of the approval ----

@@ -13,7 +13,7 @@ from sqlalchemy.orm import joinedload
 
 from backend.accounts import auth
 from backend.core import hub, models
-from backend.core.common import (iso, lecture_for_lecturer, lecture_for_member, lecture_title, lecturer_course,
+from backend.core.common import (iso, Language, lecture_for_lecturer, lecture_for_member, lecture_title, lecturer_course,
                                  member_course, MIN_GROUP, refuse, require, require_student, write_lock)
 from backend.classroom.discussion import find_poll, poll_open
 
@@ -116,18 +116,25 @@ def heading(text: str) -> str:
     return plain(text)
 
 
+NOTEBOOK_WORDS = {
+    "en": {"lecture": "Lecture #{}", "slide": "Slide {}", "whole": "Whole lecture", "bookmark": " (bookmarked)"},
+    "he": {"lecture": "הרצאה {}", "slide": "שקופית {}", "whole": "כל ההרצאה", "bookmark": " (עם סימנייה)"},
+}
+
+
 @router.get("/courses/{course_id}/notebook.md")
-def export_notebook(course_id: str, user: auth.CurrentUser, db: auth.Db):
+def export_notebook(course_id: str, user: auth.CurrentUser, db: auth.Db, language: Language = "en"):
+    words = NOTEBOOK_WORDS[language]
     notes = notebook(db, course_id, user)
     course = member_course(db, course_id, user)
     lines = [f"# {heading(course.title)}", ""]
     for _, group in groupby(notes, key=lambda note: note.session_id):
         group = list(group)
         lecture = group[0].session
-        lines += [f"## {heading(lecture_title(lecture))} ({lecture.started_at:%Y-%m-%d})", ""]
+        lines += [f"## {heading(lecture.title or words['lecture'].format(lecture.id))} ({lecture.started_at:%Y-%m-%d})", ""]
         for note in group:
-            place = f"Slide {note.slide}" if note.slide else "Whole lecture"
-            lines += [f"### {place}{' (bookmarked)' if note.bookmark else ''}", ""]
+            place = words["slide"].format(note.slide) if note.slide else words["whole"]
+            lines += [f"### {place}{words['bookmark'] if note.bookmark else ''}", ""]
             # Quoted, so a note that contains "# ..." cannot change the structure of the file.
             lines += [f"> {plain(line)}".rstrip() for line in note.text.splitlines()] + [""]
     return Response("\n".join(lines), media_type="text/markdown; charset=utf-8", headers={

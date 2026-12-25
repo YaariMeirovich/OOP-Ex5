@@ -100,6 +100,14 @@ def test_note_limits(student, slides, lecturer):
     assert write(student, 9999, "x").status_code == 404
 
 
+def test_the_notebook_file_in_hebrew(student, slides):
+    write(student, slides, "own words", slide=1, bookmark=True)
+    write(student, slides, "all of it", slide=0)
+    file = student.get(f"/api/courses/{COURSE}/notebook.md?language=he").text
+    assert "### שקופית 1 (עם סימנייה)" in file and "### כל ההרצאה" in file and "> own words" in file
+    assert "Slide" not in file and "Whole lecture" not in file
+
+
 def test_notes_are_invisible_to_everybody_else(app, student, student2, lecturer, outsider, other_lecturer, slides):
     write(student, slides, SECRET, slide=1, bookmark=True)
     own = [f"/api/sessions/{slides}/notes", f"/api/courses/{COURSE}/notebook", f"/api/courses/{COURSE}/notebook.md"]

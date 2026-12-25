@@ -192,7 +192,8 @@ def test_the_question_of_a_hard_slide_is_asked_again_and_compared(people, api, c
     assert sideways(lecturer) == 0
 
 
-def test_a_student_who_only_asked_also_says_if_it_is_clear(people, api, classroom):
+@pytest.mark.parametrize("way", ["yes", "not yet, asked again, then clear"])
+def test_a_student_who_only_asked_also_says_if_it_is_clear(people, api, classroom, way):
     """No mark on this phone (another browser, or after signing out): the request itself brings the question."""
     classroom.slides(3)
     phone, others = people(STUDENTS[0], phone=True), [people(email) for email in STUDENTS[1:]]
@@ -205,8 +206,14 @@ def test_a_student_who_only_asked_also_says_if_it_is_clear(people, api, classroo
     api(lecturer, "PATCH", f"/api/plan/{item['id']}", {"done": True})
     open_list(phone)
     assert "Is it clear now?" in phone.inner_text(".al-ask")
-    phone.click("[data-key^='yes:']")
-    phone.wait_for_selector(".al-done")
+    if way == "yes":
+        phone.click("[data-key^='yes:']")
+    else:
+        phone.click("[data-key^='no:']")
+        phone.click(ASK)
+        phone.wait_for_selector(".al-ask .al-mark")
+        phone.locator(".al-choice .btn").first.click()
+    phone.wait_for_selector(".al-done")  # before any reload
     phone.reload()
     phone.wait_for_selector("#course-view-section:not(.hidden)")
     course(phone)

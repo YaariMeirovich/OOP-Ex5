@@ -33,14 +33,16 @@ def prep_totals(prep: models.Prep) -> dict:
             "topics_locked": answered > 0, **({} if visible or not answered else FEW)}
 
 
-def last_round(poll: models.Poll) -> dict:
-    """Correct answers in the poll's last vote. A concept question has one vote per student and round.
-
-    A revote that nobody used does not hide the first vote."""
-    votes = poll.votes_in(poll.round) or poll.votes_in(1)
+def result_of(poll: models.Poll, votes: list) -> dict:
+    """Correct answers in one vote. A concept question has one vote per student and round."""
     if len(votes) < MIN_GROUP:
         return {"correct": None, "voters": None, **FEW}
     return {"correct": sum(vote.option == poll.correct_option for vote in votes), "voters": len(votes)}
+
+
+def last_round(poll: models.Poll) -> dict:
+    """A revote that nobody used does not hide the first vote."""
+    return result_of(poll, poll.votes_in(poll.round) or poll.votes_in(1))
 
 
 def both_rounds(poll: models.Poll) -> dict | None:
@@ -59,6 +61,11 @@ def check_result(poll: models.Poll) -> dict:
     """The question asked from a plan topic. After a discussion the same people are compared, when there are enough."""
     both = both_rounds(poll)
     return {**last_round(poll), **({"both": both} if both and both != FEW else {})}
+
+
+def compared_result(poll: models.Poll) -> dict:
+    """The same question in two classes: first votes are compared with first votes, before any discussion."""
+    return {**check_result(poll), "first": result_of(poll, poll.votes_in(1))}
 
 
 INTERNAL = ("strength", "at", "plan_item_id", "again")  # parts of a candidate that are never sent

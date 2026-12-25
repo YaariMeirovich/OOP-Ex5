@@ -336,7 +336,7 @@ html:has(.ls-vote-bar:not(.hidden)) #app-toast { bottom: 92px; }
 @media (max-width: 640px) {
   #session-view-section:has(.lecture-head.live) .rs { padding: 6px var(--gap); }
   #session-view-section:has(.lecture-head.live) .rs-line { flex-wrap: nowrap; gap: 8px; }
-  #session-view-section:has(.lecture-head.live) .rs-state { display: none; }
+  #session-view-section:has(.lecture-head.live) .rs-state { font-size: 14px; }
   #session-view-section:has(.lecture-head.live) .rs-actions { display: flex; flex: none; gap: 4px; }
   #session-view-section:has(.lecture-head.live) .rs-actions button { min-height: 44px; padding-inline: 10px; font-size: 15px; }
 }

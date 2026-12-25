@@ -307,7 +307,7 @@ window.SCLive = (() => {
         ? makeNode('p', 'sc-hint ls-nav-note', 'You can look back at earlier slides. Nobody else moves with you.')
         : makeNode('p', 'sc-hint ls-nav-note ls-keys', 'The left and right arrow keys also change the slide.'));
       body.appendChild(main);
-    } else if (staff()) body.appendChild(uploadBox());
+    } else if (staff()) body.appendChild(uploadBox(live));
 
     if (live) {
       const side = makeNode('div', 'ls-side');
@@ -348,7 +348,7 @@ window.SCLive = (() => {
     return made;
   }
 
-  function uploadBox() {
+  function uploadBox(live) {
     const box = makeNode('div', 'ls-upload');
     const input = makeNode('input', 'sr-file');
     input.type = 'file';
@@ -376,8 +376,9 @@ window.SCLive = (() => {
     box.addEventListener('dragover', event => { event.preventDefault(); box.classList.add('dragging'); });
     box.addEventListener('dragleave', () => box.classList.remove('dragging'));
     box.addEventListener('drop', event => { event.preventDefault(); box.classList.remove('dragging'); upload(event.dataTransfer.files[0]); });
-    box.append(makeNode('strong', '', 'Show your slides to the class'),
-      makeNode('span', '', 'PDF or PowerPoint, up to 20 MB. Students follow the slide you are on and ask about it.'), button, input, status);
+    box.append(makeNode('strong', '', live ? 'Show your slides to the class' : 'Add the slides of this lecture'),
+      makeNode('span', '', live ? 'PDF or PowerPoint, up to 20 MB. Students follow the slide you are on and ask about it.'
+        : 'PDF or PowerPoint, up to 20 MB. Students can read them again at home.'), button, input, status);
     return box;
   }
 

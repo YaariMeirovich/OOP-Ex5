@@ -260,7 +260,7 @@ function forumNode(post) {
   entry.meta.replaceChildren();
   if (post.slide) entry.meta.appendChild(makeNode('span', 'fq-chip', `Slide ${post.slide}`));
   if (post.is_lecturer) entry.meta.appendChild(makeNode('span', 'fq-role', 'Lecturer'));
-  else entry.meta.appendChild(makeNode('span', `fq-chip fq-${post.status}`, QUESTION_STATES[post.status] || ''));
+  else entry.meta.appendChild(makeNode('span', `fq-chip fq-${post.status}`, post.status === 'got_it' && !post.mine ? 'Clear to the student' : QUESTION_STATES[post.status] || ''));
   entry.promise.classList.toggle('hidden', currentUser.role !== 'lecturer' || post.is_lecturer || (!post.promised && !isOpenQuestion(post)));
   entry.promise.setAttribute('aria-pressed', String(post.promised));
   entry.promise.textContent = post.promised ? 'Saved for follow-up' : 'Save for follow-up';

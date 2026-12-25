@@ -11,7 +11,7 @@ html[dir="rtl"] .login::after { background-image: url("/static/art/hall-he.svg")
 .ld-lead { margin-top: 16px; max-width: 30em; color: var(--soft); font-size: 18px; }
 .login-features, .login-foot { display: none; }  /* told in full below, in "A topic that comes back" */
 .login-lang { position: absolute; top: 32px; inset-inline-end: 40px; z-index: 1; display: inline-flex; align-items: center; gap: 8px; width: auto; min-height: 46px; padding: 0 18px; border: 0; border-radius: var(--press); background: var(--deep); color: #fff; font-weight: 600; }
-.login-lang:hover { background: var(--ink); }
+.login-lang:hover { background: var(--ink); color: #fff; }
 .login-lang:focus-visible { outline-color: #fff; }
 .login-lang .lang-icon { display: none; }
 body.restoring .login { visibility: hidden; }

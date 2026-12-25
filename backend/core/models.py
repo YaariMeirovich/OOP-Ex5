@@ -529,7 +529,8 @@ class ClassPart(Base):
     course = relationship("Course", back_populates="parts")
     session = relationship("Session", back_populates="parts")
     signals = children("PartSignal", "part")
-    topic = relationship("PartTopic", back_populates="part", uselist=False, cascade="all, delete-orphan", lazy="joined")
+    topic = relationship("PartTopic", back_populates="part", uselist=False, cascade="all, delete-orphan", lazy="joined",
+                         passive_deletes=True)
 
     def end(self):
         self.status, self.ended_at, self.clock_ends = "done", utcnow(), None

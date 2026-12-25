@@ -9,7 +9,8 @@ Object.assign((window.SC_HE = window.SC_HE || {}), {
   'Names are not shown. The count starts again when you change the slide.': 'השמות אינם מוצגים. הספירה מתאפסת במעבר לשקופית אחרת.',
   "I'm lost": 'לא הבנתי', 'I understand now': 'עכשיו הבנתי',
   'Sent. Tap again when it is clear.': 'נשלח. לחצו שוב כשיהיה ברור.',
-  'Show your slides to the class': 'הציגו את המצגת לכיתה', 'Choose slides': 'בחירת מצגת',
+  'Show your slides to the class': 'הציגו את המצגת לכיתה', 'Add the slides of this lecture': 'הוספת המצגת של ההרצאה',
+  'PDF or PowerPoint, up to 20 MB. Students can read them again at home.': 'PDF או PowerPoint, עד 20MB. הסטודנטים יוכלו לחזור עליה בבית.', 'Choose slides': 'בחירת מצגת',
   'PDF or PowerPoint, up to 20 MB. Students follow the slide you are on and ask about it.': 'PDF או PowerPoint, עד 20MB. הסטודנטים רואים את השקופית שבה אתם נמצאים ושואלים עליה.',
   'Preparing the slides. This can take a minute.': 'מכינים את המצגת. זה יכול לקחת דקה.', '✓ Slides are ready': '✓ המצגת מוכנה',
   'Create Zoom meeting': 'יצירת פגישת Zoom', 'Join on Zoom': 'הצטרפות ב-Zoom',
@@ -19,7 +20,7 @@ Object.assign((window.SC_HE = window.SC_HE || {}), {
   'The number is how many questions were asked. Choose a slide to see it with its questions.': 'זהו מספר השאלות שנשאלו. בחרו שקופית כדי לראות אותה ואת השאלות עליה.',
   // ---- questions
   'This question is': 'השאלה היא', 'General question': 'כללית', 'All questions': 'כל השאלות',
-  'Unanswered': 'ללא תשובה', 'Not confirmed': 'ממתינה לאישור השואל', 'Got it': 'הבנתי', 'Still unclear': 'עדיין לא ברור',
+  'Unanswered': 'ללא תשובה', 'Not confirmed': 'ממתינה לאישור השואל', 'Got it': 'הבנתי', 'Clear to the student': 'ברור למי ששאל', 'Still unclear': 'עדיין לא ברור',
   'Did this answer your question?': 'זה ענה על השאלה?', 'Your reply': 'התגובה שלכם',
   'Showing general questions': 'מוצגות שאלות כלליות', 'Show all questions': 'הצגת כל השאלות',
   'No open questions': 'אין שאלות פתוחות', 'Every question here has an answer, and nobody marked it as still unclear.': 'כל השאלות כאן נענו, ואף אחד לא סימן שעדיין לא ברור.',

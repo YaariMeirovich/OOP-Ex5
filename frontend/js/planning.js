@@ -6,7 +6,7 @@
   const STEPS_SHOWN = 3, SUGGESTIONS_SHOWN = 3;
   const STEP_NAMES = {live: 'Live now', revision: 'Revise', overdue: 'Late', prep: 'Prepare', due: 'Homework',
     confirm: 'Answered', waiting: 'Waiting', missed: 'Try again', practice: 'Practice'};
-  const STATUS_NAMES = {unanswered: 'Unanswered', promised: 'Answer still coming', unclear: 'Still unclear', not_confirmed: 'Not confirmed', got_it: 'Got it'};
+  const STATUS_NAMES = {unanswered: 'Unanswered', promised: 'Answer still coming', unclear: 'Still unclear', not_confirmed: 'Not confirmed', got_it: 'Clear to the student'};
 
   // What is on the page now. Reset when the course changes.
   let course = null;     // {courseId, role}
@@ -437,9 +437,9 @@
     return text;
   }
   // Two classes with the same question: the first vote stands beside the first vote.
-  function compared({few, correct, voters, both}) {
+  function compared({first, both}) {
     if (both) return `first vote ${both.before} of ${both.voters} correct, second vote ${both.after} of ${both.voters}`;
-    return few ? 'fewer than 3 voters' : `first vote ${correct} of ${voters} correct`;
+    return first.few ? 'fewer than 3 voters' : `first vote ${first.correct} of ${first.voters} correct`;
   }
   function resultText({few, correct, voters, both}) {
     if (both) return `${both.before} of ${both.voters} correct, then ${both.after} of ${both.voters} after the discussion`;

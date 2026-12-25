@@ -506,6 +506,47 @@ def test_the_same_question_comes_back_with_the_topic_and_is_compared(lecturer, g
     assert (row["last_time"]["correct"], row["now"]["correct"], row["now"]["voters"]) == (1, 2, 3)
 
 
+def test_first_votes_are_compared_when_few_voted_twice(lecturer, group, opened):
+    """Fewer than 3 voted in both rounds, so the second vote is never shown as if it were the first one."""
+    lecture, poll = opened
+    vote(group, poll, [0, 0, 1])
+    lecturer.post(f"/api/polls/{poll}/close")
+    step(lecturer, poll, "decide", decision="next")
+    lecturer.post(f"/api/sessions/{lecture}/close", json={"approve_mismatch": True})
+    topic = lecturer.get(f"/api/courses/{COURSE}/next-class").json()["plan"][-1]
+    new = lecturer.post("/api/sessions/start", json={"course_id": COURSE}).json()["session_id"]
+    again = lecturer.post(f"/api/sessions/{new}/polls", json={**topic["question"], "is_concept": True, "plan_item_id": topic["id"]}).json()["poll_id"]
+    vote(group, again, [1, 0, 0])
+    assert lecturer.post(f"/api/polls/{again}/revote").status_code == 200
+    vote(group[:2], again, [1, 1])
+    lecturer.post(f"/api/polls/{again}/close")
+    row = next(item for item in lecturer.get(f"/api/sessions/{new}/plan").json()["plan"] if item["id"] == topic["id"])
+    assert row["now"]["first"] == {"correct": 1, "voters": 3} and "both" not in row["now"]
+    assert row["last_time"]["first"] == {"correct": 1, "voters": 3}
+
+
+def test_a_part_of_a_topic_that_was_covered_meanwhile_is_not_linked(lecturer, group, opened):
+    """The lecturer ticked the topic before its question was asked, so a weak answer can be suggested again."""
+    lecture, poll = opened
+    vote(group, poll, [0, 0, 1])
+    lecturer.post(f"/api/polls/{poll}/close")
+    step(lecturer, poll, "decide", decision="next")
+    lecturer.post(f"/api/sessions/{lecture}/close", json={"approve_mismatch": True})
+    topic = lecturer.get(f"/api/courses/{COURSE}/next-class").json()["plan"][-1]
+    question = {**topic["question"], "question": "Which end changes first?"}
+    part = lecturer.post(f"/api/courses/{COURSE}/parts", json={"kind": "question", "title": question["question"], "options": question["options"],
+                         "correct_option": question["correct_option"], "minutes": 5, "plan_item_id": topic["id"]}).json()["id"]
+    new = lecturer.post("/api/sessions/start", json={"course_id": COURSE}).json()["session_id"]
+    assert lecturer.patch(f"/api/plan/{topic['id']}", json={"done": True}).status_code == 200
+    lecturer.post(f"/api/parts/{part}/start")
+    asked = screen(lecturer, new)["polls"][0]
+    assert asked["plan_item_id"] is None
+    vote(group, asked["poll_id"], [0, 0, 0])
+    lecturer.post(f"/api/sessions/{new}/close", json={"approve_mismatch": True})
+    found = lecturer.get(f"/api/courses/{COURSE}/next-class").json()["suggestions"]
+    assert "Which end changes first?" in [item["label"] for item in found]
+
+
 def test_another_question_is_not_compared_with_the_last_one(lecturer, group, opened):
     lecture, poll = opened
     vote(group, poll, [0, 0, 1])

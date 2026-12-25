@@ -285,7 +285,9 @@ window.SCAgain = (() => {
   const askPath = row => `/api/sessions/${row.session}/another-look/${row.slide}/ask`;
   function patchRequest(id, row, on) {
     const lecture = known.get(id)?.lectures.find(item => item.session_id === row.session);
-    if (lecture) lecture.requests = [...lecture.requests.filter(slide => slide !== row.slide), ...(on ? [row.slide] : [])];
+    if (!lecture) return;
+    lecture.requests = [...lecture.requests.filter(slide => slide !== row.slide), ...(on ? [row.slide] : [])];
+    lecture.returned = lecture.returned.filter(slide => slide !== row.slide);  // the class went over an earlier request, not over this one
   }
   function request(row, on) {
     return busy(row, async () => {
@@ -469,7 +471,7 @@ window.SCAgain = (() => {
     const who = me(), data = await api(`/api/courses/${encodeURIComponent(id)}/another-look`), lecture = data.lectures.find(item => item.session_id === session);
     if (!lecture || who !== me()) return null;
     known.set(id, data);
-    const slides = new Set([...lecture.items.map(item => item.slide), ...lecture.requests, ...(marks(id).find(entry => entry.session === session)?.slides || [])]);
+    const slides = new Set([...lecture.items.map(item => item.slide), ...lecture.requests, ...lecture.returned, ...(marks(id).find(entry => entry.session === session)?.slides || [])]);
     return slides.size ? amount([...slides].map(slide => ({slide}))) : null;
   }
   return {open, close, load, amountIn, step, planned, remember, unmark, forget, here};

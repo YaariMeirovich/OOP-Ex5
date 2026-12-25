@@ -348,7 +348,7 @@ window.SCStudy = (() => {
     check.addEventListener('change', () => { seen.marked = check.checked; drawNoteList(); });
     marked.append(check, makeNode('span', '', 'Bookmarks only'));
     const download = makeNode('a', 'nb-export', 'Download as Markdown');
-    Object.assign(download, {href: `/api/courses/${encodeURIComponent(course.id)}/notebook.md`, download: ''});
+    Object.assign(download, {href: `/api/courses/${encodeURIComponent(course.id)}/notebook.md?language=${document.documentElement.lang}`, download: ''});
     box.tools.append(search, marked, download);
     box.list = makeNode('div', 'nb-list');
     box.body.append(box.tools, box.list);

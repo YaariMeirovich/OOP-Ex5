@@ -237,8 +237,8 @@ async function loadLecturerLiveState() {
     renderCheckinList(state.students || []);
     // The report shows the clock of this computer on the day of the lecture (summer time included).
     const offset = -new Date(state.approved_at || Date.now()).getTimezoneOffset();
-    byId('attendance-report-link').href = `/api/sessions/${id}/attendance-report?format=xlsx&utc_offset=${offset}`;
-    byId('attendance-report-csv').href = `/api/sessions/${id}/attendance-report?format=csv&utc_offset=${offset}`;
+    byId('attendance-report-link').href = `/api/sessions/${id}/attendance-report?format=xlsx&utc_offset=${offset}&language=${document.documentElement.lang}`;
+    byId('attendance-report-csv').href = `/api/sessions/${id}/attendance-report?format=csv&utc_offset=${offset}&language=${document.documentElement.lang}`;
     if (state.is_active) applyAttendanceStage(state);
     else renderAttendanceSummary(state);
   } catch (error) { console.warn('Could not update lecture attendance:', error); }
@@ -299,7 +299,7 @@ async function downloadCourseAttendance(button) {
   const course = currentCourseId;
   button.disabled = true;
   try {
-    const answer = await fetch(`/api/courses/${encodeURIComponent(course)}/attendance-report?utc_offset=${-new Date().getTimezoneOffset()}`);
+    const answer = await fetch(`/api/courses/${encodeURIComponent(course)}/attendance-report?utc_offset=${-new Date().getTimezoneOffset()}&language=${document.documentElement.lang}`);
     if (!answer.ok) {
       const {detail} = await answer.json().catch(() => ({}));
       throw new Error(detail?.message || detail || 'Could not download the file. Try again.');

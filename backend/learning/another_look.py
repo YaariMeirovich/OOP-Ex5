@@ -4,7 +4,7 @@ The reasons are votes, bookmarks and practice that the database already has, so 
 "I'm lost" is not a reason here: the server never learns which student pressed it. The phone keeps that mark and adds it
 to the list by itself (frontend/js/another-look.js). Everything here is private: no route shows it, or a total of it,
 to the lecturer. The one exception is what the student sends on purpose: "Ask to go over it in class". The plan of the
-lecturer counts these requests from 3 up (planning.add_requests), and why the student asked is never saved.
+lecturer counts these requests from 3 up (evidence.add_requests), and why the student asked is never saved.
 """
 from collections import defaultdict
 from typing import Literal
@@ -15,7 +15,7 @@ from pydantic import BaseModel
 from backend.accounts import auth
 from backend.classroom import media
 from backend.classroom.discussion import find_poll, poll_open, short_hash
-from backend.classroom.shared_topics import shown_places
+from backend.classroom.topic_visibility import shown_places
 from backend.classroom.topics import covered_places
 from backend.core import models
 from backend.core.common import (lecture_for_member, lecture_title, member_course, refuse, require, require_student,
@@ -113,6 +113,8 @@ def another_look(course_id: str, user: auth.CurrentUser, db: auth.Db):
                           # For all slides, because the phone adds slides of its own.
                           "requests": slides_in(requests, lecture), "planned": slides_in(planned, lecture),
                           "covered": slides_in(covered, lecture),
+                          # I asked, and the class went back to it. "Is it clear now?" waits for my answer.
+                          "returned": slides_in(mine.keys() - requests, lecture),
                           "questions": [question_view(poll, tries) for poll in asked[lecture.id]]}
                          for index, lecture in enumerate(lectures)]}
 

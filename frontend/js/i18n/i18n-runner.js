@@ -11,7 +11,7 @@ Object.assign((window.SC_HE = window.SC_HE || {}), {
   "Less than a minute left": "נשארה פחות מדקה",
   "A task is running": "יש משימה עכשיו",
   "It is a break now": "עכשיו הפסקה",
-  "See the task": "למשימה",
+  "See the task": "למשימה", "See the break": "להפסקה",
   "The break has started": "ההפסקה התחילה",
   "A new task has started": "משימה חדשה התחילה",
   "I'm done": "סיימתי",

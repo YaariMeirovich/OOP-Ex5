@@ -17,7 +17,7 @@
 .fq-name-note { margin: 8px 2px; }
 .fq-filters { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin: 14px 0 4px; }
 .fq-filters:empty { display: none; }
-.fq-filter { min-height: 40px; padding: 0 14px; border: 0; border-radius: 9px; background: var(--mist-2); color: var(--deep); font-size: 15px; font-weight: 600; }
+.fq-filter { min-height: 44px; padding: 0 14px; border: 0; border-radius: 9px; background: var(--mist-2); color: var(--deep); font-size: 15px; font-weight: 600; }
 .fq-filter:hover { background: var(--mist); }
 .fq-filter[aria-pressed="true"] { background: var(--ink); color: #fff; }
 .fq-slide-filter { display: inline-flex; align-items: center; gap: 10px; font-size: 15px; }

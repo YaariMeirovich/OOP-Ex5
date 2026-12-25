@@ -428,13 +428,18 @@
     if (item.now) {
       const trend = el('div', 'pl-trend');
       if (beforeText(item.evidence)) trend.append(el('span', '', `Earlier: ${beforeText(item.evidence)}`));
-      if (item.last_time) trend.append(el('span', '', `Last time: ${resultText(item.last_time)}`));
-      trend.append(el('span', '', `${item.last_time ? 'Now' : 'Concept question'}: ${resultText(item.now)}`));
+      if (item.last_time) trend.append(el('span', '', `Last time: ${compared(item.last_time)}`));
+      trend.append(el('span', '', `${item.last_time ? `Now: ${compared(item.now)}` : `Concept question: ${resultText(item.now)}`}`));
       text.append(trend);
       if (item.last_time) text.append(el('small', 'pl-note', 'The same question, and possibly different voters.'));
       else if (item.before) text.append(el('small', 'pl-note', 'Different questions and possibly different voters.'));
     }
     return text;
+  }
+  // Two classes with the same question: the first vote stands beside the first vote.
+  function compared({few, correct, voters, both}) {
+    if (both) return `first vote ${both.before} of ${both.voters} correct, second vote ${both.after} of ${both.voters}`;
+    return few ? 'fewer than 3 voters' : `first vote ${correct} of ${voters} correct`;
   }
   function resultText({few, correct, voters, both}) {
     if (both) return `${both.before} of ${both.voters} correct, then ${both.after} of ${both.voters} after the discussion`;
@@ -474,18 +479,18 @@
       await load();
     }));
     const actions = el('div', 'pl-actions');
-    const words = shownLabel(item.label).trim(), inParts = data.parts.some(part => [words, item.label.trim()].includes(part.title.trim()));
+    const words = shownLabel(item.label).trim(), inParts = data.parts.some(part => part.plan_item_id === item.id || [words, item.label.trim()].includes(part.title.trim()));
     if (!item.done && !inParts && data.parts.length < 8) {
       const plan = button('btn btn-quiet btn-sm', 'Add to the class parts', `part${item.id}`, () => run(plan, async () => {
-        await api(coursePath('parts'), {method: 'POST', json: {kind: 'talk', title: words, minutes: 10}});
+        await api(coursePath('parts'), {method: 'POST', json: {kind: 'talk', title: words, minutes: 10, plan_item_id: item.id}});
         await load();
       }));
       actions.append(plan);
     } else if (!item.done && inParts) actions.append(el('small', 'pl-note', 'In the class parts'));
     const {question} = item;
-    if (!item.done && question && data.parts.length < 8 && !data.parts.some(part => part.title.trim() === question.question.trim())) {
+    if (!item.done && question && data.parts.length < 8 && !data.parts.some(part => part.title.trim() === question.question.trim() || (part.plan_item_id === item.id && part.kind === 'question'))) {
       const again = button('btn btn-quiet btn-sm', 'Add its question to the class', `again${item.id}`, () => run(again, async () => {
-        await api(coursePath('parts'), {method: 'POST', json: {kind: 'question', title: question.question, options: question.options, correct_option: question.correct_option, minutes: 5}});
+        await api(coursePath('parts'), {method: 'POST', json: {kind: 'question', title: question.question, options: question.options, correct_option: question.correct_option, minutes: 5, plan_item_id: item.id}});
         await load();
       }));
       actions.append(again);
@@ -666,7 +671,8 @@
   });
   // Said once at the end of the lecture, while the class is still there.
   // The one open topic that a part of the class was made from. Two with the same words: nobody can say which one.
-  function openTopic(title) {
+  function openTopic({title, plan_item_id: id}) {
+    if (id) return (lecture?.plan || []).find(item => item.id === id && !item.done) || null;
     const same = (lecture?.plan || []).filter(item => !item.done && [title.trim(), storedLabel(title)].some(words => [item.label.trim(), shownLabel(item.label).trim()].includes(words)));
     return same.length === 1 ? same[0] : null;
   }

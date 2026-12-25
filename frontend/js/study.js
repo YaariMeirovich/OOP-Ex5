@@ -190,7 +190,7 @@ window.SCStudy = (() => {
     ui.toggle.setAttribute('aria-controls', 'slide-note-body');
     ui.title = makeNode('strong');
     ui.preview = userText('span', 'sn-preview', '');
-    ui.hint = makeNode('span', 'sn-preview');
+    ui.hint = makeNode('span', 'sn-preview sn-hint');
     ui.toggle.append(ui.title, ui.preview, ui.hint, chevron());
     ui.bookmark = makeButton('sn-bookmark', '', () => { const entry = shownEntry(); change(entry, {bookmark: !entry.bookmark}); save(entry); });
     ui.bookmark.innerHTML = BOOKMARK;

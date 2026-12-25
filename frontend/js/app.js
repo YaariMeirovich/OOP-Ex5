@@ -301,7 +301,7 @@ async function openCourseView(courseId, title, description = '') {
 function showCourseDetails(title, description) {
   currentCourseTitle = title;
   currentCourseDescription = description || '';
-  byId('current-course-title').textContent = title;
+  byId('current-course-title').textContent = byId('current-course-title').title = title;
   byId('course-description-text').textContent = currentCourseDescription || 'Your lectures, assignments and learning materials in one place.';
 }
 

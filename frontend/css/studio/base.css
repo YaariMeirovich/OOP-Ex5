@@ -62,7 +62,7 @@ summary::-webkit-details-marker { display: none; }
 .btn-lg { min-height: 54px; padding-inline: 26px; font-size: 17px; }
 :is(.btn, .primary-btn, .secondary-btn, .success-btn, .danger-btn, .join-submit):disabled { background: var(--off); color: var(--soft); cursor: not-allowed; transform: none; }
 /* A second action is a small key, never an underlined word. Only a real link to a file or a page keeps its line. */
-:is(.link-btn, .sc-text-btn, .timer-resend, .nb-open) { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 40px; padding: 4px 14px; border: 0; border-radius: 10px; background: #0b2e3a12; color: var(--deep); font-weight: 600; font-size: 15px; line-height: 1.25; text-align: center; text-decoration: none; }
+:is(.link-btn, .sc-text-btn, .timer-resend, .nb-open) { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 4px 14px; border: 0; border-radius: 10px; background: #0b2e3a12; color: var(--deep); font-weight: 600; font-size: 15px; line-height: 1.25; text-align: center; text-decoration: none; }
 :is(.link-btn, .sc-text-btn, .timer-resend, .nb-open):hover { background: #0b2e3a24; }
 a:is(.link-btn, .sc-text-btn) { padding-inline: 2px; background: none; text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 4px; }
 /* Edit and Remove in a row of a list: the same place, the same height, one word that does not break */

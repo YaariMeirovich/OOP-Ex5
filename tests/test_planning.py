@@ -9,7 +9,7 @@ from sqlalchemy import event
 
 from backend.classroom import attendance, media
 from backend.core import database, models
-from backend.courses import planning
+from backend.courses import evidence
 
 STUDENT3 = "student3@example.com"
 PREP, PLAN, NEXT, STEPS = (f"/api/courses/{COURSE}/{name}" for name in ("prep", "plan", "next-class", "my-steps"))
@@ -242,7 +242,7 @@ def test_a_lost_slide_is_named_by_its_words(lecturer, db, monkeypatch):
     db.commit()
     names = {(s["session_id"], s["slide"]): s["label"] for s in lecturer.get(NEXT).json()["suggestions"]}
     assert names == {(lecture, 1): "Slide 1 of Networks", (lecture, 2): "Slide 2: What if the stack is empty?",
-                     (lecture, 3): "Slide 3 of Networks", (lecture, 4): f"Slide 4: {'x' * planning.SLIDE_LABEL_LENGTH}…",
+                     (lecture, 3): "Slide 3 of Networks", (lecture, 4): f"Slide 4: {'x' * evidence.SLIDE_LABEL_LENGTH}…",
                      (lecture, 5): "Slide 5 of Networks", (plain, 1): f"Slide 1 of Lecture #{plain}"}
 
 

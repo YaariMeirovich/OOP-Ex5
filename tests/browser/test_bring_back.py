@@ -185,8 +185,42 @@ def test_the_question_of_a_hard_slide_is_asked_again_and_compared(people, api, c
     for page in students:
         api(page, "POST", f"/api/polls/{poll}/vote", {"option": 1})
     api(lecturer, "POST", f"/api/polls/{poll}/close")
-    last, now = (("בפעם הקודמת, תשובות נכונות: 1 מתוך 3", "עכשיו, תשובות נכונות: 3 מתוך 3") if hebrew
-                 else ("Last time: 1 of 3 correct", "Now: 3 of 3 correct"))
+    last, now = (("בפעם הקודמת, תשובות נכונות: 1 מתוך 3 בהצבעה הראשונה", "עכשיו, תשובות נכונות: 3 מתוך 3 בהצבעה הראשונה") if hebrew
+                 else ("Last time: first vote 1 of 3 correct", "Now: first vote 3 of 3 correct"))
     lecturer.wait_for_function("words => document.querySelector('#lecture-plan .pl-trend')?.textContent.includes(words)", arg=now)
     assert last in lecturer.inner_text("#lecture-plan .pl-trend") and lecturer.locator("#lecture-plan [data-key^=again]").count() == 0
     assert sideways(lecturer) == 0
+
+
+def test_a_student_who_only_asked_also_says_if_it_is_clear(people, api, classroom):
+    """No mark on this phone (another browser, or after signing out): the request itself brings the question."""
+    classroom.slides(3)
+    phone, others = people(STUDENTS[0], phone=True), [people(email) for email in STUDENTS[1:]]
+    end(api, classroom)
+    for page in (phone, *others):
+        api(page, "PUT", f"/api/sessions/{classroom.id}/another-look/2/ask")
+    lecturer = classroom.lecturer
+    topic = next(item for item in api(lecturer, "GET", f"/api/courses/{COURSE}/next-class")["suggestions"] if item["kind"] == "asked")
+    item = api(lecturer, "POST", f"/api/courses/{COURSE}/plan", {"kind": topic["kind"], "source_id": topic["source_id"], "label": topic["label"]})
+    api(lecturer, "PATCH", f"/api/plan/{item['id']}", {"done": True})
+    open_list(phone)
+    assert "Is it clear now?" in phone.inner_text(".al-ask")
+    phone.click("[data-key^='yes:']")
+    phone.wait_for_selector(".al-done")
+    phone.reload()
+    phone.wait_for_selector("#course-view-section:not(.hidden)")
+    course(phone)
+    assert phone.locator(ROW).count() == 0  # the answer is kept
+
+
+def test_the_menu_stays_readable_after_leaving_a_live_lecture(classroom):
+    lecturer = classroom.lecturer
+    lecturer.set_viewport_size({"width": 1366, "height": 768})
+    lecturer.evaluate("id => openLecture(id)", classroom.id)
+    lecturer.wait_for_selector("#session-header.live")
+    course(lecturer)
+    colour = lambda: lecturer.evaluate("getComputedStyle(document.querySelector('.topbar')).color")  # noqa: E731
+    there = colour()
+    lecturer.reload()
+    lecturer.wait_for_selector("#course-view-section:not(.hidden)")
+    assert there == colour()

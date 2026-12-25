@@ -243,8 +243,8 @@ flowchart TB
         RUN["runner.py: parts, clock, signals"]
         LIVE["live.py: WebSocket, slides, lost signal"]
         DISC["discussion.py, promises.py: questions, promised answers, polls"]
-        PLAN["planning.py, slide_check.py: preparation, plan, check of a slide"]
-        STUDY["study.py, resume.py, another_look.py: notes, practice, where to continue, slides to revisit"]
+        PLAN["planning.py, evidence.py, slide_check.py, topics.py: preparation, reasons, plan, check of a slide"]
+        STUDY["steps.py, study.py, resume.py, another_look.py: next steps, notes, practice, where to continue, slides to revisit"]
         HW["assignments.py, review.py, comparison.py, uploads.py: homework"]
         SUM["summaries.py: recordings"]
         HUB["hub.py: one room per lecture"]
@@ -285,14 +285,17 @@ flowchart TB
 | **backend/classroom/exceptions.py** | Students at home, late or without a phone. Every one is a decision of the lecturer |
 | **backend/classroom/runner.py** | The parts of a class: order, start, one clock, totals, and what moves to the next class |
 | **backend/classroom/promises.py** | Answers that the lecturer promised, and who waits for them |
-| **backend/classroom/topics.py** | The slide that a topic goes over, and the last question the class had about it |
+| **backend/classroom/topics.py** | The last question the class had about the slide of a topic |
+| **backend/classroom/topic_visibility.py** | What students may know about the topics of the lecturer |
 | **backend/learning/resume.py** | Slides that a student did not open yet, and what is new since the last visit |
 | **backend/learning/another_look.py** | Slides that were not clear to this student, "Clear now", and a class question tried again |
 | **backend/core/hub.py** | Sends one fresh state to all open screens of a lecture. Joins many quick changes into one update |
 | **backend/classroom/live.py** | WebSocket, slide position, "I'm lost", Zoom link |
 | **backend/classroom/discussion.py** | Questions, replies, "Me too", heatmap, polls |
 | **backend/courses/slide_check.py** | A question about a slide where many are lost: two votes, the explanation between them, and the decision |
-| **backend/courses/planning.py** | Preparation, suggested topics, plan, student's next steps |
+| **backend/courses/planning.py** | Preparation of the students, and the plan of the next class |
+| **backend/courses/evidence.py** | Why a topic is suggested: questions, votes, lost slides, needs, practice, requests |
+| **backend/learning/steps.py** | The student's next steps |
 | **backend/learning/study.py** | Private notes, notebook, practice |
 | **backend/homework/assignments.py, backend/homework/uploads.py** | Homework files, submissions, approval, revision |
 | **backend/classroom/example.py** | The finished example in the demo and in the public test course |

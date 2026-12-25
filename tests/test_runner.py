@@ -207,3 +207,31 @@ def test_a_question_part_is_never_linked_by_a_guess(lecturer, db):
     other = next(c["course_id"] for c in lecturer.get("/api/courses").json() if c["title"] == "Another course")
     lecturer.post(f"/api/courses/{other}/plan", json={"kind": "own", "label": "Graphs"})
     assert ask("Graphs") is None  # the plan of another course
+
+
+def test_a_part_remembers_its_topic_when_its_words_change(lecturer, db):
+    """Made from a topic, edited, not reached, moved to the next class and asked there: the result still finds the topic."""
+    item = topic(lecturer, "Why does pop fail?")
+    part = add(lecturer, {**QUESTION, "title": "What does pop return?"}, plan_item_id=item)
+    assert lecturer.patch(f"/api/parts/{part}", json={**QUESTION, "title": "What does an empty pop return?"}).json()["plan_item_id"] == item
+    first = start_lecture(lecturer)
+    lecturer.post(f"/api/sessions/{first}/close", json={"approve_mismatch": True})
+    start_lecture(lecturer)
+    moved = db.query(models.ClassPart).filter_by(moved_from=part).one().id
+    do(lecturer, moved, "start")
+    assert linked(db, moved) == item
+
+
+def test_a_part_can_only_come_from_a_topic_of_its_course(lecturer, db):
+    lecturer.post("/api/courses", json={"title": "Another course"})
+    other = next(c["course_id"] for c in lecturer.get("/api/courses").json() if c["title"] == "Another course")
+    foreign = lecturer.post(f"/api/courses/{other}/plan", json={"kind": "own", "label": "Graphs"}).json()["id"]
+    for wrong in (foreign, 999):
+        answer = lecturer.post(f"/api/courses/{COURSE}/parts", json={"kind": "talk", "title": "x", "minutes": 5, "plan_item_id": wrong})
+        assert answer.status_code == 404
+    assert db.query(models.ClassPart).count() == 0
+    mine = topic(lecturer, "Trees")
+    part = add(lecturer, {"kind": "talk", "title": "Trees", "minutes": 5}, plan_item_id=mine)
+    lecturer.delete(f"/api/plan/{mine}")  # the part stays, without the topic
+    db.expire_all()
+    assert db.get(models.ClassPart, part).topic is None

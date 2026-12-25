@@ -2,7 +2,7 @@
 
 Used by the plan of the lecturer and by the private list of a student."""
 from backend.classroom.attendance import open_prep
-from backend.classroom.topics import covered_places, place_of
+from backend.classroom.topics import covered_places
 from backend.core import models
 
 SHARED_PREPS = 3  # topics that came back, on the page of a student
@@ -29,7 +29,7 @@ def shown_places(db, course_id: str) -> tuple[set, dict, dict]:
     prep = open_prep(db, course_id)
     waiting = {topic_key(text) for text in prep.topics} if prep else set()
     back = [(lecture.started_at, {topic_key(text) for text in prep.topics}) for prep, lecture in shared_preps(db, course_id)]
-    planned = {place_of(item) for item in items if not item.done and topic_key(item.label) in waiting} - {None}
+    planned = {item.place for item in items if not item.done and topic_key(item.label) in waiting} - {None}
     covered = covered_places(item for item in items if item.covered_at and any(
         topic_key(item.label) in topics and item.covered_at >= start for start, topics in back))
     return planned, covered, covered_places(items)

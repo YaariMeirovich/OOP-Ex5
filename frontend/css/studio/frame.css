@@ -73,10 +73,10 @@ body .topbar:has(.notice-panel:not(.hidden), #side-course-list:not(.hidden)) { z
 /* ---- The rooms ---- */
 @media (min-width: 1180px) and (min-height: 600px) { body:has(#session-view-section:not(.hidden)) .topbar { padding-inline: 20px; }
   body:has(#session-view-section:not(.hidden)) :is(.brand-name, .side-nav, .badge-meta) { display: none; } }
-body:has(#session-header.live) .topbar { background: var(--ink); color: #fff; }
-body:has(#session-header.live) .brand-mark, body:has(#course-view-section:not(.hidden)) .brand-mark { background-image: url("/static/art/mark-light.svg"); }
-body:has(#session-header.live) .topbar > * > :focus-visible, body:has(#session-header.live) .topbar :focus-visible { outline-color: #fff; }
-body:has(#session-header.live) .topbar :is(#side-course-list, .notice-panel) :focus-visible { outline-color: var(--ink); }
+body:has(#session-view-section:not(.hidden) #session-header.live) .topbar { background: var(--ink); color: #fff; }
+body:has(#session-view-section:not(.hidden) #session-header.live) .brand-mark, body:has(#course-view-section:not(.hidden)) .brand-mark { background-image: url("/static/art/mark-light.svg"); }
+body:has(#session-view-section:not(.hidden) #session-header.live) .topbar > * > :focus-visible, body:has(#session-view-section:not(.hidden) #session-header.live) .topbar :focus-visible { outline-color: #fff; }
+body:has(#session-view-section:not(.hidden) #session-header.live) .topbar :is(#side-course-list, .notice-panel) :focus-visible { outline-color: var(--ink); }
 @media (min-width: 1024px) {
   body:has(#course-view-section:not(.hidden)) .topbar { padding-inline-start: 28px; background: linear-gradient(to right, var(--ultra) var(--side), var(--porcelain) 0); }
   html[dir="rtl"] body:has(#course-view-section:not(.hidden)) .topbar { background: linear-gradient(to left, var(--ultra) var(--side), var(--porcelain) 0); }

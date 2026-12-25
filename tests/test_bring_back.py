@@ -6,7 +6,7 @@ from sqlalchemy import event
 
 from backend.accounts import sandbox
 from backend.core import database, models
-from backend.courses import planning
+from backend.courses import evidence
 from test_another_look import decide, end, items, mark, slides  # noqa: F401 (slides is a fixture)
 from test_planning import by_kind, concept, ended, question
 
@@ -136,7 +136,7 @@ def test_requests_join_the_row_of_the_same_slide(lecturer, db):
     assert [(row["kind"], row["slide"], row["evidence"].get("asked")) for row in rows] == [
         ("asked", 4, 6), ("question", 4, None), ("asked", 3, 5), ("poll", 2, 4), ("lost", 1, 3)]
     assert rows[4]["evidence"]["peak"] == 5 and rows[3]["evidence"]["voters"] == 3
-    assert not any(planning.INTERNAL[0] in row or "again" in row for row in rows)
+    assert not any(evidence.INTERNAL[0] in row or "again" in row for row in rows)
     for row in rows:
         add(lecturer, row)
     data = lecturer.get(NEXT).json()

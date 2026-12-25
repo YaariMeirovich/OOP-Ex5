@@ -43,6 +43,7 @@ class PartBody(BaseModel):
 class NewPart(PartBody):
     session_id: int | None = None  # a live lecture: the part is next in line there
     start: bool = False            # and it starts at once
+    plan_item_id: int | None = None  # the topic of the plan that it was made from
 
 
 class Order(BaseModel):
@@ -73,7 +74,8 @@ def public_view(part) -> dict:
 
 def staff_view(part) -> dict:
     return {**public_view(part), "minutes": part.minutes, "options": part.options, "correct_option": part.correct_option,
-            "moved_from": part.moved_from, "started_at": iso(part.started_at)}
+            "moved_from": part.moved_from, "started_at": iso(part.started_at),
+            "plan_item_id": part.topic and part.topic.plan_item_id}
 
 
 def in_order(parts) -> list:
@@ -116,10 +118,6 @@ def take_drafts(db, lecture):
         part.session_id = lecture.id
 
 
-def end_part(part):
-    part.status, part.ended_at, part.clock_ends = "done", models.utcnow(), None
-
-
 def move_to_next(db, part):
     """The next class gets its own copy, so this lecture still says that the part was not reached."""
     waiting = drafts(db, part.course_id)
@@ -128,15 +126,19 @@ def move_to_next(db, part):
         return
     part.status = "moved"
     db.add(models.ClassPart(course_id=part.course_id, kind=part.kind, title=part.title, minutes=part.minutes,
-                            options=part.options, correct_option=part.correct_option, moved_from=part.id,
+                            options=part.options, correct_option=part.correct_option, moved_from=part.id, topic=topic_link(part),
                             position=waiting[-1].position + 1 if waiting else 1))
     db.flush()
+
+
+def topic_link(part) -> models.PartTopic | None:
+    return part.topic and models.PartTopic(plan_item_id=part.topic.plan_item_id)
 
 
 def finish(db, lecture):
     """Both ways a lecture can end call this. Nothing that was prepared gets lost."""
     if part := current(lecture):
-        end_part(part)
+        part.end()
     for part in in_order(lecture.parts):
         if part.status == "planned":
             move_to_next(db, part)
@@ -170,7 +172,11 @@ def add_part(course_id: str, body: NewPart, user: auth.CurrentUser, db: auth.Db)
             waiting = [part for part in in_order(lecture.parts) if part.status == "planned"]
             position = waiting[0].position - 1 if waiting else 1 + max((part.position for part in lecture.parts), default=0)
         require(len(waiting) < MOST_WAITING, 409, f"A plan has up to {MOST_WAITING} parts")
-        part = models.ClassPart(course_id=course_id, position=position, **body.model_dump(exclude={"start"}))
+        part = models.ClassPart(course_id=course_id, position=position, **body.model_dump(exclude={"start", "plan_item_id"}))
+        if body.plan_item_id is not None:
+            topic = db.get(models.PlanItem, body.plan_item_id)
+            require(topic and topic.course_id == course_id, 404, "Plan topic not found")
+            part.topic = models.PartTopic(plan_item_id=topic.id)
         db.add(part)
         db.flush()
         if body.start and body.session_id:
@@ -229,9 +235,11 @@ def live_part(db, part_id: int, user) -> models.ClassPart:
 def checked_topic(db, part) -> int | None:
     """The open plan topic that a question part checks, so its result reaches the topic like an ad hoc question.
 
-    A part keeps no link to a topic. Only the same text, without the spaces around it, links them: the name of the topic, or
-    else the question that its slide had before. Exactly one open topic must have it. A question that is not linked can be
-    asked again; a wrong link would show a false result."""
+    A part that was made from a topic knows it, also after the lecturer changed the words. Otherwise only the same text,
+    without the spaces around it, links them: the name of the topic, or else the question that its slide had before. Exactly
+    one open topic must have it. A question that is not linked can be asked again; a wrong link would show a false result."""
+    if part.topic:
+        return part.topic.plan_item_id
     topics = db.query(models.PlanItem).filter_by(course_id=part.course_id, done=False).all()
     questions = {item_id: poll.question for item_id, poll in last_questions(db, topics).items()}
     for words in ({item.id: item.label for item in topics}, questions):
@@ -252,7 +260,7 @@ def begin(db, part, user):
     require_no_check(lecture)
     if before := current(lecture):
         close_question(before)
-        end_part(before)
+        before.end()
     now = models.utcnow()
     part.status, part.started_at = "current", now  # a question is refused below when another vote is open
     part.slide = lecture.slide if lecture.slide_count else None
@@ -295,7 +303,7 @@ def stop_part(part_id: int, user: auth.CurrentUser, db: auth.Db):
             if part.kind == "question":
                 require_no_check(part.session)
             close_question(part)
-            end_part(part)
+            part.end()
         session_id = part.session_id
     hub.publish(session_id)
     return {"status": part.status}

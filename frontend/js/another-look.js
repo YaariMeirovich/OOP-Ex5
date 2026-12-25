@@ -76,7 +76,7 @@ window.SCAgain = (() => {
     const data = known.get(course.id), mine = marks(course.id), {cleared, solved} = seen();
     const list = data ? data.lectures : mine.filter(entry => course.failed || entry.ended || Date.now() - entry.at > LONG_AGO)
       .sort((a, b) => b.session - a.session)
-      .map(entry => ({session_id: entry.session, title: entry.title || `Lecture #${entry.session}`, slide_count: 0, names: [], items: [], questions: [], requests: [], planned: [], covered: []}));
+      .map(entry => ({session_id: entry.session, title: entry.title || `Lecture #${entry.session}`, slide_count: 0, names: [], items: [], questions: [], requests: [], planned: [], covered: [], returned: []}));
     return list.map(lecture => {
       const {session_id: session, title} = lecture, rows = new Map();
       const add = (slide, values) => {
@@ -89,14 +89,15 @@ window.SCAgain = (() => {
         const last = lecture.questions.filter(question => question.slide === slide).slice(-1);
         add(slide, {reasons: ['lost'], lost: true, ...(rows.has(slide) ? {} : {questions: last})});
       }
+      const gone = slide => cleared?.session === session && cleared.slide === slide;
       // A request stays in sight also when nothing else lists the slide any more, so it can always be taken back.
-      for (const slide of lecture.requests) if (!rows.has(slide) && !(cleared?.session === session && cleared.slide === slide))
+      for (const slide of [...lecture.requests, ...lecture.returned]) if (!rows.has(slide) && !gone(slide))
         add(slide, {reasons: [], questions: lecture.questions.filter(question => question.slide === slide).slice(-1)});
       // A practice question that was just solved here leaves the server's list. The answer stays until the student goes on.
       if (solved?.session === session && !rows.has(solved.slide)) rows.set(solved.slide, {...solved, gone: true, version: null, reasons: [],
         questions: lecture.questions.filter(question => solved.questions.some(old => old.poll_id === question.poll_id))});
       if (cleared?.session === session && !rows.has(cleared.slide)) rows.set(cleared.slide, {...cleared, cleared: true});
-      rows.forEach(row => Object.assign(row, {asked: lecture.requests.includes(row.slide),
+      rows.forEach(row => Object.assign(row, {asked: lecture.requests.includes(row.slide), answered: lecture.returned.includes(row.slide),
         planned: lecture.planned.includes(row.slide), covered: lecture.covered.includes(row.slide)}));
       return {session, title, rows: [...rows.values()].sort((a, b) => a.slide - b.slide)};
     }).filter(lecture => lecture.rows.length);
@@ -414,6 +415,12 @@ window.SCAgain = (() => {
       // A slide that only this device knows is decided here. A request would tell the server that somebody was lost on it.
       const {version} = row.version ? await put(row, action) : {version: null};
       const tookBack = action === 'clear' && row.asked;
+      if (action === 'clear' && row.answered && !row.asked) {  // the request got its answer in class, so it is finished
+        if (!row.version) await api(askPath(row), {method: 'DELETE'});
+        const lecture = known.get(asked.id)?.lectures.find(item => item.session_id === row.session);
+        if (lecture) lecture.returned = lecture.returned.filter(slide => slide !== row.slide);
+        store(hadKey(asked.id), {email: me()});
+      }
       if (tookBack) {  // with a version the server did it together with "Clear now"
         if (!row.version) await api(askPath(row), {method: 'DELETE'});
         patchRequest(asked.id, row, false);

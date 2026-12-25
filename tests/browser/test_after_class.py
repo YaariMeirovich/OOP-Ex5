@@ -160,7 +160,7 @@ def test_a_question_without_an_answer_waits_on_the_course_page(people, api, clas
             student.click("[data-key=all]")
         return student.locator(".pl-waiting")
     row = course_page()
-    assert row.count() == 1 and "2 שאלות שלכם עוד מחכות לתשובה" in row.inner_text()
+    assert row.count() == 1 and "2 מהשאלות שלכם עוד מחכות לתשובה" in row.inner_text()
     api(classroom.lecturer, "POST", f"/api/forum/{posts[1]}/replies", {"message": "The same"})
     row = course_page()
     assert "Why is it empty?" in row.inner_text() and "השאלה שלכם עוד מחכה לתשובה" in row.inner_text()

@@ -9,7 +9,7 @@ from pydantic import BaseModel, Field, StringConstraints
 from backend.accounts import auth, members
 from backend.classroom import live, media
 from backend.core import hub, models
-from backend.core.common import (course_members, CourseRef, find_course, iso, lecturer_course, member_course, notify,
+from backend.core.common import (course_members, CourseRef, iso, lecturer_course, member_course, notify,
                                  refuse, require, same_world, write_lock)
 from backend.homework import assignments
 

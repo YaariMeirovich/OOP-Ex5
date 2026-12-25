@@ -267,7 +267,7 @@ def both_rounds(poll: models.Poll) -> dict | None:
     """Before and after the discussion, only for students who voted in both rounds, so the groups are the same."""
     if not poll.is_concept or poll.correct_option is None or poll.round != 2 or poll_open(poll):
         return None
-    first, second = ({row.student_email: row.option for row in poll.votes if row.round == number}
+    first, second = ({row.student_email: row.option for row in poll.votes_in(number)}
                      for number in (1, 2))
     same = first.keys() & second.keys()
     if len(same) < MIN_GROUP:
@@ -301,10 +301,10 @@ def check_view(poll: models.Poll) -> dict | None:
     check = poll.slide_check
     if not check:
         return None
-    first = [vote.option for vote in poll.votes if vote.round == 1]
+    first = [vote.option for vote in poll.votes_in(1)]
     stage = ("result" if not poll_open(poll) else "second" if poll.round == 2 else "explain" if check.explained_at else "first")
     return {"poll_id": poll.id, "slide": poll.slide, "stage": stage, "round": poll.round, "lost": check.lost,
-            "voted": sum(vote.round == poll.round for vote in poll.votes),
+            "voted": len(poll.votes_in(poll.round)),
             "first": {"correct": first.count(poll.correct_option), "voters": len(first)}
             if stage != "first" and len(first) >= MIN_GROUP else None,
             "to_explain": to_explain(poll, first) if stage == "explain" else None,
@@ -317,7 +317,7 @@ def movement(poll: models.Poll) -> dict | None:
     Numbers without names, and only from MIN_MOVEMENT students who voted twice, because these groups are smaller."""
     if both_rounds(poll) is None:
         return None
-    first, second = ({row.student_email: row.option == poll.correct_option for row in poll.votes if row.round == number}
+    first, second = ({row.student_email: row.option == poll.correct_option for row in poll.votes_in(number)}
                      for number in (1, 2))
     moves = [(first[email], second[email]) for email in first.keys() & second.keys()]
     if len(moves) < MIN_MOVEMENT:

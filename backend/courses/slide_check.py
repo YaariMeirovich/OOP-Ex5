@@ -113,7 +113,7 @@ def decide(poll_id: int, body: Decision, user: auth.CurrentUser, db: auth.Db):
                     topic = planning.take_off(db, lecture, poll.slide)
                 part = runner.current(lecture)
                 if part and part.poll_id == poll.id:  # the question of the plan is finished too
-                    runner.end_part(part)
+                    part.end()
             on_screen = lecture.slide == poll.slide
             result, session_id = {**discussion.check_view(poll), "topic": topic}, lecture.id
         if first_time and on_screen:  # after the commit, because the signals live in memory

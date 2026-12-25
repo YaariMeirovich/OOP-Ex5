@@ -75,7 +75,8 @@ html[dir="rtl"] .course-card { padding: 18px 28px 14px 16px; border-radius: 12px
 html[dir="rtl"] .course-icon { inset: auto 22px 46px 10px; }
 .course-icon svg { display: none; }
 .course-card-top { display: contents; }
-.course-card-tools { position: absolute; top: 8px; inset-inline-end: 6px; z-index: 3; display: flex; align-items: center; gap: 2px; }
+.course-notice-count { align-self: flex-start; }
+.course-card-tools { position: absolute; top: 4px; inset-inline-end: 2px; z-index: 3; display: flex; align-items: center; gap: 2px; }
 .course-title { position: relative; display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 4; padding: 0; padding-inline-end: 24px; border: 0; background: none; color: inherit; font: 400 21px/1.12 var(--head); text-align: start; overflow-wrap: anywhere; }
 .course-card:not(:has(.course-card-tools)) .course-title { padding-inline-end: 8px; }
 .course-card :focus-visible { outline-color: currentColor; }
@@ -84,13 +85,13 @@ html[dir="rtl"] .course-icon { inset: auto 22px 46px 10px; }
 .course-card:not(.is-live) .course-card-footer > span:first-child { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .course-card-actions { display: flex; align-items: center; justify-content: space-between; gap: 6px; flex: 1; }
 .course-card-actions svg { width: 20px; height: 20px; }
-.course-id-copy { min-height: 30px; padding: 0; border: 0; background: none; color: inherit; font-size: 14px; font-weight: 600; }
+.course-id-copy { min-height: 44px; margin-block: -7px; padding: 0; border: 0; background: none; color: inherit; font-size: 14px; font-weight: 600; }
 .course-id-copy:hover { text-decoration: underline; text-underline-offset: 3px; }
 .is-live .course-card-footer { flex-direction: column; align-items: stretch; margin: auto -16px -14px -16px; padding: 10px 14px; border-end-end-radius: 12px; background: var(--ink); color: #fff; gap: 0; }
 .is-live .course-icon { bottom: 92px; height: 108px; }
 .is-live .course-card-footer > span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .is-live .course-card-footer > span:first-child > span { color: var(--apricot); }
-.course-menu-btn { display: grid; place-items: center; width: 36px; height: 36px; border: 0; border-radius: 9px; background: none; color: inherit; font-size: 22px; line-height: 1; }
+.course-menu-btn { display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 9px; background: none; color: inherit; font-size: 22px; line-height: 1; }
 .course-menu-btn:hover, .course-menu-btn[aria-expanded="true"] { background: #0b2e3a33; }
 .course-menu { position: absolute; top: 40px; inset-inline-end: 0; z-index: 10; width: 180px; padding: 6px; border-radius: var(--press); background: var(--paper); box-shadow: 0 16px 48px #0b2e3a33; color: var(--ink); }
 .course-menu button { display: block; width: 100%; min-height: 44px; padding: 0 12px; border: 0; border-radius: 9px; background: none; text-align: start; font-weight: 500; }

@@ -1,7 +1,8 @@
 """Three invented students for whoever tries the demo alone: python manage.py demo --with-students
 
 They do what a class could do, a moment after the lecturer, through the same API and WebSocket as a phone:
-check in, press "I'm lost" on slide 2, vote (first one of three is right, after the discussion everybody), finish a task,
+check in, press "I'm lost" on slide 2, vote (first one of three is right, two when the same question returns in another class,
+and everybody in a second vote), finish a task,
 and ask after class to go over the slide. The program knows the correct answer from the database of the demo,
 so a good second vote shows how the page looks and says nothing about learning."""
 import asyncio
@@ -30,10 +31,12 @@ def cookie_of(email: str) -> str:
 
 def choice(poll_id: int, number: int, order: int, options: int) -> int:
     with database.SessionLocal() as db:
-        right = db.get(models.Poll, poll_id).correct_option
+        poll = db.get(models.Poll, poll_id)
+        right = poll.correct_option
+        known = db.query(models.Poll).filter(models.Poll.question == poll.question, models.Poll.id < poll_id).first()
     if right is None:
         return order % options
-    return right if number == 2 or order == 2 else (right + 1) % options
+    return right if number == 2 or order == 2 or (known and order) else (right + 1) % options
 
 
 class Student:

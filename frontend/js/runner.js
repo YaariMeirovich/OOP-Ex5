@@ -63,6 +63,7 @@ window.SCRun = (() => {
     Object.assign(lecture, {part: state.part, signals: state.signals, votes: state.part?.poll_id ? `${state.polls.find(poll => poll.poll_id === state.part.poll_id)?.total_votes ?? 0} voted · ${state.online} online` : '', rev: state.parts_rev, active: state.is_active});
     clock.set(state.part);
     byId('task-bar').querySelector('span').textContent = state.part?.kind === 'break' ? 'Break' : 'A task is running';
+    byId('task-bar').querySelector('button').textContent = state.part?.kind === 'break' ? 'See the break' : 'See the task';
     draw();
     if (prev && changed) loadParts();
   });
@@ -219,8 +220,8 @@ window.SCRun = (() => {
   function topicAsked() {
     if (!lecture?.staff) return null;
     const ended = lecture.parts.filter(part => part.status === 'done' && part.id !== lecture.part?.id && part.kind !== 'break').sort((a, b) => a.started_at.localeCompare(b.started_at)).at(-1);
-    const topic = ended && !answered().includes(ended.id) && SCPlan.openTopic(ended.title);
-    return topic ? {id: ended.id, topic: topic.id, title: ended.title} : null;
+    const topic = ended && !answered().includes(ended.id) && SCPlan.openTopic(ended);
+    return topic ? {id: ended.id, topic: topic.id, title: ended.plan_item_id ? SCPlan.shownLabel(topic.label) : ended.title} : null;
   }
   function taughtCard({id, topic, title}) {
     const card = el('div', 'rn-taught'), what = el('div', 'rn-what'), actions = el('div', 'rn-actions');

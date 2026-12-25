@@ -310,6 +310,10 @@ class Poll(Base):
     comments = children("PollComment", "poll")
     slide_check = relationship("SlideCheck", back_populates="poll", uselist=False, cascade="all, delete-orphan")
 
+    def votes_in(self, number: int) -> list["PollVote"]:
+        """The votes of the first or of the second round."""
+        return [vote for vote in self.votes if vote.round == number]
+
 
 class SlideCheck(Base):
     """A question the lecturer asked because students were lost on a slide. A table of its own, so older databases still open.
@@ -489,6 +493,14 @@ class PlanItem(Base):
 
     course = relationship("Course", back_populates="plan_items")
 
+    @property
+    def place(self) -> tuple[int, int] | None:
+        """(lecture, slide) that this topic goes over. A question of one student is its own topic, not the whole slide, and
+        without a slide only a request for the whole lecture has a place."""
+        if not self.session_id or self.kind == "question" or not (self.slide or self.kind == "asked"):
+            return None
+        return self.session_id, self.slide or 0
+
 
 # ---- The class plan that runs the lecture ----
 class ClassPart(Base):
@@ -517,6 +529,20 @@ class ClassPart(Base):
     course = relationship("Course", back_populates="parts")
     session = relationship("Session", back_populates="parts")
     signals = children("PartSignal", "part")
+    topic = relationship("PartTopic", back_populates="part", uselist=False, cascade="all, delete-orphan", lazy="joined")
+
+    def end(self):
+        self.status, self.ended_at, self.clock_ends = "done", utcnow(), None
+
+
+class PartTopic(Base):
+    """The topic of the plan that a part was made from, whatever its text becomes. A table of its own, so older databases
+    still open."""
+    __tablename__ = "part_topics"
+    part_id = Column(Integer, ForeignKey("class_parts.id", ondelete="CASCADE"), primary_key=True)
+    plan_item_id = Column(Integer, ForeignKey("plan_items.id", ondelete="CASCADE"), nullable=False, index=True)
+
+    part = relationship("ClassPart", back_populates="topic")
 
 
 class PartSignal(Base):

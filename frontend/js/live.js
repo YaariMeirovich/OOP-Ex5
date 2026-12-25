@@ -354,6 +354,7 @@ window.SCLive = (() => {
     input.type = 'file';
     input.accept = '.pdf,.pptx';
     input.id = 'slides-file';
+    input.setAttribute('aria-label', 'Choose slides');
     const status = makeNode('p', 'sc-feedback');
     status.setAttribute('aria-live', 'polite');
     const button = makeButton('btn btn-ink', 'Choose slides', () => input.click());

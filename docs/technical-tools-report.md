@@ -64,16 +64,16 @@ In this project we made **no new trial with Gemini and measured no accuracy**. W
 
 **Railway** hosts the site from our `Dockerfile`. One small server with one disk fits an app with one worker and SQLite, and it passes WebSockets and HTTPS without more setup. The price: every deployment stops the server for a moment, and SMTP is closed on the small plan.
 
-The class plan, promised answers, attendance from home and "where to continue" needed no new library. The number for the call is an HMAC, like the QR code, so it is not stored. The clock of a task is one time in the database: the server sends the seconds that are left, and each screen counts down from there.
+Attendance from home needed no new library. The number for the call is an HMAC, like the QR code, so it is not stored.
 
-The learning loop needed no new tool or service. It uses the same database and the data that lectures already create.
+Marked slides, practice questions and the course page needed no new tool or service. They use the same database, the same upload code and the same Gemini client.
 
 ## 7. AI for summaries and homework
 **Google Gemini API** (`gemini-3.5-flash`, with `gemini-3.5-flash-lite` as a backup), from Ex2. The Ex2 trials covered PDF, Word and ZIP homework and recordings of 1–2 hours, and showed that Gemini is sometimes busy (429 / 503). We kept the retries and the backup model. In this project it ran only with prepared answers in tests.
 
 For slides and Zoom transcripts we do not use AI. A small function picks the sentences whose words repeat most. It costs nothing, works offline and copies text instead of writing it. It does not understand charts or scanned pages.
 
-Hard topics are not chosen by AI either. The app shows numbers such as "9 of 14", and the lecturer decides.
+How many students did not understand a slide is counted by us. Gemini only groups their notes and questions into topics, writes practice questions, checks open answers, and reads the syllabus. It receives a PDF syllabus as a file, so a scanned one can be read too. All of this ran only with prepared answers in tests.
 
 ## 8. Not tried for real
 | Tool | State |

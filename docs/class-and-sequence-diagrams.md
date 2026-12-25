@@ -1,7 +1,7 @@
 # Class & Sequence Diagrams
 
 ## 1. Class diagram
-The tables are in `backend/core/models/`, one file for each subject. A table also holds the rules of its own state: a `Session` knows when check-in may open again, a `Poll` when a second vote may start, and a `ClassPart` when it may still be changed. Three classes are not tables: `RoomCheck`, `RotatingCode`, and `PartKind` with one class for each kind of part. The lecturer can change the kind of a part before it starts, so the kind is an object beside the row and not a subclass of the table. `LostSignals` is not a table: it is kept in memory only (`backend/classroom/lost_signals.py`). Children are deleted with their parent. One student has at most one `AttendanceRecord`, one `AttendanceException` and one `LectureVisit` in a lecture, and one `PartSignal` in a part. The eleven newest tables were added without changing an old one, so a database of an earlier version still opens.
+The tables are in `backend/core/models/`, one file for each subject. A table also holds the rules of its own state: a `Session` knows when check-in may open again, and a `Poll` when a second vote may start. Two classes are not tables: `RoomCheck` and `RotatingCode`. Children are deleted with their parent. One student has at most one `AttendanceRecord` and one `AttendanceException` in a lecture, one `SlideFlag` for a slide, and one `PracticeAnswer` for a question. New features add tables and never change an old one, so a database of an earlier version still opens. Tables of features that were taken out stay unused in such a database.
 
 ```mermaid
 classDiagram
@@ -89,12 +89,6 @@ classDiagram
         +str student_name
         +datetime timestamp
     }
-    class SlidePulse {
-        +int id
-        +int session_id
-        +int slide
-        +int peak
-    }
     class ForumPost {
         +int id
         +int session_id
@@ -131,30 +125,12 @@ classDiagram
         +int round
         +int slide
         +bool in_practice
-        +str explanation
-        +int plan_item_id
         +votes_in(number)
         +before_and_after()
         +start_second_vote()
         +require_vote(option, round)
         +after_press(chosen, option, wanted)
         +close()
-    }
-    class LostSignals {
-        <<in memory only>>
-        +mark(session_id, email, lost)
-        +count(session_id)
-        +is_lost(session_id, email)
-        +settle(session_id, clear)
-    }
-    class SlideCheck {
-        +int poll_id
-        +int lost
-        +datetime explained_at
-        +str decision
-        +datetime decided_at
-        +explain()
-        +decide(decision)
     }
     class PollVote {
         +int id
@@ -169,79 +145,6 @@ classDiagram
         +str email
         +str author_name
         +str message
-        +datetime created_at
-    }
-    class Prep {
-        +int id
-        +str course_id
-        +str goal
-        +str resource_url
-        +json topics
-        +bool is_open
-        +int session_id
-        +datetime created_at
-    }
-    class PrepResponse {
-        +int id
-        +int prep_id
-        +str student_email
-        +json needs
-    }
-    class Note {
-        +int id
-        +int session_id
-        +str student_email
-        +int slide
-        +str text
-        +bool bookmark
-        +int version
-        +datetime updated_at
-    }
-    class PracticeAttempt {
-        +int id
-        +int poll_id
-        +str student_email
-        +int first_option
-        +int last_option
-        +int tries
-        +bool solved
-        +bool revealed
-    }
-    class QuestionRetry {
-        +int id
-        +int poll_id
-        +str student_email
-        +int last_option
-        +int tries
-        +bool solved
-        +bool revealed
-    }
-    class SlideLook {
-        +int id
-        +int session_id
-        +str student_email
-        +int slide
-        +list cleared
-        +list before
-        +int version
-    }
-    class SlideRequest {
-        +int id
-        +int session_id
-        +str student_email
-        +int slide
-        +datetime created_at
-    }
-    class PlanItem {
-        +int id
-        +str course_id
-        +str kind
-        +str source_id
-        +int session_id
-        +int slide
-        +str label
-        +bool done
-        +datetime covered_at
         +datetime created_at
     }
     class Assignment {
@@ -271,8 +174,8 @@ classDiagram
         +str ai_error
         +str llm_review
         +str llm_grade
-        +str feedback
         +bool final_grade_approved
+        +str feedback
         +json revision
         +json history
     }
@@ -303,64 +206,60 @@ classDiagram
         +datetime created_at
         +datetime decided_at
     }
-    class Promise {
+    class CourseInvite {
         +int id
+        +str email
         +str course_id
-        +int session_id
-        +int post_id
-        +str text
-        +str status
-        +str answer
         +datetime created_at
-        +datetime closed_at
     }
-    class PromiseWait {
+    class CoursePage {
+        +str course_id
+        +json sections
+        +bool published
+        +bool by_ai
+        +str file_name
+        +str stored_path
+        +datetime updated_at
+    }
+    class PracticeAnswer {
         +int id
-        +int promise_id
+        +int question_id
         +str student_email
+        +int option
+        +str text
+        +str result
+        +bool opened
+        +str feedback
+        +datetime updated_at
     }
-    class ClassPart {
+    class PracticeQuestion {
         +int id
         +str course_id
-        +int session_id
-        +int position
+        +str student_email
         +str kind
-        +str title
-        +int minutes
+        +str question
         +json options
         +int correct_option
-        +str status
-        +datetime started_at
-        +datetime ended_at
-        +datetime clock_ends
+        +str solution
+        +str source
+        +int session_id
         +int slide
-        +int poll_id
-        +int moved_from
-        +end()
-        +start()
-        +end()
-        +leave_out()
-        +move_to_next_class(position)
+        +bool by_ai
+        +datetime created_at
     }
-    class PartTopic {
-        +int part_id
-        +int plan_item_id
-    }
-    class PartSignal {
-        +int id
-        +int part_id
-        +str student_email
-        +str state
-    }
-    class LectureVisit {
+    class SlideFlag {
         +int id
         +int session_id
         +str student_email
-        +json slides
-        +datetime seen_at
-        +datetime since
-        +bool summary_seen
-        +bool finished
+        +int slide
+        +str note
+        +datetime created_at
+    }
+    class UnclearReport {
+        +int session_id
+        +str overview
+        +json topics
+        +datetime created_at
     }
     class RoomCheck {
         +int scanned
@@ -375,63 +274,30 @@ classDiagram
         +at(moment)
         +accepts(code, moment)
     }
-    class PartKind {
-        +bool has_clock
-        +bool takes_signals
-        +start(db, part, user)
-        +stop(part)
-        +extend(part)
-        +require_vote_allowed()
-    }
-    class TimedPart
-    class Task
-    class Break
-    class Question
-    PartKind <|-- TimedPart
-    TimedPart <|-- Task
-    TimedPart <|-- Break
-    PartKind <|-- Question
-    ClassPart ..> PartKind : kind
-    Session ..> RoomCheck : approve_attendance
-    RotatingCode ..> Session : lecture_id
     Course "1" *-- "*" Session : sessions
     Course "1" *-- "*" Assignment : assignments
     Course "1" *-- "*" StudentCourse : students
     Course "1" *-- "*" Notification : notifications
     Course "1" *-- "*" JoinRequest : join_requests
-    Course "1" *-- "*" Prep : preps
-    Course "1" *-- "*" PlanItem : plan_items
+    Course "1" *-- "*" CourseInvite : invites
+    Course "1" *-- "*" PracticeQuestion : practice_questions
+    Course "1" *-- "0..1" CoursePage : page
     Session "1" *-- "*" AttendanceRecord : attendance_records
     Session "1" *-- "*" Poll : polls
     Session "1" *-- "*" ForumPost : forum_posts
-    Session "1" *-- "*" SlidePulse : slide_pulses
-    Session "1" *-- "*" Note : notes
+    Session "1" *-- "*" SlideFlag : flags
+    Session "1" *-- "0..1" UnclearReport : unclear_report
     Session "1" *-- "0..1" ClassList : class_list
     Session "1" *-- "*" AttendanceException : exceptions
-    Session "1" *-- "*" LectureVisit : visits
-    Session "0..1" *-- "*" ClassPart : parts
-    ClassPart "1" *-- "*" PartSignal : signals
-    ClassPart "1" *-- "0..1" PartTopic : topic
-    PartTopic "*" --> "1" PlanItem : plan_item_id
-    ClassPart "*" --> "0..1" Poll : poll_id
-    Course "1" *-- "*" ClassPart : parts
-    Course "1" *-- "*" Promise : promises
-    ForumPost "1" *-- "0..1" Promise : promise
-    Promise "1" *-- "*" PromiseWait : waits
     ForumPost "1" *-- "*" ForumReply : replies
     ForumPost "1" *-- "*" QuestionSupport : supports
-    Poll "1" *-- "*" PracticeAttempt : practice_attempts
-    Poll "1" *-- "*" QuestionRetry : retries
-    Session "1" *-- "*" SlideLook : looks
-    Session "1" *-- "*" SlideRequest : requests
     Poll "1" *-- "*" PollVote : votes
-    Poll "1" *-- "0..1" SlideCheck : slide_check
     Poll "1" *-- "*" PollComment : comments
-    Prep "1" *-- "*" PrepResponse : responses
     Assignment "1" *-- "*" Submission : submissions
-    PlanItem "0..1" <-- "*" Poll : plan_item_id
-    Session "0..1" <-- "*" Prep : session_id
-    Session "0..1" <-- "*" PlanItem : session_id
+    PracticeQuestion "1" *-- "*" PracticeAnswer : answers
+    Session ..> RoomCheck : approve_attendance
+    RotatingCode ..> Session : lecture_id
+    PracticeQuestion "*" --> "0..1" Session : session_id
 ```
 
 A filled diamond means "belongs to and is deleted with". A plain arrow is an optional link that becomes empty when the other side is deleted.
@@ -448,22 +314,12 @@ A filled diamond means "belongs to and is deleted with". A plain arrow is an opt
 | `StudentCourse`, `JoinRequest` | student, course | One enrollment and one request |
 | `AttendanceRecord` | lecture, student | One check-in, even with two quick scans |
 | `PollVote` | poll, round, student, option | The first and second vote are separate |
-| `SlideCheck` | poll | One check for a vote. Numbers only, no person |
+| `SlideFlag` | lecture, student, slide | "I'm lost" counts once, and the note can change |
+| `PracticeAnswer` | question, student | The last answer of a student |
+| `CoursePage`, `UnclearReport` | course, lecture | One page for a course, and one report for a lecture |
+| `CourseInvite` | course, email | An email waits once for its first sign-in |
 | `QuestionSupport` | question, student | "Me too" counts once |
-| `SlidePulse` | lecture, slide | One number, no person and no time |
-| `PrepResponse` | preparation, student | One answer that can be changed |
-| `Note` | lecture, student, slide | One private note for each slide |
-| `PracticeAttempt` | poll, student | The first answer is kept, later tries are counted |
-| `QuestionRetry` | poll, student | A class question tried again alone, never in a class total |
-| `SlideLook` | lecture, student, slide | What the student marked as clear in "Worth another look" |
-| `PartTopic` | class part | The topic of the plan that the part was made from |
-| `SlideRequest` | lecture, student, slide | One request to go over a slide in class |
 | `AttendanceException` | lecture, student | At home, late or without a phone: one entry, one decision |
-| `PartSignal` | part, student | "I'm done", "Need more time" or "I'm stuck", and it can change |
-| `Promise` | question | A question is promised once |
-| `PromiseWait` | promise, student | "I'm waiting too" counts once |
-| `LectureVisit` | lecture, student | The slides that this student opened |
-| `PlanItem` | course, kind, source | The same topic is not added twice |
 | `Submission` | assignment, student | One current version. Earlier approved ones are in `history` |
 
 **Main functions:**
@@ -473,15 +329,13 @@ A filled diamond means "belongs to and is deleted with". A plain arrow is an opt
 | Who may enter | `members.compare`, `members.apply`, `members.blocked`, `invites.is_open`, `sandbox.check_room` |
 | Permissions | `common.member_course`, `common.lecturer_course`, `common.lecture_for_member`, `common.lecture_for_lecturer` |
 | QR and attendance | `RotatingCode.at`, `RotatingCode.accepts`, `RoomCheck.status`, `Session.approve_attendance` |
-| Class plan | `PartKind.start`, `PartKind.stop`, `runner.finish`, `runner.signal_totals`, `runner.live_view` |
-| Promised answers | `promises.views`, `promises.waiting`, `promises.open_again` |
 | Home, late, no phone | `exceptions.call_number`, `exceptions.receipt`, `exceptions.lecturer_view` |
-| Where to continue | `resume.for_course`, `resume.reached` |
-| Worth another look | `another_look.reasons`, `another_look.decide`, `another_look.my_retry`, `another_look.ask_in_class`, `evidence.add_requests`, `topic_visibility.shown_places` |
+| What was not understood | `unclear.mark_slide`, `unclear.picture`, `unclear.write_report` |
+| Practice | `practice.practice`, `practice.shown`, `practice.sources`, `practice.question_view` |
+| Course page | `page.sections_from`, `page.with_kinds`, `page.page_view` |
 | Photo estimate | `count.prepare`, `count.ask_gemini`, `count.summarize` |
 | Live | `live.snapshot`, `hub.publish`, `hub.kick` |
 | Polls | `discussion.poll_view`, `discussion.student_safe`, `Poll.start_second_vote`, `Session.require_no_vote` |
-| Slide check | `slide_check.open_check`, `slide_check.decide`, `discussion.check_view`, `planning.bring_back`, `planning.take_off` |
 | Homework | `review.review_once`, `assignments.student_view`, `assignments.set_grade` |
 
 ## 2. Sequence diagrams
@@ -532,7 +386,7 @@ flowchart TB
     C -- yes --> M
     M --> S[Correct code: session. A new person becomes a student without a course]
     T[Test account] --> O{Open to everybody?}
-    O -- yes --> S2[Session in the closed test course]
+    O -- yes --> S2[Session. Test accounts and real people never share a course]
     O -- no --> P[Private invite code] --> S2
 ```
 
@@ -644,26 +498,6 @@ sequenceDiagram
     Note over L,DB: Never part of the comparison with the headcount.<br/>The report says "Home, declared"
 ```
 
-### Run a part of the class plan
-```mermaid
-sequenceDiagram
-    actor L as Lecturer
-    participant R as runner.py
-    participant DB as SQLite
-    participant H as hub.py
-    actor S as Phones and projector
-
-    L->>R: POST /parts/{id}/start
-    R->>DB: Lock. End the part before, start this one, save when the clock ends
-    R->>H: The lecture changed
-    H-->>S: State with the task and the seconds left
-    Note over S: Each screen counts down by itself,<br/>so a wrong clock on a phone does not matter
-    S->>R: POST /parts/{id}/signal {state: "stuck"}
-    H-->>L: Totals, only from 3 students
-    L->>R: POST /sessions/{id}/close
-    R->>DB: Parts that were not reached become drafts of the next class
-```
-
 ### Live update and reconnect
 
 ```mermaid
@@ -716,42 +550,81 @@ sequenceDiagram
     S->>D: Vote (round 2)
     L->>D: Close voting
     D-->>S: Both rounds and the correct answer
-    opt Practice after class
-        L->>D: Add to practice with an explanation
-    end
 ```
 
-### Check a slide that many do not understand
+### A slide that was not understood
 
 ```mermaid
 sequenceDiagram
     actor S as Students
-    participant V as live.py
-    participant C as slide_check.py
-    participant D as discussion.py
-    participant P as planning.py
+    participant U as unclear.py
+    participant DB as SQLite
+    participant G as Gemini
     actor L as Lecturer
 
-    S->>V: "I'm lost" on slide 2
-    V-->>L: From 3 students: "Check this slide"
-    L->>C: Question about slide 2, with the correct answer
-    C->>D: Open a concept question
-    S->>D: First vote
-    D-->>L: Split of the votes (students see only the number of voters)
-    L->>C: Close the vote and explain
-    Note over S: Nobody can vote, and the answer stays hidden
-    L->>D: Open the second vote
-    S->>D: Second vote
-    L->>D: Close
-    D-->>S: Both votes and the correct answer
-    Note over L: Without voters, or with "Finish without a second vote", the question closes after the first vote
-    alt Clear now
-        L->>C: decide(clear)
-        C->>P: Take the topic of this slide off the plan, if it waited there
-    else Bring back next class
-        L->>C: decide(next)
-        C->>P: Add slide 2 to the plan of the next class
+    S->>U: "I'm lost" on slide 2, with a note
+    U->>DB: SlideFlag, once per student and slide
+    U-->>L: Live: how many, and the notes. No names
+    S->>U: The same press again takes it back
+    L->>U: End the lecture
+    U->>DB: Marked slides and questions, the hardest first
+    U-->>L: What was not understood, by slide
+    opt Gemini key exists
+        U->>U: Remove names and emails
+        U->>G: Slide texts, numbers, notes and questions
+        G-->>U: Up to 6 topics: what was not clear, and an idea to explain it
+        U->>U: Keep only slides that exist. A bad answer is refused
+        U-->>L: Topics above the slides
     end
+```
+
+### Practice questions
+
+```mermaid
+sequenceDiagram
+    actor S as Student
+    participant P as practice.py
+    participant G as Gemini
+    participant DB as SQLite
+
+    S->>P: Choose lectures, assignments and kinds of questions
+    P->>P: Take only slides that the class has seen
+    P->>G: The material, without names
+    G-->>P: Questions with solutions
+    P->>DB: Private for this student
+    P-->>S: Questions without solutions
+    S->>P: Answer: choice, code, text or a photo of the notebook
+    alt Choice
+        P->>P: Compare with the correct option
+    else Gemini key exists
+        P->>G: Check the answer. The photo is not saved
+    else No key
+        P-->>S: Compare with the solution yourself
+    end
+    P-->>S: Right, partly or wrong, and the solution when it may be shown
+```
+
+### From a syllabus to a course page
+
+```mermaid
+sequenceDiagram
+    actor L as Lecturer
+    participant P as page.py
+    participant G as Gemini
+    participant DB as SQLite
+    actor S as Students
+
+    L->>P: Syllabus file or text
+    alt Gemini key exists
+        P->>G: The PDF itself, or the text
+        G-->>P: Only what is about the course, in sections
+    else No key, or a bad answer
+        P->>P: Simple rules find headings, weeks and percents
+    end
+    P->>DB: Draft page
+    P-->>L: Read, edit, publish
+    L->>P: Publish
+    P-->>S: The page and a notification
 ```
 
 ### Homework, approval and revision
@@ -785,31 +658,6 @@ sequenceDiagram
             H-->>S: New grade
         end
     end
-```
-
-### One topic, from one lecture to the next
-
-```mermaid
-sequenceDiagram
-    actor S as Students
-    participant P as planning.py
-    participant DB as SQLite
-    actor L as Lecturer
-
-    Note over S,L: Lecture 1 ended
-    L->>P: Open the course page
-    P->>DB: Questions, polls, lost slides, preparation, practice
-    P-->>L: Suggested topics with their numbers, no names
-    L->>P: Add to the plan in own words
-    L->>P: Use in the next preparation
-    P-->>S: Goal, link and topics
-    S->>P: I need help with this topic
-    P-->>L: Totals, only from 3 answers up
-    Note over S,L: Lecture 2 starts and closes the preparation
-    P-->>L: Open topics during the lecture
-    L->>P: Ask a concept question about the topic
-    P-->>L: Result next to the topic
-    L->>P: Covered
 ```
 
 ### Zoom transcript (optional)

@@ -17,13 +17,6 @@ What we added to Ex2, which ideas we considered, and why we rejected some of the
 | Joining | The course code was enough | Request, lecturer approves | IDs can be guessed or forwarded | `test_outsider_who_guessed_the_course_id_gets_nothing` | One more click for the lecturer, unless the roster is imported |
 | All routes checked | Tests for selected routes | Automatic check of every route | A forgotten check is the common mistake | `tests/test_permissions.py` | Checks access, not every attack |
 
-### Prepare
-| Feature | Ex2 before | Now | Why | Evidence | Limit |
-|---|---|---|---|---|---|
-| Preparation | Nothing | Goal, link, up to 4 topics, "I need help with this" | Know the needs before class | `test_prep_reaches_students_once_and_only_an_open_one_can_be_answered` | Self-report. Hidden below 3 answers |
-| Class plan | Nothing | Parts written before class: talk, task, question, break. One button starts the next, with one clock on all screens | The lecturer teaches and does not search for windows | `tests/test_runner.py` | No automatic timing. A part ends when the lecturer ends it |
-| Next steps | Lists of lectures and homework | Short personal list with direct links | Students see what to do now | `test_steps_in_order_with_only_my_own_data` | Own data only. No grade average or progress percentage |
-
 ### Attend
 | Feature | Ex2 before | Now | Why | Evidence | Limit |
 |---|---|---|---|---|---|
@@ -40,36 +33,33 @@ What we added to Ex2, which ideas we considered, and why we rejected some of the
 | Feature | Ex2 before | Now | Why | Evidence | Limit |
 |---|---|---|---|---|---|
 | Live updates | Refresh every 5 s | WebSocket with reconnect | Slides and votes must move together | `test_slide_sync_and_reconnect`, `tools/load_test.py` | One worker |
-| Slides | Nothing | PDF / PPTX on every phone | Gives questions and notes a place | `test_upload_slides` | One deck per lecture, no animations. PPTX: one real file was converted in a test on Linux |
+| Slides | Nothing | PDF / PPTX on every phone | Gives questions a place, and stays after class | `test_upload_slides` | One deck per lecture, no animations. PPTX: one real file was converted in a test on Linux |
 | Projector | Full-screen QR | Separate window without personal data | Names must not appear on a wall | `test_projector_shows_no_personal_or_forum_content` | The lecturer's own screen must not be mirrored |
-| "I'm lost" | Nothing | One button, only a number is shown | Many students will not ask aloud | `test_lost_is_an_anonymous_count` | A feeling, not a measure. See [privacy](srs.md#4-privacy-what-is-kept) |
-| Lost slides after class | Nothing | Highest number per slide, from 3 up | A silent hard slide looked fine | `test_lost_peak_is_remembered_for_the_lecturer` | Accidental taps count too |
-| Check this slide | Nothing | From 3 lost students: a question, an explanation, a second vote, and a decision | Before, the lecturer saw the number and had no quick next step | `tests/test_slide_check.py` | Takes a few minutes of class. Shows a change after an explanation, not learning |
 | Look back | Nothing | Earlier slides, then "Return to live" | One missed slide should not cost the rest | `test_students_cannot_look_ahead_during_the_lecture` | Only slides already shown |
-| Private notes | Nothing | Note and bookmark per slide, search, export | Notes stay next to the slide | `test_second_tab_never_overwrites_the_first` | Text only. Stored as plain text in the database |
+
+### What was not understood
+| Feature | Ex2 before | Now | Why | Evidence | Limit |
+|---|---|---|---|---|---|
+| "I'm lost" with a note | Nothing | One press marks the slide, and a note can say why. The lecturer sees the number and the notes, no names | Many students will not ask aloud | `test_a_mark_with_a_note_reaches_the_lecturer_without_a_name` | A feeling, not a measure. See [privacy](srs.md#4-privacy-what-is-kept) |
+| After class | Nothing | Slides and questions, the hardest first. With a key, topics made from the notes | A silent hard slide looked fine | `test_the_hardest_slide_comes_first`, `test_no_key_and_bad_answers_invent_nothing` | The real Gemini was not tried |
 
 ### Questions, polls and practice
 | Feature | Ex2 before | Now | Why | Evidence | Limit |
 |---|---|---|---|---|---|
-| Questions per slide | One list | Slide number and heatmap after class | Shows where the problem was | `test_heatmap` | Many questions can also mean interest |
+| Questions per slide | One list | Every question belongs to a slide | Shows where the problem was | `test_question_slide_is_validated_and_defaults_to_the_current_one` | Many questions can also mean interest |
 | Closing a question | Nothing | "Got it" / "Still unclear" by the asker | An answer is not always understood | `test_only_the_asker_confirms_and_a_new_answer_resets_it` | Silence stays "Not confirmed" |
-| Follow-up questions | Nothing | A question the lecturer could not finish stays open until everybody can read the answer | "I will check" is easily forgotten | `tests/test_promises.py` | The app reminds, but does not force an answer |
 | "Me too" | Nothing | One tap, number only | Fewer repeated questions, clear priority | `test_me_too_counts_each_student_once`, `test_me_too_never_names_the_supporter` | The database knows who, so it can count once |
 | Vote, discuss, vote again | One vote | Two rounds, results hidden until the end | Students explain to each other | `test_concept_results_do_not_leak_through_any_screen` | Shows a change after discussion, not learning. Needs class time |
-| Practice | Nothing | Approved questions with explanation and link to the slide | A second chance at home | `test_missed_question_to_its_slide_and_back_until_solved` | Self-study, not a test. The class already saw the answer |
 
-### Improve and plan
+### Improve, and the course page
 | Feature | Ex2 before | Now | Why | Evidence | Limit |
 |---|---|---|---|---|---|
+| Practice zone | Nothing | Questions from the slides and assignments: choice, code, text, or a photo of the notebook | A second chance at home, in the way that fits the question | `tests/test_practice.py` | Self-study, not a test. AI questions can be wrong |
+| Course page | Nothing | Made from the syllabus file, edited and published by the lecturer | Students look for the same facts again and again | `tests/test_course_page.py` | Without a key the rules are simple |
+| Joining by email | The course code | The lecturer pastes emails, and new people join at the first sign-in | A list is faster than a code | Browser: `test_students_join_by_email` | The app does not send the invitation |
 | Homework privacy | Text sent as written | Names and emails removed before AI | Less personal data outside | `test_names_and_emails_do_not_reach_gemini_or_classmates` | Not possible inside scanned pages |
 | Safe approval | Could approve a changed version | Refused if the version changed | The lecturer must see what is approved | `test_approval_of_something_the_lecturer_did_not_see_is_refused` | |
 | Revision | A new submission replaced everything | Checklist up to 5 items, what changed, old and new side by side | Feedback should lead to an action | `test_revision_from_request_to_approval_without_ai` | Text comparison only when both files have text |
-| Where to continue | Nothing | The first slide that was not opened, new answers, and practice that is left | A student who missed a part does not search | `tests/test_resume.py` | "Opened" does not mean "read" |
-| Worth another look | Nothing | A private list of slides that were not clear, with their question to try again | "I'm lost" disappeared when the slide changed | `tests/test_another_look.py` | "I'm lost" is remembered only on the phone where it was pressed |
-| The same question next class | Nothing | A topic brings the question of its slide, and the plan shows last time and now | A single vote does not say if the topic was still clear a week later | `test_the_same_question_comes_back_with_the_topic_and_is_compared` | Voters can be different, and some remember the answer |
-| Requests for the next class | Nothing | A student asks to go over a slide. The lecturer sees a number, from 3 up, and marks the topic as covered | The student had no way to say "still not clear" after class | `tests/test_bring_back.py` | In a small class 3 requests may never come together |
-| Hard topics | Nothing | Suggestions from the last 5 lectures, with numbers | The signs were in five different places | `test_poll_is_suggested_below_70_percent_from_3_voters` | Numbers can mislead. The lecturer chooses |
-| Plan | Nothing | Topics return in the next preparation and lecture | Problems were forgotten after class | `test_plan_item_lifecycle` | Extra work, so it is optional |
 
 ### Optional
 | Feature | Ex2 before | Now | Why | Evidence | Limit |
@@ -78,6 +68,8 @@ What we added to Ex2, which ideas we considered, and why we rejected some of the
 | Zoom | Out of scope | Link, and key sentences from the transcript | Hybrid lectures | `test_webhook_signature_and_replay` | Simulated only |
 
 ## 2. The map: from separate tools to one circle
+This and the next sections are the history of the project. Round 9, at the end, took some of these features out again.
+
 | Step | Ex2 | After rounds 1 and 2 | Round 3 |
 |---|---|---|---|
 | Course page | Lists of lectures, homework, students | Same, plus approved joining | "Next steps" for students, "Next class" for the lecturer |
@@ -159,7 +151,7 @@ This time two challengers attacked the plan before the code was written.
 - *Look back (R5)* was rejected because a second slide position could confuse sync and "I'm lost". It was accepted with rules: only slides already shown, a clear "Return to live", "I'm lost" hidden while looking back, and a question belongs to the slide on the screen.
 - *Open questions from last time (R4)* repeated existing data. Inside the plan it leads to a decision.
 
-**Status and evidence:** all parts of the loop are built. The whole path is clicked through in `test_topic_from_plan_to_practice`, and the parts are tested in `test_planning.py`, `test_study.py` and `test_assignments.py`. Not built: the "Use median" button and a separate catch-up page.
+**Status:** all parts of the loop were built and tested. Most of them were taken out in [round 9](#11-round-9-fewer-things).
 
 ## 6. Round 4: a new look and an outside review
 
@@ -271,13 +263,32 @@ Later test users then used the result and brought three more ideas. All are smal
 
 The scores are simulated. Fresh testers then tried to break each feature, and what they found is in the [Testing Strategy](testing-strategy.md).
 
-## 11. What we do not claim
+## 11. Round 9: fewer things
+After round 8 the project owner opened the site as a new user and could not understand it: too many things on the screen and too many functions. So the project went back to its main points: attendance, slides on every screen, questions, polls, what was not understood, summary, homework, practice, a course page and joining by email.
+
+| Taken out | Why |
+|---|---|
+| Class plan with parts and one clock, preparation before class, planning the next class | A second job for the lecturer, far from the lecture itself |
+| Slide check, "Worth another look", requests for the next class, promised answers | Several ways to say one thing. "I'm lost" with a note, and one page after class, replaced them |
+| Private notes, "where to continue", next steps, timeline, heatmap | Useful alone, but together they hid the slides and the questions |
+
+| Added or changed | Why |
+|---|---|
+| A note on a slide that was not clear, and topics after class | The lecturer learns **what** was not clear and not only how many |
+| Practice from the slides and assignments, with an answer field that fits the question | The earlier practice had only questions that the class already saw |
+| A course page from the syllabus, and joining by email | Two things that every course needs |
+| One thing at a time: tabs in a course and in a lecture. A student first checks in and then sees the lecture | A new user should know what to do without a guide |
+| Test accounts work exactly like real accounts | Whoever tries the site sees the real product |
+
+**What we learned:** the simulated reviewers of rounds 6 to 8 scored features one by one. They did not show us what a new user sees when all of them are on the screen together.
+
+## 12. What we do not claim
 - No proof that students learn more. "Before" and "after" are answers, sometimes to different questions and from different students.
 - No accuracy for Gemini. It was not measured in this project.
 - No proof that three photos are better than one. `tools/evaluate_counts.py` can compare them on real paired counts later.
 - No proof of presence. The QR limits sharing to about 20 seconds, and the lecturer's count is the check.
 
-## 12. Possible future work
+## 13. Possible future work
 | Idea | What must be solved first |
 |---|---|
 | Try it with a real class and ask students and lecturers | Permission, real accounts, HTTPS |

@@ -1,18 +1,18 @@
 # SmartClass Live
 
-A web app for the whole life of a lecture: prepare, attend, follow, practise, improve, and plan the next class.
+One place for a whole lecture: check in, follow the slides, ask, vote, say what was not clear, and practise after class.
 The lecturer uses a laptop and a projector. Students only need a phone browser, with no app to install.
 
 Ex5 (final project) – Introduction to Software Engineering
 Yair Cohen ([@YairCohen3](https://github.com/YairCohen3)) & Yaari Meirovich ([@YaariMeirovich](https://github.com/YaariMeirovich))
 
-It continues our Ex2 project, [SmartClass](https://github.com/YairCohen3/OOP-Ex2): same workflow, with a new light look that shows the next step on every page. The Ex2 look is still there, [one command away](docs/running.md#three-looks).
+It continues our Ex2 project, [SmartClass](https://github.com/YairCohen3/OOP-Ex2): same workflow, with a new light look that shows one thing at a time. The Ex2 look is still there, [one command away](docs/running.md#three-looks).
 
 ## Try it now
 
-**On your own computer:** [three commands](#run-it), no key and no account. It opens the version described here.
+**On your own computer:** [three commands](#run-it), no key and no account.
 
-**Online:** <https://oop-ex5-production.up.railway.app>. It runs the version that was last published, so a feature described here can be missing there until the next release.
+**Online:** <https://oop-ex5-production.up.railway.app>. It runs the newest version of `main`.
 
 1. Press **Enter as a lecturer**, open the course and press **Start new lecture**.
 2. On a phone, or in a private window, open the same site and press **Enter as a student**.
@@ -27,60 +27,48 @@ It continues our Ex2 project, [SmartClass](https://github.com/YairCohen3/OOP-Ex2
 On macOS and Linux: `.venv/bin/python manage.py demo --with-students`.
 
 1. Press **Enter as a lecturer**, open the course and press **Start new lecture**. The three students check in.
-2. Upload [examples/demo.pdf](examples/demo.pdf), a short lesson about a stack ([in Hebrew](examples/demo-he.pdf)), and move to slide 2. "I'm lost" grows to 3.
-3. Press **Check this slide**. Write a question, for example "push A, push B, pop. What is on top now?" with the answers "B" and "A", mark "A" as correct and press **Open voting**. One of three is right.
-4. Press **Close voting** and explain the answer. Press **Vote again**, wait for three votes, and press **Close voting**. The two votes stand side by side.
-5. Choose **Clear now**. Press **End lecture** and confirm: the parts that were not reached move to the next class. Then press **Plan the next class**. The students still want to go over the slide, so the page says "3 students asked to go over it again". **See the topics** leads to it.
-6. In a private window press **Enter as a student** and open the course. Open the panel **Worth another look**: the newest lecture is first, with slide 2 and the request that was sent. Only this student sees the list.
+2. Upload [examples/demo.pdf](examples/demo.pdf), a short lesson about a stack ([in Hebrew](examples/demo-he.pdf)), and move to slide 2. The page says how many students did not understand the slide.
+3. Open **Polls** and ask a question. The students vote.
+4. Press **End lecture**. **Not understood** shows the slides that students marked, with their notes and without names.
+5. In a private window press **Enter as a student** and open the course: the slides are still there, and **Practice** has questions to answer.
 
-The invented students always vote better the second time. They show how the page works and prove nothing about learning. With real people, everyone needs a separate browser or a [real phone](docs/running.md#use-real-phones), because the private windows of one browser share one account. The online site has its slides already, and uploads are closed there.
+The invented students show how the page works and prove nothing about learning. With real people, everyone needs a separate browser or a [real phone](docs/running.md#use-real-phones), because the private windows of one browser share one account.
 
-The course also holds two finished lectures, and **Next class** shows a topic that three students found hard, how it came back, and the result.
+The course also holds two finished lectures, four practice questions and a course page.
 
-These are test accounts with invented names. Online they are shared by all visitors.
+These are test accounts with invented names. Online they are shared by all visitors, and they can do everything that a real account can. They need no code, the amounts have a [high limit](docs/running.md#railway), and real people cannot be added to their courses.
 
 ## Screenshots
 
-[![Opening page: sign in, and an example of a topic that came back](docs/screenshots/opening.png)](docs/screenshots/opening.png)
+[![Opening page: enter as a lecturer or as a student](docs/screenshots/opening.png)](docs/screenshots/opening.png)
 
 | Lecturer | Student |
 |---|---|
 | [![Lecturer screen](docs/screenshots/lecturer.png)](docs/screenshots/lecturer.png) | [![Student screen](docs/screenshots/student.png)](docs/screenshots/student.png) |
 | **Projector** | **Student, Hebrew** |
 | [![Projector window](docs/screenshots/projector.png)](docs/screenshots/projector.png) | [![Student screen in Hebrew](docs/screenshots/student-he.png)](docs/screenshots/student-he.png) |
-
-A slide that three students did not understand, after the second vote:
-
-[![Check this slide: the first and the second vote side by side](docs/screenshots/slide-check.png)](docs/screenshots/slide-check.png)
+| **After class: what was not understood** | **Practice** |
+| [![What was not understood, by slide](docs/screenshots/unclear.png)](docs/screenshots/unclear.png) | [![Practice questions](docs/screenshots/practice.png)](docs/screenshots/practice.png) |
 
 ## The problem
 
-In a large lecture the lecturer does not know who is lost, and a topic that was hard on Sunday is forgotten by Wednesday. Questions, polls and homework each show a small part of the picture, in different places. Taking attendance costs time and is easy to cheat.
+In a large lecture the lecturer does not know who is lost, and students leave without the slides and without a way to practise. Attendance costs time and is easy to cheat. Questions, polls, slides and homework live in different places.
 
-**Our idea:** follow one thing through the semester, a *topic the class finds hard*. Students raise it, the lecturer chooses it, it comes back in the next class, and the lecturer ticks it off when it was taught.
+**Our idea:** one simple place for the lecture. A student needs one press to say "I'm lost" and a few words to say why. After class the lecturer sees which slides were not understood, and the student practises on the same slides.
 
-## The main idea: a topic that comes back
+## What it does
 
-1. **Students show what is hard**: before class, with a question, with a poll, or with "I'm lost".
-2. **The lecturer chooses** which topics return, from a short list with the reasons.
-3. **The topic comes back** in the next preparation and the next lecture. A student who is still unsure after class can ask for that, and the lecturer sees only a number, from 3 students up.
-4. **The class checks it again**, the lecturer ticks it off, and the students see that it was taught.
+1. **Attendance** – students scan a QR code that changes every 10 seconds, or type its 8 digits. The lecturer counts the room, or takes up to three photos from different sides and gets an estimate of **how many** people are there. Then the lecturer approves and downloads Excel or CSV. A student at home, late or without a phone is a decision of the lecturer.
+2. **Slides on every screen** – phones follow the lecturer's slide. A student can look back and return to live. After class the slides stay in the course.
+3. **"I'm lost"** – one press marks the slide, and a note can say what was not clear. The lecturer sees the number and the notes, without names.
+4. **Questions and polls** – questions belong to a slide, and "Me too" replaces asking again. A question can be voted on twice, before and after a talk with a classmate.
+5. **After class** – "What was not understood" lists the slides that students marked, the hardest first. With a Gemini key the notes and questions are also grouped into topics. The lecture has a summary that the lecturer can write or edit.
+6. **Practice** – Gemini writes questions from the slides and the assignments. The way to answer fits the question: choose, write code, write text, or photograph a page of the notebook for math.
+7. **Assignments** – students submit files, Gemini can suggest feedback, and the lecturer decides. The lecturer can ask for a revision with a short checklist.
+8. **Course page** – the lecturer chooses the syllabus file, and the app takes out only what is about the course: schedule, grades, books, contact. Students see it after the lecturer reads and publishes it.
+9. **Joining by email** – the lecturer pastes email addresses. Whoever has no account yet joins at the first sign-in.
 
-[![The next class: one topic that came back, with its results, and one that still waits](docs/screenshots/next-class.png)](docs/screenshots/next-class.png)
-
-## What it does during the semester
-
-1. **Prepare** – the lecturer shares a goal, a link and up to 4 topics. Students tick where they need help. The lecturer sees totals, not names.
-2. **Attend** – students scan a QR code that changes every 10 seconds, or type its 8 digits. The lecturer counts the room, compares, approves, and downloads Excel or CSV. A student at home, late or without a phone is a separate decision of the lecturer, and the report says so.
-3. **Run the class** – the lecturer writes the parts the evening before: talk, task, question, break. In class one button starts the next one. A task shows one instruction and one clock on every screen, and what was not reached moves to the next class.
-4. **Follow** – every phone shows the lecturer's slide. A student can look back at earlier slides and return to live, write a private note, ask about a slide, add "Me too", or press "I'm lost". When 3 are lost, **Check this slide** asks a short question, waits for the explanation, and shows what a second vote changed.
-5. **Ask** – **Save for follow-up** keeps a question open until everybody can read the answer, also after the lecture.
-6. **Practise** – in class: vote, discuss with a classmate, vote again. After class: the questions the lecturer approved, with an explanation. A missed question becomes a private next step that opens its slide, and disappears once solved.
-7. **Continue** – each student sees which slides are not opened yet and what was answered since the last visit, also after a missed lecture. "Worth another look" lists the slides that were not clear, with their question to try again. The list is private, and a slide on it can be sent as a request for the next class.
-8. **Improve** – Gemini can suggest homework feedback, and the lecturer decides. The lecturer can ask for a revision with a short checklist and compare the old and new versions.
-9. **Plan the next class** – open questions, hard poll questions, lost slides, requests of students and preparation needs are offered as topics. The lecturer picks a few, and they come back in the next preparation and lecture. A slide that had a question brings it along, so the class can answer it again and the lecturer compares last time with now.
-
-Everything works in **English and Hebrew** (right to left), on desktop and phone.
+Everything works in **English and Hebrew** (right to left), on desktop and phone. Without a Gemini key everything except the AI parts works, and the page says what is missing.
 
 ## What is new compared with Ex2
 
@@ -90,10 +78,11 @@ Everything works in **English and Hebrew** (right to left), on desktop and phone
 | Anybody could read the current QR code from the server | Only the lecturer's screen receives it |
 | Screens refresh every 5 seconds | A WebSocket moves slides, polls, questions and "I'm lost", and reconnects by itself |
 | No slides | PDF / PowerPoint slides that every phone follows |
-| A confusing slide stays confusing | A short question about that slide, an explanation and a second vote |
+| A confusing slide stays confusing | One press and a short note. After class the lecturer sees the slides that were not understood |
 | One photo decides the count | The lecturer's own headcount decides. Photos are optional advice |
 | A student who could not scan was simply absent | At home, late or without a phone: the lecturer decides, and the report says which |
-| Each lecture stands alone | Hard topics move from one lecture to the next |
+| Nothing to practise with | Practice questions from the slides and the assignments |
+| No page about the course | A course page made from the syllabus |
 
 The full comparison, with the reason and the limit of every addition, is in [Ideas](docs/ideas.md).
 
@@ -123,7 +112,7 @@ python3 -m venv .venv
 
 Open <http://localhost:8000> and press **Enter as a lecturer** or **Enter as a student**. Use a private window for the second role.
 
-The last command opens a ready-made course: two finished lectures, one hard topic that came back and was covered, one that still waits, and a practice question. It uses a new temporary folder and deletes it when you press Ctrl+C, so **your own data is never opened**. `--with-students` adds three invented students who check in, get lost on slide 2, vote and ask. `--language he` opens the same course in Hebrew, with Hebrew names, texts and slides. `--theme classic` starts in the Ex2 look, `--port 8080` uses another port. To keep your data between runs, see [Running it](docs/running.md).
+The last command opens a ready-made course: two finished lectures with slides that students marked as not clear, practice questions of every kind, homework and a course page. It uses a new temporary folder and deletes it when you press Ctrl+C, so **your own data is never opened**. `--with-students` adds three invented students who check in, mark slide 2 as not clear, vote and ask. `--language he` opens the same course in Hebrew, with Hebrew names, texts and slides. `--theme classic` starts in the Ex2 look, `--port 8080` uses another port. To keep your data between runs, see [Running it](docs/running.md).
 
 ### Demo accounts
 
@@ -181,14 +170,14 @@ No activation is needed. On macOS and Linux write `.venv/bin/python` instead.
 
 [GitHub Actions](.github/workflows/tests.yml) is configured to run the API tests, the browser tests in all three looks and the load test, and to build the Docker image, on every push to `main`. Tests never call email, Gemini or Zoom.
 
-The results, the bugs we found and the demo script are in the [Testing Strategy](docs/testing-strategy.md#results). In short: all tests pass on our computer. **On GitHub the last published version (24 December) did not pass:** one browser test, a picture of the QR code, ran out of time, and the runs before it stopped at two other browser tests. The Docker image was built and started there without a problem. The changes since then were not published yet, so GitHub has not checked them.
+The results, the bugs we found and the demo script are in the [Testing Strategy](docs/testing-strategy.md#results). In short: all tests pass on our computer and on GitHub, in all three looks.
 
 ## Known limits
 
-- **One worker and SQLite.** Live rooms and the "I'm lost" signals are in the memory of one process. Enough for a class, not for a whole university.
+- **One worker and SQLite.** Live rooms are in the memory of one process. Enough for a class, not for a whole university.
 - **The QR does not prove presence.** A code works for up to 20 seconds, so it limits sharing. That is why the lecturer counts the room.
-- **Totals from 3 answers can still hint at one person**, for example if two of the three compare their answers.
-- **The app does not measure learning.** "Before" and "after" numbers describe answers, not knowledge.
+- **"Names are not shown" is not full anonymity.** In a very small class the lecturer can guess who marked a slide.
+- **The app does not measure learning.** Numbers describe answers, not knowledge.
 - **Photo counts are an estimate**, and we never measured how accurate Gemini is.
 - Email, Gemini and Zoom were not tested with the real services, and no real class has used the app yet.
 

@@ -380,3 +380,14 @@ def test_concept_poll_hides_results_until_closed(lecture, lecturer, student, stu
     view = polls(student, lecture)[0]
     assert view["results"] == [1, 0] and view["first_results"] == [1, 1] and view["correct_option"] == 0
     assert view["total_votes"] == 1 and view["first_total_votes"] == 2
+
+
+def test_a_concept_question_is_the_only_open_vote(lecturer, lecture):
+    url = f"/api/sessions/{lecture}/polls"
+    question = {"question": "Which one?", "options": ["a", "b"], "is_concept": True, "correct_option": 0}
+    first = lecturer.post(url, json=question).json()["poll_id"]
+    second = lecturer.post(url, json=question)
+    assert (second.status_code, second.json()["detail"]["code"]) == (409, "POLL_OPEN")
+    assert lecturer.post(url, json={"question": "Break?", "options": ["yes", "no"]}).status_code == 409
+    assert lecturer.post(f"/api/polls/{first}/close").status_code == 200
+    assert lecturer.post(url, json=question).status_code == 200

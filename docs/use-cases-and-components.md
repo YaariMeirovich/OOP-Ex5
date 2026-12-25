@@ -5,30 +5,26 @@ We wrote these stories ourselves. They are not interviews with real lecturers or
 
 | # | As a… | I want to… | So that… |
 |---|---|---|---|
-| 1 | student | see what to do before the next class | I arrive ready |
-| 2 | lecturer | know which topics students need help with before class | I plan the time |
-| 3 | student | check in with my phone camera | it takes a few seconds |
-| 4 | student | understand what went wrong when check-in fails | I know the next step |
-| 5 | lecturer | compare check-ins with my own count | a shared code is noticed more easily |
-| 6 | lecturer | download attendance with absent students too | I have a full record |
-| 7 | student | see the slide on my phone and look back | I don't lose the lecture because of one slide |
-| 8 | student | write a note that only I can see | I can study from it later |
-| 9 | student | say "I'm lost" without my name | I don't have to be the one who stops the class |
-| 10 | student | add "Me too" to a question | I don't write it again |
-| 11 | lecturer | know which questions are still open | nobody is forgotten |
-| 12 | lecturer | let students vote, discuss and vote again | they explain the topic to each other |
-| 13 | student | practise the hard questions again | I check myself at home |
+| 1 | student | check in with my phone camera | it takes a few seconds |
+| 2 | student | understand what went wrong when check-in fails | I know the next step |
+| 3 | lecturer | compare check-ins with my own count | a shared code is noticed more easily |
+| 4 | lecturer | download attendance with absent students too | I have a full record |
+| 5 | student | see the slide on my own screen and look back | I don't lose the lecture because of one slide |
+| 6 | student | open the slides after class | I can study from them |
+| 7 | student | say that a slide is not clear, and write what exactly, without my name | I don't have to be the one who stops the class |
+| 8 | lecturer | see after class what was not understood | I know what to explain again |
+| 9 | student | add "Me too" to a question | I don't write it again |
+| 10 | lecturer | know which questions are still open | nobody is forgotten |
+| 11 | lecturer | let students vote, discuss and vote again | they explain the topic to each other |
+| 12 | student | practise with questions from my own course | I check myself at home |
+| 13 | student | answer in the way that fits: choose, write code, write text, or photograph my notebook | I practise the real thing |
 | 14 | student | get homework feedback with clear things to fix | I improve the work and not only read a grade |
 | 15 | lecturer | approve or change every AI suggestion | the decision is mine |
-| 16 | lecturer | bring hard topics back in the next class | a problem does not disappear after the lecture |
-| 17 | lecturer | show the projector without names | private information stays private |
-| 18 | lecturer | write the parts of the class the evening before and start them with one button | I teach and don't search for windows |
-| 19 | student | see the task and the time left on my phone | I know what to do in a noisy room |
-| 20 | student | be told that my question is not forgotten | I don't have to ask it again |
-| 21 | student | ask for attendance from home, or be added when my phone is dead | the report is fair |
-| 22 | student | know where to continue after I missed a part or a whole lecture | I don't search through everything |
-| 23 | lecturer | ask one short question when many are lost on a slide, explain, and ask it again | I see if the explanation helped before I go on |
-| 24 | student | keep a private list of slides I did not understand, and ask to go over one in class | my exact weak point returns, without my name |
+| 16 | lecturer | show the projector without names | private information stays private |
+| 17 | student | ask for attendance from home, or be added when my phone is dead | the report is fair |
+| 18 | lecturer | upload my syllabus and get a course page | I do not write it twice |
+| 19 | student | find the schedule, the grades and the books on one page | I do not search in old emails |
+| 20 | lecturer | paste the emails of my students | they join without a course code |
 
 ## 2. Use case diagram
 
@@ -46,49 +42,45 @@ flowchart LR
 
     subgraph SmartClass Live
         UC1[Sign in with a code]
-        UC2[Ask to join / approve]
-        UC3[Prepare for class]
-        UC4[Check in with QR]
-        UC5[Count, approve, export]
-        UC6[Follow slides, look back, notes]
-        UC7[Ask and answer]
-        UC8[Polls and practice]
-        UC9[Homework and revision]
-        UC10[Plan the next class]
-        UC11[Summaries]
-        UC12[Zoom link]
-        UC13[Try a test account]
-        UC14[Update the people]
-        UC15[Run the class plan]
-        UC16[Promise an answer]
-        UC17[Attendance without a scan]
-        UC18[Continue where I stopped]
-        UC19[Check a slide that many do not understand]
-        UC20[Return to slides that were not clear]
+        UC2[Join a course]
+        UC3[Check in with QR]
+        UC4[Count, approve, export]
+        UC5[Attendance without a scan]
+        UC6[Follow the slides]
+        UC7[Say what is not clear]
+        UC8[See what was not understood]
+        UC9[Ask and answer]
+        UC10[Polls]
+        UC11[Practise]
+        UC12[Homework and revision]
+        UC13[Course page from a syllabus]
+        UC14[Summary]
+        UC15[Zoom link]
+        UC16[Try a test account]
+        UC17[Update the people]
     end
 
-    L --- UC1 & UC2 & UC3 & UC5 & UC6 & UC7 & UC8 & UC9 & UC10 & UC11 & UC12 & UC15 & UC16 & UC17 & UC19
-    S --- UC1 & UC2 & UC3 & UC4 & UC6 & UC7 & UC8 & UC9 & UC11 & UC15 & UC17 & UC18 & UC19 & UC20
-    V --- UC13
-    A --- UC14
+    L --- UC1 & UC2 & UC4 & UC5 & UC6 & UC8 & UC9 & UC10 & UC11 & UC12 & UC13 & UC14 & UC15
+    S --- UC1 & UC2 & UC3 & UC5 & UC6 & UC7 & UC9 & UC10 & UC11 & UC12 & UC13 & UC14
+    V --- UC16
+    A --- UC17
     UC1 --- M
-    UC5 & UC9 & UC11 --- AI
-    UC11 & UC12 --- Z
+    UC4 & UC8 & UC11 & UC12 & UC13 & UC14 --- AI
+    UC14 & UC15 --- Z
 ```
 
 ## 3. Main use cases
 
-### UC-1: Follow one topic through two lectures (main)
-**Actors:** lecturer, students
+### UC-1: Find out what was not understood (main)
+**Actors:** students, lecturer, Gemini (optional)
 
-1. In lecture 1 many students press "I'm lost" on a slide, and one asks a question about it.
-2. After the lecture the course page suggests this topic, with its numbers.
-3. The lecturer adds it to the plan and writes it in their own words.
-4. The topic goes into the preparation for lecture 2. Students tick if they need help.
-5. In lecture 2 the lecturer sees the topic in the plan and asks a concept question about it.
-6. The result appears next to the topic, and the lecturer ticks "covered".
+1. During the lecture a student presses **I'm lost** on a slide and can write what exactly is not clear.
+2. The lecturer sees how many students did not understand the slide, and the notes, without names.
+3. The lecture ends. **Not understood** lists the marked slides and the questions, the hardest first.
+4. With a Gemini key the notes and questions are grouped into topics, each with an idea how to explain it again.
+5. At home the student opens the same slides and practises on them.
 
-**Other cases:** the lecturer ignores the suggestions → nothing happens and the lecture works as usual. Fewer than 3 answers → totals stay hidden.
+**Other cases:** the student understood after all → the same press takes the mark back. Nobody marked a slide → the page says so. No key, or a bad answer from Gemini → the slides and notes are still there, and nothing is invented.
 
 ### UC-2: Take attendance
 **Actors:** lecturer, students, Gemini (optional)
@@ -118,8 +110,9 @@ flowchart LR
 **Actors:** lecturer, student
 
 1. The lecturer uploads the slides and moves between them. All phones follow.
-2. The student looks back at an earlier slide, writes a note, and returns to live.
+2. The student looks back at an earlier slide and returns to live.
 3. The phone loses Wi-Fi and reconnects. It shows the current slide.
+4. After class the slides stay in the course.
 
 ### UC-5: Vote, discuss, vote again
 **Actors:** lecturer, students
@@ -128,7 +121,6 @@ flowchart LR
 2. The lecturer sees the split. Students do not.
 3. The lecturer presses **Discuss and revote**. Students talk and vote again.
 4. The lecturer closes the voting. Everyone sees both rounds and the correct answer.
-5. The lecturer can add the question to practice, with an explanation.
 
 ### UC-6: Improve homework
 **Actors:** student, Gemini (optional), lecturer
@@ -147,6 +139,8 @@ flowchart LR
 2. The lecturer sees the request with name and email, and approves or declines.
 3. Before the approval the student sees nothing of the course.
 
+**Another way:** the lecturer pastes email addresses. A registered student is in the course at once, and whoever has no account yet joins at the first sign-in.
+
 ### UC-8: Try the site without an account
 **Actor:** visitor
 
@@ -154,7 +148,7 @@ flowchart LR
 2. On a phone, or in a private window, a second visitor presses **Enter as a student** and checks in.
 3. Both can use questions, polls and slides. Everything is fictional and shared by all visitors.
 
-**Other cases:** uploads, AI, Zoom and links are refused. A full test course asks to start a new lecture. Two accounts in one browser → the older tab stops and explains.
+**Other cases:** a test account can do everything that a real account can. When a visitor reaches a limit on the amount, the page says so. Two accounts in one browser → the older tab stops and explains.
 
 ### UC-9: Update the people
 **Actor:** site manager
@@ -165,27 +159,24 @@ flowchart LR
 
 **Other cases:** a bad row, or a list that changed since the preview → nothing is changed. More than half of a list would disappear → an extra confirmation.
 
-### UC-10: Run a class from the plan
-**Actors:** lecturer, students
+### UC-10: Practise
+**Actors:** student, Gemini (optional)
 
-1. The evening before, the lecturer writes the parts: a talk, a task, a question, a break.
-2. In class the lecturer presses **Start the task**. The instruction and one clock appear on every phone and on the projector.
-3. Students press "I'm done", "Need more time" or "I'm stuck". The lecturer sees totals and adds 2 minutes.
-4. The lecturer presses **Open the question**. The task ends and the vote opens.
-5. The lecture ends before the last part. It moves to the next class.
-6. After class students see what the class did, and open the slide or the question of each part.
+1. The student opens **Practice** and answers the questions of the course.
+2. The student asks for new questions: from which lectures or assignments, and of which kind.
+3. The answer fits the question: choose, write code, write text, or photograph a page of the notebook.
+4. The page says right, partly or wrong, explains, and links to the slide.
 
-**Other cases:** no plan → "Give a task now". Fewer than 3 students pressed → totals stay hidden. A second window or a double click → never starts or ends another part by mistake. The server restarts → the clock continues.
+**Other cases:** no key → the ready questions work, a choice is checked, and an open answer is compared with the solution by the student. The lecturer asks for questions → they are for the whole course.
 
-### UC-11: Promise an answer
-**Actors:** lecturer, students
+### UC-11: Make a course page
+**Actors:** lecturer, Gemini (optional)
 
-1. A student asks a question, and the lecturer does not know the answer yet.
-2. The lecturer presses **Save for follow-up**. The question shows that an answer is still coming.
-3. When the lecture ends, the app reminds the lecturer how many questions were saved for follow-up. The promise is on the course page.
-4. The lecturer writes the answer. The student who asked, and everybody who waited, get a notification with a link to the question.
+1. The lecturer opens **Course page** and chooses or drops the syllabus file.
+2. The app keeps only what is about the course: schedule, grades, books, rules, contact.
+3. The lecturer reads, edits and publishes. Students get a notification.
 
-**Other cases:** promised aloud, without a question → the lecturer writes it on the course page. No answer exists → "I can't answer this", with a reason.
+**Other cases:** a scanned file → Gemini can read it, and without a key the page asks for the text.
 
 ### UC-12: Attendance without a scan
 **Actors:** student, lecturer
@@ -197,38 +188,16 @@ flowchart LR
 
 **Other cases:** five wrong numbers → wait ten minutes. The student scans the QR after asking from home → the check-in counts, and the lecturer sees both. **Limit:** the number can be forwarded, so it proves nothing by itself.
 
-### UC-13: Continue where I stopped
-**Actor:** student
-
-1. The student opens the course and sees "You opened 6 of 12 slides" and what was answered since the last visit.
-2. **Continue from slide 7** opens this slide. A new answer opens the question itself, and practice opens the question that is left.
-3. A student who missed the lecture starts from slide 1 and sees the parts of the class.
-4. During class, a phone that lost the connection shows which slides were missed.
-5. **Worth another look** lists the slides that were not clear. The student opens the slide, tries its question again, and presses **Clear now** or **Not yet**. After **Not yet** the student can ask to go over the slide in class. The lecturer sees a number in the suggestions, from 3 students up.
-
-### UC-14: Check a slide that many do not understand
-**Actors:** lecturer, students
-
-1. Three students or more press "I'm lost" on the current slide. The lecturer sees the number, without names.
-2. The lecturer presses **Check this slide**, writes a short question or takes one from the class plan, marks the correct answer and presses **Open voting**.
-3. Students vote alone. Only the lecturer sees the split and the most common wrong answer.
-4. The lecturer closes the vote and explains. Nobody can vote, and phones do not show the answer.
-5. The same question opens for a second vote, and then closes. The result compares both votes.
-6. The lecturer chooses **Clear now** or **Bring back next class**. The second choice puts the slide into the plan of the next class.
-7. In the next class the lecturer presses **Ask the same question again**. The plan shows both results: last time and now.
-
-**Other cases:** nobody voted → there is nothing to compare, so the question closes. A task or a break is running → the check waits until it ends. The class moved to another slide → the app asks the lecturer to go back first. **Limit:** the result shows a change after an explanation. It does not prove learning.
-
 ## 4. Main software components
 
 ```mermaid
 flowchart TB
     subgraph Client["Browser: frontend/"]
-        HOME["Course pages: app.js, sign-in.js, notifications.js, homework.js, summary.js, semester.js"]
+        HOME["Course pages: app.js, sign-in.js, notifications.js, homework.js, summary.js, course-page.js"]
         CHECK["Attendance: scanner.js, attendance.js, room-photos.js, exceptions.js"]
-        LIVEJS["Live lecture: live.js, slide-check.js, runner.js, clock.js, discussion.js"]
-        LOOP["Learning loop: planning.js, promises.js, resume.js, study.js, another-look.js"]
-        PROJ["Projector: projector.js, clock.js"]
+        LIVEJS["Live lecture: live.js, discussion.js"]
+        LOOP["After class: unclear.js, practice.js"]
+        PROJ["Projector: projector.js"]
         SHARED["Shared by all pages: dom.js, i18n/, studio.js (light look)"]
     end
 
@@ -240,11 +209,11 @@ flowchart TB
         COMMON["common.py: permissions, transactions"]
         COURSE["courses.py: courses, joining, notifications"]
         ATT["attendance.py, attendance_report.py, exceptions.py, count.py: QR, headcount, home and late, photos, report"]
-        RUN["runner.py: parts, clock, signals"]
-        LIVE["live.py, lost_signals.py: WebSocket, slides, lost signal"]
-        DISC["discussion.py, promises.py: questions, promised answers, polls"]
-        PLAN["planning.py, evidence.py, slide_check.py, topics.py: preparation, reasons, plan, check of a slide"]
-        STUDY["steps.py, study.py, resume.py, another_look.py: next steps, notes, practice, where to continue, slides to revisit"]
+        LIVE["live.py: WebSocket, slides"]
+        DISC["discussion.py: questions, polls"]
+        UNCLEAR["unclear.py: marked slides, notes, topics"]
+        STUDY["practice.py: practice questions and answers"]
+        PAGE["page.py: course page from a syllabus"]
         HW["assignments.py, review.py, comparison.py, uploads.py: homework"]
         SUM["summaries.py: recordings"]
         HUB["hub.py: one room per lecture"]
@@ -261,11 +230,11 @@ flowchart TB
     Client -->|HTTPS| Server
     HUB <-->|WebSocket| LIVEJS
     HUB <-->|WebSocket| PROJ
-    ATT & DISC & LIVE & RUN & SUM --> HUB
+    ATT & DISC & LIVE & UNCLEAR & SUM --> HUB
     LIVE --> MEDIA
-    ATT & HW & SUM --> AI
+    ATT & HW & SUM & UNCLEAR & STUDY & PAGE --> AI
     Server --> DB
-    MEDIA & HW --> FILES
+    MEDIA & HW & PAGE --> FILES
     AUTH --> MAIL --> SMTP
     AI --> GEM
     MEDIA --> ZOOM
@@ -283,25 +252,15 @@ flowchart TB
 | **backend/courses/courses.py** | Courses, join requests, students, notifications |
 | **backend/classroom/attendance.py, backend/classroom/count.py** | Rotating QR, check-in, headcount, approval. Photo estimate |
 | **backend/classroom/attendance_report.py, backend/classroom/report_words.py** | The Excel and CSV files, and their Hebrew wording |
-| **backend/classroom/lost_signals.py** | Who is lost right now: only in memory, under keys that cannot be turned back into a student |
+| **backend/classroom/unclear.py** | Slides that students marked as not clear, their notes, and the topics after class |
+| **backend/learning/practice.py** | Practice questions, the ways to answer, and checking |
+| **backend/courses/page.py** | The course page, from the syllabus to publishing |
 | **backend/classroom/exceptions.py** | Students at home, late or without a phone. Every one is a decision of the lecturer |
-| **backend/core/models/** | The tables, and the rules of the state of a lecture, a poll and a class part |
+| **backend/core/models/** | The tables, and the rules of the state of a lecture and a poll |
 | **backend/classroom/room_check.py, backend/classroom/rotating_code.py** | The comparison of check-ins with the headcount, and the code inside the QR |
-| **backend/classroom/part_kinds.py** | What a talk, a task, a question and a break do when they start and stop |
-| **backend/classroom/runner.py** | The parts of a class: order, start, one clock, totals, and what moves to the next class |
-| **backend/classroom/promises.py** | Answers that the lecturer promised, and who waits for them |
-| **backend/classroom/topics.py** | The last question the class had about the slide of a topic |
-| **backend/classroom/topic_visibility.py** | What students may know about the topics of the lecturer |
-| **backend/learning/resume.py** | Slides that a student did not open yet, and what is new since the last visit |
-| **backend/learning/another_look.py** | Slides that were not clear to this student, "Clear now", and a class question tried again |
 | **backend/core/hub.py** | Sends one fresh state to all open screens of a lecture. Joins many quick changes into one update |
-| **backend/classroom/live.py** | WebSocket, slide position, "I'm lost", Zoom link |
-| **backend/classroom/discussion.py** | Questions, replies, "Me too", heatmap, polls |
-| **backend/courses/slide_check.py** | A question about a slide where many are lost: two votes, the explanation between them, and the decision |
-| **backend/courses/planning.py** | Preparation of the students, and the plan of the next class |
-| **backend/courses/evidence.py** | Why a topic is suggested: questions, votes, lost slides, needs, practice, requests |
-| **backend/learning/steps.py** | The student's next steps |
-| **backend/learning/study.py** | Private notes, notebook, practice |
+| **backend/classroom/live.py** | WebSocket, slide position, Zoom link |
+| **backend/classroom/discussion.py** | Questions, replies, "Me too", polls |
 | **backend/homework/assignments.py, backend/homework/uploads.py** | Homework files, submissions, approval, revision |
 | **backend/classroom/example.py** | The finished example in the demo and in the public test course |
 | **backend/homework/review.py, backend/homework/comparison.py** | The AI review with its retries, and the comparison for the lecturer |

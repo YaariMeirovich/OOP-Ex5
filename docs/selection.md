@@ -1,5 +1,7 @@
 # How the new features were chosen
 
+> **History.** This page tells how four features were chosen in round 6. Later the site became simpler, and only attendance at home, late or without a phone is still in it. The class plan, the promised answers and "Where to continue" were taken out ([Ideas, round 9](ideas.md#11-round-9-fewer-things)).
+
 Every opinion on this page comes from **AI agents that played a role**. No student, lecturer or grader was asked, and
 no number here is an official grade. The scores helped us to compare ideas with each other. They do not prove that an
 idea works in a real class.
@@ -75,24 +77,10 @@ sees where to continue and what was answered or changed, with a link to the ques
 
 So four things were built: the three winners, and "Where to continue" from the idea in fourth place.
 
-## Show each one in 90 seconds
+## Show it in 90 seconds
 Start `python manage.py demo`, with the lecturer in one window and a student in a private window.
 
-**A class plan that runs the lecture.** (1) On the course page show the parts and move one with an arrow. (2) Start a
-lecture, open **Project** and press **Start this part**, then **Start the task**. The same clock runs on three screens.
-(3) Reload the student's page: the clock continues. (4) Press **Open the question**: the task ends and the vote opens.
-(5) End the lecture: the break that was not reached is already in the next plan.
-
-**Answers still coming.** (1) A student asks something. (2) The lecturer presses **Save for follow-up**. (3) At **End
-lecture** the dialog says that one question was saved for follow-up. (4) The lecturer writes the answer on the page of the lecture. (5) The
-student gets a notification that opens the question itself.
-
-**At home, late or without a phone.** (1) The lecturer opens the card and reads the 4-digit number aloud. (2) The student
-presses **I'm not in the room** and types it. (3) The lecturer accepts. (4) Type a headcount without that student: the
-numbers still match. (5) The Excel says "Home, declared".
-
-**Where to continue.** (1) A student opens slide 1 of a finished lecture and leaves. (2) The course page says "You opened
-1 of 3 slides". (3) **Continue from slide 2** opens slide 2.
+**At home, late or without a phone.** (1) The lecturer opens the card and reads the 4-digit number aloud. (2) The student presses **I'm not in the room** and types it. (3) The lecturer accepts. (4) Type a headcount without that student: the numbers still match. (5) The Excel says "Home, declared".
 
 ## What simulated users said about the finished features
 The rounds, the scores and the defects are in the [Testing Strategy](testing-strategy.md#review-by-simulated-users).

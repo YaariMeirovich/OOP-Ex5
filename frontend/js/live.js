@@ -240,6 +240,7 @@ window.SCLive = (() => {
 
   function drawLost() {
     parts.lost.textContent = String(state.lost_count);
+    parts.lostWho.textContent = state.lost_count === 1 ? 'student did not understand this slide' : 'students did not understand this slide';
     parts.lostOf.textContent = `${state.online} online`;
     parts.lostBox.classList.toggle('has-lost', state.lost_count > 0);
     const signature = JSON.stringify(state.lost_notes);
@@ -321,7 +322,8 @@ window.SCLive = (() => {
         made.lost = makeNode('strong');
         made.lostOf = makeNode('small');
         made.notes = makeNode('ul', 'ls-notes');
-        made.lostBox.append(made.lost, makeNode('span', '', 'did not understand this slide'), made.lostOf);
+        made.lostWho = makeNode('span');
+        made.lostBox.append(made.lost, made.lostWho, made.lostOf);
         side.append(made.lostBox, made.notes);
       } else {
         made.pulse = makeButton('btn btn-lg ls-pulse', '', () => sendMark(!marks.has(slideOfMark())));

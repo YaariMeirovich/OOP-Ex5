@@ -41,7 +41,7 @@ Object.assign((window.SC_HE = window.SC_HE || {}), {
   'Choose the recording of the lecture, up to 500 MB. It takes a few minutes, and you can keep working.': 'בחרו את הקלטת ההרצאה, עד 500MB. זה לוקח כמה דקות, ואפשר להמשיך לעבוד.',
   'Summary started': 'התחלנו לכתוב את הסיכום', 'Summary saved': 'הסיכום נשמר',
   '✓ Your lecturer sees your note, without your name.': '✓ המרצה רואה את ההערה, בלי השם שלכם.', '✓ Your lecturer sees it, without your name.': '✓ המרצה רואה את זה, בלי השם שלכם.',
-  'did not understand this slide': 'לא הבינו את השקופית', 'What was not clear? (optional)': 'מה לא היה ברור? (לא חובה)',
+  'students did not understand this slide': 'סטודנטים לא הבינו את השקופית', 'student did not understand this slide': 'סטודנט לא הבין את השקופית', 'What was not clear? (optional)': 'מה לא היה ברור? (לא חובה)',
   'PDF or PowerPoint, up to 20 MB. Students see them on their own screen, also after class.': 'PDF או PowerPoint, עד 20MB. הסטודנטים רואים אותה במסך שלהם, גם אחרי ההרצאה.',
   // ---- what was not understood
   'Could not load this part.': 'לא הצלחנו לטעון את החלק הזה.', 'Nobody marked a slide or asked a question in this lecture.': 'בהרצאה הזאת לא סימנו שקופיות ולא שאלו שאלות.',

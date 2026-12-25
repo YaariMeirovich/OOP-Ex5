@@ -365,4 +365,6 @@ html:has(.ls-vote-bar:not(.hidden)) #app-toast { bottom: 92px; }
 #session-view-section.checking-in:not(.hidden) { display: flow-root; background: var(--mist); min-height: calc(100vh - var(--bar)); }
 .checking-in > .checkin-card { max-width: 508px; margin: 0 auto; padding-top: 7vh; }
 .checking-in > .checkin-card h2 { font-size: 36px; }
+#session-view-section.checking-in > .ax-mine { max-width: 508px; margin: 0 auto; background: none; text-align: center; }
+.checking-in > .ax-mine .ax-ask { text-align: start; }
 #session-view-section > .checkin-card.is-skipped { padding: 10px 24px; }

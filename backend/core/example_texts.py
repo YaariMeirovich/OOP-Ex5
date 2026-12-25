@@ -54,7 +54,7 @@ EN = SimpleNamespace(
     summary=("A stack in one lecture\n\n- A stack works like a pile of plates: the last item in is the first one out.\n- push puts an item on top.\n"
              "- pop takes the top item out.\n- An empty stack has nothing to take out, so pop reports an error."),
     practice=(
-        ("choice", 2, "push 5, push 7, pop, push 2, pop. What is on top now?", ["2", "5", "7", "Nothing, the stack is empty"], 1,
+        ("choice", 2, "An empty stack gets push 5, push 7, pop, push 2, pop. What is on top now?", ["2", "5", "7", "Nothing, the stack is empty"], 1,
          "7 was taken out first, then 2. Only 5 is left, so it is on top."),
         ("code", 3, "Write a function safe_pop(stack) for a stack that is a Python list. It returns the top item, or None when the stack is empty.",
          None, None, "def safe_pop(stack):\n    if not stack:\n        return None\n    return stack.pop()"),
@@ -90,7 +90,7 @@ HE = SimpleNamespace(
     summary=("מחסנית בהרצאה אחת\n\n- מחסנית עובדת כמו ערימת צלחות: מה שנכנס אחרון יוצא ראשון.\n- הפעולה push מניחה פריט למעלה.\n"
              "- הפעולה pop מוציאה את הפריט העליון.\n- במחסנית ריקה אין מה להוציא, ולכן pop מדווחת על שגיאה."),
     practice=(
-        ("choice", 2, "push 5, push 7, pop, push 2, pop. מה נמצא למעלה עכשיו?", ["2", "5", "7", "כלום, המחסנית ריקה"], 1,
+        ("choice", 2, "על מחסנית ריקה מבצעים push 5, push 7, pop, push 2, pop. מה נמצא למעלה עכשיו?", ["2", "5", "7", "כלום, המחסנית ריקה"], 1,
          "קודם יצא 7 ואחר כך 2. נשאר רק 5, ולכן הוא למעלה."),
         ("code", 3, "כתבו פונקציה safe_pop(stack) למחסנית שהיא רשימה בפייתון. הפונקציה מחזירה את הפריט העליון, או None כשהמחסנית ריקה.",
          None, None, "def safe_pop(stack):\n    if not stack:\n        return None\n    return stack.pop()"),

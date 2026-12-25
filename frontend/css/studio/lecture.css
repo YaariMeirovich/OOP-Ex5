@@ -69,7 +69,7 @@ html:has(.ls-vote-bar:not(.hidden)) #app-toast { bottom: 92px; }
 /* ---- After class: where the questions were ---- */
 
 /* ---- The desk ---- */
-.session-tabs { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; background: var(--paper); }
+.session-tabs { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(min-content, 1fr); background: var(--paper); }
 .session-tabs button { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-width: 0; min-height: 70px; padding: 4px 2px; border: 0; background: none; color: var(--soft); font-size: 14px; font-weight: 600; }
 .session-tabs button::before { content: ""; width: 23px; height: 23px; background: currentColor; mask: var(--sign) center / contain no-repeat; }
 .session-tabs button:hover { background: var(--mist-2); color: var(--deep); }
@@ -261,6 +261,8 @@ html:has(.ls-vote-bar:not(.hidden)) #app-toast { bottom: 92px; }
   #session-view-section > * { grid-column: 2; }
   #session-view-section .lecture-head { position: sticky; top: 0; grid-column: 1 / -1; grid-row: 1; align-self: start; display: flex; align-items: center; flex-wrap: nowrap; height: var(--bar); margin: calc(-1 * var(--bar)) 396px 0 78px; background: none; pointer-events: none; }
   html[dir="rtl"] #session-view-section .lecture-head { margin: calc(-1 * var(--bar)) 78px 0 396px; }
+  #session-view-section[data-role="student"] .lecture-head { margin-right: 470px; }  /* a student has also Help in the bar */
+  html[dir="rtl"] #session-view-section[data-role="student"] .lecture-head { margin-right: 78px; margin-left: 470px; }
   #session-view-section .lecture-head :is(button, input, form) { pointer-events: auto; }
   #session-view-section .page-head-main { flex: 1; flex-wrap: nowrap; }
   #session-view-section .title-row { min-width: 0; }

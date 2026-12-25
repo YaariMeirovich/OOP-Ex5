@@ -1,0 +1,87 @@
+/* The quick tour for students (js/tour). The colours come from the look of the page, through parts.css.
+   The first part is the real page around the tour, and the second is what stands on the sample course. */
+
+/* ---- The welcome ---- */
+.tour-hello { width: min(100%, 440px); }
+.tour-hello-art { display: flex; align-items: flex-end; gap: 8px; height: 74px; margin-bottom: 18px; }
+.tour-hello-art i { width: 74px; height: 50px; border-radius: 10px; background: var(--p-soft); animation: tour-hop .5s cubic-bezier(.2,.8,.3,1.2) backwards; }
+.tour-hello-art i:nth-child(2) { height: 72px; background: var(--p-main); animation-delay: .08s; }
+.tour-hello-art i:nth-child(3) { height: 38px; background: var(--p-good); animation-delay: .16s; }
+@keyframes tour-hop { from { transform: translateY(18px); opacity: 0; } }
+.help-btn > span:first-child { font-size: 20px; font-weight: 700; }
+
+/* ---- The frame of the tour ---- */
+.tour-room { position: fixed; inset: 0; z-index: 9000; display: grid; grid-template-rows: auto minmax(0, 1fr); background: var(--p-page); color: var(--p-ink); }
+.tour-room.hidden { display: none; }
+.tour-ribbon { display: flex; align-items: center; gap: 4px 14px; min-height: 46px; padding: 4px 20px; background: var(--p-wait); color: var(--p-wait-ink); font-size: 15px; line-height: 1.3; }
+.tour-ribbon strong { flex: none; }
+.tour-ribbon button { flex: none; min-height: 38px; margin-inline-start: auto; padding: 0 14px; border: 0; border-radius: 10px; background: none; color: inherit; font: inherit; font-weight: 600; cursor: pointer; }
+.tour-ribbon button:hover { background: rgba(255,255,255,.35); }
+.tour-frame { grid-row: 2; grid-column: 1; width: 100%; height: 100%; border: 0; opacity: 0; transition: opacity .25s; }
+.tour-room.is-ready .tour-frame { opacity: 1; }
+.tour-wait { grid-row: 2; grid-column: 1; place-self: center; font-size: 18px; }
+.tour-room.is-ready .tour-wait { visibility: hidden; }
+
+/* ---- The light and the card, on the sample course ---- */
+.touring::after { content: ""; display: block; height: 60vh; }  /* room to bring the last part of a page up, above the card */
+.tour-light { position: fixed; z-index: 30000; border-radius: 14px; box-shadow: 0 0 0 4px var(--tour-ring, #ffb070), 0 0 0 200vmax rgba(8,26,34,.62); pointer-events: none; }
+.tour-light::after { content: ""; position: absolute; inset: -4px; border-radius: 18px; box-shadow: 0 0 0 3px #ffb070; animation: tour-breathe 2.2s ease-out infinite; }
+.tour-light.nothing { width: 0 !important; height: 0 !important; box-shadow: 0 0 0 200vmax rgba(8,26,34,.62); }
+.tour-light.moving { transition: left .38s cubic-bezier(.3,.7,.2,1), top .38s cubic-bezier(.3,.7,.2,1), width .38s cubic-bezier(.3,.7,.2,1), height .38s cubic-bezier(.3,.7,.2,1); }
+@keyframes tour-breathe { 0% { transform: scale(1); opacity: .9; } 70%, 100% { transform: scale(1.03); opacity: 0; } }
+.tour-card { position: fixed; z-index: 30001; width: min(340px, calc(100vw - 24px)); padding: 14px 18px 16px; border-radius: 18px; background: #fff; color: #0b2e3a; box-shadow: 0 14px 40px rgba(8,26,34,.35); text-align: start; }
+.tour-card.moving { transition: left .38s cubic-bezier(.3,.7,.2,1), top .38s cubic-bezier(.3,.7,.2,1); }
+.tour-card > :not(.tour-arrow) { transition: opacity .16s; }
+.tour-card.changing > :not(.tour-arrow) { opacity: .25; }
+.tour-top { display: flex; align-items: center; justify-content: space-between; }
+.tour-count { margin: 0; color: #48636d; font-size: 14px; }
+.tour-card .tour-skip { min-width: 44px; min-height: 40px; margin-inline-end: -10px; padding: 0 10px; border: 0; border-radius: 10px; background: none; color: #48636d; font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; }
+.tour-card .tour-skip:hover { background: #eef1ff; color: #0b2e3a; }
+.tour-card h2 { margin: 0 0 4px; color: inherit; font-size: 22px; font-weight: 700; line-height: 1.25; letter-spacing: 0; }
+.tour-card h2:focus { outline: 0; }
+.tour-text { margin: 0 0 14px; color: inherit; font-size: 16.5px; line-height: 1.45; }
+.tour-buttons { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.tour-card .btn { min-height: 44px; padding: 0 20px; border: 0; border-radius: 12px; background: #eef1ff; color: #2334b8; font-size: 16px; font-weight: 600; box-shadow: none; }
+.tour-card .btn-ink { background: #2b3fd6; color: #fff; }
+.tour-card .btn:hover { background: #dbe2ff; color: #2334b8; transform: none; }
+.tour-card .btn-ink:hover { background: #2334b8; color: #fff; }
+.tour-card .btn.is-off { visibility: hidden; }
+.tour-card :is(.btn, .tour-skip):focus-visible { outline: 3px solid #2b3fd6; outline-offset: 2px; }
+.tour-dots { display: flex; gap: 6px; }
+.tour-dots i { width: 7px; height: 7px; border-radius: 50%; background: #c9d2f4; transition: width .25s, background .25s; }
+.tour-dots i.on { width: 20px; border-radius: 4px; background: #2b3fd6; }
+.tour-arrow { position: absolute; width: 18px; height: 18px; border-radius: 3px; background: #fff; transform: rotate(45deg); }
+[data-side="none"] > .tour-arrow { display: none; }
+[data-side="below"] > .tour-arrow { top: -8px; margin-left: -9px; }
+[data-side="above"] > .tour-arrow { bottom: -8px; margin-left: -9px; }
+[data-side="right"] > .tour-arrow { left: -8px; margin-top: -9px; }
+[data-side="left"] > .tour-arrow { right: -8px; margin-top: -9px; }
+
+@media (max-width: 520px) {
+  .tour-ribbon { padding: 4px 8px 4px 14px; font-size: 14px; }
+  [dir="rtl"] .tour-ribbon { padding: 4px 14px 4px 8px; }
+  .tour-ribbon span { display: none; }
+  .tour-ribbon button { padding: 0 8px; }
+  .tour-card { padding: 10px 16px 14px; }
+}
+@media (max-height: 460px) {  /* a phone that lies on its side */
+  .tour-ribbon { min-height: 38px; }
+  .tour-card { padding: 6px 14px 10px; }
+  .tour-card h2 { font-size: 18px; }
+  .tour-text { margin-bottom: 6px; font-size: 15px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tour-hello-art i, .tour-light::after { animation: none; }
+  .tour-light, .tour-light.moving, .tour-card, .tour-card.moving, .tour-card > *, .tour-dots i, .tour-frame { transition: none !important; }
+}
+
+/* ---- Help in the bar on top: only its sign, until the bar has room or stands at the side ---- */
+@media (max-width: 1023px) { .topbar .help-btn > span:last-child { display: none; } }
+@media (max-width: 400px) { :root:not(.studio) .topbar { gap: 2px; padding-inline: 6px; } :root:not(.studio) .topbar :is(.topbar-right, .sync-controls, .topbar-account) { gap: 2px; } :root:not(.studio) .topbar :is(.notice-button, .refresh-btn, .logout-btn) { min-width: 0; padding-inline: 7px; } }
+@media (min-width: 521px) and (max-width: 800px) { .topbar:has(.help-btn:not(.hidden)) .badge-meta { display: none; } }
+@media (min-width: 521px) and (max-width: 760px) { .studio .topbar:has(.help-btn:not(.hidden)) #user-badge { display: none; } }
+
+/* A phone on its side is so low that the bar on top scrolls away with the page during the tour, to leave room for the card. */
+@media (max-height: 420px) { body.touring .topbar { position: static; } }
+/* The tour opens the poll by itself, and this bar would lie over the thing in the light. */
+body.touring .ls-vote-bar { display: none; }

@@ -41,7 +41,7 @@ async function loadServerFeatures() {
 const VERSION_CHECK_MS = 60000;
 let versionCheckedAt = Date.now();
 async function checkPageVersion() {
-  if (document.hidden || !serverFeatures.version || Date.now() - versionCheckedAt < VERSION_CHECK_MS) return;
+  if (document.hidden || SCTour.running || !serverFeatures.version || Date.now() - versionCheckedAt < VERSION_CHECK_MS) return;
   versionCheckedAt = Date.now();
   const {version} = await api('/api/health').catch(() => ({}));
   if (version && version !== serverFeatures.version) byId('new-version').classList.remove('hidden');

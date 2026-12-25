@@ -202,6 +202,7 @@ def test_a_visitor_makes_a_course_with_a_student_and_homework(visitor, open_site
     teacher.click("#assignment-publish-button")
     expect(teacher.locator("#assignments-list")).to_contain_text("Stack")
     learner.click("#try-student")
+    learner.click("#tour-welcome .join-cancel")  # a new student is offered the quick tour first
     learner.locator(".course-card", has_text="Algorithms").locator(".course-title").click()
     learner.click("#course-tabs [data-go=work]")
     learner.locator("#assignments-list .course-assignment-title").click()

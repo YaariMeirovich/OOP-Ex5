@@ -76,10 +76,14 @@ async def protect(request: Request, call_next):
     response = await call_next(request)
     response.headers["X-Content-Type-Options"] = "nosniff"
     response.headers["Referrer-Policy"] = "no-referrer"
-    response.headers["X-Frame-Options"] = "DENY"
     # The pages use inline handlers from Ex2, so scripts are not limited here; every user text is escaped instead.
-    response.headers["Content-Security-Policy"] = ("object-src 'none'; base-uri 'none'; frame-ancestors 'none'; "
-                                                   "form-action 'self'")
+    # The quick tour is the only page that stands in a frame, only on this site, and it may not connect to anything.
+    tour = request.url.path == "/tour"
+    response.headers["X-Frame-Options"] = "SAMEORIGIN" if tour else "DENY"
+    response.headers["Content-Security-Policy"] = "object-src 'none'; base-uri 'none'; " + (
+        "frame-ancestors 'self'; form-action 'none'; connect-src 'none'" if tour else "frame-ancestors 'none'; form-action 'self'")
+    if tour:
+        response.headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()"
     if request.url.path.startswith("/api/"):
         response.headers.setdefault("Cache-Control", "no-store")
     return response
@@ -107,6 +111,15 @@ def health():
     return {"ok": True, "demo": auth.demo(), "email": mail.ready(), "invites": bool(invites.accounts()),
             "signup": auth.open_signup(),
             "gemini": ai.ready(), "zoom": media.zoom_ready(), "version": PAGE_VERSION}
+
+
+@app.get("/tour", include_in_schema=False)
+def tour():
+    """The app itself for the quick tour of a student: a sample course in the memory of the page takes the place of the server."""
+    page = (config.FRONTEND / "index.html").read_text(encoding="utf-8")
+    script = '<script src="/static/js/tour/{}.js?v=13"></script>'
+    page = page.replace("<head>", "<head>\n  " + script.format("sample"), 1).replace("</body>", script.format("guide") + "\n</body>", 1)
+    return HTMLResponse(page, headers={"Cache-Control": "no-cache"})
 
 
 def html(name: str):

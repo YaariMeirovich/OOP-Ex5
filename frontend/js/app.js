@@ -149,6 +149,7 @@ let lastState = null;  // the history entry of the page on the screen
 window.addEventListener('popstate', event => {
   if (!currentUser) return;
   toggleNotificationPanel(false);
+  if (lastState && !location.hash && SCTour.back()) return history.pushState(lastState, '');
   if (document.querySelector('.join-overlay:not(.hidden)') && lastState) {  // Back closes an open window, and the page under it stays
     history.pushState(lastState, '');
     return closeWindows();
@@ -216,7 +217,7 @@ function startNewPageAtTop() {
 function startAutoSync() {
   if (autoSyncInterval) clearInterval(autoSyncInterval);
   autoSyncInterval = setInterval(() => {
-    if (!currentUser || document.visibilityState === 'hidden') return;
+    if (!currentUser || document.visibilityState === 'hidden' || SCTour.running) return;
     // Inside a lecture the WebSocket brings changes at once, so polling is only a safety net.
     const liveScreen = currentSessionId && window.SCLive?.connected;
     if (liveScreen && Date.now() - lastSyncRun < 30000) return;

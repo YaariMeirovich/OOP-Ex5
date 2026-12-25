@@ -1,7 +1,7 @@
 /* The home page and the page of a course: courses, students, requests to join and the list of lectures. */
 
 // Coming back to the home page shows at once which lecture is live.
-window.addEventListener('focus', () => { if (currentUser && !byId('dashboard-section').classList.contains('hidden')) loadCourses(); });
+window.addEventListener('focus', () => { if (currentUser && !SCTour.running && !byId('dashboard-section').classList.contains('hidden')) loadCourses(); });
 
 function goHome(comesBack = false) {
   if (!currentUser) return;

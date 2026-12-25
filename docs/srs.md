@@ -123,6 +123,9 @@ The numbers show the order in which requirements were added, so a newer number c
 | FR-57 | Approved reviews appear in the class feedback without name or grade. | M | | `test_names_and_emails_do_not_reach_gemini_or_classmates` |
 | FR-98 | The lecturer sees who submitted, who did not and what waits for a grade, and downloads the grades to Excel. A student cannot reach any of it. | M | ● | `test_the_lecturer_sees_who_submitted_and_a_student_does_not`, `test_the_grades_file_has_every_student`, browser: `test_only_the_lecturer_sees_who_did_not_submit` |
 | FR-99 | The home page lists the open assignments of all courses: name, course, due date and state. | S | ● | `test_the_home_page_lists_the_assignments_of_all_my_courses`, browser: `test_the_home_page_lists_the_homework` |
+| FR-103 | At the first sign-in a student is offered a quick tour of six short stops, with **Start** and **Skip**. It runs on the real screens with a sample course that exists only in the memory of the page. **Help** opens it again. A lecturer never sees it. | S | ● | Browser: `test_the_whole_tour_fits_the_window_and_touches_nothing`, `test_everything_can_be_tried`, `test_every_student_decides_alone_and_a_lecturer_never_sees_it` |
+| FR-104 | Leaving the tour in any way removes the sample course and returns to the same place. The welcome waits while a lecture is live, and a scanned code closes the tour. | S | ● | Browser: `test_leaving_in_the_middle_returns_to_the_same_place`, `test_a_reload_in_the_middle_leaves_nothing_behind`, `test_a_live_lecture_and_a_scanned_code_come_first` |
+| FR-105 | The page of the tour cannot connect to the server or open the camera. | M | ● | `test_the_tour_page_is_closed_to_the_outside`, browser: `test_the_browser_keeps_the_tour_from_the_server` |
 | FR-58 | The lecturer compares submissions. Text overlap is shown as a hint, not as proof of copying. | M | | `test_comparison`, `test_ai_comparison_without_key` |
 
 ### Summaries, Zoom and other

@@ -95,12 +95,15 @@ def server():
     running.stop()
 
 
+KNOWN = ("student@example.com", "student2@example.com", "student3@example.com")
+
+
 @pytest.fixture
 def people(chromium, server):
     """people(email, phone=, hebrew=) opens a signed-in page. Any JavaScript error fails the test."""
     contexts, problems = [], []
 
-    def make(email=None, phone=False, hebrew=False, path="/"):
+    def make(email=None, phone=False, hebrew=False, path="/", tour=False):
         context = chromium.new_context(viewport={"width": 375, "height": 780} if phone else {"width": 1300, "height": 850},
                                        locale="en-US", accept_downloads=True)
         contexts.append(context)
@@ -111,6 +114,9 @@ def people(chromium, server):
             code = context.request.post(f"{server.url}/api/auth/request-otp", data={"email": email}).json()["demo_code"]
             assert context.request.post(f"{server.url}/api/auth/verify-otp", data={"email": email, "code": code}).ok
             context.add_init_script("localStorage.setItem('smartclass-signed-in', '1')")
+        if not tour:  # these people already know the site: the quick tour has its own tests, in test_tour.py
+            context.add_init_script("[%s].forEach(who => localStorage.setItem(`smartclass-tour:${who}`, 'skipped'))" % ", ".join(
+                repr(who) for who in {email or "", *KNOWN}))
         page = context.new_page()
         page.set_default_timeout(10_000)
         page.on("pageerror", lambda error: problems.append(f"{email}: {error}"))

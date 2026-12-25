@@ -32,6 +32,8 @@ def command() -> list[str]:
 
 
 if __name__ == "__main__":
+    if {"-h", "--help"} & set(sys.argv[1:]):
+        sys.exit(print("Starts the server as in the container, on 0.0.0.0. PORT: the port (8000 without it)."))
     start = command()
     if hasattr(os, "getuid") and os.getuid() == 0:
         give_up_root(os.getenv("SMARTCLASS_DATA_DIR") or "data")

@@ -24,11 +24,11 @@ Object.assign((window.SC_HE = window.SC_HE || {}), {
   'You came here from your list.': 'הגעתם לכאן מהרשימה שלכם.', 'Back to the list': 'חזרה לרשימה',
   // ---- under "I'm lost" in class
   'Your lecturer sees only a number, no names. The highest number per slide is kept. Your own mark stays only on this phone.':
-    'המרצה רואה רק מספר, בלי שמות. המספר הגבוה בכל שקופית נשמר. הסימון שלכם נשמר רק בטלפון הזה.',
+    'המרצה רואה רק מספר, בלי שמות. לכל שקופית נשמר המספר הגבוה ביותר. הסימון שלכם נשמר רק בטלפון הזה.',
   'Your lecturer sees only a number, no names. The highest number per slide is kept. Your own mark stays only on this device.':
-    'המרצה רואה רק מספר, בלי שמות. המספר הגבוה בכל שקופית נשמר. הסימון שלכם נשמר רק במכשיר הזה.',
-  'Your mark was not sent, but the slide is saved on this phone.': 'הסימון לא נשלח, אבל השקופית נשמרה בטלפון הזה.',
-  'Your mark was not sent, but the slide is saved on this device.': 'הסימון לא נשלח, אבל השקופית נשמרה במכשיר הזה.',
+    'המרצה רואה רק מספר, בלי שמות. לכל שקופית נשמר המספר הגבוה ביותר. הסימון שלכם נשמר רק במכשיר הזה.',
+  'Your lecturer did not get your mark. Press again when you are online. The slide is saved on this phone.': 'הסימון לא נשלח למרצה. כשהחיבור חוזר, לחצו שוב. השקופית נשמרה בטלפון הזה.',
+  'Your lecturer did not get your mark. Press again when you are online. The slide is saved on this device.': 'הסימון לא נשלח למרצה. כשהחיבור חוזר, לחצו שוב. השקופית נשמרה במכשיר הזה.',
   'Sent, but this browser did not save the slide for later.': 'נשלח, אבל הדפדפן לא שמר את השקופית להמשך.',
   'Remove the mark': 'הסרת הסימון', 'The mark was removed from this phone.': 'הסימון הוסר מהטלפון הזה.',
   'The mark was removed from this device.': 'הסימון הוסר מהמכשיר הזה.',
@@ -36,7 +36,7 @@ Object.assign((window.SC_HE = window.SC_HE || {}), {
   'Ask to go over it in class': 'לבקש לחזור על זה בשיעור', 'You asked to go over it in class': 'ביקשתם לחזור על זה בשיעור',
   'Your lecturer sees only a number, and only from 3 students. No names.': 'המרצה רואה רק כמה סטודנטים ביקשו, בלי שמות, ורק אם ביקשו לפחות 3.',
   'Take it back': 'ביטול הבקשה', 'Your request was taken back': 'הבקשה בוטלה',
-  'Planned for the next class': 'מתוכנן לשיעור הבא', 'The class went back to this': 'חזרנו על זה בכיתה',
+  'Planned for the next class': 'מתוכנן לשיעור הבא', 'The class went back to this': 'חזרנו על זה בכיתה', 'Is it clear now?': 'עכשיו זה ברור?', 'Yes, it is clear': 'כן, זה ברור',
   '1 slide planned for the next class': 'שקופית אחת מתוכננת לשיעור הבא', '1 topic planned for the next class': 'נושא אחד מתוכנן לשיעור הבא',
   // ---- on the page of a finished lecture
   'From this lecture:': 'מההרצאה הזאת:', 'See them': 'לרשימה',
@@ -46,6 +46,7 @@ Object.assign((window.SC_HE = window.SC_HE || {}), {
   'This question has no marked answer': 'לשאלה הזאת לא סומנה תשובה נכונה'
 });
 (window.SC_HE_PATTERNS = window.SC_HE_PATTERNS || []).push(
+  [/^The class went back to (\d+) (slide|topic)s?\. Clear now\?$/, (m, n, what) => `חזרנו בכיתה על ${n === '1' ? (what === 'slide' ? 'שקופית אחת' : 'נושא אחד') : `${n} ${what === 'slide' ? 'שקופיות' : 'נושאים'}`}. עכשיו זה ברור?`],
   [/^(\d+) slides to revisit$/, '$1 שקופיות לחזרה'],
   [/^(\d+) topics to revisit$/, '$1 נושאים לחזרה'],
   [/^(\d+) slides planned for the next class$/, '$1 שקופיות מתוכננות לשיעור הבא'],

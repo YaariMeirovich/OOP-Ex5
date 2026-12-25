@@ -276,7 +276,7 @@ window.SCCheck = (() => {
       }
     }
     const count = panel.querySelector('.ck-count');
-    const text = check && `Voting is open · ${check.voted} voted`;
+    const text = check && `${check.round === 2 ? 'Second vote is open' : 'Voting is open'} · ${check.voted} voted · ${state.online} online`;
     if (count && count.dataset.text !== text) { count.dataset.text = text; count.textContent = text; }
   }
 

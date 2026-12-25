@@ -103,7 +103,8 @@ def for_course(db, sessions, present: set[int], email: str) -> list[dict]:
             continue
         found.append({"session_id": lecture.id, "title": lecture_title(lecture), "absent": not was_here,
                       "started": bool(visit and visit.slides), "slides": reached(lecture), "opened": reached(lecture) - len(left),
-                      "next_slide": left[0] if left else None, "answers": answers[:ANSWERS_SHOWN], "answers_total": len(answers),
+                      "next_slide": left[0] if left else None,
+                      "skipped": bool(left and visit and visit.slides and left[0] < max(visit.slides)), "answers": answers[:ANSWERS_SHOWN], "answers_total": len(answers),
                       "summary": summary, "practice": len(practice[lecture.id]),
                       "practice_question": practice[lecture.id][0] if practice[lecture.id] else None})
     return found[:LECTURES_SHOWN]

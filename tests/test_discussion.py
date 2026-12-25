@@ -184,6 +184,39 @@ def test_me_too_survives_reconnect_and_is_deleted_with_the_lecture(lecture, stud
     assert db.query(models.QuestionSupport).count() == 0
 
 
+def test_a_press_on_an_old_screen_never_undoes_a_vote(lecture, lecturer, student):
+    """Two tabs: the second one still shows no choice, so its press means "choose", not "take back"."""
+    poll = new_poll(lecturer, lecture, options=["A", "B", "C"], allow_multiple=True).json()["poll_id"]
+
+    def press(option, chosen):
+        return student.post(f"/api/polls/{poll}/vote", json={"option": option, "chosen": chosen}).json()["my_votes"]
+    assert press(0, True) == [0]
+    assert press(0, True) == [0]
+    assert press(2, True) == [0, 2]
+    assert press(0, False) == [2] and press(0, False) == [2]
+
+
+def test_other_screens_of_the_same_student_follow_and_nobody_else(lecture, lecturer, student, student2):
+    poll = new_poll(lecturer, lecture).json()["poll_id"]
+    path = f"/ws/sessions/{lecture}"
+    with student.websocket_connect(path) as mine, student2.websocket_connect(path) as other:
+        for screen in (mine, other):
+            screen.receive_json(), screen.receive_json()
+        vote(student, poll, 1)
+        student.post(f"/api/sessions/{lecture}/lost", json={"lost": True})
+        seen = []
+        while len([message for message in seen if message["type"] != "state"]) < 2:
+            seen.append(mine.receive_json())
+        assert [message for message in seen if message["type"] != "state"] == [
+            {"type": "votes", "poll_id": poll, "my_votes": [1], "round": 1}, {"type": "lost", "lost": True, "slide": 2}]
+        new_poll(lecturer, lecture, question="Last one?")
+        while True:  # up to the last change, the other student gets the shared state only
+            message = other.receive_json()
+            assert message["type"] == "state"
+            if any(item["question"] == "Last one?" for item in message["polls"]):
+                break
+
+
 # ---- Ordinary polls (Ex2 behaviour) ----
 def test_ordinary_poll(lecture, lecturer, student, student2, outsider):
     assert new_poll(student, lecture).status_code == 403

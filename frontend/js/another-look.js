@@ -101,13 +101,15 @@ window.SCAgain = (() => {
       return {session, title, rows: [...rows.values()].sort((a, b) => a.slide - b.slide)};
     }).filter(lecture => lecture.rows.length);
   }
+  const returned = row => row.covered && !row.asked && !row.planned && seen().noted !== row.key;  // the class went back to it, and the student did not say yet if it helped
   const waiting = () => lectures().flatMap(lecture => lecture.rows).filter(row => !row.cleared);
   const amount = rows => {
     const word = rows.some(row => !row.slide) ? 'topic' : 'slide';
     return rows.length === 1 ? `1 ${word}` : `${rows.length} ${word}s`;
   };
   const step = id => {  // the line of "Your next steps"
-    const rows = course?.id === id ? waiting() : [];
+    const rows = course?.id === id ? waiting() : [], back = rows.filter(returned);
+    if (back.length) return `The class went back to ${amount(back)}. Clear now?`;
     return rows.length ? `${amount(rows)} to revisit` : null;
   };
 
@@ -200,7 +202,7 @@ window.SCAgain = (() => {
     const nodes = [];
     let shown = 0;
     for (const {session, title, rows} of list) {
-      const visible = rows.filter(row => row.cleared || seen().all || row.key === seen().open || shown < SHOWN ? (shown += !row.cleared, true) : false);
+      const visible = rows.filter(row => row.cleared || seen().all || row.key === seen().open || returned(row) || shown < SHOWN ? (shown += !row.cleared, true) : false);
       if (!visible.length) continue;
       const box = el('ul', 'al-list');
       box.append(...visible.map(row => (row.cleared ? clearedRow(row) : listRow(row))));
@@ -257,6 +259,15 @@ window.SCAgain = (() => {
     const state = row.planned ? 'Planned for the next class' : row.covered && !row.asked ? 'The class went back to this' : null;
     if (row.asked) box.append(el('span', 'al-mark', 'You asked to go over it in class'));
     if (state) box.append(el('span', 'al-state', state));
+    if (returned(row) && seen().open !== row.key) {  // two answers in one press; the open slide has its own buttons
+      box.append(el('span', 'al-clear-now', 'Is it clear now?'), button('btn btn-quiet btn-sm', 'Yes, it is clear', `yes:${row.key}`, () => decide(row, 'clear')),
+        button('btn btn-quiet btn-sm', 'Not yet', `no:${row.key}`, () => {
+          seen().open = row.key;
+          draw();
+          focus(find(`ask:${row.key}`) || find(row.key));
+        }));
+      return [box];
+    }
     if (row.asked) box.append(button('sc-text-btn', 'Take it back', `ask:${row.key}`, () => request(row, false)));
     else if ([seen().open, seen().noted].includes(row.key) && !row.planned && known.has(course.id)) {
       const ask = button('btn btn-quiet btn-sm', 'Ask to go over it in class', `ask:${row.key}`, () => request(row, true));

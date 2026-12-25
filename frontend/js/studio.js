@@ -74,7 +74,7 @@
     const rows = [
       ...parts.map(part => ({kind: part.kind, label: part.title, own: ours(part.title), about: minutes(part.minutes), go: open})),
       ...waiting.map(item => ({kind: 'topic', label: item.label, own: ours(item.label), about: 'Waits for the next class', go: open}))];
-    const then = {title: parts.length ? 'The parts of the class' : 'What waits for it', rows};
+    const then = {title: parts.length ? 'The parts of the class' : 'Topics for the next class', rows};
     if (course.live) return {then, now: {...lectureName(course.live), title: 'Your lecture is running', button: 'Return to the lecture', go: () => openLiveLecture(course.live)}};
     if (!parts.length) return {then, now: {title: 'The next class is empty', text: 'Write its parts now, and one button runs them in class.', button: 'Plan the next class', go: open}};
     const total = parts.reduce((sum, part) => sum + part.minutes, 0);
@@ -88,7 +88,7 @@
     const rows = steps.filter(step => step.kind !== 'live').map(step => ({kind: step.kind, label: step.title, own: ours(step.title), about: step.detail, go: go(step)}));
     const then = {title: 'Then', rows};
     if (course.live) return {then, now: {...lectureName(course.live), title: 'The lecture has started', button: 'Join the lecture', go: () => openLiveLecture(course.live)}};
-    if (resume) return {then, now: {...lectureName(resume), title: 'Continue where you stopped', text: `You opened ${resume.opened} of ${resume.slides} slides`, button: `Continue from slide ${resume.next_slide}`,
+    if (resume) return {then, now: {...lectureName(resume), title: resume.skipped ? 'You have not opened every slide' : 'Continue where you stopped', text: `You opened ${resume.opened} of ${resume.slides} slides`, button: `${resume.skipped ? 'Open' : 'Continue from'} slide ${resume.next_slide}`,
       go: async () => { await openLecture(resume.session_id); SCLive.show(resume.next_slide); }}};
     if (steps.length) return {then: {...then, rows: rows.slice(1)}, now: {name: ours(steps[0].title) ? '' : steps[0].title, title: ours(steps[0].title) ? steps[0].title : 'Your next step', text: steps[0].detail, button: 'Open the course', go: go(steps[0])}};
     return {then, now: {title: 'You are up to date', text: 'Nothing waits for you in this course now.', button: 'Open the course', go: open}};

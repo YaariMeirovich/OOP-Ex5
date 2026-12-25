@@ -206,7 +206,7 @@ async function refreshQrCode() {
 function tickQrTimer() {
   if (!currentSessionIsActive || !currentUser || currentUser.role !== 'lecturer' || !qrIsEnabled) return;
   const remaining = Math.max(0, qrExpiresAt - Date.now());
-  byId('qr-timer-text').textContent = `${(remaining / 1000).toFixed(1)}s`;
+  byId('qr-timer-text').textContent = `${(remaining / 1000).toFixed(1)} sec`;
   byId('qr-timer-bar').style.width = `${Math.min(100, remaining / qrDurationMs * 100)}%`;
   if (remaining < 50 && !qrRefreshing) refreshQrCode();
 }

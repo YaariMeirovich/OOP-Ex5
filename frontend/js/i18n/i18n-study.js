@@ -3,7 +3,7 @@ Object.assign((window.SC_HE = window.SC_HE || {}), {
   // ---- the note under the slide
   'My note': 'ההערה שלי', 'My note on the whole lecture': 'ההערה שלי על כל ההרצאה', 'Add a note': 'הוספת הערה',
   'Write what you want to remember': 'כתבו מה שתרצו לזכור', 'Only you can see this.': 'רק אתם רואים את זה.',
-  'Note on the whole lecture': 'הערה על כל ההרצאה', 'Bookmark this slide': 'סימון השקופית', 'Bookmark this lecture': 'סימון ההרצאה',
+  'Note on the whole lecture': 'הערה על כל ההרצאה', 'Bookmark this slide': 'סימנייה לשקופית', 'Bookmark this lecture': 'סימנייה להרצאה',
   'Saved': 'נשמר',
   'Not saved yet. Kept on this device, trying again.': 'עוד לא נשמר. הטקסט שמור במכשיר הזה ומנסים שוב.',
   'Not saved yet. Keep this page open, trying again.': 'עוד לא נשמר. השאירו את הדף פתוח, מנסים שוב.',
@@ -16,7 +16,7 @@ Object.assign((window.SC_HE = window.SC_HE || {}), {
   'You came here from a practice question.': 'הגעתם לכאן משאלת תרגול.', 'Back to the question': 'חזרה לשאלה',
   // ---- my notes on the course page
   'My notes': 'ההערות שלי', 'No notes yet': 'אין עדיין הערות',
-  'Search my notes': 'חיפוש בהערות שלי', 'Bookmarks only': 'רק מסומנות', 'Bookmarked': 'מסומנת',
+  'Search my notes': 'חיפוש בהערות שלי', 'Bookmarks only': 'רק עם סימנייה', 'Bookmarked': 'עם סימנייה',
   'Download as Markdown': 'הורדה כקובץ Markdown', 'No note matches.': 'אין הערה מתאימה.',
   'Open a lecture and write under a slide. Your notes from every lecture are collected here.':
     'פתחו הרצאה וכתבו מתחת לשקופית. ההערות מכל ההרצאות נאספות כאן.',

@@ -659,9 +659,10 @@ function pollNode(poll) {
 async function voteInSessionPoll(pollId, option) {
   if (polls.busy) return;  // a double tap on a multiple-answer poll would undo itself
   polls.busy = true;
-  const seen = polls.items.find(poll => poll.poll_id === pollId)?.round;
+  const seen = polls.items.find(poll => poll.poll_id === pollId)?.round, mine = polls.votes.get(pollId);
+  const chosen = !(mine && mine.round === seen && mine.options.includes(option));  // what this press means on this screen
   try {
-    const {my_votes, round} = await api(`/api/polls/${pollId}/vote`, {method: 'POST', json: {option, round: seen}});
+    const {my_votes, round} = await api(`/api/polls/${pollId}/vote`, {method: 'POST', json: {option, round: seen, chosen}});
     polls.votes.set(pollId, {round, options: my_votes});
     renderPolls(polls.items);  // the new totals arrive with the live state
     if (!SCLive.connected) await loadSessionPolls();
@@ -906,6 +907,12 @@ document.addEventListener('sc:state', ({detail: {state, prev}}) => {
     clearTimeout(forum.timer);
     forum.timer = setTimeout(loadSessionForum, 50 + Math.random() * 350);
   }
+});
+// The same student voted on another phone or in another tab.
+document.addEventListener('sc:votes', ({detail}) => {
+  if (polls.busy || !polls.votes.has(detail.poll_id)) return;
+  polls.votes.set(detail.poll_id, {round: detail.round, options: detail.my_votes});
+  renderPolls(polls.items);
 });
 // The question form follows the slide a person is looking at.
 document.addEventListener('sc:view', () => { if (currentUser && forum.key) refreshSlideChoice(); });

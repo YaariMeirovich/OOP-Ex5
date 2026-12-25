@@ -94,7 +94,7 @@ def test_a_press_without_a_connection_is_kept_and_never_sent_later(people, api, 
     phone.wait_for_load_state("networkidle")
     phone.context.set_offline(True)
     phone.click(".ls-pulse")
-    phone.wait_for_selector(".ls-pulse-note:has-text('הסימון לא נשלח, אבל השקופית נשמרה בטלפון הזה.')")
+    phone.wait_for_selector(".ls-pulse-note:has-text('הסימון לא נשלח למרצה. כשהחיבור חוזר, לחצו שוב. השקופית נשמרה בטלפון הזה.')")
     assert phone.evaluate(MARKS) == [1]
     sent = []
     phone.on("request", lambda request: sent.append(request.url))
@@ -176,7 +176,7 @@ def test_the_question_again_the_slide_and_back(people, api, classroom, phone, he
     assert student.evaluate(FOCUSED) == first
     student.click(f"[data-key='{first}']")
     student.locator(".al-choice .btn").first.click()
-    said(student, "סומן כברור" if hebrew else "Marked as clear")
+    said(student, "סימנתם שזה ברור" if hebrew else "Marked as clear")
     assert student.evaluate(FOCUSED) == second
     student.locator(".al-cleared .btn").click()
     student.wait_for_function(f"({FOCUSED}) === '{first}'")

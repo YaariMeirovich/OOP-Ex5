@@ -7,7 +7,7 @@
 #course-view-section > .page-head + :not(.hidden), #course-view-section > .page-head + .hidden + :not(.hidden), #course-view-section > .page-head + .hidden + .hidden + :not(.hidden) { padding-top: calc(var(--bar) + 12px); }
 #course-view-section .page-head-main { flex: none; padding: 0 24px 0 28px; }
 html[dir="rtl"] #course-view-section .page-head-main { padding: 0 28px 0 24px; }
-#course-view-section .crumb { min-height: 34px; font-size: 15px; }
+#course-view-section .crumb { min-height: 44px; font-size: 15px; }
 #course-view-section .title-row { align-items: flex-start; }
 #course-view-section h1 { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 4; margin-top: 2px; font-size: 29px; line-height: 1.08; }
 #course-view-section .page-sub { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; margin-top: 6px; font-size: 15px; line-height: 1.4; }
@@ -15,7 +15,7 @@ html[dir="rtl"] #course-view-section .page-head-main { padding: 0 28px 0 24px; }
 #course-view-section .page-meta { margin-top: 6px; }
 #course-role-chip { min-height: 0; padding: 0; background: none; color: inherit; font-weight: 400; font-size: 15px; }
 .meta-hint { display: none; }
-.course-code-copy { display: inline-flex; align-items: center; gap: 8px; min-height: 36px; padding: 0; border: 0; background: none; color: inherit; font-weight: 600; }
+.course-code-copy { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0; border: 0; background: none; color: inherit; font-weight: 600; }
 .course-code-copy:hover { text-decoration: underline; text-underline-offset: 4px; }
 #course-view-section .page-actions { padding: 12px 24px 4px 28px; }
 #course-view-section .page-actions .btn { width: 100%; min-height: 50px; background: #fff; color: var(--deep); }

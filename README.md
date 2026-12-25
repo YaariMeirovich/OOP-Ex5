@@ -18,9 +18,9 @@ It continues our Ex2 project, [SmartClass](https://github.com/YairCohen3/OOP-Ex2
 2. On a phone, or in a private window, open the same site and press **Enter as a student**.
 3. The student opens the live lecture and checks in with the QR or its 8 digits.
 
-**The idea in 90 seconds** (lecturer on the computer, three students in private windows or on phones):
+**The idea in 90 seconds** ([run the demo](#run-it) on your computer). Every student needs a separate browser or a [real phone](docs/running.md#use-real-phones), because the private windows of one browser share one account. **Enter as a student** opens the first student. For the others type `student2@example.com` and `student3@example.com`.
 
-1. Start a lecture, upload [the small deck](examples/demo.pdf) and move to slide 2. Three students press **I'm lost**.
+1. Start a lecture, upload [the small deck](examples/demo.pdf) and move to slide 2. (On the online site the slides are already there, and uploads are closed.) Three students press **I'm lost**.
 2. The lecturer sees "3" and presses **Check this slide**. A short question about that slide opens on every phone.
 3. The lecturer sees which wrong answer was common, explains, and opens a second vote. The result says what changed.
 4. End the lecture. Each student finds the slide in a private list, **Worth another look**, and can ask to go over it in class.

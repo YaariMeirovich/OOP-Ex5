@@ -124,7 +124,7 @@ function iconButton(className, icon, text, onClick, iconLast = false) {
 
 window.SCLive = (() => {
   let id = null, connection = null, connected = false, state = null, mover = null;
-  let lost = false, last = {}, announced = '', parts = null, shape = '', heatmap = null, heatmapRev = '', zoomReady = false;
+  let pressing = 0, lost = false, last = {}, announced = '', parts = null, shape = '', heatmap = null, heatmapRev = '', zoomReady = false;
   let signalRev = null;
   let note = '';       // what happened to the last press, when that is not the usual thing
   let unsent = false;  // the last press did not reach the server, and the slide is kept on this device
@@ -176,6 +176,9 @@ window.SCLive = (() => {
   }
 
   function onMessage(message) {
+    // Pressed on another screen of the same student. While this screen sends its own press, that one counts.
+    if (message.type === 'lost') { if (!pressing && state && message.slide === state.slide && lost !== message.lost) { lost = message.lost; unsent = false; note = ''; draw(); } return; }
+    if (message.type === 'votes') { announce('sc:votes', message); return; }
     if (message.type === 'me') { lost = message.lost; signalRev = null; announce('sc:me', message); draw(); return; }
     if (message.type !== 'state') return;
     const prev = state;
@@ -235,7 +238,7 @@ window.SCLive = (() => {
       parts.pulse.classList.toggle('on', lost);  // the words of the button say it, so no second state is read aloud
       parts.pulse.textContent = lost ? 'I understand now' : "I'm lost";
       const words = note || (lost ? 'Sent. Tap again when it is clear.'
-        : unsent ? SCAgain.here('Your mark was not sent, but the slide is saved on this phone.') : '');
+        : unsent ? SCAgain.here('Your lecturer did not get your mark. Press again when you are online. The slide is saved on this phone.') : '');
       if (parts.pulseNote.dataset.words !== words) {  // read aloud, so it is written only when it changes
         parts.pulseNote.dataset.words = words;
         parts.pulseNote.replaceChildren(...(words ? [makeNode('span', '', words)] : []));
@@ -474,6 +477,7 @@ window.SCLive = (() => {
     const mark = {session, course: currentCourseId, title: state.title, slide: state.slide_count ? slide : 0};
     lost = wanted;
     unsent = false; note = '';
+    pressing += 1;
     draw();
     try {
       await api(`/api/sessions/${session}/lost`, {method: 'POST', json: {lost: wanted, slide}});
@@ -490,7 +494,7 @@ window.SCLive = (() => {
       else if (state.slide === slide) { lost = !wanted; unsent = kept; }
       draw();
       showToast(error.message, !moved);
-    }
+    } finally { pressing -= 1; }
   }
 
   function project() {

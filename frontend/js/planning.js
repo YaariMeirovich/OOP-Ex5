@@ -2,10 +2,10 @@
    Text of students and lecturers is only ever set with textContent. */
 (function () {
   const PRACTICE_TITLE = 'Practice questions', PREP_TITLE = 'Prepare for the next class';
-  const REVISIT = /^\d+ (slide|place)s? to revisit$/;
+  const REVISIT = /^(\d+ (slide|topic)s? to revisit|The class went back to .+)$/;
   const STEPS_SHOWN = 3, SUGGESTIONS_SHOWN = 3;
   const STEP_NAMES = {live: 'Live now', revision: 'Revise', overdue: 'Late', prep: 'Prepare', due: 'Homework',
-    confirm: 'Answered', waiting: 'Waiting', missed: 'Try again', practice: 'Practise'};
+    confirm: 'Answered', waiting: 'Waiting', missed: 'Try again', practice: 'Practice'};
   const STATUS_NAMES = {unanswered: 'Unanswered', promised: 'Answer still coming', unclear: 'Still unclear', not_confirmed: 'Not confirmed', got_it: 'Got it'};
 
   // What is on the page now. Reset when the course changes.
@@ -541,6 +541,7 @@
       if (JSON.stringify(next) === JSON.stringify({plan: asked.plan, prep: asked.prep, promises: asked.promises})) return;
       Object.assign(asked, next);
       drawLecturePlan();
+      announcePage('sc:plan');
     } catch (error) { console.warn('Could not load the class plan:', error); }
   }
   // Never replace a field while somebody writes in it: the next update draws it.
@@ -591,6 +592,7 @@
         try { await api(`/api/plan/${item.id}`, {method: 'PATCH', json: {done: covered.checked}}); }
         catch (error) { covered.checked = item.done; throw error; }
         item.done = covered.checked;
+        announcePage('sc:plan');
         row.classList.toggle('done', item.done);
         count();
       }));
@@ -647,7 +649,16 @@
     if (course?.role === 'student' && data && revisit !== revisitWords()) draw();
   });
   // Said once at the end of the lecture, while the class is still there.
-  window.SCPlan = {promisedToday: () => (lecture?.promises || []).filter(item => item.session_id === lecture.sessionId).length};
+  // The one open topic that a part of the class was made from. Two with the same words: nobody can say which one.
+  function openTopic(title) {
+    const same = (lecture?.plan || []).filter(item => !item.done && [item.label.trim(), shownLabel(item.label).trim()].includes(title.trim()));
+    return same.length === 1 ? same[0] : null;
+  }
+  function covered(id) {
+    const item = lecture?.plan?.find(topic => topic.id === id);
+    if (item) { item.done = true; drawLecturePlan(); announcePage('sc:plan'); }
+  }
+  window.SCPlan = {openTopic, covered, promisedToday: () => (lecture?.promises || []).filter(item => item.session_id === lecture.sessionId).length};
   window.addEventListener('focus', load);
   // The history list is drawn separately and may arrive after the marks.
   new MutationObserver(markLectures).observe(byId('past-sessions-list'), {childList: true});

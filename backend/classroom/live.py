@@ -275,6 +275,7 @@ def signal_lost(session_id: int, body: Lost, user: auth.CurrentUser, db: auth.Db
             remember_peak(db, session_id, lecture.slide, len(signals))
             _ready[session_id] = lecture.slide
     hub.publish(session_id)
+    hub.tell(session_id, user.email, {"type": "lost", "lost": body.lost, "slide": lecture.slide})
     return {"lost": body.lost}
 
 

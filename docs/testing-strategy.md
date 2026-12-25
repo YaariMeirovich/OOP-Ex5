@@ -107,6 +107,9 @@ python manage.py load-test
 | After a session ended by itself, the next student on the same page could see the private list of the last one | Code review | `test_the_list_of_one_student_is_never_shown_to_the_next_one` |
 | Requests about a lecture disappeared after five newer lectures | Simulated users, code review | `test_a_request_about_an_old_lecture_or_one_without_slides_is_suggested` |
 | On the public site one visitor could block the check-in of the next one | Simulated users | `test_wrong_codes_of_one_visitor_do_not_lock_the_next_one_out` |
+| With two open tabs, a second press on the same answer removed the vote while the first tab still showed it | Simulated users | `test_a_press_on_an_old_screen_never_undoes_a_vote`, `test_two_tabs_of_one_student_show_the_same_marks` |
+| When the lecture ended, the page moved away from a question that a student was typing | Simulated users | `test_a_question_that_is_being_written_survives_the_end_of_the_lecture` |
+| After class students could read the question that was planned for the next class | Simulated users | `test_what_was_not_reached_moves_or_is_dropped` |
 
 ## Review by simulated users
 AI agents played students, lecturers, a QA engineer and a strict grader, and used the running pages. **They are not people, and there is no verified rubric of Ex5, so the scores are simulated and not a grade.** They helped to find defects. Every serious defect has a test in the table above.
@@ -146,13 +149,13 @@ The test fails if one message, vote or check-in is missing, or if a result reach
 ## Rehearsal without credentials (10 minutes)
 No email, no key, no internet and no phone. Everything runs on one computer with invented people, and the data is deleted at the end.
 
-Start with `python manage.py demo`. Open two more **private** windows for two students. The third student is only needed for the totals.
+Start with `python manage.py demo`. Open one **private** window for the first student and a **different browser** for the second, because private windows of one browser share one account. The third student is only needed for the totals.
 
 | Min | Do | You should see |
 |---|---|---|
 | 0–1 | **Enter as a lecturer**. Open the course | **Next class**: one topic that came back and one that waits, and the parts of the class |
 | 1–2 | **Edit** one part, move one with the arrows | The order changes. Students do not see it |
-| 2–3 | **Start new lecture**, then **Project**. In the first private window: **Enter as a student**. In the second: sign in with the email `student2@example.com` and the code shown on the screen | The projector shows the QR and 8 digits |
+| 2–3 | **Start new lecture**, then **Project**. In the private window: **Enter as a student**. In the other browser: sign in with the email `student2@example.com` and the code shown on the screen | The projector shows the QR and 8 digits |
 | 3–4 | One student types the 8 digits. The other presses **I'm not in the room** and types the 4-digit number. It is on the lecturer's page, in the closed box "At home, late or without a phone" | "You are checked in", and "Your request from home was sent" |
 | 4–5 | **Close check-in**. Type 0, see the warning. Type 1, **Approve**. Accept the request from home | A warning first, then "The numbers match". The Excel says "Home, declared" |
 | 5–7 | **Start this part**, then **Start the task**. A student presses **I'm stuck**. Press **+2 minutes** | The same clock on every screen. "Fewer than 3 answers now", because totals need 3 students |
@@ -208,16 +211,13 @@ This is the tightest part. If time is short, give the discussion only 20 seconds
 - **Invite codes are for a test site.** They prove that somebody has the code, not who the person is.
 - **One browser holds one account.** Open the second role in a private window or on a phone.
 - The light look has its fonts in the project. The other two looks load fonts from Google, and without internet they use system fonts.
-- Email, Gemini, Zoom and PowerPoint in a real class were not tested with the real services in this project.
-- The comparison with the headcount is about numbers, not names. One friend with a shared code and one present student who did not scan cancel each other.
+- Email, Gemini and Zoom were not tested with the real services. PowerPoint was not used in a real class.
 - A student who was added as late is never "one too many", so the app only warns that the lecturer may have counted that student.
-- "Home" is what the student says. The number of the call can be forwarded.
 - No screen reader was used. Tests check names, focus and spoken texts in the page.
 - When 100 students open the course page at the same second on a small server with 4 cores, "Your next steps" can take several seconds (seen once, about 8; not part of the load test).
 - On the public test site the plan parts that one visitor writes stay for the next one.
 - Chromium only. Safari and Firefox were not tested automatically.
 - The filmed code and the phone-size window are not a real phone. Real phones need the manual check above.
 - No test with real students, so we have no evidence about learning.
-- Gemini's accuracy for counting or grading was not measured in this project.
 - The load test covers one lecture. Several full lectures at the same time were not tested.
 - A test of all routes finds missing permission checks, not every possible security problem.

@@ -250,6 +250,7 @@ class NewPoll(BaseModel):
 class Vote(BaseModel):
     option: int
     round: int | None = None  # the round on the student's screen
+    chosen: bool | None = None  # several answers: what the press means on that screen, so an old screen never undoes a vote
 
 
 class NewComment(BaseModel):
@@ -446,7 +447,12 @@ def vote(poll_id: int, body: Vote, user: auth.CurrentUser, db: auth.Db):
                                                    student_email=user.email).all()
         chosen = {row.option for row in mine}
         # Multiple choice: tapping an option again removes it (like WhatsApp). Single choice: replace.
-        wanted = chosen ^ {body.option} if poll.allow_multiple else {body.option}
+        if not poll.allow_multiple:
+            wanted = {body.option}
+        elif body.chosen is None:
+            wanted = chosen ^ {body.option}
+        else:
+            wanted = chosen | {body.option} if body.chosen else chosen - {body.option}
         for row in mine:
             if row.option not in wanted:
                 db.delete(row)
@@ -454,6 +460,7 @@ def vote(poll_id: int, body: Vote, user: auth.CurrentUser, db: auth.Db):
             db.add(models.PollVote(poll_id=poll_id, round=poll.round, student_email=user.email, option=option))
         session_id, result = poll.session_id, {"my_votes": sorted(wanted), "round": poll.round}
     hub.publish(session_id)
+    hub.tell(session_id, user.email, {"type": "votes", "poll_id": poll_id, **result})
     return result
 
 

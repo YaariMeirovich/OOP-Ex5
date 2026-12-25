@@ -18,7 +18,7 @@ Turn our Ex2 website into a tool for the whole life of a lecture. A topic that t
 - English and Hebrew
 
 **Out of scope:**
-- Moodle or university systems, ID numbers, opening an account without the permission of the site (it is off unless the site turns it on)
+- Moodle or university systems, ID numbers, open sign-up by default (a site can turn it on)
 - Zoom inside the page (SDK)
 - Face recognition or any identification from photos
 - Ranking, scoring or tracking individual students
@@ -46,7 +46,8 @@ Turn our Ex2 website into a tool for the whole life of a lecture. A topic that t
 | 6 | Learning loop: preparation, notes, practice, revision, plan | ✓ |
 | 7 | Tests, load test, independent review and fixes | ✓ Real phones and real services were not tested |
 | 8 | New design, class plan, promised answers, attendance without a scan, where to continue. Tested by simulated users | ✓ |
-| 9 | Demo in class and conclusions | After the presentation |
+| 9 | "Check this slide", "Worth another look", requests for the next class, a demo in Hebrew | ✓ |
+| 10 | Demo in class and conclusions | After the presentation |
 
 ## Team
 Yair Cohen and Yaari Meirovich.

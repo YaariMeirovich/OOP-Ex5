@@ -42,7 +42,7 @@ Students and lecturers are averages of two judges. The average is over all seven
 | 5 | Voice in the room | 45.5 | 47 | 46 | 49 | 39 | **45.6** | 5 | Rejected |
 | 11 | Trade an explanation | 43 | 44 | 36 | 42 | 49 | **43.0** | 1 | Rejected |
 
-Why the vetoed ideas were dropped: a student who must speak aloud for a stranger can fail in silence (5), handwriting on
+Why the vetoed ideas were dropped: a student who must speak aloud for a stranger may stay silent, and nobody would know (5), handwriting on
 the wall identifies its writer (19), a list of weak topics is shown to classmates (11), and with three or four voters the
 writer of a "nameless" reason can be guessed (12).
 
@@ -56,7 +56,7 @@ writer of a "nameless" reason can be guessed (12).
 | D. While you were away (16) | 71 | 63 | 64 | Not built as a replay |
 | E. Room check (13) | 73 | 67 | 68 | Rejected |
 
-All three judges chose A, B and C. B is the original idea that was not among the owner's examples. Three of the eight
+All three judges chose A, B and C. B did not come from the owner's examples. Three of the eight
 agents proposed it independently.
 
 ### The strongest argument against each winner, and what we changed

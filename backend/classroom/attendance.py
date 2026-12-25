@@ -251,6 +251,8 @@ def crosscheck(scanned: int, people: int | None, no_phone: int = 0, late: int = 
         missing = people - scanned
         message = (f"{people} {"student" if people == 1 else "students"} counted, {scanned} checked in. "
                    f"{missing} {'student' if missing == 1 else 'students'} did not check in.")
+        if late:
+            message += f" You added {late} as late, who may be among them."
     else:
         status, message = "match", f"{scanned} {'check-in matches' if scanned == 1 else 'check-ins match'} the headcount."
     return {"status": status, "scanned": scanned, "people": people, "without_phone": no_phone, "late": late,

@@ -20,7 +20,7 @@ $env:DEMO = "1"; $env:PUBLIC_URL = "http://192.168.1.20:8000"   # the laptop's o
 
 | Look | What it is |
 |---|---|
-| `light` | The default, "The Lit Room": porcelain pages, dark petrol ink, ultramarine for the main action and the wall with the slide, seafoam and apricot for states, and its own drawings and fonts, stored in the project |
+| `light` | The default, called "The Lit Room": light pages with dark text. Strong blue marks the main action and the area around the slide. Light green and orange show states. Its drawings and fonts are stored in the project |
 | `future` | A dark, futuristic look |
 | `classic` | The Ex2 style |
 
@@ -49,7 +49,7 @@ The same example course, with Hebrew names, texts and slides. The page opens in 
 | Email codes | Shown on the login page | `JWT_SECRET`, `BREVO_API_KEY` or `RESEND_API_KEY` with `EMAIL_FROM`, or `SMTP_*`; HTTPS, and no `DEMO` | **No.** Tests replace all three |
 | Gemini (photo estimate, video summary, homework review) | Off. The app says so and offers the manual way | `GEMINI_API_KEY` | **Not in this project.** Tests use prepared answers. Ex2 used it with real files |
 | Zoom link and transcript | Off. The button is hidden | Server-to-server app, `ZOOM_*`, a public HTTPS address | **No.** Tests use a simulated Zoom |
-| PowerPoint slides | PDF always works. PPTX needs LibreOffice | LibreOffice (included in the Docker image) | **Yes, one real file** in a test on Linux with LibreOffice. Not in the Docker image |
+| PowerPoint slides | PDF always works. PPTX needs LibreOffice | LibreOffice (included in the Docker image) | **Yes, one real file**, in a test on Linux with LibreOffice. We did not try a conversion inside the Docker image |
 
 A demo **ignores** Gemini, Google and Zoom keys that are already set on the computer, so it cannot cost money or send files away by accident. `DEMO_USE_SERVICES=1` turns them on. Demo and real data are kept in separate folders (`data/demo`, `data/real`).
 
@@ -94,7 +94,7 @@ student@example.com,Noa Student,CRS-101,Introduction to Computer Science,student
 | `ZOOM_ACCOUNT_ID`, `ZOOM_CLIENT_ID`, `ZOOM_CLIENT_SECRET`, `ZOOM_HOST`, `ZOOM_WEBHOOK_SECRET` | Optional Zoom. Webhook address: `<PUBLIC_URL>/api/zoom/webhook` |
 | `SOFFICE` | Path to LibreOffice if it is not on the PATH |
 
-[.env.example](../.env.example) lists them all. Uvicorn can read a file with `--env-file .env`. Never commit `.env`.
+[.env.example](../.env.example) lists them all, except `PORT`. Uvicorn can read a file with `--env-file .env`. Never commit `.env`.
 
 ## Docker
 
@@ -139,7 +139,7 @@ Create each code on your own computer: `python -c "import secrets; print(secrets
 
 ## Updating an older copy
 
-There is no database migration, because no version was released before. If the server stops with "This database is from an older version", your data was not changed. Start with a new folder:
+The app does not convert old databases. When only new tables are missing, an older database opens as usual. When an old table needs a new column, the server stops with "This database is from an older version". Your data was not changed. Start with a new folder:
 
 ```powershell
 $env:SMARTCLASS_DATA_DIR = "data/new"

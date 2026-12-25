@@ -30,7 +30,7 @@ Object.assign((window.SC_HE = window.SC_HE || {}), {
   'The whole life of a lecture': 'כל מה שקורה סביב הרצאה', 'What each side does, before, during and after class.': 'מה עושה כל צד לפני השיעור, במהלכו ואחריו.',
   'Shares a goal, a link and up to 4 topics. Sees totals, not names.': 'משתף מטרה, קישור ועד 4 נושאים. רואה סיכום, בלי שמות.',
   'Tick the topics where they need help.': 'מסמנים באילו נושאים הם צריכים עזרה.',
-  'Attend': 'להירשם', 'Shows a QR that changes every 10 seconds, counts the room, compares, approves, and downloads Excel or CSV.':
+  'Attend': 'לרשום נוכחות', 'Shows a QR that changes every 10 seconds, counts the room, compares, approves, and downloads Excel or CSV.':
     'מציג QR שמתחלף כל 10 שניות, סופר את הנוכחים בכיתה, משווה, מאשר ומוריד Excel או CSV.',
   'Scan the QR or type its 8 digits.': 'סורקים את ה-QR או מקלידים את 8 הספרות שלו.',
   'Follow': 'לעקוב', 'Moves the slides, and sees how many are lost and what they ask.': 'מעביר שקופיות, ורואה כמה לא הבינו ומה שואלים.',
@@ -46,7 +46,7 @@ Object.assign((window.SC_HE = window.SC_HE || {}), {
     'בוחר מתוך שאלות פתוחות, סקרים קשים ושקופיות שסטודנטים לא הבינו.',
   'Meet the topic again before and during the next class.': 'פוגשים שוב את הנושא לפני השיעור הבא ובמהלכו.',
   // ---- compared with Ex2
-  'What changed since Ex2': 'מה השתנה מאז Ex2', 'The same workflow as our first version, rebuilt where it was weak.': 'אותו תהליך כמו בגרסה הראשונה שלנו, בנוי מחדש איפה שהיה חלש.',
+  'What changed since Ex2': 'מה השתנה מאז Ex2', 'The same workflow as our first version, rebuilt where it was weak.': 'אותו תהליך כמו בגרסה הראשונה שלנו, ובנינו מחדש את החלקים החלשים.',
   'Screen updates': 'עדכון המסכים', 'The screen refreshes every 5 seconds': 'המסך מתרענן כל 5 שניות',
   'A WebSocket moves slides, polls and questions, and reconnects by itself': 'WebSocket מעביר שקופיות, סקרים ושאלות, ומתחבר מחדש לבד',
   'Identity': 'זיהוי', 'An email address in the URL': 'כתובת מייל בתוך ה-URL',
@@ -54,9 +54,9 @@ Object.assign((window.SC_HE = window.SC_HE || {}), {
   'Attendance QR': 'QR לנוכחות', 'Anybody could read the current code from the server': 'כל אחד היה יכול לקרוא את הקוד הנוכחי מהשרת',
   "Only the lecturer's screen receives it": 'רק המסך של המרצה מקבל אותו',
   'Class slides': 'שקופיות', 'None': 'אין', 'PDF or PowerPoint, on every phone': 'PDF או PowerPoint, בכל טלפון',
-  'Hard topics': 'נושאים קשים', 'Each lecture stands alone': 'כל הרצאה עומדת לבד', 'They move from one lecture to the next': 'עוברים מהרצאה להרצאה',
+  'Hard topics': 'נושאים קשים', 'Each lecture stands alone': 'כל הרצאה עומדת בפני עצמה', 'They move from one lecture to the next': 'עוברים מהרצאה להרצאה',
   // ---- how it is built
-  'How it is built, and where it stops': 'איך זה בנוי, ומה המגבלות', 'A student project, with its limits written down.': 'פרויקט של סטודנטים, עם מגבלות כתובות.',
+  'How it is built, and where it stops': 'איך זה בנוי, ומה המגבלות', 'A student project, with its limits written down.': 'פרויקט סטודנטים. המגבלות שלו כתובות כאן.',
   'Structure': 'מבנה', 'The server: FastAPI and SQLite, one package for each area': 'השרת: FastAPI ו-SQLite, חבילה לכל תחום',
   'The pages, in plain HTML, CSS and JavaScript': 'הדפים, ב-HTML, CSS ו-JavaScript בלי ספריית ממשק', 'API tests, and browser tests in English and Hebrew': 'בדיקות API ובדיקות דפדפן באנגלית ובעברית',
   'Run it': 'הרצה', 'Opens a ready-made course in a temporary folder. No key and no account.': 'פותח קורס מוכן בתיקייה זמנית. בלי מפתח ובלי חשבון.',

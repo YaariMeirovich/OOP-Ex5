@@ -34,6 +34,11 @@ function collectUnread(kind, items) {
   tabUnread[kind] = keys;
   updateTabBadges();
 }
+// Open and really on the screen: on many pages the questions are open, but below what a person looks at.
+function inFront(panel) {
+  const {top, bottom} = panel.getBoundingClientRect();
+  return top < window.innerHeight - 120 && bottom > 120;
+}
 function updateTabBadges() {
   const inSession = !byId('session-view-section').classList.contains('hidden') && document.visibilityState !== 'hidden';
   [['forum', 'tab-forum'], ['polls', 'tab-polls']].forEach(([kind, tabId]) => {
@@ -43,7 +48,7 @@ function updateTabBadges() {
     if (currentUser && currentSessionId && (kind === 'forum' || currentUser.role === 'student')) {
       const seen = readSeen(kind);
       const keys = tabUnread[kind] || [];
-      if (inSession && tab.classList.contains('active')) {
+      if (inSession && tab.classList.contains('active') && inFront(document.querySelector(`.session-extras-grid [data-panel="${kind}"]`))) {
         if (keys.some(k => !seen.has(k))) { keys.forEach(k => seen.add(k)); saveSeen(kind, seen); }
       } else count = keys.filter(k => !seen.has(k)).length;
     }
@@ -59,6 +64,8 @@ function updateTabBadges() {
   });
 }
 document.addEventListener('visibilitychange', () => { if (currentUser) updateTabBadges(); });
+let badgeTimer = null;
+window.addEventListener('scroll', () => { badgeTimer ||= setTimeout(() => { badgeTimer = null; if (currentUser && currentSessionId) updateTabBadges(); }, 200); }, {passive: true});
 // Coming back to the home page shows at once which lecture is live.
 window.addEventListener('focus', () => { if (currentUser && !byId('dashboard-section').classList.contains('hidden')) loadCourses(); });
 let qrIsEnabled = true;
@@ -737,6 +744,7 @@ async function openLecture(sessionId) {
 
 function openSessionView(sessionId, isActive) {
   const again = currentSessionId === Number(sessionId), ended = again && currentSessionIsActive && !isActive;
+  const question = byId('session-forum-input'), writing = ended && document.activeElement === question && question.value.trim();
   hideAllSections();
   rememberLecture(sessionId);
   rememberPage({lecture: Number(sessionId)});
@@ -749,11 +757,13 @@ function openSessionView(sessionId, isActive) {
   setLectureTitle(null);
   byId('btn-rename-lecture').classList.toggle('hidden', currentUser.role !== 'lecturer');
   byId('session-course-name').textContent = currentCourseTitle || '';
-  setSessionTab(isActive ? 'forum' : 'summary');
+  // Whoever is writing a question when the lecture ends stays with it.
+  setSessionTab(isActive || writing ? 'forum' : 'summary');
   tabToChoose = Boolean(isActive);  // an open poll comes first, see discussion.js
   const composer = document.querySelector('.forum-composer'), staff = currentUser.role === 'lecturer';
   // A student comes here to ask, a lecturer to answer.
   if (staff) byId('session-forum-posts').after(composer, byId('forum-name-note')); else byId('forum-filters').before(composer, byId('forum-name-note'));
+  if (writing) question.focus({preventScroll: true});  // hiding and moving it took the keyboard away
   byId('student-active-tools').classList.toggle('hidden', !isActive || currentUser.role !== 'student');
   byId('lecturer-active-tools').classList.toggle('hidden', !isActive || currentUser.role !== 'lecturer');
   byId('session-attendance-summary').classList.toggle('hidden', currentUser.role !== 'lecturer' || Boolean(isActive)); // step 3 shows these numbers during a live lecture
@@ -1060,7 +1070,9 @@ async function refreshSessionStatus() {
     const status = await api(`/api/sessions/${id}/status`);
     if (id !== currentSessionId) return;
     if (status.is_active !== currentSessionIsActive) {
+      const writing = document.activeElement === byId('session-forum-input') && byId('session-forum-input').value.trim();
       openSessionView(id, status.is_active);
+      if (writing && !status.is_active) return showToast('The lecture has ended. You can still send your question.');
       if (!status.is_active) showToast(currentUser.role === 'lecturer' ? 'Lecture has ended. You can create time-limited polls.'
         : 'The lecture has ended. Questions and the summary stay available.');
       return;

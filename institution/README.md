@@ -22,7 +22,7 @@ Write the people in the files (Excel: save as **CSV UTF-8**), then look and appl
 
 - **Removing a line switches the account off.** The person cannot sign in and is signed out. Courses, attendance, homework and grades stay. Adding the line again switches the account on.
 - **Nobody else is touched:** test accounts, people from `manage.py roster` and people who signed up by themselves stay as they are, until their email appears in a file.
-- One mistake in a file cancels everything. Switching off a whole list, or more than half of one with more than 3 people, needs `--allow-many`.
+- One mistake in a file cancels everything. You need `--allow-many` to switch off a whole list, or more than half of a list that has more than 3 people.
 - An account keeps its role. A person who teaches and studies needs two emails.
 - Your real files stay on this computer: git and Docker ignore them.
 

@@ -384,9 +384,9 @@ python manage.py demo</pre>
           <div class="assignment-field"><label for="new-assignment-date">Due date *</label><input id="new-assignment-date" class="field-control" type="date" required /></div>
           <div class="assignment-field full"><label for="new-assignment-description">Instructions and learning goals *</label><textarea id="new-assignment-description" class="field-control" rows="4" placeholder="Explain what students should build, submit, and demonstrate. You can also attach the brief below."></textarea><span class="hint">Include clear evaluation conditions. Either readable document content or text instructions are required.</span></div>
           <div class="assignment-field full"><label for="new-assignment-brief">Official assignment file</label><label class="assignment-upload" for="new-assignment-brief"><span class="upload-icon">↥</span><span><strong>Choose your assignment document</strong><small id="assignment-brief-name">PDF, Word, ZIP or source file · up to 50 MB</small></span><input id="new-assignment-brief" type="file" accept=".pdf,.docx,.txt,.md,.zip,.py,.java,.js,.html,.json,.cpp" onchange="updateAssignmentBriefName()" /></label></div>
-          <div class="assignment-field full"><label for="new-assignment-rubric">Evaluation rubric (optional)</label><textarea id="new-assignment-rubric" class="field-control" rows="3" placeholder="Correctness — 60%
-Code quality — 25%
-Documentation — 15%"></textarea><span class="hint"><span class="needs-ai">The rubric guides Gemini.</span> The lecturer always approves the final grade.</span></div>
+          <div class="assignment-field full"><label for="new-assignment-rubric">Evaluation rubric (optional)</label><textarea id="new-assignment-rubric" class="field-control" rows="3" placeholder="Correctness: 60%
+Code quality: 25%
+Documentation: 15%"></textarea><span class="hint"><span class="needs-ai">The rubric guides Gemini.</span> The lecturer always approves the final grade.</span></div>
         </div>
         <div class="assignment-studio-footer"><span class="hint">Students will receive a notification immediately after publication.</span><button id="assignment-publish-button" class="primary-btn" type="submit">Publish assignment</button></div>
         <p id="assignment-create-feedback" class="assignment-status" aria-live="polite"></p>

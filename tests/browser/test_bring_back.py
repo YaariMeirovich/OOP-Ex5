@@ -115,3 +115,32 @@ def test_a_request_stays_in_the_list_after_the_mark_of_the_phone_is_gone(people,
     phone.click(".al-ask .sc-text-btn")
     phone.wait_for_selector(".al-done")
     assert phone.evaluate(FOCUSED) == "study-again"
+
+
+@pytest.mark.parametrize("hebrew", [False, True], ids=["en", "he"])
+def test_after_the_class_went_back_to_it_the_student_says_if_it_is_clear(people, api, classroom, hebrew):
+    """The circle closes on the phone: asked, taught again, clear. "Not yet" opens the way to ask again."""
+    classroom.slides(3)
+    phone = people(STUDENTS[0], phone=True, hebrew=hebrew)
+    others = [people(email) for email in STUDENTS[1:]]
+    end(api, classroom)
+    phone.evaluate("([session, course]) => SCAgain.remember({session, course, title: '', slide: 2})", [classroom.id, COURSE])
+    for page in (phone, *others):
+        api(page, "PUT", f"/api/sessions/{classroom.id}/another-look/2/ask")
+    lecturer = classroom.lecturer
+    topic = next(item for item in api(lecturer, "GET", f"/api/courses/{COURSE}/next-class")["suggestions"] if item["kind"] == "asked")
+    item = api(lecturer, "POST", f"/api/courses/{COURSE}/plan", {"kind": topic["kind"], "source_id": topic["source_id"], "label": topic["label"]})
+    course(phone)
+    assert phone.locator(".al-clear-now").count() == 0
+    api(lecturer, "PATCH", f"/api/plan/{item['id']}", {"done": True})
+
+    open_list(phone)
+    assert ("חזרנו בכיתה על שקופית אחת. עכשיו זה ברור?" if hebrew else "The class went back to 1 slide. Clear now?") in phone.inner_text("[data-key=practiceagain]")
+    phone.click("[data-key^='no:']")
+    phone.wait_for_selector(ASK)
+    assert phone.evaluate(FOCUSED).startswith("ask:")
+    phone.click(ROW)
+    phone.click("[data-key^='yes:']")
+    phone.wait_for_selector(".al-cleared")
+    assert phone.locator("[data-key=practiceagain]").count() == 0
+    assert sideways(phone) == 0

@@ -84,8 +84,9 @@ def current(lecture) -> models.ClassPart | None:
 
 
 def for_students(lecture) -> list[dict]:
-    """In the order in which it happened. A part that still waits is not mentioned."""
-    shown = [part for part in lecture.parts if part.status != "planned"]
+    """In the order in which it happened. A part that still waits, here or in the next class, is not mentioned:
+    its question would be known before it is asked."""
+    shown = [part for part in lecture.parts if part.status not in ("planned", "moved")]
     return [public_view(part) for part in sorted(shown, key=lambda part: (part.started_at is None, part.started_at or 0, part.position))]
 
 

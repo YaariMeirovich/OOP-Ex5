@@ -20,7 +20,8 @@ Object.assign((window.SC_HE = window.SC_HE || {}), {
   "Open the plan": "לפתוח את התוכנית",
   "Open the course": "לפתוח את הקורס",
   "Then": "אחר כך",
-  "What waits for it": "מה מחכה לו",
+  "Topics for the next class": "נושאים לשיעור הבא",
+  "You have not opened every slide": "יש שקופיות שעוד לא פתחתם",
   "The next class is planned": "השיעור הבא מתוכנן"
 });
 (window.SC_HE_PATTERNS = window.SC_HE_PATTERNS || []).push(

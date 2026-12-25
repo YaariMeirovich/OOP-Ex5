@@ -56,7 +56,7 @@ window.SCRun = (() => {
     moreTime = hasClock(lecture.part) && lecture.part.id === state.part?.id && state.part.seconds_left > clock.left() + 5;
     const changed = lecture.part?.id !== state.part?.id || lecture.rev !== state.parts_rev || lecture.active !== state.is_active || moreTime;  // more time: a student may ask again
     if (lecture.part?.id !== state.part?.id) changedAt = performance.now();
-    Object.assign(lecture, {part: state.part, signals: state.signals, rev: state.parts_rev, active: state.is_active});
+    Object.assign(lecture, {part: state.part, signals: state.signals, votes: state.part?.poll_id ? `${state.polls.find(poll => poll.poll_id === state.part.poll_id)?.total_votes ?? 0} voted · ${state.online} online` : '', rev: state.parts_rev, active: state.is_active});
     clock.set(state.part);
     byId('task-bar').querySelector('span').textContent = state.part?.kind === 'break' ? 'Break' : 'A task is running';
     draw();
@@ -95,7 +95,7 @@ window.SCRun = (() => {
     const root = box(), active = document.activeElement;
     // A press that is not finished yet keeps its button; the page is drawn right after it.
     if (pressed) { late = true; return; }
-    const now = JSON.stringify([lecture.id, lecture.active, lecture.parts, lecture.part && {...lecture.part, seconds_left: 0, seconds_in: 0}, lecture.signals, lecture.mine, listOpen, Boolean(form)]);
+    const now = JSON.stringify([lecture.id, lecture.active, lecture.parts, lecture.part && {...lecture.part, seconds_left: 0, seconds_in: 0}, lecture.signals, lecture.votes, lecture.mine, topicAsked()?.id, listOpen, Boolean(form)]);
     if (now === drawn && root.childElementCount) { tick(); return; }
     drawn = now;
     const nodes = lecture.active ? (lecture.staff ? lecturerNodes() : studentNodes()) : outline();
@@ -167,6 +167,7 @@ window.SCRun = (() => {
       if (hasClock(part)) now.append(clockNode(part));
       else if (planned) { const line = el('span', 'rn-in'); line.dataset.minutes = planned; now.append(line); }
       if (part.kind === 'task') now.append(el('p', 'rn-totals', totals(lecture.signals)));
+      if (part.kind === 'question' && lecture.votes) now.append(el('p', 'rn-totals', lecture.votes));
       if (hasClock(part)) { const more = button('btn btn-quiet', '+2 minutes', 'more', () => act(more, `/api/parts/${part.id}/extend`)); actions.append(more); }
       if (part.kind === 'question') actions.append(button('btn btn-quiet', 'Show the votes', 'votes', () => showPoll(part.poll_id)));
       const end = button(waiting.length ? 'btn btn-quiet' : 'btn btn-ink', hasClock(part) ? 'Back to class' : part.kind === 'question' ? 'Close the question' : 'Finish this part', 'end', () => act(end, `/api/parts/${part.id}/end`));
@@ -174,6 +175,8 @@ window.SCRun = (() => {
       now.append(actions);
       nodes.push(now);
     }
+    const topic = topicAsked();
+    if (topic) nodes.push(taughtCard(topic));
     if (waiting.length) {
       const next = waiting[0], row = el('div', 'rn-next'), actions = el('div', 'rn-actions');
       const what = heading(next, 'Next'), about = el('span', 'rn-more');
@@ -201,6 +204,29 @@ window.SCRun = (() => {
     if (listOpen) nodes.push(liveList(parts));
     return nodes;
   }
+  /* The part that just ended was made from a topic of the plan: one press says if the topic is behind the class. */
+  const answered = new Set();
+  function topicAsked() {
+    if (!lecture?.staff || !lecture.active) return null;
+    const ended = lecture.parts.filter(part => part.status === 'done' && part.id !== lecture.part?.id && part.kind !== 'break').sort((a, b) => a.started_at.localeCompare(b.started_at)).at(-1);
+    const topic = ended && !answered.has(ended.id) && SCPlan.openTopic(ended.title);
+    return topic ? {id: ended.id, topic: topic.id, title: ended.title} : null;
+  }
+  function taughtCard({id, topic, title}) {
+    const card = el('div', 'rn-taught'), what = el('div', 'rn-what'), actions = el('div', 'rn-actions');
+    what.append(el('span', 'rn-label', 'Was this topic covered?'), userText('strong', '', title));
+    const yes = button('btn btn-quiet', 'Yes, covered', 'taught', async () => {
+      if (!await act(yes, `/api/plan/${topic}`, {done: true}, 'PATCH')) return;
+      answered.add(id);
+      SCPlan.covered(topic);
+      showToast('✓ Marked as covered');
+    });
+    const later = button('btn btn-quiet', 'Return to it next class', 'later', () => { answered.add(id); draw(); showToast('✓ The topic stays for the next class'); });
+    actions.append(yes, later);
+    card.append(what, actions);
+    return card;
+  }
+  document.addEventListener('sc:plan', () => { if (lecture?.staff) draw(); });
   function totals(signals) {
     if (!signals || (signals.few && !signals.any)) return 'Nobody has answered yet';
     if (signals.few) return 'Fewer than 3 answers now, so the totals are hidden';

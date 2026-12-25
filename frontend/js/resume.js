@@ -63,7 +63,7 @@ window.SCResume = (() => {
       const state = item.absent && !item.started ? 'You were not checked in'
         : item.next_slide ? `You opened ${item.opened} of ${item.slides} slides` : 'New since your last visit';
       text.append(el('span', 'rs-state', state));
-      if (item.next_slide) actions.append(button('btn btn-ink', item.started ? `Continue from slide ${item.next_slide}` : 'Start from slide 1', `go${item.session_id}`,
+      if (item.next_slide) actions.append(button('btn btn-ink', item.skipped ? `Open slide ${item.next_slide}` : item.started ? `Continue from slide ${item.next_slide}` : 'Start from slide 1', `go${item.session_id}`,
         guard(() => openSlide(item.session_id, item.next_slide))));
       else if (item.absent && !item.started) actions.append(button('btn btn-ink', 'Open the lecture', `go${item.session_id}`, guard(() => openLecture(item.session_id))));
       const done = button('sc-text-btn', 'Nothing more to do here', `done${item.session_id}`, guard(async () => {
@@ -147,7 +147,7 @@ window.SCResume = (() => {
     if (left.length && !lecture.hidden && !visit.finished) {
       if (live) text.append(el('strong', '', left.length === 1 ? 'You missed 1 slide' : `You missed ${left.length} slides`), el('span', 'rs-state rs-numbers', left.length === 1 ? `Slide ${left[0]}` : `Slides ${ranges(left)}`));
       else text.append(el('strong', '', `You opened ${lecture.furthest - left.length} of ${lecture.furthest} slides`));
-      const go = button('btn btn-quiet', live ? `Look at slide ${next}` : `Continue from slide ${next}`, 'go', () => openSlide(lecture.id, next));
+      const go = button('btn btn-quiet', live ? `Look at slide ${next}` : next < Math.max(...lecture.opened) ? `Open slide ${next}` : `Continue from slide ${next}`, 'go', () => openSlide(lecture.id, next));
       const actions = el('div', 'rs-actions');
       actions.append(go, button('sc-text-btn', 'Hide', 'hide', () => { lecture.hidden = true; draw(); }));
       line.append(text, actions);

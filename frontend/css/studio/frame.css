@@ -66,6 +66,7 @@ body:has(#course-view-section:not(.hidden)) #nav-course { display: none; }
 .rename-btn svg { width: 20px; height: 20px; }
 .rename-btn:hover { background: var(--mist); color: var(--deep); }
 .title-row.editing > :is(h1, .rename-btn) { display: none; }
+body .topbar:has(.notice-panel:not(.hidden), #side-course-list:not(.hidden)) { z-index: 42; }  /* an open list is above the title of the lecture */
 .title-edit { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; flex: 1; min-width: 0; }
 .title-edit input { flex: 1 1 200px; min-width: 0; color: var(--ink); font-size: 20px; font-weight: 600; }
 

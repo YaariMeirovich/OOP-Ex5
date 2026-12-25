@@ -144,7 +144,7 @@ This time two challengers attacked the plan before the code was written.
 | Two versions of homework can cross each other | Grading needs the version that was opened. The old version is saved together with the new one |
 
 **Rejected from the challenges**
-- *Database migration.* No version was released, so a new database is enough. [Running it](running.md#updating-an-older-copy) says how.
+- *Database migration.* At that time no version was online, so a new database was enough. [Running it](running.md#updating-an-older-copy) says how.
 - *A limit higher than 3.* 5 protects better, but a small class would never see totals. We chose 3 and documented the cost.
 
 **What round 3 changed in earlier decisions**
@@ -154,6 +154,8 @@ This time two challengers attacked the plan before the code was written.
 **Status and evidence:** all parts of the loop are built. The whole path is clicked through in `test_topic_from_plan_to_practice`, and the parts are tested in `test_planning.py`, `test_study.py` and `test_assignments.py`. Not built: the "Use median" button and a separate catch-up page.
 
 ## 6. Round 4: a new look and an outside review
+
+The light look changed several times. Section 9 describes the current one.
 **Look.** The classic Ex2 style is kept, with the new features in it, and stays one command away. The new one of that round, now called `future`, is a separate stylesheet on top of it, so a design change cannot break a feature. We studied four example sites at [claudecms.com/examples](https://claudecms.com/examples/) and took principles, not designs:
 
 | Example | Principle we used |
@@ -247,6 +249,10 @@ The main idea had two gaps. The lecturer saw how many students were lost but cou
 | The lecture without a connection | 6 | 5 | 9 | 2 | 2 | Not built: old pages and private data would stay on phones |
 | Homework mistakes feed the plan | 5 | 4 | 7 | 6 | 6 | Not built |
 | Questions attached to slides before class | 5 | 4 | 4 | 4 | 5 | Not built: slides are uploaded when the lecture starts |
+
+A second pair of test users then used the result and brought two more ideas. Both are small and use only what was there:
+- **"Was this topic covered?"** When a part of the class ends and it was made from a topic, the lecturer answers with one press. Before, a topic that was taught still waited for the next class unless the lecturer found its checkbox.
+- **"Is it clear now?"** When the class went back to a slide from the student's list, the student answers "Yes, it is clear" or "Not yet", and "Not yet" offers to ask again. This closes the circle for the student too.
 
 **Rules that shaped them**
 - "I'm lost" stays anonymous. The mark that a student sees later is kept only on that phone, and nothing the student does with it is sent.

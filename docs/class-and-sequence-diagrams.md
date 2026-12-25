@@ -534,7 +534,7 @@ sequenceDiagram
     participant G as Gemini
     participant DB as SQLite
 
-    L->>A: End attendance
+    L->>A: Close check-in
     A->>DB: Close check-in
     opt 1 to 3 photos of the same whole room, with consent
         L->>C: POST photos

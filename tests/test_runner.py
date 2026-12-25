@@ -110,7 +110,8 @@ def test_what_was_not_reached_moves_or_is_dropped(lecturer, student, planned):
     assert do(lecturer, question, "leave", to="drop").json() == {"status": "dropped"}
     lecturer.post(f"/api/sessions/{lecture}/close", json={})  # the task was simply not reached
     assert [(part["title"], part["status"]) for part in parts(student, lecture)] == [
-        ("Loops", "done"), (QUESTION["title"], "dropped"), (TASK["title"], "moved")]
+        ("Loops", "done"), (QUESTION["title"], "dropped")]  # the next class is a surprise
+    assert [part["status"] for part in parts(lecturer, lecture)] == ["done", "dropped", "moved"]
     [draft] = lecturer.get(f"/api/courses/{COURSE}/next-class").json()["parts"]
     assert (draft["title"], draft["moved_from"], draft["minutes"]) == (TASK["title"], task, 6)
     following = start_lecture(lecturer)

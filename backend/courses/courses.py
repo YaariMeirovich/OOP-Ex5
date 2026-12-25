@@ -81,8 +81,9 @@ def join_course(body: CourseRef, user: auth.CurrentUser, db: auth.Db):
     """A course ID can be guessed or forwarded, so it only creates a request for the lecturer."""
     require(user.role == "student", 403, "Student account required")
     with write_lock(db):
-        course = find_course(db, body.course_id.strip())
-        require(same_world(course, user.email), 404, "Course not found")
+        course = db.query(models.Course).filter_by(course_id=body.course_id.strip()).first()
+        require(course and same_world(course, user.email), 404,
+                "We found no course with this code. Check it with your lecturer and try again")
         key = {"course_id": course.course_id, "student_email": user.email}
         if db.query(models.StudentCourse).filter_by(**key).first():
             return {"course_id": course.course_id, "status": "enrolled"}

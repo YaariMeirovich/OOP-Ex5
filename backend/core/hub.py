@@ -152,6 +152,24 @@ def publish(session_id: int):
     _call(mark)
 
 
+def tell(session_id: int, email: str, message: dict):
+    """What one person did on one screen (a vote, "I'm lost"), for that person's other open screens. Nobody else gets it."""
+    text = json.dumps(message)
+
+    async def send(client):
+        try:
+            await asyncio.wait_for(client.send(text), SEND_TIMEOUT)
+        except Exception:
+            await drop(client, session_id, 1011)
+
+    def spread():
+        room = _rooms.get(session_id)
+        for client in list(room.clients) if room else []:
+            if client.email == email:
+                asyncio.ensure_future(send(client))
+    _call(spread)
+
+
 def kick(email: str, session_ids=None, login_id: str | None = None):
     """Close live screens after a sign-out (login_id) or a removal from a course (session_ids)."""
     def close():

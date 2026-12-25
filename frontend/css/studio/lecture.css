@@ -122,6 +122,9 @@ html:has(.ls-vote-bar:not(.hidden)) #app-toast { bottom: 92px; }
 .rn-now .rn-actions .btn { flex: 1; min-height: 44px; padding-inline: 10px; }
 .rn-now .rn-actions .btn-quiet { background: #fff; }
 .rn-now .rn-actions .btn-quiet:hover { background: var(--mist); }
+.rn-taught { display: grid; gap: 12px; padding: 16px 24px; border-top: 1px solid var(--hair); background: var(--mist); }
+.rn-taught .rn-actions { display: flex; gap: 8px; }
+.rn-taught .rn-actions .btn { flex: 1; min-height: 44px; padding-inline: 10px; background: #fff; }
 .rn-next { display: grid; gap: 14px; padding: 20px 24px; }
 .rn-next .rn-label { color: var(--ultra); }
 .rn-next .rn-what strong { font: 400 21px/1.22 var(--head); }
@@ -198,6 +201,7 @@ html:has(.ls-vote-bar:not(.hidden)) #app-toast { bottom: 92px; }
 .checkin-share { margin-top: 6px; font-size: 15px; }
 .checkin-share .timer-track { height: 10px; }
 .checkin-share .timer-fill { background: var(--teal); }
+#lecturer-active-tools:not([data-stage="qr"]) .checkin-next { display: none; }
 .checkin-next { margin-top: 10px; color: var(--soft); }
 .sc-checkin-list { display: grid; gap: 2px; max-height: 260px; margin-top: 8px; overflow: auto; }
 .sc-checkin-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 0; border-bottom: 1.5px solid var(--hair); }
@@ -367,7 +371,11 @@ html:has(.ls-vote-bar:not(.hidden)) #app-toast { bottom: 92px; }
   #session-view-section[data-role="lecturer"]:has(.lecture-head:not(.live)) .ls-board { flex: none; container-type: normal; }
   #session-view-section > #attendance-exceptions:has(li.ax-waiting) { order: -1; }
   .ls-heat { max-height: 34vh; overflow: auto; padding: 4px; }
-  #session-view-section:has(.lecture-head:not(.live)) .ls-heat { max-height: 54vh; }
+  #session-view-section:has(.lecture-head:not(.live)) .ls-body { flex: none; }
+  #session-view-section:has(.lecture-head:not(.live)) .ls-heat { flex: 1 1 auto; min-height: 120px; max-height: none; }
+  #session-view-section .title-edit { flex-wrap: nowrap; }
+  #session-view-section .title-edit input { flex-basis: 80px; }
+  #session-view-section .title-edit .btn { flex: none; min-height: 42px; padding-inline: 14px; }
   #session-view-section > * { grid-column: 2 / -1; }
   #session-view-section .lecture-head { position: sticky; top: 0; grid-column: 1 / -1; grid-row: 1; align-self: start; display: flex; align-items: center; flex-wrap: nowrap; height: var(--bar); margin: calc(-1 * var(--bar)) 396px 0 78px; background: none; pointer-events: none; }
   html[dir="rtl"] #session-view-section .lecture-head { margin: calc(-1 * var(--bar)) 78px 0 396px; }

@@ -144,7 +144,7 @@ async function requestOtp() {
   const email = loginEmail();
   if (!email) { byId('email-input').focus(); return setLoginMessage('Please enter your institutional email.', true); }
   const wait = Math.ceil((otpResendAt - Date.now()) / 1000);
-  if (email === otpEmail && wait > 0) return setLoginMessage(`You can request a new code in ${wait} seconds.`, true);
+  if (email === otpEmail && wait > 0) return setLoginMessage(`You can request a new code in ${wait} ${wait === 1 ? 'second' : 'seconds'}.`, true);
   const buttons = [byId('otp-request'), byId('otp-resend')];
   buttons.forEach(b => { b.disabled = true; });
   setLoginMessage('Requesting your verification code…');

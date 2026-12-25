@@ -26,16 +26,11 @@ html[dir="rtl"] .ls-nav .btn svg { transform: scaleX(-1); }
 .ls-upload > span { max-width: 52ch; margin-bottom: 8px; color: var(--ink-3); font-size: 14px; }
 .ls-error { color: var(--red); }
 
-/* Looking back while the class goes on */
-.ls-return { position: sticky; top: 0; z-index: 30; display: flex; align-items: center; justify-content: space-between; gap: 10px 16px; margin-top: 18px; padding: 10px 16px; border: 1px solid var(--marker); border-radius: var(--r); background: var(--board-2); box-shadow: var(--shadow); font-weight: 600; }
-.ls-return p { display: flex; flex-wrap: wrap; column-gap: 6px; }
-.ls-return span + span { color: var(--marker-hi); }
-@media (max-width: 1023px) { .ls-return { top: 62px; } .live-stage .ls-offline { top: 70px; } .ls-return ~ .live-stage .ls-offline { top: 142px; } }
+@media (max-width: 1023px) { .live-stage .ls-offline { top: 70px; } }
 
-/* A poll waits for this student's vote. Kept at the bottom of the screen; "Return to live" is at the top. */
+/* A poll waits for this student's vote, at the bottom of the screen. */
 .ls-vote-bar { position: sticky; bottom: max(12px, env(safe-area-inset-bottom)); z-index: 30; display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 18px; padding-block: 10px; padding-inline: 18px 10px; border: 1px solid var(--marker); border-radius: var(--r); background: var(--board-2); box-shadow: var(--shadow); font-weight: 600; }
 .poll-card { scroll-margin-top: 84px; }
-@media (max-width: 1023px) { .ls-return ~ .session-extras-grid .poll-card { scroll-margin-top: 200px; } }  /* below "Return to live", which takes up to four lines */
 /* Out of the way while somebody writes: the keyboard leaves little room. The space of the bar stays, so nothing jumps. */
 #session-view-section:has(:is(textarea:not(:placeholder-shown), select, input:not([type="checkbox"], [type="file"], :placeholder-shown)):focus) .ls-vote-bar { visibility: hidden; }
 html:has(.ls-vote-bar:not(.hidden)) { scroll-padding-bottom: 96px; }
@@ -43,7 +38,6 @@ html:has(.ls-vote-bar:not(.hidden)) #app-toast { bottom: 92px; }
 
 /* Shown over the slides while the connection is lost */
 .ls-offline { position: sticky; top: 8px; z-index: 29; width: fit-content; max-width: 100%; margin: 0 auto 12px; padding: 8px 16px; border: 1px solid var(--amber-ink); border-radius: var(--r); background: var(--board-2); color: var(--amber-ink); font-size: 14px; font-weight: 600; }
-.ls-return ~ .live-stage .ls-offline { top: 78px; }
 
 /* ---------- Question heatmap ---------- */
 

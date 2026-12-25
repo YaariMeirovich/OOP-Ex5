@@ -1,4 +1,5 @@
 """SmartClass Live: application setup. Each feature lives in its own module."""
+import hashlib
 import logging
 import re
 from contextlib import asynccontextmanager
@@ -89,12 +90,23 @@ for module in (auth, sync, courses, page, attendance, attendance_report, excepti
     app.include_router(module.router)
 
 
+def page_version() -> str:
+    """Changes with every change of the pages, so a page that stayed open knows that it is old."""
+    digest = hashlib.sha256()
+    for file in sorted(path for path in config.FRONTEND.rglob("*") if path.suffix in (".html", ".js", ".css")):
+        digest.update(file.read_bytes())
+    return digest.hexdigest()[:12]
+
+
+PAGE_VERSION = page_version()
+
+
 @app.get("/api/health", tags=["status"])
 def health():
     """Which optional services are configured. Never returns a key."""
     return {"ok": True, "demo": auth.demo(), "email": mail.ready(), "invites": bool(invites.accounts()),
             "signup": auth.open_signup(),
-            "gemini": ai.ready(), "zoom": media.zoom_ready()}
+            "gemini": ai.ready(), "zoom": media.zoom_ready(), "version": PAGE_VERSION}
 
 
 def html(name: str):

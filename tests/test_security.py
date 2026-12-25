@@ -6,7 +6,7 @@ import subprocess
 import sys
 
 from backend.classroom import media
-from backend.core import models
+from backend.core import config, models
 from backend.homework import review
 from backend.services import ai
 import pytest
@@ -146,6 +146,8 @@ def test_review_waiting_for_a_retry_starts_again(lecturer, student, monkeypatch,
 
 def test_removed_student_is_not_lost_any_more(lecturer, student, lecture):
     from backend.classroom import live
+    deck = (config.EXAMPLES / "demo.pdf").read_bytes()
+    lecturer.post(f"/api/sessions/{lecture}/slides", files={"file": ("d.pdf", deck, "application/pdf")})
     student.post(f"/api/sessions/{lecture}/lost", json={"lost": True})
     assert live.snapshot(lecture)["lecturer"]["lost_count"] == 1
     assert lecturer.delete(f"/api/courses/{COURSE}/students/{STUDENT}").status_code == 200

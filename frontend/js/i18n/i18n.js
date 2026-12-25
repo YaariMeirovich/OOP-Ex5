@@ -209,6 +209,7 @@
     'Start the lecture': 'התחילו את ההרצאה',
     'Waiting for your lecturer’s approval:': 'מחכים לאישור המרצה:',
     'This due date has passed, so every submission will be late. Publish anyway?': 'תאריך ההגשה כבר עבר. לפרסם בכל זאת?',
+    'The site was updated.': 'האתר עודכן.', 'Load the new version': 'לטעינת הגרסה החדשה',
     'Email': 'מייל', 'Try it with a test account': 'נסו עם חשבון בדיקה', 'Enter as a lecturer': 'כניסה כמרצה',
     'Enter as a student': 'כניסה כסטודנט', 'Choose another test account': 'חשבון בדיקה אחר',
     'or sign in with your email': 'או כניסה עם המייל שלכם', 'Send me a code': 'שלחו לי קוד',

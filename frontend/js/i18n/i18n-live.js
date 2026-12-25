@@ -2,7 +2,7 @@
 Object.assign((window.SC_HE = window.SC_HE || {}), {
   // ---- slides and the anonymous signal
   'Slides': 'מצגת', 'Live lecture': 'ההרצאה מתקיימת', 'Project': 'הקרנה', 'Previous': 'הקודם', 'Next': 'הבא',
-  'The slide could not be loaded': 'השקופית לא נטענה', 'Return to live': 'חזרה לשקופית של הכיתה',
+  'The slide could not be loaded': 'השקופית לא נטענה',
   "I'm lost": 'לא הבנתי', 'I understand now': 'עכשיו הבנתי',
   'Add the slides of this lecture': 'הוסיפו מצגת',
   'Choose slides': 'בחרו מצגת',
@@ -74,8 +74,7 @@ Object.assign((window.SC_HE = window.SC_HE || {}), {
 });
 
 (window.SC_HE_PATTERNS = window.SC_HE_PATTERNS || []).push(
-  [/^You are on slide (\d+)\.$/, 'אתם בשקופית $1.'],
-  [/^The class is on slide (\d+)\.$/, 'הכיתה בשקופית $1.'],
+  [/^Your note is about slide (\d+)\.$/, 'ההערה שלכם היא על שקופית $1.'],
   [/^How the same (\d+) students moved$/, 'איך השתנו התשובות של אותם $1 סטודנטים'],
   [/^Vote about slide (\d+)$/, 'הצבעה על שקופית $1'],
   [/^Answer (\d+)$/, 'תשובה $1'],

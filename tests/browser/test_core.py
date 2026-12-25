@@ -529,18 +529,25 @@ def test_demo_says_when_an_email_is_not_in_it(people):
 
 
 @pytest.mark.parametrize("hebrew", [False, True], ids=["en", "he"])
-def test_vote_now_shows_the_question_below_return_to_live(people, api, classroom, hebrew):
+def test_vote_now_shows_the_question(people, api, classroom, hebrew):
     classroom.slides()
-    api(classroom.lecturer, "POST", f"/api/sessions/{classroom.id}/slide", {"slide": 2})
     student = people("student@example.com", phone=True, hebrew=hebrew)
     open_lecture(student, classroom.id)
-    student.click(".ls-nav button >> nth=0")
-    student.wait_for_selector(".ls-return:not(.hidden)")
     for question in ("Which end does pop use?", "Which end does push use?"):
         api(classroom.lecturer, "POST", f"/api/sessions/{classroom.id}/polls", {"question": question, "options": ["Top", "Bottom"]})
-    student.wait_for_selector("#vote-bar:not(.hidden)")
+    student.wait_for_function("polls.items.length === 2")
     student.click("#vote-bar button")
     student.wait_for_selector("#vote-bar.hidden", state="attached")
     student.wait_for_timeout(700)  # the smooth scroll ends
-    question, bar = (student.locator(s).first.bounding_box() for s in ("#session-polls-list .poll-card > strong", ".ls-return"))
-    assert question["y"] >= bar["y"] + bar["height"]
+    # Nothing lies on the question: not the top bar, and not the bar with the parts of the lecture.
+    assert student.evaluate("""() => {
+        const question = document.querySelector('#session-polls-list .poll-card > strong'), at = question.getBoundingClientRect();
+        return [at.top + 3, at.bottom - 3].every(y => question.contains(document.elementFromPoint(at.left + at.width / 2, y)));
+    }""")
+
+
+def test_an_open_page_says_when_the_site_was_updated(people):
+    page = people("student@example.com")
+    page.route("**/api/health", lambda route: route.fulfill(json={"version": "another"}))
+    page.evaluate("versionCheckedAt = 0")
+    page.wait_for_selector("#new-version:not(.hidden) button")

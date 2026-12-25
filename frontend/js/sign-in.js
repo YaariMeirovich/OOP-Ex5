@@ -37,6 +37,18 @@ async function loadServerFeatures() {
   byId('video-summary-off').classList.toggle('hidden', !noAi);
 }
 
+// A page that stays open while the site is updated says so. Nothing reloads by itself, so no text is lost.
+const VERSION_CHECK_MS = 60000;
+let versionCheckedAt = Date.now();
+async function checkPageVersion() {
+  if (document.hidden || !serverFeatures.version || Date.now() - versionCheckedAt < VERSION_CHECK_MS) return;
+  versionCheckedAt = Date.now();
+  const {version} = await api('/api/health').catch(() => ({}));
+  if (version && version !== serverFeatures.version) byId('new-version').classList.remove('hidden');
+}
+setInterval(checkPageVersion, 5000);
+document.addEventListener('visibilitychange', checkPageVersion);
+
 // A public test site opens fictional accounts, some to everybody and some with a private code.
 // Everywhere else both parts stay hidden.
 function fillAccounts(id, names) {

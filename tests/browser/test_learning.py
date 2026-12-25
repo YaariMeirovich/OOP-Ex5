@@ -43,28 +43,33 @@ def test_a_question_before_and_after_a_discussion(people, api, classroom):
     students[0].wait_for_selector("text=Of the 3 who voted twice: 1 correct before, 3 after")
 
 
-def test_look_back_moves_only_that_student(people, api, server, classroom):
+def test_only_the_lecturer_moves_the_slides(people, api, server, classroom):
     classroom.slides(5)
     api(classroom.lecturer, "POST", f"/api/sessions/{classroom.id}/slide", {"slide": 3})
-    looking, other = people(STUDENTS[0], phone=True), people(STUDENTS[1], phone=True)
-    for page in (looking, other):
-        open_lecture(page, classroom.id)
-        page.wait_for_function("SCLive.view().slide === 3")
-    looking.click(".ls-nav button >> nth=0")
-    looking.wait_for_selector("#live-return")
+    student = people(STUDENTS[0], phone=True)
+    open_lecture(student, classroom.id)
+    student.wait_for_function("SCLive.view().slide === 3")
+    assert student.locator(".ls-nav button").count() == 0 and "3" in student.inner_text(".ls-position")
+    student.keyboard.press("ArrowLeft")
+    student.evaluate("SCLive.show(1)")
+    student.wait_for_timeout(300)
+    assert student.evaluate("SCLive.view().slide") == 3
+    # The class moves on while a note is written: the slide changes, and the note stays with slide 3.
+    student.click(".ls-pulse")
+    student.fill(".ls-note input", "Why the top?")
+    student.fill("#session-forum-input", "A question about this slide")
+    student.focus(".ls-note input")
     api(classroom.lecturer, "POST", f"/api/sessions/{classroom.id}/slide", {"slide": 4})
-    other.wait_for_function("SCLive.view().slide === 4")
-    looking.wait_for_selector("#live-return:has-text('The class is on slide 4.')")
-    assert looking.evaluate("SCLive.view().slide") == 2
-    assert looking.request.get(f"{server.url}/api/sessions/{classroom.id}/slides/5").status == 403  # not shown yet
-    server.stop()
-    looking.wait_for_function("!SCLive.connected")
-    server.start()
-    looking.wait_for_function("SCLive.connected", timeout=30_000)
-    assert looking.evaluate("SCLive.view().slide") == 2
-    looking.click("#live-return button")
-    looking.wait_for_function("SCLive.view().slide === 4")
-    assert looking.locator("#live-return").count() == 0
+    student.wait_for_function("SCLive.view().slide === 4")
+    assert student.input_value(".ls-note input") == "Why the top?" and student.input_value("#forum-slide") == "3"
+    student.keyboard.press("Enter")
+    student.wait_for_function("document.querySelector('.ls-note').classList.contains('hidden')")
+    assert api(student, "GET", f"/api/sessions/{classroom.id}/unclear") == {"mine": [{"slide": 3, "note": "Why the top?"}]}
+    assert student.request.get(f"{server.url}/api/sessions/{classroom.id}/slides/5").status == 403  # not shown yet
+    # After class everybody moves freely.
+    classroom.lecturer.request.post(f"{server.url}/api/sessions/{classroom.id}/close", data={"approve_mismatch": True})
+    student.click(".ls-nav button >> nth=0")
+    student.wait_for_function("SCLive.view().slide === 3")
 
 
 def test_me_too_and_question_answered(people, api, classroom):

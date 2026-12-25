@@ -30,8 +30,7 @@ def test_demo_is_ready_and_leaves_own_data_alone(tmp_path, monkeypatch):
             email = "lecturer@example.com"  # no wait, although the preparation just signed in as the same person
             code = lecturer.post("/auth/request-otp", json={"email": email}).json()["demo_code"]
             assert lecturer.post("/auth/verify-otp", json={"email": email, "code": code}).status_code == 200
-            practice = lecturer.get("/courses/CRS-101/practice").json()["questions"]
-            assert [question["kind"] for question in practice] == ["choice", "code", "text", "math"]
+            assert lecturer.get("/courses/CRS-101/practice").status_code == 403  # the training zone is for students
             # The homework is invented and says so. Its approved versions can be compared, and no AI text is made up.
             homework = lecturer.get("/courses/CRS-101/assignments").json()[0]
             assert homework["title"].startswith("Example homework (invented)")

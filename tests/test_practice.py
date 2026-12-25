@@ -63,13 +63,18 @@ def test_an_open_answer_is_compared_with_the_solution(ready, student, kind):
     assert student.post(f"{path}/self", json={"right": True}).json()["answer"]["result"] == "right"
 
 
-def test_answers_are_private_and_the_lecturer_sees_solutions(ready, student, student2, lecturer, outsider):
+def test_answers_are_private(ready, student, student2, outsider):
     question = by_kind(student)["text"]
     student.post(f"/api/practice/{question['id']}/answer", json={"text": "SECRET"})
-    assert "SECRET" not in student2.get(HERE).text and "SECRET" not in lecturer.get(HERE).text
-    assert by_kind(student2)["text"]["solution"] is None and by_kind(lecturer)["text"]["solution"]
+    assert "SECRET" not in student2.get(HERE).text and by_kind(student2)["text"]["solution"] is None
     assert outsider.get(HERE).status_code == 403
-    assert lecturer.post(f"/api/practice/{question['id']}/answer", json={"text": "x"}).status_code == 403
+
+
+def test_the_training_zone_is_only_for_students(ready, student, lecturer, gemini):
+    path = f"/api/practice/{by_kind(student)['text']['id']}"
+    calls = [lecturer.get(HERE), lecturer.post(HERE, json={}), lecturer.post(f"{path}/answer", json={"text": "x"}), lecturer.delete(path)]
+    assert [call.status_code for call in calls] == [403] * 4 and gemini.sent == []
+    assert student.delete(path).status_code == 403  # the ready questions belong to the whole course
 
 
 # ---- New questions ----
@@ -86,13 +91,10 @@ def test_a_student_makes_private_questions(ready, student, student2, gemini):
     assert student.delete(path).status_code == 200
 
 
-def test_questions_of_the_lecturer_are_for_everybody(ready, lecturer, student, gemini):
+def test_a_place_that_does_not_exist_is_dropped(ready, student, gemini):
     gemini.reply = {"questions": [new(lecture=99, slide=1)]}
-    assert lecturer.post(HERE, json={"source": "lecture", "source_id": 1, "count": 1}).status_code == 200
-    seen = student.get(HERE).json()["questions"][0]
-    assert (seen["mine"], seen["source"], seen["session_id"]) == (False, "Stacks", None)  # a place that does not exist is dropped
-    assert student.delete(f"/api/practice/{seen['id']}").status_code == 403
-    assert lecturer.delete(f"/api/practice/{seen['id']}").status_code == 200
+    seen = student.post(HERE, json={"source": "lecture", "source_id": 1, "count": 1}).json()["questions"][0]
+    assert (seen["mine"], seen["source"], seen["session_id"]) == (True, "Stacks", None)
 
 
 def test_only_the_wanted_kind_and_source(ready, lecturer, student, gemini):
@@ -144,5 +146,7 @@ def test_a_photo_of_the_notebook(ready, student, gemini, db):
     assert seen.json()["answer"]["result"] == "right" and seen.json()["solution"]
     assert gemini.sent[0][1]["inline_data"]["mime_type"] == "image/jpeg"
     assert [column.name for column in models.PracticeAnswer.__table__.columns if "photo" in column.name] == []  # it is not kept
-    assert student.post(f"/api/practice/{questions['text']['id']}/photo", files=photo).status_code == 400
+    assert student.post(f"/api/practice/{questions['text']['id']}/photo", files=photo, data={"text": "See the drawing"}).json()["answer"]["text"] == "See the drawing"
+    assert "See the drawing" in gemini.sent[1][0]["text"]
+    assert student.post(f"/api/practice/{questions['code']['id']}/photo", files=photo).status_code == 400
     assert student.post(f"/api/practice/{questions['math']['id']}/photo", files={"file": ("a.png", b"x", "image/png")}).status_code == 422

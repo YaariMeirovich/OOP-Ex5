@@ -210,8 +210,8 @@ def test_visitors_use_a_small_amount_of_ai(stage, monkeypatch):
     photos = [("files", ("room.jpg", picture.getvalue(), "image/jpeg"))] * 3
     send = lambda: teacher.post(f"/api/sessions/{lecture}/photos", files=photos, data={"consent": "true"})
     assert send().json()["median"] == 21
-    assert teacher.get(f"{HERE}/practice").json()["can_create"] is True
-    assert learner.post(f"{HERE}/practice", json={"kinds": ["text"], "count": 1}).status_code == 200
+    assert learner.get(f"{HERE}/practice").json()["can_create"] is True
+    assert learner.post(f"{HERE}/practice", json={"kind": "text", "count": 1}).status_code == 200
     assert send().status_code == 429 and learner.get(f"{HERE}/practice").json()["can_create"] is False
 
 

@@ -232,7 +232,7 @@ Documentation: 15%"></textarea><span class="hint needs-ai">The AI suggests feedb
       </form>
     </section>
 
-      <section class="panel" aria-labelledby="course-assignments-heading">
+      <section id="course-assignments" class="panel" aria-labelledby="course-assignments-heading">
         <div class="panel-top"><h2 id="course-assignments-heading">Assignments</h2><button id="btn-create-assignment" class="btn btn-quiet btn-sm hidden" type="button" onclick="openCreateAssignmentUI()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>New assignment</button></div>
         <div id="assignments-list" class="course-assignments-list"></div>
       </section>
@@ -293,8 +293,11 @@ Documentation: 15%"></textarea><span class="hint needs-ai">The AI suggests feedb
       <section id="live-stage" class="live-stage hidden" aria-label="Slides"></section>
 
       <!-- One tab at a time. Which tabs there are depends on the role and on whether the lecture is live: SESSION_TABS in app.js -->
-      <nav class="session-tabs" role="tablist" aria-label="Parts of the lecture"><button type="button" role="tab" id="tab-unclear" data-tab="unclear" onclick="setSessionTab('unclear')">Not understood</button><button type="button" role="tab" id="tab-attendance" data-tab="attendance" onclick="setSessionTab('attendance')">Attendance</button><button type="button" role="tab" id="tab-forum" data-tab="forum" onclick="setSessionTab('forum')">Questions</button><button type="button" role="tab" id="tab-polls" data-tab="polls" onclick="setSessionTab('polls')">Polls</button><button type="button" role="tab" id="tab-summary" data-tab="summary" onclick="setSessionTab('summary')">Summary</button></nav>
+      <nav class="session-tabs" role="tablist" aria-label="Parts of the lecture"><button type="button" role="tab" id="tab-unclear" data-tab="unclear" onclick="setSessionTab('unclear')">Not understood</button><button type="button" role="tab" id="tab-attendance" data-tab="attendance" onclick="setSessionTab('attendance')">Attendance</button><button type="button" role="tab" id="tab-forum" data-tab="forum" onclick="setSessionTab('forum')">Questions</button><button type="button" role="tab" id="tab-polls" data-tab="polls" onclick="setSessionTab('polls')">Polls</button><button type="button" role="tab" id="tab-summary" data-tab="summary" onclick="setSessionTab('summary')">Summary</button><button type="button" role="tab" id="tab-practice" data-tab="practice" onclick="setSessionTab('practice')">Practice</button><button type="button" role="tab" id="tab-work" data-tab="work" onclick="setSessionTab('work')">Assignments</button></nav>
       <div class="session-extras-grid">
+        <!-- For students: the practice and the assignments of the course, moved here by showCourseParts in app.js -->
+        <section class="session-extra-card" data-panel="practice" role="tabpanel"></section>
+        <section class="session-extra-card" data-panel="work" role="tabpanel"></section>
         <section class="session-extra-card" data-panel="unclear" role="tabpanel"><h3>What was not understood</h3><div id="unclear-box"></div></section>
         <section class="session-extra-card session-attendance" data-panel="attendance" role="tabpanel">
       <section id="lecturer-active-tools" class="tool-panel sc-live-tools hidden">
@@ -514,6 +517,7 @@ Documentation: 15%"></textarea><span class="hint needs-ai">The AI suggests feedb
       </form>
     </section>
   </div>
+  <div id="new-version" class="new-version hidden" role="status"><span>The site was updated.</span><button type="button" class="btn btn-sm" onclick="location.reload()">Load the new version</button></div>
   <div id="submit-assignment-overlay" class="join-overlay hidden" role="presentation" onclick="if(event.target===this)closeSubmitPopup()">
     <section class="join-dialog submit-dialog" role="dialog" aria-modal="true" aria-labelledby="submit-popup-title">
       <button class="join-x" type="button" aria-label="Close" onclick="closeSubmitPopup()">×</button>

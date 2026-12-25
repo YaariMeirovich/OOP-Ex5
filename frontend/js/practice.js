@@ -1,8 +1,8 @@
-/* The practice area of a course: one question at a time, and each kind of question has its own way to answer it.
-   choice: buttons. code: an editor. text: a text field. math: a photo of the notebook, or a text. */
+/* The practice area of a course, for students: one question at a time, and each kind of question has its own way to answer it.
+   choice: buttons. code: a code window. text: a text field. math: a text field with signs. Text and math also take a picture. */
 (function () {
   const box = byId('practice'), body = makeNode('div', 'pr-body');
-  const heading = makeNode('h2', '', 'Practice'), add = makeButton('btn btn-quiet btn-sm hidden', 'New questions', () => { creating = !creating; draw(); });
+  const heading = makeNode('h2', '', 'Practice zone'), add = makeButton('btn btn-quiet btn-sm hidden', 'New questions', () => { creating = !creating; draw(); });
   const top = makeNode('div', 'panel-top');
   heading.id = 'practice-heading';
   top.append(heading, add);
@@ -11,12 +11,11 @@
   const KINDS = {any: 'Mixed', choice: 'Multiple choice', code: 'Code', text: 'Open question', math: 'Math'};
   const RESULTS = {right: '✓ Right', partly: 'Partly right', wrong: 'Not yet'};
   let data = null, course = null, current = null, creating = false, busy = false, again = null;
-  const drafts = new Map();  // answers that were typed and not sent
-  const staff = () => currentUser?.role === 'lecturer';
+  const drafts = new Map(), pictures = new Map();  // answers that were typed or chosen, and not sent
   const path = () => `/api/courses/${encodeURIComponent(course)}/practice`;
 
   async function load() {
-    if (!currentCourseId) return;
+    if (!currentCourseId || currentUser?.role !== 'student') return;
     if (course !== currentCourseId) { course = currentCourseId; data = null; current = null; creating = false; again = null; body.replaceChildren(); }
     const wanted = course;
     try {
@@ -38,7 +37,6 @@
     const parts = [];
     if (creating) parts.push(newForm());
     if (!list.length && !creating) parts.push(empty());
-    else if (staff()) parts.push(...list.map(lecturerRow));
     else if (list.length) parts.push(steps(list), card(list.find(question => question.id === current)));
     body.replaceChildren(...parts);
   }
@@ -46,9 +44,8 @@
   function empty() {
     const note = makeNode('div', 'pr-empty');
     if (data.can_create && data.sources.length) {
-      note.append(makeNode('p', '', staff() ? 'The AI writes questions from your slides and assignments. Students practice them here.' : 'The AI writes practice questions for you, from the slides and the assignments of this course.'),
+      note.append(makeNode('p', '', 'The AI writes practice questions for you, from the slides and the assignments of this course.'),
         makeButton('btn btn-ink', 'Write questions for me', () => { creating = true; draw(); }));
-      if (staff()) note.lastChild.textContent = 'Write questions';
     } else note.append(makeNode('p', 'course-empty', data.can_create ? 'There are no slides or assignments in this course yet.' : 'No practice questions yet.'));
     return note;
   }
@@ -96,26 +93,12 @@
     finally { busy = false; buttons.forEach(button => { button.disabled = false; }); }
   }
 
-  /* ---- Lecturer: the questions that every student gets ---- */
-  function lecturerRow(question) {
-    const row = makeNode('details', 'pr-row'), line = makeNode('summary');
-    line.append(userText('strong', '', question.question), makeNode('span', 'pr-kind', KINDS[question.kind]));
-    row.append(line);
-    if (question.options) {
-      const list = makeNode('ul');
-      question.options.forEach((text, index) => list.append(userText('li', index === question.correct_option ? 'right' : '', text)));
-      row.append(list);
-    }
-    if (question.solution) row.append(solutionOf(question));
-    row.append(makeButton('btn btn-quiet btn-sm row-remove', 'Remove', () => remove(question, row)));
-    return row;
-  }
   async function remove(question, node) {
     if (!confirm('Remove this question?')) return;
     if (await work(node, () => api(`/api/practice/${question.id}`, {method: 'DELETE'}))) { data = null; await load(); }
   }
 
-  /* ---- Student: one question ---- */
+  /* ---- One question ---- */
   function steps(list) {
     const bar = makeNode('nav', 'pr-steps');
     bar.setAttribute('aria-label', 'Practice questions');
@@ -161,6 +144,7 @@
     data.questions = data.questions.map(question => (question.id === fresh.id ? fresh : question));
     again = null;
     drafts.delete(fresh.id);
+    pictures.delete(fresh.id);
     draw();
     focusIfLost(body.querySelector('.pr-result'));
   }
@@ -181,18 +165,22 @@
     check.type = 'submit';
     form.addEventListener('submit', event => {
       event.preventDefault();
-      if (field.value.trim()) send(form, question, 'answer', {json: {text: field.value}});
+      const picture = pictures.get(question.id);
+      if (picture) {
+        const photo = new FormData();
+        photo.append('file', picture);
+        photo.append('text', field.value);
+        send(form, question, 'photo', {form: photo});
+      } else if (field.value.trim()) send(form, question, 'answer', {json: {text: field.value}});
       else field.focus();
     });
     if (question.kind === 'code') form.append(codeEditor(field));
-    else if (question.kind === 'math' && data.can_create) {
-      form.append(photoButton(question, form), makeNode('p', 'or-line', ''), field);
-      form.children[1].append(makeNode('span', '', 'or type the answer'));
+    else {
       field.dir = 'auto';
-    } else {
-      if (question.kind === 'math') form.append(makeNode('p', 'sc-hint', 'Solve it in your notebook. Then type your final answer.'));
-      field.dir = 'auto';
+      field.placeholder = 'Write your answer here';
+      if (question.kind === 'math') form.append(mathKeys(field));
       form.append(field);
+      if (data.can_create) form.append(pictureBox(question, form));
     }
     form.append(check);
     return form;
@@ -200,7 +188,12 @@
 
   // Line numbers, a fixed-width font, Tab for an indent, and Enter keeps the indent of the line.
   function codeEditor(field) {
-    const editor = makeNode('div', 'pr-editor'), numbers = makeNode('div', 'pr-lines');
+    const editor = makeNode('div', 'pr-editor'), numbers = makeNode('div', 'pr-lines'), bar = makeNode('div', 'pr-window');
+    bar.append(makeNode('span', '', 'Code window'), makeButton('pr-wide', 'Larger window', () => {
+      const wide = editor.classList.toggle('is-large');
+      bar.lastChild.textContent = wide ? 'Smaller window' : 'Larger window';
+      field.focus();
+    }));
     Object.assign(field, {dir: 'ltr', spellcheck: false, autocapitalize: 'off', wrap: 'off'});
     editor.dir = 'ltr';
     numbers.setAttribute('aria-hidden', 'true');
@@ -220,25 +213,52 @@
       }
       if (event.key !== 'Tab') leave = false;
     });
-    editor.append(numbers, field);
+    editor.append(bar, numbers, field);
     count();
     return editor;
   }
 
-  function photoButton(question, form) {
-    const holder = makeNode('div', 'pr-photo'), input = makeNode('input', 'sr-file');
+  // A picture of the notebook or a screenshot: chosen, dropped on the answer, or pasted. It waits beside the text until it is sent.
+  function pictureBox(question, form) {
+    const holder = makeNode('div', 'pr-photo'), input = makeNode('input', 'sr-file'), shown = makeNode('div', 'pr-picture hidden'), image = makeNode('img');
     Object.assign(input, {type: 'file', accept: 'image/jpeg,image/png,image/webp', tabIndex: -1});
-    input.setAttribute('aria-label', 'Photo of your notebook');
-    input.addEventListener('change', () => {
-      if (!input.files[0]) return;
-      const photo = new FormData();
-      photo.append('file', input.files[0]);
-      send(form, question, 'photo', {form: photo});
-      input.value = '';
-    });
-    holder.append(makeButton('btn btn-marker', 'Photograph your notebook', () => input.click()), input,
-      makeNode('p', 'sc-hint', 'The photo is sent to Gemini for checking and is not saved.'));
+    input.setAttribute('aria-label', 'A picture of your answer');
+    image.alt = SC_I18N.t('Your picture');
+    const pick = file => {
+      if (file && !/^image\/(jpeg|png|webp)$/.test(file.type)) return showToast('Choose a JPG, PNG or WebP picture.', true);
+      if (file) pictures.set(question.id, file); else pictures.delete(question.id);
+      URL.revokeObjectURL(image.src);
+      image.src = file ? URL.createObjectURL(file) : '';
+      shown.classList.toggle('hidden', !file);
+      choose.classList.toggle('hidden', Boolean(file));
+    };
+    const choose = makeButton('btn btn-quiet', 'Add a photo of your notebook or a screenshot', () => input.click());
+    shown.append(image, makeButton('btn btn-quiet btn-sm row-remove', 'Remove the picture', () => { pick(null); choose.focus(); }));
+    input.addEventListener('change', () => { if (input.files[0]) pick(input.files[0]); input.value = ''; });
+    form.addEventListener('paste', event => { const file = event.clipboardData.files[0]; if (file) { event.preventDefault(); pick(file); } });
+    form.addEventListener('dragover', event => event.preventDefault());
+    form.addEventListener('drop', event => { const file = event.dataTransfer.files[0]; if (file) { event.preventDefault(); pick(file); } });
+    holder.append(choose, input, shown, makeNode('p', 'sc-hint', 'You can also paste a screenshot here. The picture is sent to Gemini for checking and is not saved.'));
+    if (pictures.has(question.id)) pick(pictures.get(question.id));
     return holder;
+  }
+
+  // Signs that are hard to find on a keyboard.
+  function mathKeys(field) {
+    const bar = makeNode('div', 'pr-signs');
+    bar.setAttribute('role', 'group');
+    bar.setAttribute('aria-label', 'Math signs');
+    bar.dir = 'ltr';
+    for (const sign of ['√', 'x²', '·', '÷', '≤', '≥', '≠', '±', 'π', '∞', '∑', '∫', '→']) {
+      const button = makeButton('pr-sign', sign, () => {
+        field.setRangeText(sign === 'x²' ? '²' : sign, field.selectionStart, field.selectionEnd, 'end');
+        field.dispatchEvent(new Event('input'));
+        field.focus();
+      });
+      button.setAttribute('data-no-translate', '');
+      bar.append(button);
+    }
+    return bar;
   }
 
   function result(question) {
@@ -275,5 +295,6 @@
   }
 
   document.addEventListener('sc:course', load);
+  document.addEventListener('sc:tab', ({detail}) => { if (detail.name === 'practice') load(); });
   document.addEventListener('sc:course-tab', ({detail}) => { if (detail.name === 'practice' && data) load(); });
 }());

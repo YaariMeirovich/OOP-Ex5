@@ -126,20 +126,15 @@ window.SCLive = (() => {
   let id = null, connection = null, connected = false, state = null, mover = null;
   let last = {}, announced = '', parts = null, shape = '', zoomReady = false;
   let marks = new Map();  // the slides this student did not understand: {slide: note}
-  // The slide this person chose to look at. null = follow the class (or slide 1 after class).
+  // The slide this person chose to look at after class. During class everybody follows the lecturer.
   let browsing = null;
 
   const announce = (name, detail) => document.dispatchEvent(new CustomEvent(name, {detail}));
   const staff = () => currentUser?.role === 'lecturer';
   const classSlide = () => mover.wanted || state.slide;
-  // During class students can look back, but not at slides the class has not seen yet.
-  const furthest = () => state.is_active && !staff() ? Math.max(state.max_slide || 0, state.slide) : state.slide_count;
-  const lookingBack = () => Boolean(state?.is_active && state.slide_count && !staff() && browsing && browsing !== state.slide);
   const slideNow = () => !state?.slide_count ? 0
-    : !state.is_active ? Math.min(browsing || 1, state.slide_count)
-    : staff() || !browsing ? classSlide() : Math.min(browsing, furthest());
-  // Somebody writing a question or a note keeps the slide they write about.
-  const writing = () => byId('session-forum-input').value.trim() !== '' || Boolean(document.activeElement?.closest('.ls-note')?.elements.note.value.trim());
+    : state.is_active ? classSlide() : Math.min(browsing || 1, state.slide_count);
+  const writingNote = () => Boolean(document.activeElement?.closest('.ls-note')?.elements.note.value.trim());
 
   function open(sessionId) {
     close();
@@ -167,7 +162,6 @@ window.SCLive = (() => {
 
   function close() {
     if (state) last = {id, slide: slideNow()};
-    byId('live-return')?.remove();
     connection?.stop();
     Object.assign(byId('live-stage'), {className: 'live-stage hidden'}).replaceChildren();
     id = connection = state = mover = browsing = parts = null;
@@ -190,14 +184,11 @@ window.SCLive = (() => {
     if (message.type !== 'state') return;
     const prev = state;
     const {type, ...next} = message;
-    if (prev && prev.slide !== next.slide) {
-      if (!staff() && next.is_active && !browsing && prev.slide_count && writing()) browsing = prev.slide;
-    }
     // When the lecture ends the page opens again: stay on the slide that was on screen.
-    if (prev?.is_active && !next.is_active && !browsing && prev.slide_count) browsing = prev.slide;
+    if (prev?.is_active && !next.is_active && prev.slide_count) browsing = prev.slide;
     if (!prev && !next.is_active && !browsing && last.id === id) browsing = last.slide;
     state = next;
-    if (state.is_active && browsing === state.slide) browsing = null;  // the class is here again
+    if (state.is_active) browsing = null;
     mover.confirmed(state.slide);
     draw();
     announce('sc:state', {state, prev});
@@ -209,39 +200,40 @@ window.SCLive = (() => {
     else { goHome(); showToast('You no longer have access to this lecture.', true); }
   }
 
-  const slideOfMark = () => state.slide_count ? slideNow() : 0;
   function setMark({slide, lost, note}) { if (lost) marks.set(slide, note || ''); else marks.delete(slide); }
 
   // ---- Drawing: the stage is built once per situation, then only its numbers and image change ----
   function draw() {
     const box = byId('live-stage');
     const live = Boolean(state?.is_active), slides = Boolean(state?.slide_count);
-    const useful = state && (live || slides || staff());
+    const useful = state && (slides || staff());  // without slides a student has nothing to follow or to mark here
     box.classList.toggle('hidden', !useful);
-    if (!useful) return;
+    if (!useful) { if (state) tellView({slide: 0, live}); return; }
     const wanted = JSON.stringify([id, staff(), live, slides]);
     if (shape !== wanted) { shape = wanted; parts = build(live, slides); box.replaceChildren(...parts.nodes); }
     const slide = slideNow();
     if (slides) {
       showSlideImage(parts.image, slideUrl(id, slide), `Slide ${slide}`);
-      if (slide < furthest()) new Image().src = slideUrl(id, slide + 1);
+      if (slide < (state.is_active && !staff() ? state.max_slide || 0 : state.slide_count)) new Image().src = slideUrl(id, slide + 1);
       const position = `Slide ${slide} of ${state.slide_count}`;
       if (parts.said !== position) { parts.said = position; parts.position.textContent = position; }  // read aloud only when it changes
-      if (parts.back) { setEnd(parts.back, slide <= 1); setEnd(parts.next, slide >= furthest()); }
+      if (parts.back) { setEnd(parts.back, slide <= 1); setEnd(parts.next, slide >= state.slide_count); }
     }
     if (parts.lost) drawLost();
     parts.offline?.classList.toggle('hidden', connected);
-    drawReturnBar(slide);
     if (parts.pulse) drawMark();
     drawZoom(live);
-    const view = {slide, live: Boolean(live && !lookingBack())};
+    tellView({slide, live});
+  }
+
+  function tellView(view) {
     if (announced !== JSON.stringify(view)) { announced = JSON.stringify(view); announce('sc:view', view); }
   }
 
   function drawLost() {
-    parts.lost.textContent = String(state.lost_count);
-    parts.lostWho.textContent = state.lost_count === 1 ? 'student did not understand this slide' : 'students did not understand this slide';
-    parts.lostOf.textContent = `${state.online} online`;
+    parts.lost.textContent = `${state.lost_percent}%`;
+    parts.lostWho.textContent = 'of the class did not understand this slide';
+    parts.lostOf.textContent = `${state.lost_count} of ${state.class_size}`;
     parts.lostBox.classList.toggle('has-lost', state.lost_count > 0);
     const signature = JSON.stringify(state.lost_notes);
     if (parts.notes.dataset.signature === signature) return;
@@ -250,35 +242,17 @@ window.SCLive = (() => {
   }
 
   function drawMark() {
-    const slide = slideOfMark(), lost = marks.has(slide), note = marks.get(slide) || '';
+    const slide = slideNow(), lost = marks.has(slide), note = marks.get(slide) || '';
     parts.pulse.classList.toggle('on', lost);  // the words of the button say it, so no second state is read aloud
     parts.pulse.textContent = lost ? 'I understand now' : "I'm lost";
-    parts.note.classList.toggle('hidden', !lost);
-    const said = !lost ? '' : note ? '✓ Your lecturer sees your note, without your name.' : '✓ Your lecturer sees it, without your name.';
+    // The class moves on, and a note that is being written stays with the slide it is about.
+    const held = writingNote() ? parts.noteSlide : slide, late = held !== slide;
+    parts.noteSlide = held;
+    parts.note.classList.toggle('hidden', !lost && !late);
+    const said = late ? `Your note is about slide ${held}.` : !lost ? '' : note ? '✓ Your lecturer sees your note, without your name.' : '✓ Your lecturer sees it, without your name.';
     if (parts.markSaid !== said) parts.pulseNote.textContent = parts.markSaid = said;
     const field = parts.note.elements.note, key = `${slide}:${lost}:${note}`;
-    if (parts.note.dataset.key !== key) { parts.note.dataset.key = key; field.value = note; }
-  }
-
-  // Sits above the whole lecture page, so it stays in sight while reading questions or notes below.
-  function drawReturnBar(slide) {
-    let bar = byId('live-return');
-    if (!lookingBack()) {
-      if (bar?.contains(document.activeElement)) parts.back?.focus();
-      bar?.remove();
-      return;
-    }
-    if (!bar) {
-      bar = makeNode('div', 'ls-return');
-      bar.id = 'live-return';
-      const text = makeNode('p');
-      text.append(makeNode('span'), makeNode('span'));
-      bar.append(text, makeButton('btn btn-marker btn-sm', 'Return to live', () => { browsing = null; draw(); }));
-      byId('live-stage').before(bar);
-    }
-    const [mine, theirs] = bar.querySelectorAll('span');
-    mine.textContent = `You are on slide ${slide}.`;
-    theirs.textContent = connected ? `The class is on slide ${state.slide}.` : 'Connection lost.';
+    if (!late && parts.note.dataset.key !== key) { parts.note.dataset.key = key; field.value = note; }
   }
 
   // aria-disabled keeps the keyboard focus on the button at the first and last slide.
@@ -309,13 +283,14 @@ window.SCLive = (() => {
       made.position.setAttribute('aria-live', 'polite');
       made.back = iconButton('btn btn-quiet', 'back', 'Previous', () => step(-1));
       made.next = iconButton('btn btn-quiet', 'next', 'Next', () => step(1), true);
-      nav.append(made.back, made.position, made.next);
+      // During class only the lecturer moves the slides.
+      if (live && !staff()) { made.back = made.next = null; nav.append(made.position); } else nav.append(made.back, made.position, made.next);
       // The lecturer moves the slides all the time, so on a laptop the buttons stand above the slide, always in sight.
       main.append(...(live && staff() ? [nav, board] : [board, nav]));
       body.appendChild(main);
     } else if (staff()) body.appendChild(uploadBox(live));
 
-    if (live) {
+    if (live && slides) {
       const side = makeNode('div', 'ls-side');
       if (staff()) {
         made.lostBox = makeNode('div', 'ls-lost');
@@ -326,7 +301,7 @@ window.SCLive = (() => {
         made.lostBox.append(made.lost, made.lostWho, made.lostOf);
         side.append(made.lostBox, made.notes);
       } else {
-        made.pulse = makeButton('btn btn-lg ls-pulse', '', () => sendMark(!marks.has(slideOfMark())));
+        made.pulse = makeButton('btn btn-lg ls-pulse', '', () => sendMark(!marks.has(slideNow())));
         made.pulseNote = makeNode('p', 'ls-pulse-note');
         made.pulseNote.setAttribute('aria-live', 'polite');
         made.ask = makeButton('btn btn-lg btn-quiet ls-ask', 'Ask a question', () => { setSessionTab('forum'); byId('session-forum-input').focus(); });
@@ -352,7 +327,7 @@ window.SCLive = (() => {
     form.append(field, send);
     form.addEventListener('submit', event => {
       event.preventDefault();
-      if (field.value.trim()) sendMark(true, field.value.trim());
+      if (field.value.trim()) sendMark(true, field.value.trim(), parts.noteSlide);
       else field.focus();
     });
     return form;
@@ -420,36 +395,35 @@ window.SCLive = (() => {
     draw();
   }
 
-  /* Links (practice, what was not understood) open a slide. They never move the class: for the lecturer of a
-     live lecture this does nothing. It may be called before the first state has arrived. */
+  /* Links (practice, what was not understood) open a slide. During a live lecture the slide is the
+     one the lecturer shows, so this does nothing. It may be called before the first state has arrived. */
   function show(slide) {
-    if (!id || !(slide > 0) || (state?.is_active && staff())) return;
+    if (!id || !(slide > 0) || state?.is_active) return;
     browsing = Number(slide);
-    if (state?.is_active && browsing === state.slide) browsing = null;
     if (state) draw();
   }
 
   // ---- Actions ----
   function step(by) {
     const target = slideNow() + by;
-    if (!state?.slide_count || target < 1 || target > furthest()) return;
-    if (state.is_active && staff()) { mover.go(target); return; }
-    browsing = state.is_active && target === state.slide ? null : target;
+    if (!state?.slide_count || target < 1 || target > state.slide_count || (state.is_active && !staff())) return;
+    if (state.is_active) { mover.go(target); return; }
+    browsing = target;
     if (forum.slide) filterForumBySlide(target);
     draw();
   }
 
   let sending = false;
-  async function sendMark(lost, note) {
+  async function sendMark(lost, note, slide = slideNow()) {
     if (sending) return;
     sending = true;
-    const session = id, slide = slideOfMark();
+    const session = id;
     try {
       const mark = await api(`/api/sessions/${session}/lost`, {method: 'POST', json: {lost, slide, ...(note === undefined ? {} : {note})}});
       if (id !== session) return;
       setMark(mark);
+      if (note) document.activeElement?.closest('.ls-note') && document.activeElement.blur();
       draw();
-      if (note) parts.note.elements.note.blur();
     } catch (error) { showToast(error.message, true); }
     finally { sending = false; }
   }

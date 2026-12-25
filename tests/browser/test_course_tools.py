@@ -1,4 +1,5 @@
 """The parts of a course around the lecture: slides that were not understood, practice, the course page and joining by email."""
+import base64
 import contextlib
 import json
 import sqlite3
@@ -8,6 +9,7 @@ import pytest
 
 from tests.browser.conftest import COURSE, open_lecture, sideways
 
+PICTURE = base64.b64decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==")
 SYLLABUS = """Weekly plan
 Week 1: Stacks
 Week 2: Queues
@@ -52,7 +54,9 @@ def test_a_slide_that_was_not_understood_reaches_the_lecturer(people, api, class
     student.fill(".ls-note input", "What does pop return?")
     student.click(".ls-note button")
     lecturer.wait_for_selector(".ls-notes li:has-text('What does pop return?')")
-    assert "2" in lecturer.inner_text(".ls-lost") and "Noa" not in lecturer.inner_text("#live-stage")
+    size = api(lecturer, "GET", f"/api/sessions/{classroom.id}/unclear")["class_size"]
+    share = f"{round(200 / size)}%"
+    assert share in lecturer.inner_text(".ls-lost") and "Noa" not in lecturer.inner_text("#live-stage")
     assert sideways(student) <= 0
     lecturer.click("#btn-end-lecture")
     # After the lecture this is the first thing the lecturer sees. There is no AI here, so no topics are invented.
@@ -60,7 +64,7 @@ def test_a_slide_that_was_not_understood_reaches_the_lecturer(people, api, class
     row.wait_for()
     assert lecturer.get_attribute("#tab-unclear", "aria-selected") == "true"
     assert row.count() == 1 and "What does pop return?" in row.inner_text()
-    assert ("2 סטודנטים" if hebrew else "2 students") in row.inner_text()
+    assert share in row.inner_text() and (f"2 מתוך {size}" if hebrew else f"2 of {size}") in row.inner_text()
     assert lecturer.locator(".un-report").count() == 0 and "Noa" not in lecturer.inner_text("#unclear-box")
     row.locator(".un-links button").first.click()
     lecturer.wait_for_function("SCLive.view().slide === 3")
@@ -103,7 +107,7 @@ def test_every_kind_of_question_has_its_own_way_to_answer(people, questions):
     assert phone.locator(".pr-step.right").count() == 2 and sideways(phone) <= 0
 
 
-def test_a_math_question_offers_the_camera_when_the_ai_can_check(people, questions):
+def test_a_math_answer_takes_signs_text_and_a_picture(people, questions):
     phone = people("student@example.com", phone=True, hebrew=True)
 
     def with_ai(route):
@@ -113,7 +117,42 @@ def test_a_math_question_offers_the_camera_when_the_ai_can_check(people, questio
     open_tab(phone, "practice")
     phone.click(".pr-step >> nth=3")
     phone.wait_for_selector(".pr-photo button:has-text('צילום')")
-    assert phone.is_visible(".pr-answer textarea") and sideways(phone) <= 0
+    phone.fill(".pr-answer textarea", "3")
+    phone.click(".pr-sign:has-text('≤')")
+    assert phone.input_value(".pr-answer textarea") == "3≤"
+    phone.set_input_files(".pr-photo input[type=file]", {"name": "page.png", "mimeType": "image/png", "buffer": PICTURE})
+    phone.wait_for_selector(".pr-picture:not(.hidden) img")
+    phone.click(".pr-step >> nth=0")
+    phone.click(".pr-step >> nth=3")
+    phone.wait_for_selector(".pr-picture img")  # both wait for the student
+    assert phone.input_value(".pr-answer textarea") == "3≤" and sideways(phone) <= 0
+    sent = []
+    phone.route("**/photo", lambda route: sent.append(route.request.post_data_buffer) or route.abort())
+    phone.click(".pr-answer button[type=submit]")
+    phone.wait_for_function("document.querySelector('#app-toast')?.classList.contains('show')")
+    assert PICTURE in sent[0] and "3≤".encode() in sent[0]
+
+
+def test_the_training_zone_is_in_the_bar_of_the_lecture_for_students_only(people, classroom, questions):
+    phone = people("student@example.com", phone=True)
+    open_lecture(phone, classroom.id)
+    assert not phone.is_visible("#live-stage")  # no slides: no slide area and no "I'm lost"
+    phone.click("#tab-practice")
+    phone.click("#practice .pr-option:has-text('The top')")
+    phone.wait_for_selector("#practice .pr-result.right")
+    phone.click("#tab-work")
+    phone.wait_for_selector("#course-assignments h2")
+    phone.wait_for_selector("#assignments-list > *")
+    assert sideways(phone) <= 0
+    phone.click("#session-header .crumb")
+    phone.click("#course-tabs [data-go=practice]")
+    phone.wait_for_selector("#practice .pr-card")
+    lecturer = classroom.lecturer
+    open_lecture(lecturer, classroom.id)
+    assert not lecturer.is_visible("#tab-practice")
+    lecturer.click("#session-header .crumb")
+    lecturer.wait_for_selector("#course-tabs [data-go=work]")
+    assert not lecturer.is_visible("#course-tabs [data-go=practice]")
 
 
 @pytest.mark.parametrize("hebrew", [False, True], ids=["en", "he"])

@@ -263,11 +263,7 @@ function goHome(comesBack = false) {
 }
 
 async function openCourseView(courseId, title, description = '') {
-  if (currentCourseId !== courseId || byId('assignments-list').dataset.courseId !== courseId) {
-    ['live-sessions-list', 'past-sessions-list', 'assignments-list'].forEach(id => byId(id).replaceChildren());
-    byId('assignments-list').dataset.courseId = courseId;
-    delete byId('assignments-list').dataset.signature;
-  }
+  prepareCourseLists(courseId);
   currentCourseId = courseId;
   currentSessionId = null;
   currentAssignmentId = null;
@@ -283,6 +279,8 @@ async function openCourseView(courseId, title, description = '') {
   byId('course-view-section').dataset.role = currentUser.role;
   byId('course-code').classList.toggle('hidden', !isLecturer);
   document.querySelector('#course-tabs [data-go="students"]').classList.toggle('hidden', !isLecturer);
+  document.querySelector('#course-tabs [data-go="practice"]').classList.toggle('hidden', isLecturer);
+  showCourseParts(false);
   if (tabOfCourse !== courseId) showCourseTab('lectures');
   tabOfCourse = courseId;
   showLiveLecture(null);
@@ -291,6 +289,21 @@ async function openCourseView(courseId, title, description = '') {
   announceCourse();
   await Promise.all([loadRealSessionsForCourse(), loadAssignmentsForCourse(), loadCourseStudents(), loadJoinRequests(), verifyCurrentCourseAccess()]);
   await markCourseNotificationsRead(courseId);
+}
+
+// A student finds the practice and the assignments of the course also in the bar of a lecture.
+function showCourseParts(inLecture) {
+  for (const [id, name] of [['practice', 'practice'], ['course-assignments', 'work']]) {
+    const place = document.querySelector(inLecture ? `.session-extras-grid [data-panel="${name}"]` : `.course-place[data-place="${name}"]`);
+    if (byId(id).parentElement !== place) place.append(byId(id));
+  }
+}
+// Empties the lists when another course comes to the screen.
+function prepareCourseLists(courseId) {
+  if (byId('assignments-list').dataset.courseId === courseId) return;
+  ['live-sessions-list', 'past-sessions-list', 'assignments-list'].forEach(id => byId(id).replaceChildren());
+  byId('assignments-list').dataset.courseId = courseId;
+  delete byId('assignments-list').dataset.signature;
 }
 
 // One part of the course at a time. Coming back to the same course opens the part that was on the screen.
@@ -772,6 +785,7 @@ function openSessionView(sessionId, isActive) {
   setLectureTitle(null);
   byId('btn-rename-lecture').classList.toggle('hidden', currentUser.role !== 'lecturer');
   byId('session-course-name').textContent = currentCourseTitle || '';
+  if (currentUser.role === 'student') { prepareCourseLists(currentCourseId); showCourseParts(true); }
   const tabs = SESSION_TABS[currentUser.role][isActive ? 'live' : 'after'];
   showSessionTabs(tabs);
   // Whoever is writing a question when the lecture ends stays with it.
@@ -1042,7 +1056,7 @@ async function refreshCurrentView(manual = false) {
     ]);
     else if (atSession) await Promise.all([
       refreshSessionStatus(), loadSessionForum(), loadSessionPolls(),
-      currentUser.role === 'lecturer' ? loadLecturerLiveState() : Promise.resolve()
+      currentUser.role === 'lecturer' ? loadLecturerLiveState() : activeSessionTab() === 'work' ? loadAssignmentsForCourse() : null
     ]);
     else if (!byId('assignment-view-section').classList.contains('hidden')) {
       if (!(await verifyCurrentAssignmentExists())) return;
@@ -1190,7 +1204,7 @@ function updateSideNav() {
 // What this person can open now, the first one first.
 const SESSION_TABS = {
   lecturer: {live: ['attendance', 'forum', 'polls'], after: ['unclear', 'summary', 'forum', 'polls', 'attendance']},
-  student: {live: ['forum', 'polls'], after: ['summary', 'forum', 'polls']}
+  student: {live: ['forum', 'polls', 'practice', 'work'], after: ['summary', 'forum', 'polls', 'practice', 'work']}
 };
 function showSessionTabs(names) {
   const bar = document.querySelector('.session-tabs');
@@ -1213,6 +1227,7 @@ function setSessionTab(name) {
     panel.setAttribute('aria-labelledby', `tab-${panel.dataset.panel}`);
   });
   updateTabBadges();
+  if (name === 'work') loadAssignmentsForCourse();
   announcePage('sc:tab', {name});
 }
 // Arrow keys move between the lecture tabs; in Hebrew the visual order is mirrored.

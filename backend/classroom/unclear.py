@@ -20,11 +20,12 @@ from backend.services import ai
 router = APIRouter(prefix="/api", tags=["what was not clear"])
 log = logging.getLogger("smartclass.unclear")
 MAX_NOTE, MAX_TOPICS, MAX_WORDS = 300, 6, 24_000
+writing: set[int] = set()  # lectures whose topics are written right now, after they ended
 
 
 class Flag(BaseModel):
     lost: StrictBool
-    slide: int | None = None              # the slide on the student's screen. None = the slide of the lecturer
+    slide: int | None = None              # the slide on the student's screen. None = the slide of the class
     note: str | None = Field(None, max_length=MAX_NOTE)  # None = leave the note as it is
 
 
@@ -36,8 +37,9 @@ def mark_slide(session_id: int, body: Flag, user: auth.CurrentUser, db: auth.Db)
         lecture = lecture_for_member(db, session_id, user)
         require_student(user)
         lecture.require_live()
-        slide = (lecture.slide if body.slide is None else body.slide) if lecture.slide_count else 0
-        require(0 <= slide <= lecture.slide_count and (slide or not lecture.slide_count), 400, "This lecture has no such slide")
+        require(lecture.slide_count, 409, "This lecture has no slides yet")
+        slide = lecture.slide if body.slide is None else body.slide
+        require(1 <= slide <= lecture.slide_count, 400, "This lecture has no such slide")
         discussion.require_shown(db, lecture, user, slide)
         flag = db.query(models.SlideFlag).filter_by(session_id=session_id, student_email=user.email, slide=slide).first()
         if not body.lost:
@@ -55,20 +57,30 @@ def mark_slide(session_id: int, body: Flag, user: auth.CurrentUser, db: auth.Db)
     return result
 
 
+def class_size(lecture: models.Session) -> int:
+    """The class that percentages are out of: whoever checked in or marked a slide. When nobody checked in, the whole course."""
+    here = {record.student_email for record in lecture.attendance_records} or {row.student_email for row in lecture.course.students}
+    return len(here | {flag.student_email for flag in lecture.flags})
+
+
+def percent(count: int, size: int) -> int:
+    return round(100 * count / size) if size else 0
+
+
 def lost_now(db, lecture: models.Session) -> dict:
     """For the lecturer's screen: how many marked the slide that is shown now, and what they wrote."""
     flags = db.query(models.SlideFlag).filter_by(session_id=lecture.id, slide=lecture.screen_slide or 0).order_by(models.SlideFlag.id).all()
-    return {"lost_count": len(flags), "lost_notes": [flag.note for flag in flags if flag.note]}
+    size = class_size(lecture)
+    return {"lost_count": len(flags), "lost_percent": percent(len(flags), size), "class_size": size, "lost_notes": [flag.note for flag in flags if flag.note]}
 
 
 # ---- The whole picture ----
 def picture(db, lecture: models.Session) -> dict:
     """Every slide that somebody marked or asked about, the hardest first. No names."""
-    students, notes, questions, waiting = Counter(), defaultdict(list), Counter(), Counter()
-    marked = set()
+    marked, notes, questions, waiting = defaultdict(set), defaultdict(list), Counter(), Counter()
+    size = class_size(lecture)
     for flag in sorted(lecture.flags, key=lambda flag: flag.id):
-        students[flag.slide] += 1
-        marked.add(flag.student_email)
+        marked[flag.slide].add(flag.student_email)
         if flag.note:
             notes[flag.slide].append(flag.note)
     for post in discussion.forum_posts(db, lecture.id):
@@ -76,13 +88,18 @@ def picture(db, lecture: models.Session) -> dict:
             questions[post.slide or 0] += 1
             waiting[post.slide or 0] += discussion.question_status(post) in discussion.OPEN
     titles = media.slide_names(lecture.id) if lecture.slide_count else []
-    slides = [{"slide": slide, "title": titles[slide - 1] if 0 < slide <= len(titles) else "", "students": students[slide],
-               "notes": notes[slide], "questions": questions[slide], "waiting": waiting[slide]}
-              for slide in students.keys() | questions.keys()]
+    slides = [{"slide": slide, "title": titles[slide - 1] if 0 < slide <= len(titles) else "", "students": len(marked[slide]),
+               "percent": percent(len(marked[slide]), size), "notes": notes[slide], "questions": questions[slide], "waiting": waiting[slide]}
+              for slide in set(marked) | set(questions)]
     slides.sort(key=lambda row: (-row["students"], -row["waiting"], -row["questions"], row["slide"]))
     report = lecture.unclear_report
-    return {"slides": slides, "students": len(marked), "checked_in": len(lecture.attendance_records),
-            "report": report and {"overview": report.overview, "topics": report.topics, "created_at": iso(report.created_at)}}
+    topics = []
+    for topic in report.topics if report else []:  # a student who marked two slides of one topic counts once
+        count = len(set().union(*(marked[slide] for slide in topic["slides"])))
+        topics.append({**topic, "students": count, "percent": percent(count, size)})
+    return {"slides": slides, "students": len(set().union(*marked.values())), "class_size": size, "writing": lecture.id in writing,
+            "report": report and {"overview": report.overview, "topics": sorted(topics, key=lambda topic: -topic["students"]),
+                                  "created_at": iso(report.created_at)}}
 
 
 @router.get("/sessions/{session_id}/unclear")
@@ -149,11 +166,15 @@ def write_report(session_id: int):
 
 def after_lecture(session_id: int):
     """Runs by itself when a lecture ends. A failure is only logged: the numbers are there anyway, and a button tries again."""
+    writing.add(session_id)
     try:
         with one_at_a_time("unclear", session_id):
             write_report(session_id)
     except Exception as error:
         log.warning("The report of lecture %s was not written: %s", session_id, type(error).__name__)
+    finally:
+        writing.discard(session_id)
+        hub.publish(session_id)
 
 
 @router.post("/sessions/{session_id}/unclear/report")

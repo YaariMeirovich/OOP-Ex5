@@ -31,7 +31,7 @@ def test_a_mark_with_a_note_reaches_the_lecturer_without_a_name(slides, lecture,
     assert (seen["lecturer"]["lost_count"], seen["lecturer"]["lost_notes"]) == (2, ["Why C?"])
     assert "lost" not in json.dumps([seen["student"], seen["projector"]])
     picture = lecturer.get(f"{slides}/unclear")
-    assert picture.json()["slides"] == [{"slide": 1, "title": "What is a stack?", "students": 2, "notes": ["Why C?"], "questions": 0, "waiting": 0}]
+    assert picture.json()["slides"] == [{"slide": 1, "title": "What is a stack?", "students": 2, "percent": 67, "notes": ["Why C?"], "questions": 0, "waiting": 0}]
     assert "@" not in picture.text and "Noa" not in picture.text
     assert student.get(f"{slides}/unclear").json() == {"mine": [{"slide": 1, "note": "Why C?"}]}  # and nobody else's
 
@@ -53,9 +53,21 @@ def test_who_and_when(slides, lecturer, student, outsider):
     assert mark(student, slides).json()["detail"]["code"] == "ENDED"
 
 
-def test_a_lecture_without_slides(lecture, student):
-    assert mark(student, f"/api/sessions/{lecture}", note="Too fast").json()["slide"] == 0
-    assert live.snapshot(lecture)["lecturer"]["lost_notes"] == ["Too fast"]
+def test_nothing_to_mark_without_slides(lecture, student):
+    refused = mark(student, f"/api/sessions/{lecture}", note="Too fast")
+    assert refused.status_code == 409 and live.snapshot(lecture)["lecturer"]["lost_notes"] == []
+
+
+def test_percentages_of_the_class(slides, lecture, lecturer, student, student2, db):
+    """Out of whoever checked in or marked a slide. When nobody checked in, out of the whole course."""
+    enrolled = db.query(models.StudentCourse).filter_by(course_id=COURSE).count()
+    assert live.snapshot(lecture)["lecturer"]["class_size"] == enrolled
+    assert student2.post("/api/attendance/scan", json={"session_id": lecture, "qr_code": lecturer.get(f"{slides}/qr").json()["qr_code"]}).status_code == 200
+    mark(student, slides, slide=1)
+    seen = live.snapshot(lecture)["lecturer"]
+    assert (seen["lost_count"], seen["class_size"], seen["lost_percent"]) == (1, 2, 50)
+    picture = lecturer.get(f"{slides}/unclear").json()
+    assert (picture["class_size"], picture["slides"][0]["percent"]) == (2, 50)
 
 
 def test_a_removed_student_is_not_counted(slides, lecture, lecturer, student):
@@ -92,7 +104,8 @@ def test_the_report_is_written_when_the_lecture_ends(slides, lecturer, student, 
     mark(student, slides, note="Noa Student does not get pop, noa@example.com")
     lecturer.post(f"{slides}/close", json={"approve_mismatch": True})
     report = lecturer.get(f"{slides}/unclear").json()["report"]
-    assert report["topics"] == [{"title": "Empty stack", "slides": [1], "why": "What pop returns", "idea": "Show an error"}]
+    assert report["topics"] == [{"title": "Empty stack", "slides": [1], "why": "What pop returns", "idea": "Show an error",
+                                 "students": 1, "percent": 33}]
     assert "Noa" not in gemini[0] and "noa@" not in gemini[0] and "does not get pop" in gemini[0]
     assert student.get(f"{slides}/unclear").json().keys() == {"mine"}
 

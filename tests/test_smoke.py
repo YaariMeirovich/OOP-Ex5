@@ -1,3 +1,5 @@
+import re
+
 from conftest import LECTURER
 
 
@@ -6,8 +8,10 @@ def test_application_starts_and_signs_in(lecturer):
 
 
 def test_health_never_reports_secrets(app):
-    assert app.get("/api/health").json() == {"ok": True, "demo": True, "email": False, "invites": False, "signup": False,
-                                            "gemini": False, "zoom": False}
+    health = app.get("/api/health").json()
+    assert re.fullmatch(r"[0-9a-f]{12}", health.pop("version"))  # of the public page files
+    assert health == {"ok": True, "demo": True, "email": False, "invites": False, "signup": False,
+                      "gemini": False, "zoom": False}
 
 
 def test_cross_site_write_is_blocked(app):

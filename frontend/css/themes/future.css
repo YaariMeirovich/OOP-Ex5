@@ -216,23 +216,18 @@ html[dir="rtl"] .lecture-head.live::after { background: linear-gradient(to left,
 .lecture-head.live ~ :is(.checkin-card, .live-stage)::after { content: ""; position: absolute; top: 41px; inset-inline-start: calc(var(--wire) - 1px); width: 26px; height: 3px; background: var(--light); }
 .lecture-head.live ~ :is(.checkin-card, .live-stage)::before { margin-inline-start: -1px; }  /* these two have a border */
 .lecture-head.live ~ .checkin-card:has(~ .live-stage:not(.hidden))::before { bottom: 0; height: auto; }
-/* looking back: the light stops before the slides, and the slide is not lit */
-.lecture-head.live ~ .ls-return ~ .live-stage::before, .lecture-head.live ~ .ls-return ~ .live-stage::after { display: none; }
 
 .live-stage { margin-top: 24px; padding: 26px 28px; }
 .ls-two { grid-template-columns: minmax(0, 1fr) 232px; gap: 28px; }
 .ls-board { padding: 0; border: 0; border-radius: 4px; background: var(--board); }
 .ls-board img { border-radius: 4px 4px 0 0; }
 .lecture-head.live ~ .live-stage .ls-board { border-bottom: 4px solid var(--light); box-shadow: 0 26px 44px -30px rgba(109,242,207,.6); }
-.lecture-head.live ~ .ls-return ~ .live-stage .ls-board { border-bottom-color: var(--rule-2); box-shadow: none; }
 .ls-nav { margin-top: 20px; }
 .ls-position { font: 500 14px var(--mono); }
 .ls-pulse, .ls-pulse:hover { min-height: 60px; background: transparent; color: var(--ink); border: 1px solid var(--rule-2); box-shadow: none; }
 .ls-pulse:hover { border-color: var(--ink-2); }
 .ls-pulse.on { border-color: var(--amber-ink); background: var(--amber-tint); color: var(--amber-ink); box-shadow: none; }
 .ls-pulse-note { color: var(--ink-2); }
-.ls-return { border: 1px solid var(--light); border-radius: 999px; padding: 8px 8px 8px 22px; padding-inline: 22px 8px; background: var(--tint); font-weight: 500; }
-.ls-return span + span { color: var(--live-dark); }
 .ls-vote-bar { border-color: var(--light) !important; border-radius: 999px !important; background: var(--light) !important; color: var(--light-ink) !important; box-shadow: none !important; }
 .ls-upload, .video-drop, .assignment-drop, .assignment-upload { border: 1px dashed var(--rule-2); background: var(--field); }
 
@@ -409,7 +404,6 @@ html[dir="rtl"] .pj-poll h1 { letter-spacing: 0; }
   .join-dialog { padding: 28px 22px; }
   .ls-position { font: 500 13.5px var(--sans); }
   .sub-who a, .versions-answer a, .sc-summary-strip a, .brand { display: inline-flex; align-items: center; min-height: 44px; }
-  .ls-return { border-radius: 26px; }
   /* room for a thumb */
   .btn, .btn-sm, .primary-btn, .secondary-btn, .success-btn, .danger-btn, .crumb, .link-btn, .sc-text-btn, .fq-filter, .assignment-close, .timer-resend, .course-code-copy, .logout-btn, .login-lang, .notice-actions button, .course-menu button, select.field-control, .assignment-reference-link { min-height: 44px; }
   .notice-button, .refresh-btn, .rename-btn, .roster-remove, .course-menu-btn, .join-x, .poll-option-row button, .pending-files li button { min-width: 44px; min-height: 44px; }

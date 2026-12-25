@@ -1034,4 +1034,3 @@ h1:focus { outline: none; }
 html[dir="rtl"] :is(.lecture-tile-text strong, .course-assignment-title, .title-row h1) { text-align: right; }
 #btn-course-attendance { margin-bottom: 12px; }
 .notice-panel-head:has(+ #notification-items .notice-empty) .notice-actions { display: none; }
-@media (max-width: 640px) { .ls-return p span:first-child { display: none; } }

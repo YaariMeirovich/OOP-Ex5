@@ -14,7 +14,13 @@
     } catch (error) { if (!box.childElementCount) box.replaceChildren(makeNode('p', 'course-empty', 'Could not load this part.')); }
   }
 
-  const students = count => (count === 1 ? '1 student' : `${count} students`);
+  // "40% of the class", and how many students that is.
+  let classSize = 0;
+  function share({percent, students}) {
+    const node = makeNode('span', 'un-count');
+    node.append(makeNode('b', '', `${percent}%`), ' ', makeNode('span', '', `of the class did not understand (${students} of ${classSize})`));
+    return node;
+  }
   function openSlide(slide) {
     SCLive.show(slide);
     byId('live-stage').scrollIntoView({block: 'nearest'});
@@ -24,13 +30,15 @@
     const signature = JSON.stringify([data, asking]);
     if (box.dataset.signature === signature) return;
     box.dataset.signature = signature;
+    classSize = data.class_size;
     box.replaceChildren();
     if (!data.slides.length) {
       box.append(makeNode('p', 'course-empty', 'Nobody marked a slide or asked a question in this lecture.'));
       return;
     }
     if (data.report) box.append(topics(data.report));
-    if (data.can_ask_ai) {
+    if (data.writing && !asking) box.append(makeNode('p', 'un-writing', 'The AI is grouping the notes into topics…'));
+    else if (data.can_ask_ai) {
       const button = makeButton(data.report ? 'btn btn-quiet btn-sm' : 'btn btn-ink', asking ? 'The AI is writing…' : data.report ? 'Write the topics again' : 'Find the topics with AI', askGemini);
       button.disabled = asking;
       box.append(button);
@@ -42,7 +50,10 @@
     const part = makeNode('div', 'un-report'), list = makeNode('ol', 'un-topics');
     report.topics.forEach(topic => {
       const row = makeNode('li');
-      row.append(userText('strong', '', topic.title));
+      const head = makeNode('div', 'un-head');
+      head.append(userText('strong', '', topic.title));
+      if (topic.students) head.append(share(topic));
+      row.append(head);
       if (topic.why) row.append(userText('p', '', topic.why));
       if (topic.idea) { const idea = makeNode('p', 'un-idea'); idea.append(makeNode('b', '', 'An idea for next time:'), ' ', userText('span', '', topic.idea)); row.append(idea); }
       if (topic.slides.length) { const links = makeNode('div', 'un-links'); links.append(...topic.slides.filter(Boolean).map(slide => makeButton('link-btn', `Slide ${slide}`, () => openSlide(slide)))); row.append(links); }
@@ -57,7 +68,7 @@
     title.append(makeNode('strong', '', row.slide ? `Slide ${row.slide}` : 'General'));
     if (row.title) title.append(userText('span', '', row.title));
     head.append(title);
-    if (row.students) head.append(makeNode('span', 'un-count', `${students(row.students)} did not understand`));
+    if (row.students) head.append(share(row));
     node.append(head);
     if (row.notes.length) { const notes = makeNode('ul', 'un-notes'); notes.append(...row.notes.map(note => userText('li', '', note))); node.append(notes); }
     const links = makeNode('div', 'un-links');

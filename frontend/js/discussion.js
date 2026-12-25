@@ -264,17 +264,20 @@ async function confirmAnswer(postId, status) {
   } catch (error) { showToast(error.message, true); }
 }
 
-// The question is about the slide on this person's screen, or general. live.js keeps that slide on screen
-// while somebody is writing, although the class moves on.
+// The question is about the slide on this person's screen, or general. A question that is being written keeps its slide
+// when the class moves on.
 function refreshSlideChoice() {
   const select = byId('forum-slide');
   let general = false;
   if (draftSlide) {  // the half-written question keeps its slide after a reload
     const wanted = draftSlide;
     draftSlide = null;
-    if (wanted !== String(GENERAL)) SCLive.show(Number(wanted)); else general = true;
+    if (wanted === String(GENERAL)) general = true;
+    else if (currentSessionIsActive) forum.about = Number(wanted);
+    else SCLive.show(Number(wanted));
   }
-  const {slide, slideCount} = SCLive.view();
+  const {slide: shown, slideCount} = SCLive.view();
+  const slide = forum.about = currentSessionIsActive && byId('session-forum-input').value.trim() && forum.about || shown;
   byId('forum-about').classList.toggle('hidden', !slideCount);
   if (!slideCount) return;
   if (general) forum.slidePicked = true;
@@ -305,6 +308,7 @@ async function postSessionForumMessage() {
     input.value = '';
     keepDraft('');
     forum.slidePicked = false;
+    refreshSlideChoice();
     // A new question must not be hidden by the filter its writer is looking at.
     if (forum.slide !== null && forum.slide !== (body.slide || GENERAL)) filterForumBySlide(null);
     await loadSessionForum();

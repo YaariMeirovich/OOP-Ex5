@@ -1,5 +1,4 @@
 """Lectures, the rotating check-in QR and the lecturer's approval. The files are in attendance_report.py."""
-import hmac
 import time
 
 from fastapi import APIRouter, HTTPException, Request
@@ -8,12 +7,13 @@ from pydantic import BaseModel, Field, StrictInt
 from backend.accounts import auth, limits, sandbox
 from backend.core import config, hub, invites, models
 from backend.classroom import count, example, exceptions, media, runner
+from backend.classroom.room_check import RoomCheck
+from backend.classroom.rotating_code import RotatingCode
 from backend.core.common import (course_members, CourseRef, find_course, is_lecturer, iso,
                                  lecture_for_lecturer, lecture_for_member, lecturer_course,
-                                 notify, one_at_a_time, refuse, require, require_live, write_lock)
+                                 notify, one_at_a_time, refuse, require, write_lock)
 
 router = APIRouter(tags=["lectures and attendance"])
-QR_SECONDS = 10
 WRONG_CODES, WRONG_SECONDS = 20, 300  # nobody types so many by mistake
 
 
@@ -40,15 +40,6 @@ class Headcount(BaseModel):
 
 class Approval(BaseModel):
     approve_mismatch: bool = False
-
-
-def require_unapproved(lecture):
-    if lecture.approved_at:
-        refuse(409, "APPROVED", "Attendance is already approved. Restart attendance to change it")
-
-
-def attendance_open(lecture) -> bool:
-    return lecture.is_active and lecture.attendance_open and lecture.approved_at is None
 
 
 # ---- Lectures ----
@@ -115,7 +106,7 @@ def lecture_status(session_id: int, user: auth.CurrentUser, db: auth.Db):
             "course_title": find_course(db, lecture.course_id).title,
             "role": "lecturer" if is_lecturer(db, lecture, user) else "student",
             "title": lecture.title, "is_active": lecture.is_active,
-            "attendance_open": attendance_open(lecture), "attendance_approved": lecture.approved_at is not None,
+            "attendance_open": lecture.check_in_open, "attendance_approved": lecture.approved_at is not None,
             "checked_in": checked_in is not None, "slide": lecture.slide, "slide_count": lecture.slide_count,
             "my_attendance": exceptions.receipt(db, lecture, user.email) if user.role == "student" else None,
             "zoom_url": lecture.zoom_url, "started_at": iso(lecture.started_at), "ended_at": iso(lecture.ended_at)}
@@ -146,27 +137,16 @@ def delete_lecture(session_id: int, user: auth.CurrentUser, db: auth.Db):
 
 
 # ---- Rotating QR ----
-def qr_at(session_id: int, slot: int) -> str:
-    """The code of one 10-second slot. Nothing is stored: the server can always compute it again."""
-    digest = hmac.digest(auth.key(), f"qr:{session_id}:{slot}".encode(), "sha256")
-    return f"QR-{int.from_bytes(digest[:8], 'big') % 10**8:08d}"
-
-
-def qr_is_valid(session_id: int, code: str) -> bool:
-    """The previous slot is accepted too, for scanning and network delay: a code lives at most 20 seconds."""
-    slot = int(time.time() // QR_SECONDS)
-    return any(hmac.compare_digest(qr_at(session_id, s).encode(), code.encode()) for s in (slot, slot - 1))
-
-
 def qr_payload(lecture, request: Request) -> dict:
-    if not attendance_open(lecture):
+    if not lecture.check_in_open:
         return {"qr_enabled": False}
     now = time.time()
-    code = qr_at(lecture.id, int(now // QR_SECONDS))
+    rotating = RotatingCode(lecture.id)
+    code = rotating.at(now)
     base = (config.public_url() or str(request.base_url)).rstrip("/")
     # After "#" the code stays in the browser: it reaches no server log and no Referer header.
     return {"qr_enabled": True, "qr_code": code, "qr_text": f"{base}/#checkin={lecture.id}.{code[3:]}",
-            "expires_in_seconds": round(QR_SECONDS - now % QR_SECONDS, 2), "period_seconds": QR_SECONDS}
+            "expires_in_seconds": rotating.seconds_left(now), "period_seconds": rotating.SECONDS}
 
 
 @router.get("/api/sessions/{session_id}/qr")
@@ -179,11 +159,7 @@ def current_qr(session_id: int, request: Request, user: auth.CurrentUser, db: au
 def control_qr(session_id: int, body: QrControl, request: Request, user: auth.CurrentUser, db: auth.Db):
     with write_lock(db):
         lecture = lecture_for_lecturer(db, session_id, user)
-        require_live(lecture)
-        if body.enabled:
-            require_unapproved(lecture)
-            lecture.headcount = None  # more students may come in now, so the old number compares nothing
-        lecture.attendance_open = body.enabled
+        lecture.open_check_in() if body.enabled else lecture.close_check_in()
         result = qr_payload(lecture, request)
     hub.publish(session_id)
     return result
@@ -208,9 +184,9 @@ def scan(body: Scan, request: Request, user: auth.CurrentUser, db: auth.Db):
         record = db.query(models.AttendanceRecord).filter_by(session_id=lecture.id, student_email=user.email).first()
         if record:  # say so even if the code has rotated or check-in has closed since
             return {"status": "already", "time": iso(record.timestamp), "message": "You are already checked in"}
-        if not attendance_open(lecture):
+        if not lecture.check_in_open:
             refuse(409, "CLOSED", "Check-in is closed. Ask your lecturer")
-        if not qr_is_valid(lecture.id, body.qr_code.strip()):
+        if not RotatingCode(lecture.id).accepts(body.qr_code.strip(), time.time()):
             limits.count_and_check("wrong QR code", who, WRONG_CODES, WRONG_SECONDS)
             refuse(400, "QR_EXPIRED", "This code has expired. Scan the code on the screen now")
         now = models.utcnow()
@@ -222,33 +198,6 @@ def scan(body: Scan, request: Request, user: auth.CurrentUser, db: auth.Db):
 
 
 # ---- Cross-check, approval and end of the lecture ----
-def crosscheck(scanned: int, people: int | None, no_phone: int = 0, late: int = 0) -> dict:
-    """Compare the room with the lecturer's own headcount. Photo estimates and people at home never enter here.
-
-    scanned already includes the no_phone students: they sit in the room and the lecturer added them. A late student
-    may have been counted or not, so late students can explain a higher number of people, and nothing else."""
-    if people is None:
-        status, message = "no_count", "Count the students in the room, without yourself, and type the number."
-    elif scanned > people:
-        status = "more_checkins"
-        message = (f"{scanned} checked in but {people} {"student was" if people == 1 else "students were"} counted. "
-                   "Restart attendance, count again, or approve with the discrepancy noted.")
-    elif scanned < people <= scanned + late:
-        status = "match"
-        message = f"{people} counted: {scanned} checked in and {people - scanned} added as late."
-    elif people > scanned:
-        status = "more_people"
-        missing = people - scanned
-        message = (f"{people} {"student" if people == 1 else "students"} counted, {scanned} checked in. "
-                   f"{missing} {'student' if missing == 1 else 'students'} did not check in.")
-        if late:
-            message += f" You added {late} as late, who may be among them."
-    else:
-        status, message = "match", f"{scanned} {'check-in matches' if scanned == 1 else 'check-ins match'} the headcount."
-    return {"status": status, "scanned": scanned, "people": people, "without_phone": no_phone, "late": late,
-            "difference": None if people is None else abs(scanned - people), "message": message}
-
-
 def enrolled_now(db, course_id: str) -> dict[str, str]:
     return {email: name or email for email, name in
             db.query(models.StudentCourse.student_email, models.User.name)
@@ -256,37 +205,20 @@ def enrolled_now(db, course_id: str) -> dict[str, str]:
             .filter(models.StudentCourse.course_id == course_id)}
 
 
-def save_class_list(db, lecture):
-    """Called inside the transaction that approves: the report keeps this list, whoever joins or leaves later."""
-    lecture.class_list = models.ClassList(people=sorted(enrolled_now(db, lecture.course_id).items()))
-
-
 def check_in_count(db, session_id: int) -> int:
     return db.query(models.AttendanceRecord).filter_by(session_id=session_id).count()
 
 
-def room_check(db, lecture) -> dict:
+def room_check(db, lecture) -> RoomCheck:
     no_phone = exceptions.without_phone(lecture)
-    return crosscheck(check_in_count(db, lecture.id) + no_phone, lecture.headcount, no_phone, exceptions.late(lecture))
+    return RoomCheck(check_in_count(db, lecture.id) + no_phone, lecture.headcount, no_phone, exceptions.late(lecture))
 
 
-def approve_list(db, lecture, approve_mismatch: bool) -> dict:
-    """Approve inside the open transaction. An existing approval is kept as it is."""
+def approve_list(db, lecture, allow_mismatch: bool) -> dict:
+    """Inside the open transaction. The report keeps the class list of this moment, whoever joins or leaves later."""
     check = room_check(db, lecture)
-    if lecture.approved_at:
-        return check
-    uncounted = check["status"] == "no_count" and check["scanned"] > 0  # an empty list needs no headcount
-    mismatch = check["status"] == "more_checkins"
-    if uncounted and not approve_mismatch:
-        refuse(409, "NO_HEADCOUNT", "Type how many students are in the room before approving")
-    if mismatch and not approve_mismatch:
-        refuse(409, "MORE_CHECKINS", check["message"])
-    lecture.attendance_open = False
-    lecture.photo_token = None
-    lecture.approved_at = models.utcnow()
-    lecture.approved_with_discrepancy = uncounted or mismatch
-    save_class_list(db, lecture)
-    return check
+    lecture.approve_attendance(check, models.ClassList(people=sorted(enrolled_now(db, lecture.course_id).items())), allow_mismatch)
+    return check.as_dict()
 
 
 @router.get("/api/sessions/{session_id}/live-state")
@@ -300,13 +232,13 @@ def live_state(session_id: int, user: auth.CurrentUser, db: auth.Db):
     photo = None
     if lecture.photo_counts:
         photo = {**count.summarize(lecture.photo_counts), "counted_at": iso(lecture.photo_counted_at)}
-    return {"session_id": session_id, "is_active": lecture.is_active, "qr_enabled": attendance_open(lecture),
+    return {"session_id": session_id, "is_active": lecture.is_active, "qr_enabled": lecture.check_in_open,
             "attendance_round": lecture.attendance_round,
             "checked_in_count": len(records), "student_count": len(people),
             "students": [{"name": r.student_name, "email": r.student_email, "time": iso(r.timestamp)}
                          for r in records],
             "photo": photo, "headcount": lecture.headcount,
-            "crosscheck": room_check(db, lecture),
+            "crosscheck": room_check(db, lecture).as_dict(),
             "exceptions": exceptions.lecturer_view(lecture, people, {r.student_email: r.timestamp for r in records}),
             "attendance_approved": approved, "approved_at": iso(lecture.approved_at),
             "approved_with_discrepancy": lecture.approved_with_discrepancy, "report_ready": approved,
@@ -317,11 +249,8 @@ def live_state(session_id: int, user: auth.CurrentUser, db: auth.Db):
 def set_headcount(session_id: int, body: Headcount, user: auth.CurrentUser, db: auth.Db):
     with write_lock(db):
         lecture = lecture_for_lecturer(db, session_id, user)
-        require_live(lecture)
-        require_unapproved(lecture)
-        lecture.headcount = body.people
-        lecture.attendance_open = False  # late scans must not change what was just counted
-        check = room_check(db, lecture)
+        lecture.count_people(body.people)
+        check = room_check(db, lecture).as_dict()
     hub.publish(session_id)
     return {"headcount": body.people, "crosscheck": check}
 
@@ -343,16 +272,12 @@ def reset_attendance(session_id: int, request: Request, user: auth.CurrentUser, 
     """Start a new check-in round in the same live lecture. Questions and polls stay."""
     with write_lock(db):
         lecture = lecture_for_lecturer(db, session_id, user)
-        require_live(lecture)
+        lecture.require_live()
         if body and body.round not in (None, lecture.attendance_round):
             refuse(409, "ROUND_CHANGED", "Attendance was already restarted. Nothing was deleted")
         db.query(models.AttendanceRecord).filter_by(session_id=session_id).delete(synchronize_session=False)
         db.query(models.AttendanceException).filter_by(session_id=session_id).delete(synchronize_session=False)
-        lecture.photo_counts = lecture.photo_counted_at = lecture.headcount = lecture.approved_at = None
-        lecture.approved_with_discrepancy = False
-        lecture.class_list = None
-        lecture.attendance_open = True
-        lecture.attendance_round += 1
+        lecture.restart_attendance()
         result = qr_payload(lecture, request)
     hub.publish(session_id)
     return result
@@ -362,13 +287,10 @@ def reset_attendance(session_id: int, request: Request, user: auth.CurrentUser, 
 def close_lecture(session_id: int, body: Approval, user: auth.CurrentUser, db: auth.Db):
     with write_lock(db):
         lecture = lecture_for_lecturer(db, session_id, user)
-        require_live(lecture)
+        lecture.require_live()
         check = approve_list(db, lecture, body.approve_mismatch)
         runner.finish(db, lecture)
-        lecture.is_active = lecture.attendance_open = False
-        lecture.ended_at = models.utcnow()
-        db.query(models.Poll).filter_by(session_id=session_id, closes_at=None).update(
-            {models.Poll.is_active: False}, synchronize_session=False)
+        lecture.end()
         result = {"session_id": session_id, "checked_in_count": check_in_count(db, session_id), "headcount": lecture.headcount,
                   "approved_with_discrepancy": lecture.approved_with_discrepancy, "crosscheck": check}
     hub.publish(session_id)

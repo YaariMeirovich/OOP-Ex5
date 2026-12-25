@@ -4,19 +4,15 @@ from contextlib import contextmanager
 from threading import Lock
 from typing import Annotated, Literal
 
-from fastapi import HTTPException
 from pydantic import BaseModel, Field, StringConstraints
 from sqlalchemy.orm import Session
 
 from backend.core import invites, models
+from backend.core.rules import MIN_GROUP, refuse, require
 
-MIN_GROUP = 3  # class totals about needs or answers are hidden from the lecturer below this many students
+__all__ = ["MIN_GROUP", "refuse", "require"]  # used by almost every module together with the functions below
+
 Language = Literal["en", "he"]  # of a file that a person downloads. The pages translate themselves in the browser
-
-
-def require(condition, status: int, message: str):
-    if not condition:
-        raise HTTPException(status, message)
 
 
 def valid_email(email: str) -> bool:
@@ -43,18 +39,8 @@ def write_lock(db):
         raise
 
 
-def refuse(status: int, code: str, message: str):
-    """An error with a stable code that the page can translate or react to."""
-    raise HTTPException(status, {"code": code, "message": message})
-
-
 def lecture_title(lecture) -> str | None:
     return lecture and (lecture.title or f"Lecture #{lecture.id}")
-
-
-def require_live(lecture):
-    if not lecture.is_active:
-        refuse(409, "ENDED", "This lecture has ended")
 
 
 def require_student(user: models.User):

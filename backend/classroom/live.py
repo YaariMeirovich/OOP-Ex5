@@ -9,10 +9,10 @@ from starlette.concurrency import run_in_threadpool
 
 from backend.accounts import auth, limits
 from backend.core import config, hub, invites, models
-from backend.classroom import attendance, discussion, media, runner
+from backend.classroom import discussion, media, runner
 from backend.classroom.lost_signals import signals
 from backend.core.common import (is_lecturer, lecture_for_lecturer, lecture_for_member, MIN_GROUP,
-                                 no_paid_service, one_at_a_time, require, require_live, require_student,
+                                 no_paid_service, one_at_a_time, require, require_student,
                                  write_lock)
 from backend.core.database import SessionLocal
 from backend.homework import uploads
@@ -37,8 +37,8 @@ def snapshot(session_id: int) -> dict | None:
         shared = {
             "session_id": lecture.id, "title": lecture.title, "course_title": lecture.course.title,
             "is_active": lecture.is_active, "slide": lecture.slide, "slide_count": lecture.slide_count,
-            "max_slide": discussion.shown_slides(lecture),
-            "zoom_url": lecture.zoom_url, "attendance_open": attendance.attendance_open(lecture),
+            "max_slide": lecture.furthest_slide,
+            "zoom_url": lecture.zoom_url, "attendance_open": lecture.check_in_open,
             "attendance_approved": lecture.approved_at is not None, "attendance_round": lecture.attendance_round,
             # Says only that something changed. Times with microseconds go in, so nobody can guess names or numbers from it.
             "exceptions_rev": revision(*((row.id, row.status, row.created_at, row.decided_at) for row in lecture.exceptions)),
@@ -191,11 +191,11 @@ def move_to_slide(session_id: int, body: SlideNumber, user: auth.CurrentUser, db
     lecture = lecture_for_lecturer(db, session_id, user)
     with signals.lock:
         db.refresh(lecture)
-        require_live(lecture)
+        lecture.require_live()
         require(1 <= body.slide <= lecture.slide_count, 400, "This lecture has no such slide")
         changed = lecture.slide != body.slide
         if changed:
-            lecture.max_slide = max(discussion.shown_slides(lecture), body.slide)
+            lecture.max_slide = max(lecture.furthest_slide, body.slide)
             lecture.slide = body.slide
             db.commit()
             signals.clear(session_id)  # the signal is about one slide
@@ -227,7 +227,7 @@ def signal_lost(session_id: int, body: Lost, user: auth.CurrentUser, db: auth.Db
     require_student(user)
     with signals.lock:
         db.refresh(lecture)
-        require_live(lecture)
+        lecture.require_live()
         if body.slide is not None and body.slide != lecture.slide:
             # The slide change already cleared every signal, so only a new one has to be refused.
             require(not body.lost, 409, {"code": "SLIDE_CHANGED", "message": "The slide changed. Tap again if needed"})
@@ -246,7 +246,7 @@ def signal_lost(session_id: int, body: Lost, user: auth.CurrentUser, db: auth.Db
 def create_zoom_meeting(session_id: int, user: auth.CurrentUser, db: auth.Db):
     lecture = lecture_for_lecturer(db, session_id, user)
     no_paid_service(user)
-    require_live(lecture)
+    lecture.require_live()
     with one_at_a_time("zoom", session_id):
         db.refresh(lecture)
         if lecture.zoom_url:

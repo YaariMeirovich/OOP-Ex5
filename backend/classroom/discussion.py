@@ -13,24 +13,19 @@ from backend.accounts import auth, sandbox
 from backend.core import hub, models
 from backend.classroom import promises
 from backend.core.common import (course_members, find_course, is_lecturer, iso, lecture_for_lecturer,
-                                 lecture_for_member, limited_text, MIN_GROUP, notify, refuse, require, require_student,
+                                 lecture_for_member, limited_text, MIN_GROUP, notify, require, require_student,
                                  write_lock)
 
 router = APIRouter(prefix="/api", tags=["discussion"])
 
 
 # ---- Slides that were already shown ----
-def shown_slides(lecture: models.Session) -> int:
-    """The furthest slide the class has reached."""
-    return max(lecture.max_slide, lecture.slide)
-
-
 def last_visible_slide(db: Session, lecture: models.Session, user: models.User) -> int:
     """During the lecture students cannot look ahead (the next slide may hold an answer). After it, all is open.
 
     The projector window uses the lecturer's login, so it is never limited."""
     if lecture.is_active and not is_lecturer(db, lecture, user):
-        return min(shown_slides(lecture), lecture.slide_count)
+        return min(lecture.furthest_slide, lecture.slide_count)
     return lecture.slide_count
 
 
@@ -257,30 +252,11 @@ class NewComment(BaseModel):
     message: limited_text(1500)
 
 
-def poll_open(poll: models.Poll) -> bool:
-    if poll.closes_at:
-        return poll.is_active and models.utcnow() < poll.closes_at
-    return poll.is_active and poll.session.is_active
-
-
 def both_rounds(poll: models.Poll) -> dict | None:
     """Before and after the discussion, only for students who voted in both rounds, so the groups are the same."""
-    if not poll.is_concept or poll.correct_option is None or poll.round != 2 or poll_open(poll):
-        return None
-    pairs = poll.before_and_after()
-    if len(pairs) < MIN_GROUP:
-        return None
+    pairs = poll.compared
     return {"students": len(pairs), "before_correct": sum(before for before, _ in pairs),
-            "after_correct": sum(after for _, after in pairs)}
-
-
-def check_pause(poll: models.Poll) -> str | None:
-    """In a slide check the lecturer explains between the votes. "now": nobody can vote. "over": the second vote came after it.
-
-    The poll itself stays open meanwhile, so no screen shows the answer before the second vote."""
-    if not poll.slide_check or not poll.slide_check.explained_at:
-        return None
-    return "over" if poll.round == 2 else "now" if poll_open(poll) else None
+            "after_correct": sum(after for _, after in pairs)} if pairs else None
 
 
 def to_explain(poll: models.Poll, options: list[int]) -> dict:
@@ -300,7 +276,7 @@ def check_view(poll: models.Poll) -> dict | None:
     if not check:
         return None
     first = [vote.option for vote in poll.votes_in(1)]
-    stage = ("result" if not poll_open(poll) else "second" if poll.round == 2 else "explain" if check.explained_at else "first")
+    stage = check.stage
     return {"poll_id": poll.id, "slide": poll.slide, "stage": stage, "round": poll.round, "lost": check.lost,
             "voted": len(poll.votes_in(poll.round)),
             "first": {"correct": first.count(poll.correct_option), "voters": len(first)}
@@ -313,9 +289,7 @@ def movement(poll: models.Poll) -> dict | None:
     """How many students moved between the two votes, for the lecturer only. Two equal totals can hide a lot of movement.
 
     Numbers without names, and only from MIN_MOVEMENT students who voted twice, because these groups are smaller."""
-    if both_rounds(poll) is None:
-        return None
-    moves = poll.before_and_after()
+    moves = poll.compared
     if len(moves) < MIN_MOVEMENT:
         return None
     return {"students": len(moves), "to_correct": moves.count((False, True)), "to_wrong": moves.count((True, False)),
@@ -336,14 +310,14 @@ def poll_view(poll: models.Poll, staff: bool) -> dict:
 
     second = poll.round == 2
     view = {"poll_id": poll.id, "question": poll.question, "options": poll.options,
-            "allow_multiple": poll.allow_multiple, "is_active": poll_open(poll), "expires_at": iso(poll.closes_at),
+            "allow_multiple": poll.allow_multiple, "is_active": poll.is_open, "expires_at": iso(poll.closes_at),
             "is_concept": poll.is_concept, "round": poll.round, "correct_option": poll.correct_option,
             "slide": poll.slide, "in_practice": poll.in_practice, "plan_item_id": poll.plan_item_id,
             "both_rounds": both_rounds(poll), "movement": movement(poll),
             "results": results(poll.round), "first_results": results(1) if second else None,
             "total_votes": voters.get(poll.round, 0), "first_total_votes": voters.get(1, 0) if second else None,
-            "pause": check_pause(poll),
-            "comments_paused": poll.is_concept and poll_open(poll),
+            "pause": poll.pause,
+            "comments_paused": poll.is_concept and poll.is_open,
             "comments": [{"id": comment.id, "name": comment.author_name, "message": comment.message,
                           "created_at": iso(comment.created_at)}
                          for comment in sorted(poll.comments, key=lambda comment: comment.id)]}
@@ -369,10 +343,6 @@ def find_poll(db: Session, poll_id: int) -> models.Poll:
     return poll
 
 
-def require_open(poll: models.Poll):
-    require(poll_open(poll), 409, {"code": "POLL_CLOSED", "message": "This poll is closed"})
-
-
 @router.get("/sessions/{session_id}/polls")
 def get_polls(session_id: int, user: auth.CurrentUser, db: auth.Db):
     staff = is_lecturer(db, lecture_for_member(db, session_id, user), user)
@@ -393,14 +363,6 @@ def create_poll(session_id: int, body: NewPoll, user: auth.CurrentUser, db: auth
     return {"poll_id": poll.id}
 
 
-def require_free(lecture: models.Session, alone: bool):
-    """A concept question (planned, a slide check or asked freely) has the attention of the class alone.
-
-    Two ordinary polls may be open together. The caller holds the write lock, so two windows cannot both pass."""
-    if lecture.is_active and any(poll_open(poll) and (alone or poll.is_concept) for poll in lecture.polls):
-        refuse(409, "POLL_OPEN", "A vote is already open. Close it first")
-
-
 def add_poll(db: Session, lecture: models.Session, user: models.User, body: NewPoll) -> models.Poll:
     """Inside an open transaction: from the poll form, and from a question of the class plan."""
     sandbox.check_room(db, user, models.Poll, session_id=lecture.id)
@@ -411,7 +373,7 @@ def add_poll(db: Session, lecture: models.Session, user: models.User, body: NewP
     require(body.correct_option is None or body.is_concept and 0 <= body.correct_option < len(body.options),
             400, "Invalid correct option")
     require(lecture.is_active or body.duration_minutes, 400, "A poll after the lecture needs a duration")
-    require_free(lecture, alone=body.is_concept)
+    lecture.require_no_vote(alone=body.is_concept)
     if body.plan_item_id is not None:
         item = db.get(models.PlanItem, body.plan_item_id)
         require(item and item.course_id == lecture.course_id, 404, "Plan item not found")
@@ -419,7 +381,7 @@ def add_poll(db: Session, lecture: models.Session, user: models.User, body: NewP
     poll = models.Poll(session_id=lecture.id, question=body.question, options=body.options,
                        allow_multiple=body.allow_multiple, closes_at=closes_at, is_concept=body.is_concept,
                        correct_option=body.correct_option, plan_item_id=body.plan_item_id,
-                       slide=lecture.slide if lecture.slide_count else None)
+                       slide=lecture.screen_slide)
     db.add(poll)
     notify(db, course_members(db, lecture.course_id), lecture.course_id, "new_poll", "New class poll",
            body.question, "session", lecture.id)
@@ -433,22 +395,11 @@ def vote(poll_id: int, body: Vote, user: auth.CurrentUser, db: auth.Db):
     with write_lock(db):  # two parallel taps must not both see "no vote yet"
         poll = find_poll(db, poll_id)
         lecture_for_member(db, poll.session_id, user)
-        require_open(poll)
-        require(body.round in (None, poll.round), 409, {  # a slow first vote must not count as the second one
-            "code": "ROUND_CHANGED", "message": "The second vote started. Vote again after the discussion"})
-        if check_pause(poll) == "now":
-            refuse(409, "VOTE_PAUSED", "The first vote is closed. A second vote opens after the explanation")
-        require(0 <= body.option < len(poll.options), 400, "Invalid poll option")
+        poll.require_vote(body.option, body.round)
         mine = db.query(models.PollVote).filter_by(poll_id=poll_id, round=poll.round,
                                                    student_email=user.email).all()
         chosen = {row.option for row in mine}
-        # Multiple choice: tapping an option again removes it (like WhatsApp). Single choice: replace.
-        if not poll.allow_multiple:
-            wanted = {body.option}
-        elif body.chosen is None:
-            wanted = chosen ^ {body.option}
-        else:
-            wanted = chosen | {body.option} if body.chosen else chosen - {body.option}
+        wanted = poll.after_press(chosen, body.option, body.chosen)
         for row in mine:
             if row.option not in wanted:
                 db.delete(row)
@@ -466,11 +417,8 @@ def revote(poll_id: int, user: auth.CurrentUser, db: auth.Db):
     with write_lock(db):
         poll = find_poll(db, poll_id)
         lecture_for_lecturer(db, poll.session_id, user)
-        require(poll.is_concept, 400, "Only a concept question has a second round")
-        require_open(poll)
-        require(poll.round == 1, 409, "The second round already started")
-        require(poll.votes, 409, {"code": "NO_VOTES", "message": "Nobody has voted yet"})
-        poll.round, session_id = 2, poll.session_id
+        poll.start_second_vote()
+        session_id = poll.session_id
     hub.publish(session_id)
     return {"round": 2}
 
@@ -480,7 +428,8 @@ def close_poll(poll_id: int, user: auth.CurrentUser, db: auth.Db):
     with write_lock(db):
         poll = find_poll(db, poll_id)
         lecture_for_lecturer(db, poll.session_id, user)
-        poll.is_active, session_id = False, poll.session_id
+        poll.close()
+        session_id = poll.session_id
     hub.publish(session_id)
     return {"is_active": False}
 
@@ -490,7 +439,7 @@ def comment_on(poll_id: int, body: NewComment, user: auth.CurrentUser, db: auth.
     with write_lock(db):
         poll = find_poll(db, poll_id)
         lecture = lecture_for_member(db, poll.session_id, user)
-        require(not (poll.is_concept and poll_open(poll)), 409,  # a comment would give the answer away
+        require(not (poll.is_concept and poll.is_open), 409,  # a comment would give the answer away
                 {"code": "COMMENTS_PAUSED", "message": "Comments open after voting closes"})
         sandbox.check_room(db, user, models.PollComment, poll_id=poll_id)
         comment = models.PollComment(poll_id=poll_id, email=user.email, author_name=user.name, message=body.message)

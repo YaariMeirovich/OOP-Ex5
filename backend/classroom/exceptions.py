@@ -12,7 +12,7 @@ from pydantic import BaseModel, Field
 from backend.accounts import auth, limits
 from backend.core import hub, models
 from backend.core.common import (course_members, iso, lecture_for_lecturer, lecture_for_member, lecture_title, notify, refuse, require,
-                                 require_live, require_student, write_lock)
+                                 require_student, write_lock)
 
 router = APIRouter(tags=["attendance exceptions"])
 TRIES, TRIES_SECONDS = 5, 600
@@ -113,7 +113,7 @@ def ask_from_home(session_id: int, body: CallNumber, user: auth.CurrentUser, db:
         refuse(429, "TOO_MANY_TRIES", "Too many tries. Wait ten minutes or write to your lecturer")
     with write_lock(db):
         lecture = lecture_for_member(db, session_id, user)
-        require_live(lecture)
+        lecture.require_live()
         if scanned(db, lecture, user.email):
             refuse(409, "CHECKED_IN", "You are already checked in")
         row = find(db, lecture, user.email)

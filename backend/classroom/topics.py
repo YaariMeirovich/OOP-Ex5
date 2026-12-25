@@ -32,3 +32,22 @@ def covered_places(items) -> dict[tuple[int, int], datetime]:
         if item.done and item.covered_at and item.place:
             covered[item.place] = max(item.covered_at, covered.get(item.place, item.covered_at))
     return covered
+
+
+def checked_topic(db, part) -> int | None:
+    """The open plan topic that a question part checks, so its result reaches the topic like an ad hoc question.
+
+    A part that was made from a topic knows it, also after the lecturer changed the words. A topic that was covered in the
+    meantime stays covered: a weak answer is then suggested as a new topic. Without such a topic only the same text,
+    without the spaces around it, links them: the name of the topic, or else the question that its slide had before. Exactly
+    one open topic must have it. A question that is not linked can be asked again; a wrong link would show a false result."""
+    if part.topic:
+        topic = db.get(models.PlanItem, part.topic.plan_item_id)
+        return topic.id if topic and not topic.done else None
+    topics = db.query(models.PlanItem).filter_by(course_id=part.course_id, done=False).all()
+    questions = {item_id: poll.question for item_id, poll in last_questions(db, topics).items()}
+    for words in ({item.id: item.label for item in topics}, questions):
+        same = [item_id for item_id, text in words.items() if text.strip() == part.title.strip()]
+        if same:
+            return same[0] if len(same) == 1 else None
+    return None

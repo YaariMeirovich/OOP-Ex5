@@ -14,7 +14,7 @@ from pydantic import BaseModel
 
 from backend.accounts import auth
 from backend.classroom import media
-from backend.classroom.discussion import find_poll, poll_open, short_hash
+from backend.classroom.discussion import find_poll, short_hash
 from backend.classroom.topic_visibility import shown_places
 from backend.classroom.topics import covered_places
 from backend.core import models
@@ -38,7 +38,7 @@ def questions_of(db, session_ids) -> list[models.Poll]:
     rows = db.query(models.Poll).filter(
         models.Poll.session_id.in_(session_ids), models.Poll.is_concept,
         models.Poll.correct_option.is_not(None)).order_by(models.Poll.id)
-    return [poll for poll in rows if not poll_open(poll)]
+    return [poll for poll in rows if not poll.is_open]
 
 
 def reasons(db, polls: list[models.Poll], session_ids, email: str) -> dict[tuple[int, int], dict[str, str]]:
@@ -205,7 +205,7 @@ def retry_poll(db, poll_id: int, user: models.User) -> models.Poll:
     poll = find_poll(db, poll_id)
     lecture_for_member(db, poll.session_id, user)
     require_student(user)
-    if poll.session.is_active or poll_open(poll):
+    if poll.session.is_active or poll.is_open:
         refuse(409, "NOT_ENDED", "The lecture is still running")
     if poll.in_practice:
         refuse(409, "IN_PRACTICE", "This question is in practice now")

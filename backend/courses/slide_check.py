@@ -11,8 +11,9 @@ from pydantic import BaseModel, Field
 from backend.accounts import auth
 from backend.classroom import discussion, runner
 from backend.classroom.lost_signals import signals
+from backend.classroom.part_kinds import kind_of
 from backend.core import hub, models
-from backend.core.common import (lecture_for_lecturer, limited_text, MIN_GROUP, refuse, require, require_live,
+from backend.core.common import (lecture_for_lecturer, limited_text, MIN_GROUP, refuse, require,
                                  write_lock)
 from backend.courses import planning
 
@@ -35,14 +36,12 @@ class Decision(BaseModel):
 def open_check(session_id: int, body: NewCheck, user: auth.CurrentUser, db: auth.Db):
     with signals.lock, write_lock(db):  # the class cannot move to another slide between the check and the poll
         lecture = lecture_for_lecturer(db, session_id, user)
-        require_live(lecture)
+        lecture.require_live()
         if not lecture.slide_count:
             refuse(409, "NO_SLIDES", "This lecture has no slides")
-        discussion.require_free(lecture, alone=True)
-        running = runner.current(lecture)
-        if running and running.kind in runner.CLOCK:  # a check never ends a task or a break by itself, or competes with it
-            refuse(409, "TASK_RUNNING", "A break is running. End it before you open a vote" if running.kind == "break"
-                   else "A task is running. End it before you open a vote")
+        lecture.require_no_vote(alone=True)
+        if running := lecture.current_part:
+            kind_of(running).require_vote_allowed()
         if body.slide != lecture.slide:
             refuse(409, "SLIDE_CHANGED", f"The class is on slide {lecture.slide} now. Go back to slide {body.slide} to ask about it")
         if not db.query(models.SlidePulse).filter_by(session_id=session_id, slide=body.slide).first():
@@ -62,7 +61,7 @@ def planned_poll(db, lecture, user, body: NewCheck) -> models.Poll:
     """The question of the plan starts like any other part, with the text and the answer that the lecturer confirmed."""
     part = runner.find_part(db, body.part_id, user)
     require(part.session_id == lecture.id and part.kind == "question", 404, "This part no longer exists")
-    runner.require_waiting(part)
+    part.require_waiting()
     part.title, part.options, part.correct_option = body.question, body.options, body.correct_option
     runner.begin(db, part, user)
     return discussion.find_poll(db, part.poll_id)
@@ -72,23 +71,15 @@ def find_check(db, poll_id: int, user) -> models.Poll:
     poll = db.get(models.Poll, poll_id)
     require(poll and poll.slide_check, 404, "This check no longer exists")
     lecture_for_lecturer(db, poll.session_id, user)
-    require_live(poll.session)
+    poll.session.require_live()
     return poll
 
 
 @router.post("/checks/{poll_id}/explain")
 def explain(poll_id: int, user: auth.CurrentUser, db: auth.Db):
-    """Closes the first vote. The answer stays hidden, and the same question opens again after the explanation.
-
-    When nobody voted there is nothing to compare, so the question closes."""
     with write_lock(db):
         poll = find_check(db, poll_id, user)
-        discussion.require_open(poll)
-        require(poll.round == 1, 409, "The second round already started")
-        if not poll.votes:
-            poll.is_active = False
-        elif not poll.slide_check.explained_at:
-            poll.slide_check.explained_at = models.utcnow()
+        poll.slide_check.explain()
         db.flush()
         result, session_id = discussion.check_view(poll), poll.session_id
     hub.publish(session_id)
@@ -100,19 +91,14 @@ def decide(poll_id: int, body: Decision, user: auth.CurrentUser, db: auth.Db):
     with signals.lock:
         with write_lock(db):
             poll = find_check(db, poll_id, user)
-            if discussion.poll_open(poll):
-                refuse(409, "POLL_OPEN", "Close the voting first")
-            check, lecture = poll.slide_check, poll.session
-            if check.decision and check.decision != body.decision:
-                refuse(409, "DECIDED", "This slide was already decided in another window")
-            first_time, topic = not check.decision, None
+            lecture, topic = poll.session, None
+            first_time = poll.slide_check.decide(body.decision)
             if first_time:
-                check.decision, check.decided_at = body.decision, models.utcnow()
                 if body.decision == "next":
                     planning.bring_back(db, lecture, poll.slide, user)
                 else:
                     topic = planning.take_off(db, lecture, poll.slide)
-                part = runner.current(lecture)
+                part = lecture.current_part
                 if part and part.poll_id == poll.id:  # the question of the plan is finished too
                     part.end()
             on_screen = lecture.slide == poll.slide

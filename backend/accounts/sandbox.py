@@ -49,11 +49,8 @@ def tidy(db, course_id: str, keep: tuple = (), finish=lambda db, lecture: None) 
     for lecture in lectures:
         if lecture.is_active and now - lecture.started_at > LONGEST_LECTURE:
             finish(db, lecture)
-            lecture.is_active = lecture.attendance_open = False
-            lecture.photo_token, lecture.ended_at = None, now
+            lecture.end()
             ended.append(lecture.id)
-            db.query(models.Poll).filter_by(session_id=lecture.id, closes_at=None).update(
-                {models.Poll.is_active: False}, synchronize_session=False)
     gone = [lecture for lecture in lectures if not lecture.is_active and lecture.title not in keep][KEPT_LECTURES - 1:]
     ids = [lecture.id for lecture in gone]
     for lecture in gone:

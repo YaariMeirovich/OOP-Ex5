@@ -14,7 +14,7 @@ import websockets
 from starlette.responses import Response
 
 from backend.accounts import auth
-from backend.classroom import attendance
+from backend.classroom.rotating_code import RotatingCode
 from backend.core import database, models
 
 HARD_SLIDE = 2
@@ -63,7 +63,7 @@ class Student:
     async def follow(self, lecture: int):
         path = f"/sessions/{lecture}"
         self.once(("check in", lecture), "POST", "/attendance/scan", lambda: {
-            "session_id": lecture, "qr_code": attendance.qr_at(lecture, int(time.time() // attendance.QR_SECONDS))})
+            "session_id": lecture, "qr_code": RotatingCode(lecture).at(time.time())})
         async with websockets.connect(f"{self.address.replace('http', 'ws', 1)}/ws{path}", additional_headers=self.headers) as phone:
             async for text in phone:
                 state = json.loads(text)

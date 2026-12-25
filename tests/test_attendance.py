@@ -11,12 +11,14 @@ import pytest
 from sqlalchemy.exc import IntegrityError
 
 from backend.classroom import attendance, attendance_report, media, report_words
+from backend.classroom.room_check import RoomCheck
+from backend.classroom.rotating_code import RotatingCode
 from backend.core import models
 from conftest import COURSE, STUDENT, STUDENT2
 
 
 def code_now(lecture):
-    return attendance.qr_at(lecture, int(time.time() // attendance.QR_SECONDS))
+    return RotatingCode(lecture).at(time.time())
 
 
 def scan(client, lecture, code=None, **extra):
@@ -40,7 +42,7 @@ def error_code(response):
 def frozen(monkeypatch):
     """Stops the clock used by the QR, one second into a slot. frozen.now can be moved."""
     class Clock:
-        now = (time.time() // attendance.QR_SECONDS) * attendance.QR_SECONDS + 1
+        now = (time.time() // RotatingCode.SECONDS) * RotatingCode.SECONDS + 1
 
         def time(self):
             return self.now
@@ -122,7 +124,7 @@ def test_delete_past_lecture_with_its_data(lecturer, student, lecture, db, monke
 # ---- Rotating QR ----
 def test_qr_payload(lecturer, lecture, frozen, monkeypatch):
     data = lecturer.get(f"/api/sessions/{lecture}/qr").json()
-    code = attendance.qr_at(lecture, int(frozen.now // 10))
+    code = RotatingCode(lecture).of_slot(int(frozen.now // 10))
     assert data == {"qr_enabled": True, "qr_code": code, "expires_in_seconds": 9, "period_seconds": 10,
                     "qr_text": f"http://testserver/#checkin={lecture}.{code[3:]}"}
     monkeypatch.setenv("PUBLIC_URL", "https://smartclass.example/")
@@ -139,14 +141,14 @@ def test_student_never_receives_the_code(student, lecture):
 
 @pytest.mark.parametrize("age,accepted", [(0, True), (1, True), (2, False), (-1, False)])
 def test_code_is_valid_for_its_slot_and_the_next(student, lecture, frozen, age, accepted):
-    response = scan(student, lecture, attendance.qr_at(lecture, int(frozen.now // 10) - age))
+    response = scan(student, lecture, RotatingCode(lecture).of_slot(int(frozen.now // 10) - age))
     assert response.status_code == (200 if accepted else 400)
     if not accepted:
         assert error_code(response) == (400, "QR_EXPIRED")
 
 
 def test_code_of_another_lecture_is_refused(student, lecture, frozen):
-    assert error_code(scan(student, lecture, attendance.qr_at(lecture + 1, int(frozen.now // 10))))[1] == "QR_EXPIRED"
+    assert error_code(scan(student, lecture, RotatingCode(lecture + 1).of_slot(int(frozen.now // 10))))[1] == "QR_EXPIRED"
     assert error_code(scan(student, lecture, "קוד"))[1] == "QR_EXPIRED"
 
 
@@ -207,15 +209,15 @@ def test_database_refuses_a_duplicate_row(student, lecture, db):
     (5, None, "no_count", None), (10, 7, "more_checkins", 3), (7, 10, "more_people", 3),
     (8, 8, "match", 0), (0, 0, "match", 0)])
 def test_crosscheck(scanned, people, status, difference):
-    result = attendance.crosscheck(scanned, people)
+    result = RoomCheck(scanned, people).as_dict()
     assert (result["status"], result["difference"], result["scanned"], result["people"]) == (
         status, difference, scanned, people)
 
 
 def test_crosscheck_says_how_many_did_not_check_in():
-    assert attendance.crosscheck(1, 1)["message"] == "1 check-in matches the headcount."
-    assert attendance.crosscheck(3, 5)["message"] == "5 students counted, 3 checked in. 2 students did not check in."
-    assert attendance.crosscheck(3, 4)["message"].endswith("1 student did not check in.")
+    assert RoomCheck(1, 1).message == "1 check-in matches the headcount."
+    assert RoomCheck(3, 5).message == "5 students counted, 3 checked in. 2 students did not check in."
+    assert RoomCheck(3, 4).message.endswith("1 student did not check in.")
 
 
 @pytest.mark.parametrize("action", ["approve", "close"])

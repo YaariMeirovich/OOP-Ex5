@@ -15,7 +15,7 @@ from backend.accounts import auth
 from backend.core import hub, models
 from backend.core.common import (iso, Language, lecture_for_lecturer, lecture_for_member, lecture_title, lecturer_course,
                                  member_course, MIN_GROUP, refuse, require, require_student, write_lock)
-from backend.classroom.discussion import find_poll, poll_open
+from backend.classroom.discussion import find_poll
 
 router = APIRouter(prefix="/api", tags=["study"])
 MAX_NOTE = 4000
@@ -158,7 +158,7 @@ def set_practice(poll_id: int, body: PracticeSettings, user: auth.CurrentUser, d
         poll = find_poll(db, poll_id)
         lecture_for_lecturer(db, poll.session_id, user)
         require(poll.is_concept, 400, "Only a concept question can be used for practice")
-        if poll_open(poll):
+        if poll.is_open:
             refuse(409, "POLL_OPEN", "Close the voting first")
         if body.correct_option is not None:
             require(0 <= body.correct_option < len(poll.options), 400, "Invalid correct option")
@@ -181,7 +181,7 @@ def practice_polls(db, course_id: str) -> list[models.Poll]:
     polls = db.query(models.Poll).join(models.Session).options(joinedload(models.Poll.session)).filter(
         models.Session.course_id == course_id, models.Poll.is_concept, models.Poll.in_practice,
         models.Poll.correct_option.is_not(None)).order_by(models.Session.id.desc(), models.Poll.id).all()
-    return [poll for poll in polls if not poll_open(poll)]
+    return [poll for poll in polls if not poll.is_open]
 
 
 def answer_view(poll: models.Poll, attempt: models.PracticeAttempt | None) -> dict:
@@ -221,7 +221,7 @@ def practice_poll(db, poll_id: int, user: models.User) -> models.Poll:
     poll = find_poll(db, poll_id)
     lecture_for_member(db, poll.session_id, user)
     require_student(user)
-    if poll_open(poll):
+    if poll.is_open:
         refuse(409, "POLL_OPEN", "The class is still voting on this question")
     if not (poll.is_concept and poll.in_practice and poll.correct_option is not None):
         refuse(409, "NOT_PRACTICE", "This question is not in practice")

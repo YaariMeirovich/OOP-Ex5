@@ -12,7 +12,7 @@ from pydantic import BaseModel, Field, StrictBool, StrictInt
 from sqlalchemy.orm import joinedload, selectinload
 
 from backend.accounts import auth
-from backend.classroom.discussion import question_status, shown_slides
+from backend.classroom.discussion import question_status
 from backend.core import models
 from backend.core.common import iso, lecture_for_member, lecture_title, require_student, write_lock
 
@@ -32,7 +32,7 @@ class Visit(BaseModel):
 
 def slides_open(lecture) -> int:
     """How many slides a student may open now."""
-    return min(shown_slides(lecture), lecture.slide_count) if lecture.is_active else lecture.slide_count
+    return min(lecture.furthest_slide, lecture.slide_count) if lecture.is_active else lecture.slide_count
 
 
 def reached(lecture) -> int:

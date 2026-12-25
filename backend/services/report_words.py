@@ -1,4 +1,4 @@
-"""The Hebrew wording of the attendance files. The rows are built in English and translated once, just before the download."""
+"""The Hebrew wording of the Excel and CSV files. The rows are built in English and translated once, just before the download."""
 import re
 
 HEBREW = {
@@ -39,6 +39,9 @@ HEBREW = {
     "Same, for a student who is not in the course today. Not counted": "אותו דבר, לסטודנט שלא נמצא בקורס היום. לא נספר",
     "Present + Absent of this student": "מספר ההרצאות שבהן הסטודנט נכח או נעדר",
     "Lectures in this file": "ההרצאות שבקובץ",
+    "Grades": "ציונים", "Assignment": "מטלה", "Submitted at": "מועד ההגשה", "Late": "באיחור", "Grade": "ציון",
+    "Due date": "תאריך הגשה", "Not submitted": "לא הוגש", "Waiting for a grade": "מחכה לציון",
+    "Grade approved": "הציון אושר", "Revision requested": "התבקש תיקון",
     "Only lectures with an approved attendance list": "רק הרצאות שרשימת הנוכחות שלהן אושרה",
 }
 REASONS = {"Arrived late": "הגעה באיחור", "No working phone": "אין טלפון תקין"}

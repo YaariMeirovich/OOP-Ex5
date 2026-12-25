@@ -50,9 +50,9 @@ def add_course_parts(db, course_id: str, words=EN):
     if not course.practice_questions:
         first = next(iter(lectures(db, course_id, words)), None)
         for kind, slide, text, options, correct, solution in reversed(words.practice):  # the page shows the newest first
-            db.add(models.PracticeQuestion(course_id=course_id, kind=kind, question=text, options=options, correct_option=correct,
-                                           solution=solution, source=words.titles[0], session_id=first and first.id,
-                                           slide=first and slide, by_ai=False))
+            db.add(models.PracticeQuestion.of_kind(kind)(
+                course_id=course_id, question=text, options=options, correct_option=correct, solution=solution,
+                source=words.titles[0], session_id=first and first.id, slide=first and slide, by_ai=False))
             db.flush()
     if not course.page:
         kinds = ("text", "schedule", "grades", "list")

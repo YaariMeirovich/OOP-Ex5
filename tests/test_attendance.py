@@ -10,7 +10,8 @@ import openpyxl
 import pytest
 from sqlalchemy.exc import IntegrityError
 
-from backend.classroom import attendance, attendance_report, media, report_words
+from backend.classroom import attendance, attendance_report, media
+from backend.services import report_words
 from backend.classroom.room_check import RoomCheck
 from backend.classroom.rotating_code import RotatingCode
 from backend.core import models

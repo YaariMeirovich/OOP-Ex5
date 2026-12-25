@@ -1,8 +1,8 @@
-"""What was not clear in a lecture, practice questions, and the page of a course."""
+"""What was not clear in a lecture, and the page of a course."""
 from sqlalchemy import JSON, Boolean, Column, DateTime, ForeignKey, Integer, String, Text, UniqueConstraint
 from sqlalchemy.orm import relationship
 
-from backend.core.models.base import Base, children, utcnow
+from backend.core.models.base import Base, utcnow
 
 
 class SlideFlag(Base):
@@ -28,45 +28,6 @@ class UnclearReport(Base):
     created_at = Column(DateTime, nullable=False, default=utcnow)
 
     session = relationship("Session", back_populates="unclear_report")
-
-
-class PracticeQuestion(Base):
-    """One question of the training zone. kind says how it is answered: choice, code, text or math."""
-    __tablename__ = "practice_questions"
-    __table_args__ = {"sqlite_autoincrement": True}
-    id = Column(Integer, primary_key=True)
-    course_id = Column(String(40), ForeignKey("courses.course_id"), nullable=False, index=True)
-    student_email = Column(String(254), index=True)  # made by this student for themselves. None = for the whole course
-    kind = Column(String(10), nullable=False)
-    question = Column(Text, nullable=False)
-    options = Column(JSON)                        # only for choice
-    correct_option = Column(Integer)              # index in options
-    solution = Column(Text, nullable=False)       # leaves the server only after an answer, or when the student asks
-    source = Column(String(200), nullable=False, default="")  # the title of the lecture or the assignment
-    session_id = Column(Integer, ForeignKey("sessions.id", ondelete="SET NULL"))
-    slide = Column(Integer)
-    by_ai = Column(Boolean, nullable=False, default=True)
-    created_at = Column(DateTime, nullable=False, default=utcnow)
-
-    course = relationship("Course", back_populates="practice_questions")
-    answers = children("PracticeAnswer", "question_row")
-
-
-class PracticeAnswer(Base):
-    """The last answer of a student to a question. Shown to nobody else. A photo is checked and not kept."""
-    __tablename__ = "practice_answers"
-    __table_args__ = (UniqueConstraint("question_id", "student_email"),)
-    id = Column(Integer, primary_key=True)
-    question_id = Column(Integer, ForeignKey("practice_questions.id"), nullable=False)
-    student_email = Column(String(254), nullable=False, index=True)
-    option = Column(Integer)
-    text = Column(Text, nullable=False, default="")
-    result = Column(String(10))                   # right, partly or wrong. None = not checked
-    opened = Column(Boolean, nullable=False, default=False)  # the student has seen the solution
-    feedback = Column(Text, nullable=False, default="")
-    updated_at = Column(DateTime, nullable=False, default=utcnow)
-
-    question_row = relationship("PracticeQuestion", back_populates="answers")
 
 
 class CoursePage(Base):

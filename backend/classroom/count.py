@@ -2,16 +2,13 @@
 
 The estimate is advice for the lecturer. It never changes the headcount or an attendance record.
 """
-import base64
 import json
 import logging
 import math
 import secrets
-from io import BytesIO
 from statistics import median
 
 from fastapi import APIRouter, Request
-from PIL import Image, ImageOps
 from starlette.concurrency import run_in_threadpool
 from starlette.datastructures import UploadFile
 
@@ -20,12 +17,10 @@ from backend.core import hub, models
 from backend.core.common import lecture_for_lecturer, refuse, require, write_lock
 from backend.core.database import SessionLocal
 from backend.homework import uploads
-from backend.services import ai
+from backend.services import ai, pictures
 
 router = APIRouter(tags=["photo estimate"])
 log = logging.getLogger("smartclass.count")
-MAX_BYTES = 12 * 1024 * 1024
-MAX_PIXELS = 100_000_000
 MAX_PEOPLE = 1000
 
 
@@ -68,23 +63,6 @@ def authorize(request: Request, session_id: int) -> str:
                 lecture.photo_token.encode(), token.encode()) or members.blocked(db, lecture.course.lecturer_email):
             refuse(403, "PHOTO_LINK_INVALID", "This photo link is no longer valid. Scan the new link")
         return lecture.course.lecturer_email
-
-
-def prepare(file: UploadFile) -> dict:
-    """Shrink and re-encode the picture in memory, which drops GPS and all other metadata."""
-    if not file.size or file.size > MAX_BYTES:
-        refuse(413, "PHOTO_SIZE", "Each photo must be a non-empty file of up to 12 MB")
-    try:
-        with Image.open(file.file, formats=["JPEG", "PNG", "WEBP"]) as image:
-            require(image.width * image.height <= MAX_PIXELS, 422, "Photo resolution is too large")
-            image.thumbnail((1600, 1600))
-            pixels = ImageOps.exif_transpose(image).convert("RGB")
-        pixels.info.clear()
-        output = BytesIO()
-        pixels.save(output, "JPEG", quality=85)
-    except (OSError, ValueError, SyntaxError, Image.DecompressionBombError):
-        refuse(422, "PHOTO_INVALID", "Use JPEG, PNG or WebP photos")
-    return {"inline_data": {"mime_type": "image/jpeg", "data": base64.b64encode(output.getvalue()).decode()}}
 
 
 def ask_gemini(photos: list[dict]) -> list[int]:
@@ -132,7 +110,7 @@ def estimate(session_id: int, files: list[UploadFile]) -> dict:
             refuse(409, "RESTARTED", "Check-in was reopened during the count. Take new photos after it closes")
         lecture.photo_counts, lecture.photo_counted_at = counts, models.utcnow()
 
-    photos = [prepare(file) for file in files]
+    photos = [pictures.from_upload(file) for file in files]
     change_round(session_id, lock_check_in)
     counts = ask_gemini(photos)
     change_round(session_id, save)
@@ -143,7 +121,7 @@ def estimate(session_id: int, files: list[UploadFile]) -> dict:
 async def count_photos(session_id: int, request: Request):
     # The form is read here and not by FastAPI, so a stranger is refused before any upload is processed.
     lecturer = await run_in_threadpool(authorize, request, session_id)
-    form = await uploads.read_form(request, 3 * MAX_BYTES, 3, "Photos are too large")
+    form = await uploads.read_form(request, 3 * pictures.MAX_BYTES, 3, "Photos are too large")
     try:
         files = uploads.form_files(form, "files")
         require(files, 422,

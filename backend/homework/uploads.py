@@ -14,11 +14,13 @@ from starlette.datastructures import UploadFile
 
 from backend.core.common import require
 from backend.core.database import DATA_DIR
+from backend.services import pictures
 
 ROOT = DATA_DIR / "uploads"
 TEXT_FILES = {".txt", ".md", ".py", ".java", ".js", ".ts", ".jsx", ".tsx", ".html", ".css", ".json", ".csv",
               ".cpp", ".c", ".h", ".hpp", ".cs", ".sql", ".xml", ".ipynb"}
-ALLOWED_FILES = TEXT_FILES | {".pdf", ".docx", ".zip"}
+PICTURES = pictures.FILE_ENDINGS  # a photo of the notebook, or a screenshot
+ALLOWED_FILES = TEXT_FILES | PICTURES | {".pdf", ".docx", ".zip"}
 MAX_UPLOAD = 50 * 1024 * 1024  # ZIPs often include data files; only text and code inside is sent to the AI
 FORM_OVERHEAD = 2 * 1024 * 1024  # form fields and multipart headers
 MAX_BODY = 510 * 1024 * 1024  # for upload routes, whose own limit is smaller and applied by read_form
@@ -82,8 +84,11 @@ def check(files: list[UploadFile]) -> list[str]:
         name = safe_name(upload.filename)
         path = Path(name)
         require(path.suffix.lower() in ALLOWED_FILES, 415,
-                f"Unsupported file type: {name}. Use PDF, DOCX, ZIP, text or source code")
+                f"Unsupported file type: {name}. Use PDF, DOCX, ZIP, a picture, text or source code")
         require(upload.size, 400, f"{name} is empty")
+        if path.suffix.lower() in PICTURES:
+            require(upload.size <= pictures.MAX_BYTES, 413, f"{name} is too large. A picture can be up to 12 MB")
+            require(pictures.can_open(upload.file), 422, f"{name} could not be opened as a picture. Use JPG, PNG or WebP")
         total += upload.size
         number = 1
         while name.lower() in {n.lower() for n in names}:  # two files with the same name
@@ -140,6 +145,23 @@ def remove(stored: str | None):
         log.warning("Could not delete %s: %s", path.name, type(exc).__name__)
 
 
+def pictures_in(stored: str | None, limit: int = 8) -> list[bytes]:
+    """The pictures of a submission: the file itself, or those inside the ZIP that holds several files."""
+    path = path_of(stored)
+    if path and path.suffix.lower() in PICTURES:
+        return [path.read_bytes()]
+    if not path or path.suffix.lower() != ".zip":
+        return []
+    try:
+        with zipfile.ZipFile(path) as archive:
+            entries = [entry for entry in archive.infolist() if Path(entry.filename).suffix.lower() in PICTURES
+                       and not entry.is_dir() and not SKIPPED_FOLDERS & set(Path(entry.filename).parts)
+                       and entry.file_size <= pictures.MAX_BYTES]
+            return [archive.read(entry) for entry in entries[:limit]]
+    except (OSError, ValueError, RuntimeError, NotImplementedError, zipfile.BadZipFile):
+        return []  # damaged, or locked with a password
+
+
 # ---- Text extraction ----
 def _decode(raw: bytes) -> str:
     if raw[:2] in (b"\xff\xfe", b"\xfe\xff"):
@@ -176,7 +198,7 @@ def _docx(stream) -> str:
 def _readable(entry: zipfile.ZipInfo) -> bool:
     extension = Path(entry.filename).suffix.lower()
     limit = ZIP_DOCUMENT_ENTRY if extension in (".pdf", ".docx") else ZIP_TEXT_ENTRY
-    return (not entry.is_dir() and extension in ALLOWED_FILES - {".zip"}  # nested archives are not opened
+    return (not entry.is_dir() and extension in ALLOWED_FILES - PICTURES - {".zip"}  # nested archives are not opened
             and not SKIPPED_FOLDERS & set(Path(entry.filename).parts)
             and entry.compress_type in (zipfile.ZIP_STORED, zipfile.ZIP_DEFLATED)
             and entry.file_size <= limit and entry.file_size <= ZIP_RATIO * max(1, entry.compress_size))
@@ -208,6 +230,8 @@ def _zip(stream) -> str:
 def extract_text(path: Path) -> tuple[str, str | None]:
     """Returns (text, note). The note explains why there is no text."""
     extension = path.suffix.lower()
+    if extension in PICTURES:
+        return "", None  # a picture has no text, and Gemini looks at the picture itself
     try:
         with path.open("rb") as stream:
             if extension in (".pdf", ".docx", ".zip"):
@@ -217,4 +241,4 @@ def extract_text(path: Path) -> tuple[str, str | None]:
     except Exception as exc:
         return "", f"Could not extract document text: {type(exc).__name__}"
     text = text.replace("\x00", "").strip()[:MAX_TEXT]
-    return text, None if text else "No machine-readable text found; scanned PDFs or binary files need conversion"
+    return text, None if text or pictures_in(path.name) else "No machine-readable text found; scanned PDFs or binary files need conversion"

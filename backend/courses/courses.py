@@ -214,27 +214,36 @@ def course_students(course_id: str, user: auth.CurrentUser, db: auth.Db):
 def add_students(course_id: str, body: StudentEmails, user: auth.CurrentUser, db: auth.Db):
     """The way into a course: the lecturer lists emails. Who has an account is in at once, and the others wait for
     their first sign-in with that email. No email is sent from here."""
-    result = {"added": [], "already": [], "waiting": [], "refused": []}
+    result = {"added": [], "already": [], "waiting": [], "refused": []}  # refused: [{"email", "reason"}]
     with write_lock(db):
         course = lecturer_course(db, course_id, user)
         for email in dict.fromkeys(text.strip().lower() for text in body.emails):
-            result[add_by_email(db, course, email)].append(email)
+            reason = why_not(db, course, email)
+            if reason:
+                result["refused"].append({"email": email, "reason": reason})
+            else:
+                result[add_by_email(db, course, email)].append(email)
     return result
 
 
-def add_by_email(db, course, email: str) -> str:
-    """Inside the open transaction. Where the email belongs in the answer of add_students()."""
-    if not valid_email(email) or not same_world(course, email):
-        return "refused"
+def why_not(db, course, email: str) -> str | None:
+    """The reason why this email cannot be in the course. None when it can."""
+    if not valid_email(email):
+        return "not_an_email"
+    if not same_world(course, email):
+        return "real_person" if invites.is_test(course.lecturer_email) else "test_account"
     known = db.query(models.User).filter_by(email=email).first()
     if known and known.role != "student":
-        return "refused"
+        return "lecturer"
     if members.blocked(db, email):
-        return "refused"  # the institution switched this account off
-    if known:
+        return "blocked"  # the institution switched this account off
+    return "no_such_test_account" if not known and invites.is_test(email) else None
+
+
+def add_by_email(db, course, email: str) -> str:
+    """Inside the open transaction, for an email that why_not() accepted. Where it belongs in the answer of add_students()."""
+    if db.query(models.User).filter_by(email=email).first():
         return "added" if enroll(db, course, email, "Added to a course", "You have been enrolled in") else "already"
-    if invites.is_test(email):
-        return "refused"  # a test account that does not exist
     if not db.query(models.CourseInvite).filter_by(course_id=course.course_id, email=email).first():
         db.add(models.CourseInvite(course_id=course.course_id, email=email))
         db.flush()

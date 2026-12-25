@@ -77,6 +77,10 @@ def lost_now(db, lecture: models.Session) -> dict:
 
 
 # ---- The whole picture ----
+def slide_titles(lecture: models.Session) -> dict[int, str]:
+    return dict(enumerate(media.slide_names(lecture.id), 1)) if lecture.slide_count else {}
+
+
 def picture(db, lecture: models.Session) -> dict:
     """Every slide that somebody marked or asked about, the hardest first. No names."""
     marked, notes, questions, waiting = defaultdict(set), defaultdict(list), Counter(), Counter()
@@ -89,8 +93,8 @@ def picture(db, lecture: models.Session) -> dict:
         if post.student_email != lecture.course.lecturer_email:
             questions[post.slide or 0] += 1
             waiting[post.slide or 0] += discussion.question_status(post) in discussion.OPEN
-    titles = media.slide_names(lecture.id) if lecture.slide_count else []
-    slides = [{"slide": slide, "title": titles[slide - 1] if 0 < slide <= len(titles) else "", "students": len(marked[slide]),
+    titles = slide_titles(lecture)
+    slides = [{"slide": slide, "title": titles.get(slide, ""), "students": len(marked[slide]),
                "percent": percent(len(marked[slide]), size), "notes": notes[slide], "questions": questions[slide], "waiting": waiting[slide]}
               for slide in set(marked) | set(questions)]
     slides.sort(key=lambda row: (-row["students"], -row["waiting"], -row["questions"], row["slide"]))
@@ -110,7 +114,9 @@ def unclear(session_id: int, user: auth.CurrentUser, db: auth.Db):
     lecture = lecture_for_member(db, session_id, user)
     if not is_lecturer(db, lecture, user):
         mine = db.query(models.SlideFlag).filter_by(session_id=session_id, student_email=user.email).order_by(models.SlideFlag.slide)
-        return {"mine": [{"slide": flag.slide, "note": flag.note} for flag in mine]}
+        titles = slide_titles(lecture)
+        return {"mine": [{"slide": flag.slide, "title": titles.get(flag.slide, ""), "note": flag.note} for flag in mine],
+                "can_practice": ai.ready() and sandbox.may_ask_ai(user.email)}
     return {**picture(db, lecture), "can_ask_ai": ai.ready() and sandbox.may_ask_ai(user.email)}
 
 

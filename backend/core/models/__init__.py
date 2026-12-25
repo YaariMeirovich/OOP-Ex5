@@ -5,16 +5,19 @@ from backend.core.models.base import Base, utcnow
 from backend.core.models.accounts import User, Member, LoginChallenge, MailCount, LoginSession
 from backend.core.models.courses import Course, StudentCourse, JoinRequest, CourseInvite, Notification
 from backend.core.models.homework import Assignment, Submission
-from backend.core.models.learning import SlideFlag, UnclearReport, PracticeQuestion, PracticeAnswer, CoursePage
+from backend.core.models.learning import SlideFlag, UnclearReport, CoursePage
 from backend.core.models.lectures import Session, AttendanceRecord, ClassList, AttendanceException
 from backend.core.models.polls import Poll, PollVote, PollComment
+from backend.core.models.practice import (PracticeQuestion, ChoiceQuestion, CodeQuestion, TextQuestion, MathQuestion,
+                                          PracticeAnswer)
 from backend.core.models.questions import ForumPost, ForumReply, QuestionSupport
 
 __all__ = ["Base", "utcnow",
            "User", "Member", "LoginChallenge", "MailCount", "LoginSession",
            "Course", "StudentCourse", "JoinRequest", "CourseInvite", "Notification",
            "Assignment", "Submission",
-           "SlideFlag", "UnclearReport", "PracticeQuestion", "PracticeAnswer", "CoursePage",
+           "SlideFlag", "UnclearReport", "CoursePage",
+           "PracticeQuestion", "ChoiceQuestion", "CodeQuestion", "TextQuestion", "MathQuestion", "PracticeAnswer",
            "Session", "AttendanceRecord", "ClassList", "AttendanceException",
            "Poll", "PollVote", "PollComment",
            "ForumPost", "ForumReply", "QuestionSupport"]

@@ -6,6 +6,7 @@ import pytest
 from PIL import Image
 
 from backend.classroom import count
+from backend.services import pictures
 from backend.core import models
 from backend.services import ai
 
@@ -122,9 +123,9 @@ def test_input_limits(lecturer, lecture, gemini, monkeypatch):
     assert error_code(upload(lecturer, lecture, content=b"not a photo")) == (422, "PHOTO_INVALID")
     assert error_code(upload(lecturer, lecture, content=photo(kind="GIF"))) == (422, "PHOTO_INVALID")
     assert error_code(upload(lecturer, lecture, content=b"")) == (413, "PHOTO_SIZE")
-    monkeypatch.setattr(count, "MAX_PIXELS", 1000)
+    monkeypatch.setattr(pictures, "MAX_PIXELS", 1000)
     assert upload(lecturer, lecture).status_code == 422
-    monkeypatch.setattr(count, "MAX_BYTES", 100)
+    monkeypatch.setattr(pictures, "MAX_BYTES", 100)
     assert error_code(upload(lecturer, lecture)) == (413, "PHOTO_SIZE")
     assert gemini.calls == [] and state(lecturer, lecture)["qr_enabled"] is True
 

@@ -4,23 +4,19 @@ import io
 from datetime import timedelta
 from typing import Annotated
 
-import openpyxl
 from fastapi import APIRouter, Query, Response
-from openpyxl.cell.cell import ILLEGAL_CHARACTERS_RE
-from openpyxl.styles import Font
-from openpyxl.utils import get_column_letter
 from sqlalchemy.orm import joinedload, selectinload
 
 from backend.accounts import auth
 from backend.core import models
 from backend.classroom import exceptions
 from backend.classroom.attendance import check_in_count, enrolled_now
-from backend.classroom.report_words import hebrew, in_language, UserText
 from backend.core.common import (find_course, Language, lecture_for_lecturer, lecture_title, lecturer_course, refuse,
                                  require)
+from backend.services.excel import EXCEL, excel_file, safe_cell
+from backend.services.report_words import in_language, UserText
 
 router = APIRouter(tags=["lectures and attendance"])
-EXCEL = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 
 NOT_KNOWN = "No check-in (class list not saved)"
 NOT_DECIDED = "Not decided"
@@ -30,12 +26,6 @@ ADDED = {"late": "Arrived late", "no_phone": "No working phone"}
 CLASS_LIST_SAVED = "Saved when attendance was approved"
 CLASS_LIST_MISSING = ("Not saved: approved in an older version. The list shows the students of today, "
                       "so a person without a check-in may have joined later")
-
-
-def safe_cell(text: str) -> str:
-    """Excel runs text that starts with one of these characters as a formula. A leading ' keeps it text."""
-    text = ILLEGAL_CHARACTERS_RE.sub("", text)
-    return UserText("'" + text if text.startswith(("=", "+", "-", "@", "\t", "\r", "\n")) else text)
 
 
 def title_cell(lecture, before: str = "") -> str:
@@ -128,29 +118,6 @@ def lecture_rows(db, lecture, offset: int) -> list[list]:
             ["Approved with a difference", difference_text(lecture, checked_in)],
             *(list(pair) for pair in exception_totals(lecture)),
             ["Compared with the headcount", "Check-ins and students without a phone, as they were at the approval. Late students may explain a higher count"]]
-
-
-def fill_sheet(sheet, rows, widths):
-    for row in rows:
-        sheet.append(row)
-    for cell in sheet[1]:
-        cell.font = Font(bold=True)
-    sheet.freeze_panes = "A2"
-    for number, width in enumerate(widths, 1):
-        sheet.column_dimensions[get_column_letter(number)].width = width
-
-
-def excel_file(sheets, language: str = "en") -> bytes:
-    """sheets = [(title, rows, column widths)]. A Hebrew file also reads from the right."""
-    workbook = openpyxl.Workbook()
-    workbook.remove(workbook.active)
-    for title, rows, widths in sheets:
-        sheet = workbook.create_sheet(hebrew(title) if language == "he" else title)
-        sheet.sheet_view.rightToLeft = language == "he"
-        fill_sheet(sheet, in_language(rows, language), widths)
-    file = io.BytesIO()
-    workbook.save(file)
-    return file.getvalue()
 
 
 def course_sheets(db, course, offset: int) -> list[tuple]:

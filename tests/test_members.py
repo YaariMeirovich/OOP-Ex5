@@ -43,7 +43,7 @@ def test_removed_person_is_switched_off_and_keeps_history(app, db, student, lect
     assert student.get("/api/auth/me").status_code == 401
     auth._last_code.clear()
     assert "demo_code" not in app.post("/api/auth/request-otp", json={"email": STUDENT}).json()
-    assert lecturer.post(f"/api/courses/{COURSE}/students", json={"emails": [STUDENT]}).json()["refused"] == [STUDENT]
+    assert lecturer.post(f"/api/courses/{COURSE}/students", json={"emails": [STUDENT]}).json()["refused"] == [{"email": STUDENT, "reason": "blocked"}]
     db.expire_all()
     assert db.query(models.User).filter_by(email=STUDENT).count() == 1
     assert db.query(models.StudentCourse).filter_by(student_email=STUDENT).count() == 1

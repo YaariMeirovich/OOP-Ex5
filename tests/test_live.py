@@ -1,6 +1,8 @@
 """WebSocket room, slide sync, the anonymous signal and what each screen may see."""
+import io
 import json
 
+import pypdfium2 as pdfium
 import pytest
 from starlette.websockets import WebSocketDisconnect
 
@@ -174,7 +176,7 @@ def test_projector_shows_no_personal_or_forum_content(lecture, lecturer, student
         raw = json.dumps(state)
         for private in ("SECRET", "Noa", "Dana", "@", "comments", "lost"):
             assert private not in raw
-        assert state["checked_in_count"] == 1 and state["polls"][0]["results"] == [0, 0]
+        assert state["checked_in_count"] == 1 and state["polls"][0]["results"] is None  # the room sees them after the voting
         view = until(phone, lambda s: True)
         assert not {"online", "checked_in_count", "lost_count"} & view.keys()
         assert view["polls"][0]["comments"][0]["message"] == "SECRET-COMMENT"
@@ -217,7 +219,6 @@ def test_upload_slides(lecture, lecturer, student, outsider):
     with connect(student, lecture) as ws:
         assert lecturer.post(path, files=deck).json() == {"slide_count": 3}
         until(ws, lambda s: s["slide_count"] == 3)
-    assert lecturer.post(path, files=deck).status_code == 409
     image = student.get(path + "/1")
     assert image.headers["content-type"] == "image/png" and image.content.startswith(b"\x89PNG")
     assert lecturer.get(path + "/4").status_code == student.get(path + "/0").status_code == 404
@@ -225,6 +226,41 @@ def test_upload_slides(lecture, lecturer, student, outsider):
     assert len(media.slide_texts(lecture)) == 3 and "pop" in media.slide_texts(lecture)[0]
     media.remove(lecture)
     assert student.get(path + "/1").status_code == 404
+
+
+def short_deck(pages: int) -> bytes:
+    with pdfium.PdfDocument.new() as short, pdfium.PdfDocument(DECK) as deck:
+        short.import_pages(deck, list(range(pages)))
+        file = io.BytesIO()
+        short.save(file)
+    return file.getvalue()
+
+
+def test_the_lecturer_replaces_the_slides(lecture, lecturer, student, db):
+    path = f"/api/sessions/{lecture}"
+    db.get(models.Session, lecture).slide_count = 0
+    db.commit()
+    lecturer.post(f"{path}/slides", files={"file": ("deck.pdf", DECK.read_bytes())})
+    post(lecturer, f"{path}/slide", slide=3)
+    for slide in (1, 3):
+        post(student, f"{path}/lost", lost=True, slide=slide)
+        post(student, f"{path}/forum", message=f"About {slide}", slide=slide)
+    post(lecturer, f"{path}/polls", question="Clear?", options=["Yes", "No"])
+    db.merge(models.UnclearReport(session_id=lecture, overview="x", topics=[{"title": "Stack", "slides": [1, 3], "why": "", "idea": ""}]))
+    db.commit()
+    old = live.snapshot(lecture)["student"]
+    assert student.post(f"{path}/slides", files={"file": ("new.pdf", short_deck(2))}).status_code == 403
+    assert lecturer.post(f"{path}/slides", files={"file": ("new.pdf", b"broken")}).status_code == 422
+    assert live.snapshot(lecture)["student"] == old and student.get(f"{path}/slides/3").status_code == 200  # nothing was lost
+    with connect(student, lecture) as phone:
+        assert lecturer.post(f"{path}/slides", files={"file": ("new.pdf", short_deck(2))}).json() == {"slide_count": 2}
+        seen = until(phone, lambda state: state["slide_count"] == 2)
+    assert (seen["slide"], seen["max_slide"]) == (2, 2) and seen["slides_rev"] not in ("", old["slides_rev"])
+    assert student.get(f"{path}/slides/3").status_code == 404
+    assert [mark["slide"] for mark in student.get(f"{path}/unclear").json()["mine"]] == [1]
+    assert {row["message"]: row["slide"] for row in student.get(f"{path}/forum").json()} == {"About 1": 1, "About 3": None}
+    assert seen["polls"][0]["slide"] is None
+    assert lecturer.get(f"{path}/unclear").json()["report"]["topics"][0]["slides"] == [1]
 
 
 def test_students_cannot_look_ahead_during_the_lecture(lecture, lecturer, student):

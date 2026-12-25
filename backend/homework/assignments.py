@@ -1,4 +1,5 @@
-"""Homework: assignments, submissions, lecturer approval and class feedback. The AI part is in review.py.
+"""Homework: assignments, submissions, lecturer approval and class feedback. The AI part is in review.py, and the
+lists and the lecturer's overview are in overview.py.
 
 The AI only advises. A student sees neither the review nor the grade before the lecturer approves,
 and grading by hand always works without AI.
@@ -197,26 +198,6 @@ async def upload_form(request: Request, max_files: int):
         yield form
     finally:
         await form.close()  # deletes the temporary copies
-
-
-@router.get("/courses/{course_id}/assignments")
-def list_assignments(course_id: str, user: auth.CurrentUser, db: auth.Db):
-    """For a student each assignment also says whether they already submitted."""
-    course = member_course(db, course_id, user)
-    items = db.query(models.Assignment).filter_by(course_id=course_id).order_by(models.Assignment.id.desc()).all()
-    result = [{"id": a.id, "title": a.title, "description": a.description, "due_date": a.due_date,
-               "has_reference": bool(a.reference_path)} for a in items]
-    if course.lecturer_email != user.email:
-        mine = {s.assignment_id: s for s in db.query(models.Submission).join(models.Assignment).filter(
-            models.Assignment.course_id == course_id, models.Submission.student_email == user.email)}
-        for item in result:
-            sub = mine.get(item["id"])
-            # While a new version waits, the last approved grade still counts.
-            grade = sub and (sub.llm_grade if sub.final_grade_approved else
-                             sub.history[-1]["grade"] if sub.history else None)
-            item["my_submission"] = sub and {"graded": sub.final_grade_approved, "grade": grade,
-                                             "revision": bool(open_revision(sub))}
-    return result
 
 
 @router.post("/courses/{course_id}/assignments", max_body_size=uploads.MAX_BODY)

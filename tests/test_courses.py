@@ -157,7 +157,8 @@ def test_emails_open_the_course(app, lecturer, other_lecturer, db):
     code = {"email": new}
     assert "demo_code" not in app.post("/api/auth/request-otp", json=code).json()
     answer = lecturer.post(url, json={"emails": [OUTSIDER, STUDENT, new, new.upper(), OTHER_LECTURER, "not an email"]})
-    assert answer.json() == {"added": [OUTSIDER], "already": [STUDENT], "waiting": [new], "refused": [OTHER_LECTURER, "not an email"]}
+    assert answer.json() == {"added": [OUTSIDER], "already": [STUDENT], "waiting": [new], "refused": [
+        {"email": OTHER_LECTURER, "reason": "lecturer"}, {"email": "not an email", "reason": "not_an_email"}]}
     assert {"email": new, "name": new, "waiting": True} in lecturer.get(url).json()
     auth._last_code.clear()
     code["code"] = app.post("/api/auth/request-otp", json=code).json()["demo_code"]

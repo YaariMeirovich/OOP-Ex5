@@ -33,7 +33,7 @@ def test_a_mark_with_a_note_reaches_the_lecturer_without_a_name(slides, lecture,
     picture = lecturer.get(f"{slides}/unclear")
     assert picture.json()["slides"] == [{"slide": 1, "title": "What is a stack?", "students": 2, "percent": 67, "notes": ["Why C?"], "questions": 0, "waiting": 0}]
     assert "@" not in picture.text and "Noa" not in picture.text
-    assert student.get(f"{slides}/unclear").json() == {"mine": [{"slide": 1, "note": "Why C?"}]}  # and nobody else's
+    assert student.get(f"{slides}/unclear").json() == {"mine": [{"slide": 1, "title": "What is a stack?", "note": "Why C?"}], "can_practice": False}  # and nobody else's
 
 
 def test_an_earlier_slide_can_be_marked_and_a_later_one_cannot(slides, lecture, lecturer, student):
@@ -43,7 +43,7 @@ def test_an_earlier_slide_can_be_marked_and_a_later_one_cannot(slides, lecture, 
     assert mark(student, slides, slide=3).json()["detail"]["code"] == "NOT_SHOWN"
     assert [mark(student, slides, slide=number).status_code for number in (0, 4, -1)] == [400, 400, 400]
     assert student.post(f"{slides}/lost", json={"lost": False, "slide": 1}).json()["lost"] is False
-    assert student.get(f"{slides}/unclear").json() == {"mine": []}
+    assert student.get(f"{slides}/unclear").json() == {"mine": [], "can_practice": False}
 
 
 def test_who_and_when(slides, lecturer, student, outsider):
@@ -116,7 +116,7 @@ def test_the_report_is_written_when_the_lecture_ends(slides, lecturer, student, 
     assert report["topics"] == [{"title": "Empty stack", "slides": [1], "why": "What pop returns", "idea": "Show an error",
                                  "students": 1, "percent": 33}]
     assert "Noa" not in gemini[0] and "noa@" not in gemini[0] and "does not get pop" in gemini[0]
-    assert student.get(f"{slides}/unclear").json().keys() == {"mine"}
+    assert student.get(f"{slides}/unclear").json().keys() == {"mine", "can_practice"}
 
 
 def test_no_key_and_bad_answers_invent_nothing(slides, lecturer, student, monkeypatch, db):

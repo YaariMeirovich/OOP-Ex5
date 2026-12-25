@@ -125,11 +125,17 @@ def save_deck(session_id: int, filename: str, data: bytes) -> int:
     return len(texts)
 
 
+def deck_revision(session_id: int) -> str:
+    """Another one for every upload. It is part of the address of a slide, so new slides never come from the browser's memory."""
+    path = folder(session_id) / "slides.json"
+    return format(path.stat().st_mtime_ns // 1000, "x") if path.is_file() else ""
+
+
 def slide_image(session_id: int, number: int) -> FileResponse:
     path = folder(session_id) / f"{int(number)}.png"
     if not path.is_file():
         raise HTTPException(404, "Slide not found")
-    # A deck never changes during a lecture, so moving back to a slide does not download it again.
+    # Moving back to a slide does not download it again. Replaced slides have another address (deck_revision).
     return FileResponse(path, media_type="image/png", headers={
         "Cache-Control": "private, max-age=600", "Vary": "Cookie"})  # another login on this computer asks again
 

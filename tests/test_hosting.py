@@ -266,8 +266,10 @@ def test_sandbox_and_real_courses_never_meet(world, db):
     # The same answer for a real person and an unknown one: the test lecturer learns nothing about who is registered.
     known, unknown = (teacher.post(f"/api/courses/{invites.COURSE}/students", json={"emails": [email]})
                       for email in (STUDENT, "nobody@example.com"))
-    assert known.json() == {**unknown.json(), "refused": [STUDENT]} and unknown.json()["refused"] == ["nobody@example.com"]
-    assert lecturer.post(f"/api/courses/{COURSE}/students", json={"emails": [invites.LEARNERS[0]]}).json()["refused"] == [invites.LEARNERS[0]]
+    assert known.json() == {**unknown.json(), "refused": [{"email": STUDENT, "reason": "real_person"}]}
+    assert unknown.json()["refused"] == [{"email": "nobody@example.com", "reason": "real_person"}]  # the same words for both
+    assert lecturer.post(f"/api/courses/{COURSE}/students", json={"emails": [invites.LEARNERS[0]]}).json()["refused"] == [
+        {"email": invites.LEARNERS[0], "reason": "test_account"}]
     assert db.query(models.JoinRequest).count() == 0
     assert visitor.post("/api/courses", json={"title": "Mine"}).status_code == 403
 

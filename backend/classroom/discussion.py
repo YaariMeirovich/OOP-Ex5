@@ -1,5 +1,6 @@
 """Questions tied to slides, and polls: ordinary ones and "vote, discuss, vote again" concept questions."""
 import hashlib
+from collections import defaultdict
 from datetime import timedelta
 from typing import Literal
 
@@ -222,7 +223,8 @@ def movement(poll: models.Poll) -> dict | None:
             "stayed_correct": moves.count((True, True)), "stayed_wrong": moves.count((False, False))}
 
 
-def poll_view(poll: models.Poll, staff: bool) -> dict:
+def poll_view(poll: models.Poll) -> dict:
+    """Everything, as the lecturer sees it. For a student it goes through student_safe()."""
     db = object_session(poll)
     counts = {(number, option): votes for number, option, votes in db.execute(
         select(models.PollVote.round, models.PollVote.option, func.count()).where(
@@ -235,7 +237,7 @@ def poll_view(poll: models.Poll, staff: bool) -> dict:
         return [counts.get((number, index), 0) for index in range(len(poll.options))]
 
     second = poll.round == 2
-    view = {"poll_id": poll.id, "question": poll.question, "options": poll.options,
+    return {"poll_id": poll.id, "question": poll.question, "options": poll.options,
             "allow_multiple": poll.allow_multiple, "is_active": poll.is_open, "expires_at": iso(poll.closes_at),
             "is_concept": poll.is_concept, "round": poll.round, "correct_option": poll.correct_option,
             "slide": poll.slide,
@@ -246,15 +248,25 @@ def poll_view(poll: models.Poll, staff: bool) -> dict:
             "comments": [{"id": comment.id, "name": comment.author_name, "message": comment.message,
                           "created_at": iso(comment.created_at)}
                          for comment in sorted(poll.comments, key=lambda comment: comment.id)]}
-    return view if staff else student_safe(view)
 
 
-def student_safe(view: dict) -> dict:
-    """Seeing the majority would make students copy it, so an open concept question hides every result."""
+def student_safe(view: dict, voted=False) -> dict:
+    """Seeing the majority would make students copy it. A student sees the results of an open poll only after voting,
+    and those of an open concept question only after it closes."""
     view = {name: value for name, value in view.items() if name != "movement"}
     if view["is_concept"] and view["is_active"]:
         return {**view, "results": None, "first_results": None, "correct_option": None, "comments": []}
-    return view
+    return {**view, "results": None} if view["is_active"] and not voted else view
+
+
+def voters_now(db: Session, session_id: int) -> dict[str, frozenset[int]]:
+    """Each student who voted in an ordinary poll that is open now, with the numbers of these polls."""
+    voted = defaultdict(set)
+    for poll in db.query(models.Poll).filter_by(session_id=session_id, is_active=True, is_concept=False):
+        if poll.is_open:
+            for email, in db.query(models.PollVote.student_email).filter_by(poll_id=poll.id).distinct():
+                voted[email].add(poll.id)
+    return {email: frozenset(polls) for email, polls in voted.items()}
 
 
 def find_polls(db: Session, session_id: int) -> list[models.Poll]:
@@ -277,7 +289,11 @@ def get_polls(session_id: int, user: auth.CurrentUser, db: auth.Db):
                                             ).filter(models.PollVote.student_email == user.email,
                                                      models.PollVote.poll_id.in_([poll.id for poll in polls])):
         mine.setdefault((poll_id, number), []).append(option)
-    return [{**poll_view(poll, staff), "my_votes": sorted(mine.get((poll.id, poll.round), []))} for poll in polls]
+
+    def view(poll):
+        votes, everything = sorted(mine.get((poll.id, poll.round), [])), poll_view(poll)
+        return {**(everything if staff else student_safe(everything, voted=bool(votes))), "my_votes": votes}
+    return [view(poll) for poll in polls]
 
 
 @router.post("/sessions/{session_id}/polls")

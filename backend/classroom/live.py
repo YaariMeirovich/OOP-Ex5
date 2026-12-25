@@ -32,6 +32,7 @@ def snapshot(session_id: int) -> dict | None:
         shared = {
             "session_id": lecture.id, "title": lecture.title, "number": lecture.number, "course_title": lecture.course.title,
             "is_active": lecture.is_active, "slide": lecture.slide, "slide_count": lecture.slide_count,
+            "slides_rev": media.deck_revision(lecture.id) if lecture.slide_count else "",
             "max_slide": lecture.furthest_slide,
             "zoom_url": lecture.zoom_url, "attendance_open": lecture.check_in_open,
             "attendance_approved": lecture.approved_at is not None, "attendance_round": lecture.attendance_round,
@@ -39,14 +40,19 @@ def snapshot(session_id: int) -> dict | None:
             "exceptions_rev": revision(*((row.id, row.status, row.created_at, row.decided_at) for row in lecture.exceptions)),
             "forum_rev": discussion.forum_revision(db, session_id),
             "summary_rev": revision(lecture.ai_summary, lecture.transcript_summary)}
-        polls = [discussion.poll_view(poll, staff=True) for poll in discussion.find_polls(db, session_id)]
+        polls = [discussion.poll_view(poll) for poll in discussion.find_polls(db, session_id)]
+        voters = discussion.voters_now(db, session_id)
         lost = unclear.lost_now(db, lecture)
         checked_in = db.query(models.AttendanceRecord).filter_by(session_id=session_id).count()
     counters = {"online": hub.online(session_id), "checked_in_count": checked_in}
     safe = [discussion.student_safe(poll) for poll in polls]
-    return {"lecturer": {**shared, "polls": polls, **counters, **lost},
+    groups = {}  # the polls somebody voted in -> what these students see: also the results of these polls
+    for voted in set(voters.values()):
+        groups[voted] = {**shared, "polls": [discussion.student_safe(poll, voted=poll["poll_id"] in voted) for poll in polls]}
+    return {**{email: groups[voted] for email, voted in voters.items()},
+            "lecturer": {**shared, "polls": polls, **counters, **lost},
             "student": {**shared, "polls": safe},
-            # Shown to the whole room: no names, comments or forum text.
+            # Shown to the whole room: no names, comments or forum text, and no results before the voting closes.
             "projector": {**shared, **counters, "polls": [
                 {name: value for name, value in poll.items() if not name.startswith("comments")} for poll in safe]}}
 
@@ -103,8 +109,7 @@ async def lecture_socket(ws: WebSocket, session_id: int, view: str | None = None
         while not (await asyncio.wait({closed}, timeout=RECHECK_SECONDS))[0]:
             # Covers an expired login or a lost message. Sign-out and removal are immediate through hub.kick.
             await run_in_threadpool(admit, ws, session_id, view)
-            room = hub._rooms.get(session_id)
-            if not room or client not in room.clients:  # the hub gave up on this connection
+            if not hub.is_joined(session_id, client):
                 return await ws.close(code=1011)
     except HTTPException as error:
         try:
@@ -144,20 +149,35 @@ async def upload_slides(session_id: int, request: Request, user: auth.CurrentUse
 
 
 def save_slides(session_id: int, file, user, db):
-    lecture = lecture_for_lecturer(db, session_id, user)
+    """The first slides of a lecture, or other slides instead of them. A file that cannot be read changes nothing."""
+    lecture_for_lecturer(db, session_id, user)
     with one_at_a_time("slides", session_id):
-        db.refresh(lecture)
-        require(not lecture.slide_count, 409, "This lecture already has slides")
         db.commit()  # release the connection while rendering
         count = media.save_deck(session_id, file.filename, file.file.read(media.MAX_DECK + 1))
         lecture = db.get(models.Session, session_id, populate_existing=True)
         if not lecture:
             media.remove(session_id)
             raise HTTPException(404, "Lecture not found")
-        lecture.slide_count, lecture.slide, lecture.max_slide = count, 1, 1
+        if lecture.slide_count:
+            replace_slides(db, lecture, count)
+        else:
+            lecture.slide_count, lecture.slide, lecture.max_slide = count, 1, 1
         db.commit()
     hub.publish(session_id)
     return {"slide_count": count}
+
+
+def replace_slides(db, lecture: models.Session, count: int):
+    """The class stays on the same slide number, and everything that belongs to a slide stays with its number.
+    What belonged to a slide that is gone: a mark is deleted, and a question or a poll stays without a slide."""
+    lecture.slide_count = count
+    lecture.slide, lecture.max_slide = min(lecture.slide, count), min(lecture.furthest_slide, count)
+    db.query(models.SlideFlag).filter(models.SlideFlag.session_id == lecture.id, models.SlideFlag.slide > count).delete()
+    for table in (models.ForumPost, models.Poll, models.PracticeQuestion):
+        db.query(table).filter(table.session_id == lecture.id, table.slide > count).update({"slide": None})
+    report = lecture.unclear_report
+    if report:
+        report.topics = [{**topic, "slides": [slide for slide in topic["slides"] if slide <= count]} for topic in report.topics]
 
 
 @router.get("/api/sessions/{session_id}/slides/{number}")

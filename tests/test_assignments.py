@@ -4,13 +4,15 @@ import json
 import re
 import zipfile
 
+import openpyxl
 import pytest
+from PIL import Image
 
 from backend.core import models
 from backend.core.database import SessionLocal
 from backend.homework import assignments, review, uploads
 from backend.services import ai
-from conftest import COURSE, LECTURER, STUDENT
+from conftest import COURSE, LECTURER, STUDENT, STUDENT2
 
 CODE = b"class Stack:\n    pass\n"
 REVIEW = {"score": 77, "review": "Clear code, add tests.", "criteria": [{"name": "Tests", "score": 5, "max_score": 10,
@@ -191,7 +193,7 @@ def test_without_key_the_state_is_honest_and_manual_grading_works(lecturer, stud
     result = mine(student, assignment)
     assert result["llm_grade"] == "92" and result["final_grade_approved"] and result["llm_review"] is None
     chip = student.get(f"/api/courses/{COURSE}/assignments").json()[0]["my_submission"]
-    assert chip == {"graded": True, "grade": "92", "revision": False}
+    assert chip == {"graded": True, "grade": "92", "revision": False, "revision_due": None}
 
 
 def test_resubmission_replaces_a_version_that_is_not_approved(lecturer, student, assignment):
@@ -499,14 +501,14 @@ def test_revision_from_request_to_approval_without_ai(lecturer, student, assignm
     assert seen["revision"] == {"items": [{"text": t, "done": False} for t in ITEMS], "due_date": "2027-01-10",
                                 "note": ""}
     chip = lambda: student.get(f"/api/courses/{COURSE}/assignments").json()[0]["my_submission"]
-    assert chip() == {"graded": True, "grade": "70", "revision": True}
+    assert chip() == {"graded": True, "grade": "70", "revision": True, "revision_due": "2027-01-10"}
 
     revise(student, assignment, content=b"class Stack:\n    items = []\nend")
     seen = mine(student, assignment)
     assert seen["llm_grade"] is None and seen["revision"] is None and not seen["final_grade_approved"]
     assert seen["due_date"] == "2027-01-10"  # late only after the date of the request it answers
     assert seen["previous"]["grade"] == "70" and seen["previous"]["revision"]["note"] == "Added tests\nand docs"
-    assert chip() == {"graded": False, "grade": "70", "revision": False}
+    assert chip() == {"graded": False, "grade": "70", "revision": False, "revision_due": None}
 
     row = listing(lecturer, assignment)[0]
     assert [i["done"] for i in row["previous"]["revision"]["items"]] == [True, False, True]
@@ -519,7 +521,7 @@ def test_revision_from_request_to_approval_without_ai(lecturer, student, assignm
     assert grade(lecturer, submission, 90).status_code == 200
     seen = mine(student, assignment)
     assert seen["llm_grade"] == "90" and seen["previous"]["grade"] == "70" and seen["revision"] is None
-    assert chip() == {"graded": True, "grade": "90", "revision": False}
+    assert chip() == {"graded": True, "grade": "90", "revision": False, "revision_due": None}
 
 
 def test_lecturer_feedback_reaches_only_its_student_after_approval(lecturer, student, student2, assignment):
@@ -687,3 +689,71 @@ def test_same_status_new_review_changes_the_version(lecturer, student, assignmen
     gemini.reply = json.dumps({**REVIEW, "review": "Different"})
     lecturer.post(f"/api/submissions/{submission}/rerun-review")
     assert grade(lecturer, submission, version=seen).status_code == 409
+
+
+# ---- Pictures of the notebook ----
+def picture(kind="PNG", **options):
+    file = io.BytesIO()
+    Image.new("RGB", (2400, 1200), "white").save(file, kind, **options)
+    return file.getvalue()
+
+
+def sent_pictures(gemini):
+    return [part["inline_data"]["mime_type"] for part in gemini.prompts[-1] if "inline_data" in part]
+
+
+def test_a_photo_of_the_notebook_is_homework(student, lecturer, assignment, gemini):
+    assert submit(student, assignment, picture(), "page.png").json()["ai_status"] == "pending"
+    gemini.run()
+    assert sent_pictures(gemini) == ["image/jpeg"]
+    [card] = lecturer.get(f"/api/assignments/{assignment}/submissions").json()
+    assert card["ai_status"] == "reviewed" and card["extraction_note"] is None
+    pages = [("files", ("page.png", picture(), "image/png")), ("files", ("page.jpg", picture("JPEG"), "image/jpeg")),
+             ("files", ("stack.py", CODE, "text/plain"))]
+    assert student.post(f"/api/assignments/{assignment}/submissions", files=pages).status_code == 200
+    gemini.run()
+    assert sent_pictures(gemini) == ["image/jpeg"] * 2 and "class Stack" in gemini.prompts[-1][0]["text"]
+
+
+@pytest.mark.parametrize("content, name", [(b"not a picture", "page.png"), (picture("GIF"), "page.jpg")])
+def test_a_broken_picture_is_refused_at_once(student, assignment, content, name):
+    answer = submit(student, assignment, content, name)
+    assert answer.status_code == 422 and "could not be opened as a picture" in answer.json()["detail"]
+    assert student.get(f"/api/assignments/{assignment}/my-submission").json() == {"submitted": False}
+
+
+# ---- The lecturer's overview ----
+def test_the_lecturer_sees_who_submitted_and_a_student_does_not(student, student2, lecturer, assignment):
+    submit(student, assignment)
+    url, page = f"/api/courses/{COURSE}/assignments", f"/api/assignments/{assignment}/progress"
+    [row] = lecturer.get(url).json()
+    everybody = len(lecturer.get(f"/api/courses/{COURSE}/students").json())
+    assert row["progress"] == {"students": everybody, "submitted": 1, "waiting": 1} and "my_submission" not in row
+    details = lecturer.get(page).json()
+    emails = [person["email"] for person in details["missing"]]
+    assert STUDENT not in emails and STUDENT2 in emails and len(emails) == everybody - 1
+    grade(lecturer, 1, 90)
+    assert lecturer.get(page).json()["waiting"] == 0
+    for person in (student, student2):
+        assert "progress" not in person.get(url).json()[0] and "progress" not in person.get("/api/assignments").json()[0]
+        assert person.get(page).status_code == person.get(f"/api/assignments/{assignment}/grades-report").status_code == 403
+
+
+def test_the_grades_file_has_every_student(student, lecturer, assignment):
+    submit(student, assignment)
+    url = f"/api/assignments/{assignment}/grades-report"
+
+    def rows(language="en"):
+        book = openpyxl.load_workbook(io.BytesIO(lecturer.get(f"{url}?language={language}&utc_offset=120").content))
+        return {row[1]: row for row in book.worksheets[0].iter_rows(values_only=True)}
+    assert rows()[STUDENT][2] == "Waiting for a grade" and rows()[STUDENT][5] is None
+    grade(lecturer, 1, 90)
+    assert rows()[STUDENT][2] == "Grade approved" and rows()[STUDENT][5] == 90
+    assert rows()[STUDENT2][2:] == ("Not submitted", None, None, None) and rows("he")[STUDENT2][2] == "לא הוגש"
+
+
+def test_the_home_page_lists_the_assignments_of_all_my_courses(student, lecturer, outsider, assignment):
+    [row] = student.get("/api/assignments").json()
+    assert (row["title"], row["due_date"], row["course_id"], row["my_submission"]) == ("Ex1", "2026-12-31", COURSE, None)
+    assert lecturer.get("/api/assignments").json()[0]["progress"]["submitted"] == 0
+    assert outsider.get("/api/assignments").json() == []

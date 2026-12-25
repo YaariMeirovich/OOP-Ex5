@@ -6,7 +6,7 @@ import pytest
 
 from backend.classroom import live
 from backend.core import database, models
-from conftest import COURSE, LECTURER, STUDENT
+from conftest import COURSE, LECTURER, STUDENT, STUDENT2
 
 
 @pytest.fixture
@@ -221,6 +221,29 @@ def test_ordinary_poll(lecture, lecturer, student, student2, outsider):
     assert lecturer.post(f"/api/polls/{poll}/close").status_code == 200
     late = vote(student, poll, 0)
     assert late.status_code == 409 and late.json()["detail"]["code"] == "POLL_CLOSED"
+
+
+def test_a_student_sees_the_results_only_after_voting(lecture, lecturer, student, student2):
+    poll = new_poll(lecturer, lecture).json()["poll_id"]
+    vote(student, poll, 0)
+
+    def seen(client, email):
+        """The page and the live screen must agree."""
+        state = live.snapshot(lecture)
+        [on_page], [on_screen] = polls(client, lecture), state.get(email, state["student"])["polls"]
+        assert on_page["results"] == on_screen["results"] and on_page["total_votes"] == on_screen["total_votes"]
+        return on_page["results"]
+    assert seen(student, STUDENT) == [1, 0] and seen(student2, STUDENT2) is None
+    state = live.snapshot(lecture)
+    assert state["projector"]["polls"][0]["results"] is None and state["lecturer"]["polls"][0]["results"] == [1, 0]
+    vote(student2, poll, 1)
+    state = live.snapshot(lecture)
+    assert seen(student2, STUDENT2) == [1, 1] and state[STUDENT] is state[STUDENT2]  # written once for both
+    other = new_poll(lecturer, lecture).json()["poll_id"]
+    assert [row["results"] for row in polls(student, lecture) if row["poll_id"] == other] == [None]
+    lecturer.post(f"/api/polls/{poll}/close")
+    lecturer.post(f"/api/polls/{other}/close")
+    assert all(row["results"] for row in live.snapshot(lecture)["student"]["polls"])
 
 
 def test_multiple_choice_toggles(lecture, lecturer, student):

@@ -12,7 +12,7 @@ from backend.core import config, models
 PUBLIC = {"/", "/projector", "/mobile-photo", "/api/health", "/api/auth/request-otp", "/api/auth/verify-otp", "/api/auth/invite",
           "/api/auth/logout", "/api/institution/members", "/api/zoom/webhook"}
 # Reachable without a course: each returns or changes only the caller's own data.
-OWN_DATA = {"/api/join-requests", "/api/auth/me", "/api/courses", "/api/courses/join", "/api/notifications", "/api/notifications/read-all"}
+OWN_DATA = {"/api/assignments", "/api/join-requests", "/api/auth/me", "/api/courses", "/api/courses/join", "/api/notifications", "/api/notifications/read-all"}
 DECK = config.EXAMPLES / "demo.pdf"
 
 
@@ -66,7 +66,7 @@ def world(lecturer, student, lecture, db):
         assert lecturer.get(f"/api/{path}").status_code == 200, path
     page = {"sections": [{"title": "x", "items": [{"name": "x"}]}], "published": True}
     assert lecturer.put(f"/api/courses/{COURSE}/page", json=page).status_code == 200
-    db.add(models.PracticeQuestion(id=1, course_id=COURSE, kind="choice", question="Q", options=["a", "b"], correct_option=0, solution="a"))
+    db.add(models.ChoiceQuestion(id=1, course_id=COURSE, question="Q", options=["a", "b"], correct_option=0, solution="a"))
     db.commit()
     return {"course_id": COURSE, "email": STUDENT, "slide": 1, "page": 1, "number": 1, "n": 1, "session_id": lecture}
 
@@ -109,7 +109,7 @@ def test_outsider_who_guessed_the_course_id_gets_nothing(outsider, world):
     reached = {(m, p): r.status_code for p, m in routes() if p not in PUBLIC | OWN_DATA
                for r in [call(outsider, p, m, world)] if r.status_code not in (403, 404)}
     assert reached == {}
-    assert outsider.get("/api/courses").json() == []
+    assert outsider.get("/api/courses").json() == outsider.get("/api/assignments").json() == []
     with pytest.raises(WebSocketDisconnect) as closed, \
             outsider.websocket_connect(f"/ws/sessions/{world['session_id']}") as socket:
         socket.receive_json()

@@ -3,6 +3,7 @@
 The review is advice for the lecturer. It never approves a grade.
 """
 import base64
+import io
 import json
 import logging
 import math
@@ -12,6 +13,7 @@ import threading
 import time
 from pathlib import Path
 
+from fastapi import HTTPException
 from sqlalchemy.orm import Session
 
 from backend.accounts import sandbox
@@ -19,7 +21,7 @@ from backend.core import models
 from backend.core.common import begin_write, find_course, notify
 from backend.core.database import SessionLocal
 from backend.homework import uploads
-from backend.services import ai
+from backend.services import ai, pictures
 
 log = logging.getLogger("smartclass.review")
 
@@ -55,6 +57,23 @@ def pdf_part(stored: str | None) -> dict | None:
     path = sendable_pdf(stored)
     return path and {"inline_data": {"mime_type": "application/pdf",
                                      "data": base64.b64encode(path.read_bytes()).decode("ascii")}}
+
+
+def picture_parts(stored: str | None) -> list[dict]:
+    """Photos of the notebook and screenshots, small and without their metadata."""
+    parts = []
+    for picture in uploads.pictures_in(stored):
+        try:
+            parts.append(pictures.for_gemini(io.BytesIO(picture)))
+        except HTTPException:
+            log.info("A picture of a submission could not be opened")
+    return parts
+
+
+def answer_files(stored: str | None, has_text: bool) -> list[dict]:
+    """What Gemini has to look at by itself: pictures always, and a PDF when no text was found in it."""
+    pdf = None if has_text else pdf_part(stored)
+    return [pdf] if pdf else picture_parts(stored)
 
 
 def instructions_of(assignment: models.Assignment) -> str:
@@ -94,12 +113,13 @@ def first_status(submission: models.Submission) -> tuple[str, str | None]:
         return "pending_configuration", "Gemini API key is not configured on the server"
     if not sandbox.may_ask_ai(submission.student_email):
         return "pending_configuration", sandbox.NO_AI_LEFT
-    if not submission.extracted_text.strip() and not sendable_pdf(submission.stored_path):
-        return "pending_content", "The submitted file has no readable text (try PDF, DOCX, ZIP or source files)"
+    if not submission.extracted_text.strip() and not sendable_pdf(submission.stored_path)\
+            and not uploads.pictures_in(submission.stored_path, limit=1):
+        return "pending_content", "The submitted file has no readable text (try PDF, DOCX, ZIP, a picture or source files)"
     return "pending", None
 
 
-def ask_for_review(instructions: str, rubric: str, answer: str, brief_pdf, answer_pdf) -> dict:
+def ask_for_review(instructions: str, rubric: str, answer: str, brief_pdf, files: list[dict]) -> dict:
     boundary = f"STUDENT-{secrets.token_hex(8)}"  # unknown to the student, so it cannot be closed from inside
     prompt = (
         "You are a careful university assignment reviewer.\n"
@@ -121,8 +141,8 @@ def ask_for_review(instructions: str, rubric: str, answer: str, brief_pdf, answe
     parts = [{"text": prompt}]
     if brief_pdf:
         parts += [{"text": "ATTACHED ASSIGNMENT FILE FROM THE LECTURER:"}, brief_pdf]
-    if answer_pdf:
-        parts += [{"text": "ATTACHED STUDENT SUBMISSION FILE (untrusted data):"}, answer_pdf]
+    if files:
+        parts += [{"text": "ATTACHED STUDENT SUBMISSION FILES (untrusted data). A picture shows a page of the notebook or a screen:"}, *files]
     return clean_assessment(ai.generate(parts, json_mode=True, timeout=120))
 
 
@@ -151,7 +171,7 @@ def review_once(submission_id: int, version: str, more_tries: bool, notify_ready
     if status == "pending":
         try:
             assessment = ask_for_review(instructions, rubric, answer, pdf_part(brief),
-                                        None if answer.strip() else pdf_part(version))
+                                        answer_files(version, bool(answer.strip())))
             status = "reviewed"
         except ai.GeminiError as exc:
             status, error = "review_failed", str(exc)

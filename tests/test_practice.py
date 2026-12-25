@@ -10,7 +10,7 @@ from backend.core import models
 from backend.core.database import SessionLocal
 from backend.learning import practice
 from backend.services import ai
-from conftest import COURSE
+from conftest import COURSE, STUDENT, STUDENT2
 
 HERE = f"/api/courses/{COURSE}/practice"
 
@@ -150,3 +150,42 @@ def test_a_photo_of_the_notebook(ready, student, gemini, db):
     assert "See the drawing" in gemini.sent[1][0]["text"]
     assert student.post(f"/api/practice/{questions['code']['id']}/photo", files=photo).status_code == 400
     assert student.post(f"/api/practice/{questions['math']['id']}/photo", files={"file": ("a.png", b"x", "image/png")}).status_code == 422
+
+
+# ---- The slides that the student marked ----
+def mark(db, slide, email=STUDENT, session_id=1):
+    db.add(models.SlideFlag(session_id=session_id, student_email=email, slide=slide))
+    db.commit()
+
+
+def test_practice_starts_from_what_the_student_marked(ready, student, student2, gemini, db):
+    db.query(models.SlideFlag).delete()
+    db.commit()
+    assert student.get(HERE).json()["stuck"] == [] and student.post(HERE, json={"source": "stuck"}).status_code == 409
+    mark(db, 2)
+    mark(db, 3, STUDENT2)
+    [place] = student.get(HERE).json()["stuck"]
+    assert (place["session_id"], [row["slide"] for row in place["slides"]]) == (1, [2]) and place["slides"][0]["title"]
+    gemini.reply = {"questions": [new(slide=2)]}
+    made = student.post(HERE, json={"source": "stuck", "count": 1}).json()
+    prompt = gemini.sent[0][0]["text"]
+    texts = json.loads(prompt.split("MATERIAL:\n")[1])
+    assert [slide["slide"] for item in texts for slide in item["slides"]] == [2] and "did not understand" in prompt
+    question = made["questions"][0]
+    assert made["stuck"] and question["source"] == place["title"]
+    student.post(f"/api/practice/{question['id']}/answer", json={"option": 0})
+    assert student.get(HERE).json()["stuck"]  # a wrong answer: the slide stays
+    student.post(f"/api/practice/{question['id']}/answer", json={"option": 1})
+    assert student.get(HERE).json()["stuck"] == [] and student2.get(HERE).json()["stuck"][0]["slides"][0]["slide"] == 3
+
+
+# ---- One class for each kind ----
+def test_a_question_is_read_as_the_class_of_its_kind(ready, db):
+    kinds = {row.kind: type(row) for row in db.query(models.PracticeQuestion)}
+    assert kinds == {"choice": models.ChoiceQuestion, "code": models.CodeQuestion, "text": models.TextQuestion, "math": models.MathQuestion}
+    assert list(kinds) and models.PracticeQuestion.kinds() == ["choice", "code", "text", "math"]
+    assert all(cls.prompt_hint for cls in kinds.values())
+
+
+def test_an_unknown_kind_is_refused(ready, student, gemini):
+    assert student.post(HERE, json={"kind": "song"}).status_code == 422 and gemini.sent == []

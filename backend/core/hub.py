@@ -1,7 +1,7 @@
 """One WebSocket room per lecture. Runs inside a single worker process.
 
 Any request handler (sync or async) calls publish(session_id) after its commit. The room then builds
-one snapshot for the lecturer and one for students and sends it to everybody. Bursts such as
+one snapshot for each role (and one for each group of students who voted) and sends it to everybody. Bursts such as
 100 votes in a second are merged, so the work does not grow with votes x listeners.
 """
 import asyncio
@@ -22,7 +22,8 @@ PUBLIC_SCREENS = {"student": (300, 100), "staff": (60, 20)}
 log = logging.getLogger("smartclass.hub")
 _loop: asyncio.AbstractEventLoop | None = None
 _rooms: dict[int, "Room"] = {}
-# live.py registers: session_id -> {"lecturer": dict, "student": dict} or None if the lecture is gone.
+# live.py registers: session_id -> the view of each role, or None if the lecture is gone. A key can also be the email of
+# one student, whose view differs from the others. Students with the same view share one dict, so it is written once.
 snapshot: Callable[[int], dict | None] = lambda session_id: None
 
 
@@ -64,9 +65,9 @@ class Room:
                 for client in self.clients.copy():
                     await drop(client, self.session_id, 4404)
                 continue
-            texts = {role: json.dumps({"type": "state", **view}) for role, view in views.items()}
+            texts = {id(view): json.dumps({"type": "state", **view}) for view in {id(view): view for view in views.values()}.values()}
             for client in self.clients:
-                client.latest = texts[client.role]
+                client.latest = texts[id(views.get(client.email) or views[client.role])]
                 if client.sender is None or client.sender.done():
                     client.sender = asyncio.create_task(self.deliver(client))
             await asyncio.sleep(MERGE_SECONDS)
@@ -121,6 +122,12 @@ def crowded(address: str, role: str) -> bool:
     screens = [c.address for room in _rooms.values() for c in room.clients
                if (c.role != "student") == staff and invites.is_open(c.email)]
     return len(screens) >= in_all or screens.count(address) >= per_address
+
+
+def is_joined(session_id: int, client: Client) -> bool:
+    """False when the hub gave up on this connection."""
+    room = _rooms.get(session_id)
+    return bool(room and client in room.clients)
 
 
 def online(session_id: int) -> int:

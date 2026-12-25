@@ -142,6 +142,8 @@ def review_once(submission_id: int, version: str, more_tries: bool, notify_ready
         if not submission:
             return None
         status, error = first_status(submission)
+        if status == "pending":
+            sandbox.may_ask_ai(submission.student_email, count=True)
         grade_before, assignment = submission.llm_grade, submission.assignment
         instructions, rubric, brief = instructions_of(assignment), assignment.rubric, assignment.reference_path
         # Names and emails stay here: Gemini receives the redacted work only.

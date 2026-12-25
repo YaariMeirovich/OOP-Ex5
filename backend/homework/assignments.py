@@ -381,7 +381,6 @@ def save_submission(form, db: Session, assignment_id: int, user: models.User) ->
         raise
     uploads.remove(old_path)
     if answer["ai_status"] == "pending":
-        sandbox.may_ask_ai(user.email, count=True)
         ai.background(review.review_in_background, answer["submission_id"], stored)
     return answer
 
@@ -522,7 +521,7 @@ def rerun_review(submission_id: int, user: auth.CurrentUser, db: auth.Db):
     """For example after the Gemini key was added on the server, or after the requirements changed."""
     submission = submission_for_lecturer(db, submission_id, user)
     require(not submission.final_grade_approved, 409, "This grade is already approved, so its review stays as it is")
-    sandbox.take_ai_call(user.email)
+    require(sandbox.may_ask_ai(submission.student_email), 429, sandbox.NO_AI_LEFT)
     version = submission.stored_path
     db.close()  # Gemini may take a minute
     if review.review_once(submission_id, version, more_tries=True) == "retry":

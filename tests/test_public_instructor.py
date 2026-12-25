@@ -215,6 +215,25 @@ def test_visitors_use_a_small_amount_of_ai(stage, monkeypatch):
     assert send().status_code == 429 and learner.get(f"{HERE}/practice").json()["can_create"] is False
 
 
+def test_the_ai_review_of_homework_is_counted_once(stage, monkeypatch):
+    teacher, students = stage
+    course = own_course(teacher)
+    teacher.post(f"/api/courses/{course}/students", json={"emails": [f"{name}{invites.DOMAIN}" for name in LEARNERS[:3]]})
+    fields = {"title": "Stack", "due_date": "2030-01-01", "description": "Write a stack"}
+    task = f"/api/assignments/{teacher.post(f'/api/courses/{course}/assignments', data=fields).json()['assignment_id']}"
+    monkeypatch.setattr(sandbox, "AI_CALLS_PER_DAY", 1)
+    monkeypatch.setattr(ai, "background", lambda job, *args: job(*args))
+    monkeypatch.setattr(ai, "generate", lambda *_, **__: '{"score": 80, "review": "Good"}')
+    ready = False
+    monkeypatch.setattr(ai, "ready", lambda: ready)
+    for number, student in enumerate(students):  # without a key nothing is counted
+        ready = number > 0
+        assert student.post(f"{task}/submissions", files={"files": ("a.py", b"print(1)")}).status_code == 200
+    states = {work["student_email"]: (work["ai_status"], work["ai_error"]) for work in teacher.get(f"{task}/submissions").json()}
+    assert [states[f"{name}{invites.DOMAIN}"][0] for name in LEARNERS[:3]] == ["pending_configuration", "reviewed", "pending_configuration"]
+    assert states[LEARNERS[2] + invites.DOMAIN][1] == sandbox.NO_AI_LEFT
+
+
 def test_homework_with_files(stage):
     """The brief, the work and its correction are the files that people chose, as with real accounts."""
     teacher, (student, *_) = stage

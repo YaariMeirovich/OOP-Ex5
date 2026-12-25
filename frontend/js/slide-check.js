@@ -435,7 +435,8 @@ window.SCCheck = (() => {
     return [...nodes, ...facts(results(check)), el('p', 'ck-lost', lostText(check))];
   }
   // For the slide map after class and for the suggestions of the next class.
-  const story = check => [lostText(check), ...results(check), DECISIONS[check.decision] || 'Not decided yet'];
+  // Beside the highest number of the slide, the number at the moment of the question adds nothing.
+  const story = (check, peak) => [...(peak ? [] : [lostText(check)]), ...results(check), DECISIONS[check.decision] || 'Not decided yet'];
 
   /* A question that was written and not asked. One that still waits in the plan is safe there. */
   function unsent() {

@@ -423,7 +423,7 @@ window.SCLive = (() => {
         button.append(makeNode('span', '', label), makeNode('strong', '', String(count)));
         if (open) button.appendChild(makeNode('small', '', `${open} open`));
         if (lostPeak) button.appendChild(makeNode('small', 'ls-heat-lost', `Most students lost at once: ${lostPeak}`));
-        if (check) SCCheck.story(check).forEach(text => button.appendChild(makeNode('small', 'ls-heat-check', text)));
+        if (check) SCCheck.story(check, lostPeak).forEach(text => button.appendChild(makeNode('small', 'ls-heat-check', text)));
         grid.appendChild(button);
       };
       // Only the lecturer receives lost_peak. It is a second fact, not part of the question count or its color.

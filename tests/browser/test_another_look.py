@@ -242,6 +242,7 @@ def test_the_marks_of_the_phone_stay_when_the_server_does_not_answer(people, api
     phone = people(STUDENT, phone=True, hebrew=hebrew)
     open_lecture(phone, classroom.id)
     press(phone, "עכשיו הבנתי" if hebrew else "I understand now")
+    phone.wait_for_function(f"({MARKS})().join() === '1'")  # the server accepted it before the class moves on
     ask(api, classroom.lecturer, classroom.id, 2, phone)
     end(api, classroom)
     phone.wait_for_selector("#session-header:not(.live)")
@@ -295,6 +296,7 @@ def test_a_question_that_only_the_phone_lists_is_checked_on_the_phone(people, ap
     phone = people(STUDENT, phone=True, hebrew=hebrew)
     open_lecture(phone, classroom.id)
     press(phone, "עכשיו הבנתי" if hebrew else "I understand now")
+    phone.wait_for_function(f"({MARKS})().join() === '1'")
     ask(api, classroom.lecturer, classroom.id, 1, phone, option=1)
     end(api, classroom)
     # The page of the finished lecture points to the list.

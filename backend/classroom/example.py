@@ -121,8 +121,8 @@ def restore_plan(db, course_id: str, words=EN) -> models.PlanItem | None:
     came = db.query(models.AttendanceRecord).filter_by(session_id=second.id).order_by(models.AttendanceRecord.id).first()
     if came and db.query(models.LectureVisit).filter_by(session_id=second.id, student_email=came.student_email).first():
         stop_early(db, second, came.student_email)
-        db.query(models.SlideLook).filter(models.SlideLook.session_id.in_([first.id, second.id]),
-                                          models.SlideLook.student_email == came.student_email).delete()
+        for table in (models.SlideLook, models.SlideRequest):
+            db.query(table).filter(table.session_id.in_([first.id, second.id]), table.student_email == came.student_email).delete()
     items = []
     for kind, source, label, covered_at in wanted:
         item = db.query(models.PlanItem).filter_by(course_id=course_id, kind=kind, source_id=source).first()

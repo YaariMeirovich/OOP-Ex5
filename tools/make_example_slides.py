@@ -1,8 +1,13 @@
-"""Prints examples/demo-he.pdf once with Chromium. Not used by the app."""
-import sys
+"""Draws examples/demo-he.pdf, the slides of the Hebrew demo. The app never runs this: the PDF is in the repository.
+
+    pip install playwright && playwright install chromium && python tools/make_example_slides.py"""
+import tempfile
 from pathlib import Path
+
 from playwright.sync_api import sync_playwright
-W = Path("/tmp/work/w-hebrew-demo"); FONTS = W / "frontend/fonts"
+
+ROOT = Path(__file__).resolve().parents[1]
+FONTS = ROOT / "frontend/fonts"
 SLIDES = [("זיהוי", "מי נרשם לנוכחות?", ["קוד במייל מאמת את הכניסה", "ההתחברות מזהה את הסטודנט", "קוד QR מזהה את ההרצאה"]),
           ("עדכון", "מה מתעדכן בזמן אמת?", ["השקופית מתחלפת אצל המרצה", "השרת שולח את המצב החדש", "כל הטלפונים המחוברים מתעדכנים"]),
           ("התאוששות", "מה קורה כשאין אינטרנט?", ["הטלפון מפספס שני עדכונים", "הטלפון מתחבר שוב להרצאה", "איזו שקופית צריכה להופיע?"])]
@@ -19,13 +24,14 @@ li:before{content:'';position:absolute;right:12px;top:27px;width:24px;height:24p
 .no{top:656px;left:80px;right:auto;font-size:18px;color:#5eead4;direction:ltr}"""
 body = "".join(f"<section><div class=head>{head}</div><h1>{title}</h1><ul>" + "".join(f"<li{' class=on' if i == n else ''}>{x}</li>" for i, x in enumerate(items))
                + f"</ul><div class=line></div><div class=done style='width:{1144*(n+1)//3}px'></div><div class=no>0{n+1} / 03</div></section>" for n, (head, title, items) in enumerate(SLIDES))
-Path("deck.html").write_text(f"<!doctype html><html lang=he dir=rtl><meta charset=utf-8><title>SmartClass Live</title><style>{css}</style><body>{body}", encoding="utf-8")
-with sync_playwright() as p:
-    b = p.chromium.launch(); g = b.new_page(); g.goto(Path("deck.html").resolve().as_uri()); g.evaluate("document.fonts.ready")
-    g.pdf(path=str(W / "examples/demo-he.pdf"), prefer_css_page_size=True, print_background=True); b.close()
-sys.path.insert(0, str(W))
-import pypdfium2 as pdf
-from backend.classroom import media
-with pdf.PdfDocument(W / "examples/demo-he.pdf") as d:
-    for page in d:
-        t = page.get_textpage(); print(page.get_size(), repr(media.slide_title(t))); print(repr(t.get_text_bounded())); print(media.key_sentences(t.get_text_bounded()))
+page = f"<!doctype html><html lang=he dir=rtl><meta charset=utf-8><title>SmartClass Live</title><style>{css}</style><body>{body}"
+
+with tempfile.TemporaryDirectory() as folder, sync_playwright() as play:
+    deck = Path(folder, "deck.html")
+    deck.write_text(page, encoding="utf-8")
+    browser = play.chromium.launch()
+    tab = browser.new_page()
+    tab.goto(deck.as_uri())
+    tab.evaluate("document.fonts.ready")
+    tab.pdf(path=str(ROOT / "examples/demo-he.pdf"), prefer_css_page_size=True, print_background=True)
+    browser.close()

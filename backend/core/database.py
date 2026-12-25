@@ -42,8 +42,26 @@ def refuse_older_version():
         print(f"Note: {old} is from an older version and is not used. The new data is in {DATA_DIR}", file=sys.stderr)
 
 
+def forgotten_tables():
+    """Tables of features that an earlier version had. Nothing reads them, and their rows stay as they are.
+
+    A course or a lecture can still be deleted: a trigger first removes the rows there that belong to it."""
+    found = inspect(engine)
+    old = set(found.get_table_names()) - set(Base.metadata.tables)
+    with engine.begin() as connection:
+        for table in sorted(old):
+            for key in found.get_foreign_keys(table):
+                if key["options"].get("ondelete") or len(key["constrained_columns"]) != 1:
+                    continue  # SQLite takes care of it
+                parent, column, target = key["referred_table"], key["constrained_columns"][0], key["referred_columns"][0]
+                connection.exec_driver_sql(
+                    f'CREATE TRIGGER IF NOT EXISTS "forget_{table}_{column}" BEFORE DELETE ON "{parent}" '
+                    f'BEGIN DELETE FROM "{table}" WHERE "{column}" = OLD."{target}"; END')
+
+
 def create_tables():
     refuse_older_version()
+    forgotten_tables()
     Base.metadata.create_all(engine)
 
 

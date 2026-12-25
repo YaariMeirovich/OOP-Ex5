@@ -6,10 +6,11 @@ from pydantic import BaseModel, Field, StrictInt
 
 from backend.accounts import auth, limits, sandbox
 from backend.core import config, hub, invites, models
-from backend.classroom import count, example, exceptions, media, runner
+from backend.classroom import count, example, exceptions, media, unclear
 from backend.classroom.room_check import RoomCheck
 from backend.classroom.rotating_code import RotatingCode
 from backend.core.example_texts import TEXTS
+from backend.services import ai
 from backend.core.common import (course_members, CourseRef, find_course, is_lecturer, iso, Language,
                                  lecture_for_lecturer, lecture_for_member, lecturer_course,
                                  notify, one_at_a_time, refuse, require, write_lock)
@@ -48,17 +49,6 @@ class Approval(BaseModel):
 
 
 # ---- Lectures ----
-def open_prep(db, course_id: str) -> models.Prep | None:
-    return db.query(models.Prep).filter_by(course_id=course_id, is_open=True).order_by(models.Prep.id.desc()).first()
-
-
-def attach_prep(db, course_id: str, session_id: int):
-    """Called inside the transaction that starts a lecture: the open preparation belongs to that lecture now."""
-    prep = open_prep(db, course_id)
-    if prep:
-        prep.is_open, prep.session_id = False, session_id
-
-
 def add_sample_slides(db, session_id: int, words):
     """Visitors cannot upload, so a public lecture gets its slides here. Also after a render that failed."""
     try:
@@ -79,20 +69,16 @@ def start_lecture(body: NewLecture, user: auth.CurrentUser, db: auth.Db):
     public, deleted, ended = invites.is_open(user.email), [], []
     with write_lock(db):  # two quick clicks must not start two lectures
         course = lecturer_course(db, body.course_id, user)
-        if public:  # a course of a visitor keeps its own plan, and only the sample course is filled again
-            deleted, ended = sandbox.tidy(db, course.course_id, keep=example.TITLES, finish=runner.finish)
+        if public:
+            deleted, ended = sandbox.tidy(db, course.course_id, keep=example.PUBLIC.titles)
             if course.course_id == invites.COURSE:
-                example.clean(db, course.course_id)
-                example.restore_plan(db, course.course_id)
-                example.plan_next_class(db, course.course_id)
+                example.clean(db, course.course_id, example.PUBLIC)
         lecture = db.query(models.Session).filter_by(course_id=course.course_id, is_active=True).first()
         already_active = lecture is not None
         if not lecture:
             lecture = models.Session(course_id=course.course_id)
             db.add(lecture)
             db.flush()
-            attach_prep(db, course.course_id, lecture.id)
-            runner.take_drafts(db, lecture)
             notify(db, course_members(db, course.course_id), course.course_id, "new_session",
                    "New lecture started", "A live lecture is now available in your course", "session", lecture.id)
         result = {"session_id": lecture.id, "course_id": course.course_id, "already_active": already_active}
@@ -125,7 +111,7 @@ def rename_lecture(session_id: int, body: LectureName, user: auth.CurrentUser, d
     title = body.title.strip() or None
     with write_lock(db):
         lecture = lecture_for_lecturer(db, session_id, user)
-        if {lecture.title, title} & set(example.TITLES):  # the example is found by its titles
+        if {lecture.title, title} & set(example.PUBLIC.titles):  # the example is found by its titles
             sandbox.keep_sample(user, lecture.course_id)
         lecture.title = title
     hub.publish(session_id)
@@ -138,7 +124,7 @@ def delete_lecture(session_id: int, user: auth.CurrentUser, db: auth.Db):
         lecture = lecture_for_lecturer(db, session_id, user)
         if lecture.is_active:
             refuse(409, "LIVE", "End the lecture before deleting it")
-        if lecture.title in example.TITLES:
+        if lecture.title in example.PUBLIC.titles:
             sandbox.keep_sample(user, lecture.course_id)
         db.query(models.Notification).filter_by(target_type="session", target_id=session_id).delete(
             synchronize_session=False)
@@ -301,9 +287,11 @@ def close_lecture(session_id: int, body: Approval, user: auth.CurrentUser, db: a
         lecture = lecture_for_lecturer(db, session_id, user)
         lecture.require_live()
         check = approve_list(db, lecture, body.approve_mismatch)
-        runner.finish(db, lecture)
         lecture.end()
+        ask_ai = bool(lecture.flags) and ai.ready() and not invites.is_test(user.email)
         result = {"session_id": session_id, "checked_in_count": check_in_count(db, session_id), "headcount": lecture.headcount,
                   "approved_with_discrepancy": lecture.approved_with_discrepancy, "crosscheck": check}
     hub.publish(session_id)
+    if ask_ai:
+        ai.background(unclear.after_lecture, session_id)
     return result

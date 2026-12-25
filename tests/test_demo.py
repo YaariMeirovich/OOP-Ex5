@@ -30,9 +30,8 @@ def test_demo_is_ready_and_leaves_own_data_alone(tmp_path, monkeypatch):
             email = "lecturer@example.com"  # no wait, although the preparation just signed in as the same person
             code = lecturer.post("/auth/request-otp", json={"email": email}).json()["demo_code"]
             assert lecturer.post("/auth/verify-otp", json={"email": email, "code": code}).status_code == 200
-            plan = lecturer.get("/courses/CRS-101/next-class").json()["plan"]
-            assert {topic["label"] for topic in plan} == {"Slide 3: What if the stack is empty?",
-                                                          "When is a stack better than a list?"}
+            practice = lecturer.get("/courses/CRS-101/practice").json()["questions"]
+            assert [question["kind"] for question in practice] == ["choice", "code", "text", "math"]
             # The homework is invented and says so. Its approved versions can be compared, and no AI text is made up.
             homework = lecturer.get("/courses/CRS-101/assignments").json()[0]
             assert homework["title"].startswith("Example homework (invented)")
@@ -76,7 +75,7 @@ def test_demo_in_hebrew(tmp_path, monkeypatch):
 
 
 def test_the_invented_students_let_one_person_show_the_whole_story(tmp_path, monkeypatch):
-    """--with-students: they check in, are lost on slide 2, vote twice, and ask to go over the slide after class."""
+    """--with-students: they check in, are lost on slide 2, one writes why, and they vote twice."""
     monkeypatch.undo()
     with socket.socket() as probe:
         probe.bind(("127.0.0.1", 0))
@@ -109,22 +108,20 @@ def test_the_invented_students_let_one_person_show_the_whole_story(tmp_path, mon
             with connect(f"ws://127.0.0.1:{port}/ws{lecture}", additional_headers={"Cookie": cookie}) as screen:
                 while json.loads(screen.recv(timeout=15)).get("lost_count") != 3:
                     pass
-            check = lecturer.post(f"{lecture}/check", json={"slide": 2, "question": "Which item leaves first?",
+            check = lecturer.post(f"{lecture}/polls", json={"is_concept": True, "question": "Which item leaves first?",
                                                             "options": ["The first one in", "The last one in"], "correct_option": 1}).json()["poll_id"]
 
             def votes():
                 poll = next(poll for poll in lecturer.get(f"{lecture}/polls").json() if poll["poll_id"] == check)
                 return poll if poll["total_votes"] == 3 else None
             until(votes)
-            assert lecturer.post(f"/checks/{check}/explain").is_success
             assert lecturer.post(f"/polls/{check}/revote").is_success
             until(votes)
             result = lecturer.post(f"/polls/{check}/close").json()
             assert result["is_active"] is False
             assert lecturer.post(f"{lecture}/close", json={"approve_mismatch": True}).is_success
-            asked = until(lambda: [topic for topic in lecturer.get("/courses/CRS-101/next-class").json()["suggestions"]
-                                   if (topic["evidence"] or {}).get("asked") == 3])
-            assert asked[0]["label"] == "Slide 2: Which item leaves first?"
+            hard = lecturer.get(f"{lecture}/unclear").json()
+            assert [(row["slide"], row["students"], row["notes"]) for row in hard["slides"]] == [(2, 3, ["Which item goes out first?"])]
     finally:
         process.kill()
         process.wait()

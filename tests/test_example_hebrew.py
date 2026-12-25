@@ -13,7 +13,7 @@ from backend.homework import example as homework
 
 STUDENTS = [STUDENT, STUDENT2, "student3@example.com"]
 # Words that stay in English in a Hebrew sentence, and what the app itself stores in English.
-KEPT = re.compile(r"\b(Wi-Fi|QR|push|pop|peek)\b|^Slide \d+: ")
+KEPT = re.compile(r"\b(Wi-Fi|QR|push|pop|peek|None)\b|\b(safe_pop|stack\.pop)\(\w*\)|^Slide \d+: ")
 TECHNICAL = {"email", "lecturer_email", "student_email", "author_email", "course_id", "stored_path", "filename", "extracted_text",
              "source_id", "role", "kind", "status", "asker_status", "ai_status"}
 
@@ -49,7 +49,7 @@ def strings(value):
 def test_both_languages_build_the_same_course(build):
     english, hebrew = build("en"), build("he")
     assert {name: len(rows) for name, rows in english.items()} == {name: len(rows) for name, rows in hebrew.items()}
-    assert len(english["sessions"]) == 2 and len(english["class_parts"]) == 8
+    assert len(english["sessions"]) == 2 and len(english["slide_flags"]) >= 2
     for name in english:
         for first, second in zip(english[name], hebrew[name]):
             same = [key for key, value in first.items() if key in TECHNICAL - {"stored_path", "extracted_text"} or isinstance(value, (int, bool))]
@@ -58,7 +58,7 @@ def test_both_languages_build_the_same_course(build):
 
 def test_the_hebrew_course_has_no_english_sentence(build):
     left = [text for name, rows in build("he").items() for row in rows for text in strings(row)
-            if "@" not in text and not text.startswith("class ") and re.search(r"[A-Za-z]{2,}", KEPT.sub("", text))]
+            if "@" not in text and not text.startswith(("class ", "def ")) and re.search(r"[A-Za-z]{2,}", KEPT.sub("", text))]
     assert left == []
     with database.SessionLocal() as db:
         assert db.query(models.Course).one().title == "מבוא למדעי המחשב"
@@ -77,7 +77,6 @@ def test_the_hebrew_slides_are_read_in_the_right_order():
         assert len(deck) == len(english) == 3
         pages = [page.get_textpage() for page in deck]
         assert [media.slide_title(page) for page in pages] == ["מהי מחסנית?", "איזה פריט יוצא ראשון?", "מה קורה כשהמחסנית ריקה?"]
-        assert HE.hard_topic == f"Slide 3: {media.slide_title(pages[2])}"  # the name that the app gives this slide
         assert media.key_sentences(pages[2].get_text_bounded()) == (
             "מה קורה כשהמחסנית ריקה? אין פריט שאפשר להחזיר. הפעולה pop צריכה לדווח על שגיאה.")
 

@@ -31,24 +31,15 @@ def routes():
 
 # Valid bodies, so that a refusal comes from the permission check and not from validation.
 BODIES = {
-    "/parts": {"kind": "talk", "title": "x", "minutes": 5}, "PATCH /api/parts/": {"kind": "talk", "title": "x", "minutes": 5},
-    "PUT /api/sessions/{session_id}/visit": {"slides": [1]}, "/order": {"ids": []}, "/leave": {"to": "drop"}, "/signal": {"state": "done"},
-    "/promises/{promise_id}/answer": {"text": "x"}, "/promises": {"text": "x"}, "/promise": {"on": True}, "/wait": {"on": True},
-    "PUT /api/courses/{course_id}/prep": {"goal": "x"}, "/prep/answer": {"prep_id": 1, "needs": []},
-    "PUT /api/sessions/{session_id}/another-look/{slide}": {"action": "clear", "version": "x"},
-    "PUT /api/sessions/{session_id}/another-look/{slide}/ask": {},
-    "PUT /api/sessions/{session_id}/notes/{slide}": {"text": "x"}, "/answer": {"option": 0},
-    "PATCH /api/polls/{poll_id}/practice": {"in_practice": False},
-    "/plan": {"kind": "own", "label": "x"}, "PATCH /api/plan/": {"done": True},
-    "PATCH /api/courses/": {"title": "x"}, "/students": {"email": STUDENT}, "/join-requests": {"email": STUDENT, "approve": True},
+    "/practice/{question_id}/answer": {"option": 0}, "/self": {"right": True},
+    "PUT /api/courses/{course_id}/page": {"sections": [{"title": "x", "items": [{"name": "x"}]}], "published": True},
+    "PATCH /api/courses/": {"title": "x"}, "/students": {"emails": [STUDENT]}, "/join-requests": {"email": STUDENT, "approve": True},
     "/sessions/start": {"course_id": COURSE}, "/qr-control": {"enabled": True}, "/headcount": {"people": 3},
     "/approve": {"approve_mismatch": True}, "/close": {"approve_mismatch": True}, "PATCH /api/sessions/": {"title": "x"},
     "/attendance/scan": {"qr_code": "QR-00000000"}, "/forum": {"message": "x"}, "/replies": {"message": "x"},
     "/me-too": {"on": True},
-    "/checks/{poll_id}/decide": {"decision": "clear"},  # before "/decide", which ends the same way
     "/from-home": {"number": "0000"}, "/exceptions": {"email": STUDENT, "kind": "late"}, "/decide": {"ids": [1], "accept": True},
     "/status": {"status": "got_it"}, "/polls": {"question": "x", "options": ["a", "b"]}, "/vote": {"option": 0},
-    "/check": {"slide": 1, "question": "x", "options": ["a", "b"], "correct_option": 0},
     "/comments": {"message": "x"}, "/slide": {"slide": 1}, "/lost": {"lost": True}, "/summary": {"text": "x"},
     "/grade": {"grade": "90", "approved": True, "version": "x"}, "/read-course": {"course_id": COURSE},
 }
@@ -73,10 +64,10 @@ def world(lecturer, student, lecture, db):
     assert student.post("/api/assignments/1/submissions", files={"files": ("b.txt", b"newer", "text/plain")}).status_code == 200
     for path in ("assignments/1/reference", "submissions/1/previous-file", "submissions/1/compare"):
         assert lecturer.get(f"/api/{path}").status_code == 200, path
-    assert lecturer.put(f"/api/courses/{COURSE}/prep", json={"goal": "Read"}).status_code == 200
-    assert lecturer.post(f"/api/courses/{COURSE}/plan", json={"kind": "own", "label": "x"}).status_code == 200
-    assert lecturer.post(f"/api/courses/{COURSE}/promises", json={"text": "x"}).status_code == 200
-    assert lecturer.post(f"/api/courses/{COURSE}/parts", json={**BODIES["/parts"], "session_id": lecture}).status_code == 200
+    page = {"sections": [{"title": "x", "items": [{"name": "x"}]}], "published": True}
+    assert lecturer.put(f"/api/courses/{COURSE}/page", json=page).status_code == 200
+    db.add(models.PracticeQuestion(id=1, course_id=COURSE, kind="choice", question="Q", options=["a", "b"], correct_option=0, solution="a"))
+    db.commit()
     return {"course_id": COURSE, "email": STUDENT, "slide": 1, "page": 1, "number": 1, "n": 1, "session_id": lecture}
 
 
@@ -89,6 +80,10 @@ def call(client, path, method, world):
             body["session_id"] = world["session_id"]
         if path.endswith("/photos"):
             return client.post(url, data={"consent": "true"}, files={"files": ("a.png", b"x", "image/png")})
+        if path.endswith("/syllabus"):
+            return client.post(url, data={"text": "x"})
+        if path.endswith("/practice/{question_id}/photo"):
+            return client.post(url, files={"file": ("a.png", b"x", "image/png")})
         if path.endswith("/slides"):
             return client.post(url, files={"file": ("d.pdf", b"x", "application/pdf")})
         if path.endswith("/submissions"):

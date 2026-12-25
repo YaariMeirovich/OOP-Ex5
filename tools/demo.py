@@ -5,7 +5,7 @@
 Your own data is never opened: everything lives in a new temporary folder that is deleted when you
 stop it with Ctrl+C.
 Add --theme future or --theme classic for another look, --language he for the same course in Hebrew, or --port 8080 for another port.
-Add --with-students to try it alone: three invented students check in, get lost on slide 2, vote and ask."""
+Add --with-students to try it alone: three invented students check in, mark slide 2 as not clear, vote and ask."""
 import argparse
 import os
 import secrets
@@ -57,7 +57,7 @@ def main():
               "  Students   student@example.com, student2@example.com, student3@example.com\n"
               "             (use a private window or a second browser)\n\n"
               "  The code appears on the sign-in page. Everything is fictional and temporary.\n"
-              "  Start: open the course. Its plan already holds what the class found hard.\n"
+              "  Start: open the course and start a lecture.\n"
               "  Stop: Ctrl+C\n", flush=True)
         if not options.no_browser:
             threading.Timer(1.5, webbrowser.open, [address]).start()

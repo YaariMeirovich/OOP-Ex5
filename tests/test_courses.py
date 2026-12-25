@@ -1,6 +1,7 @@
 """Courses, enrollment, roles and notifications. Ported from the Ex2 suite."""
 import pytest
 
+from backend.accounts import auth
 from backend.classroom import media
 from backend.core import models
 from backend.courses import courses
@@ -88,7 +89,7 @@ def test_declined_student_cannot_ask_again_but_can_be_added(lecturer, outsider):
     again = outsider.post("/api/courses/join", json={"course_id": course_id})
     assert again.status_code == 403 and again.json()["detail"]["code"] == "DECLINED"
     assert course_ids(outsider) == [] and lecturer.get(f"/api/courses/{course_id}/join-requests").json() == []
-    lecturer.post(f"/api/courses/{course_id}/students", json={"email": OUTSIDER})
+    lecturer.post(f"/api/courses/{course_id}/students", json={"emails": [OUTSIDER]})
     assert course_ids(outsider) == [course_id]
 
 
@@ -140,9 +141,9 @@ def test_lecturer_adds_and_removes_a_student(lecturer, outsider, lecture, monkey
     kicked = []
     monkeypatch.setattr(courses.hub, "kick", lambda email, session_ids: kicked.append((email, session_ids)))
     url = f"/api/courses/{COURSE}/students"
-    assert lecturer.post(url, json={"email": " Outsider@Example.com "}).json()["already_enrolled"] is False
-    assert lecturer.post(url, json={"email": OUTSIDER}).json()["already_enrolled"] is True
-    assert {"email": OUTSIDER, "name": "Not Enrolled"} in lecturer.get(url).json()
+    assert lecturer.post(url, json={"emails": [" Outsider@Example.com "]}).json()["added"] == [OUTSIDER]
+    assert lecturer.post(url, json={"emails": [OUTSIDER]}).json()["already"] == [OUTSIDER]
+    assert {"email": OUTSIDER, "name": "Not Enrolled", "waiting": False} in lecturer.get(url).json()
     assert outsider.get(f"/api/sessions/{lecture}/status").status_code == 200
     assert lecturer.delete(f"{url}/{OUTSIDER}").status_code == 200
     assert kicked == [(OUTSIDER, {lecture})]  # an open live screen is closed too
@@ -150,9 +151,25 @@ def test_lecturer_adds_and_removes_a_student(lecturer, outsider, lecture, monkey
     assert lecturer.delete(f"{url}/{OUTSIDER}").status_code == 404
 
 
-@pytest.mark.parametrize("email", ["nobody@example.com", OTHER_LECTURER])
-def test_only_registered_students_can_be_added(lecturer, other_lecturer, email):
-    assert lecturer.post(f"/api/courses/{COURSE}/students", json={"email": email}).status_code == 404
+def test_emails_open_the_course(app, lecturer, other_lecturer, db):
+    """Who has an account is in at once. Who has none gets one at the first sign-in with that email."""
+    url, new = f"/api/courses/{COURSE}/students", "nobody@example.com"
+    code = {"email": new}
+    assert "demo_code" not in app.post("/api/auth/request-otp", json=code).json()
+    answer = lecturer.post(url, json={"emails": [OUTSIDER, STUDENT, new, new.upper(), OTHER_LECTURER, "not an email"]})
+    assert answer.json() == {"added": [OUTSIDER], "already": [STUDENT], "waiting": [new], "refused": [OTHER_LECTURER, "not an email"]}
+    assert {"email": new, "name": new, "waiting": True} in lecturer.get(url).json()
+    auth._last_code.clear()
+    code["code"] = app.post("/api/auth/request-otp", json=code).json()["demo_code"]
+    assert app.post("/api/auth/verify-otp", json=code).json()["role"] == "student"
+    assert course_ids(app) == [COURSE] and db.query(models.CourseInvite).count() == 0
+
+
+def test_an_email_can_be_taken_back_before_the_first_sign_in(app, lecturer):
+    url = f"/api/courses/{COURSE}/students"
+    lecturer.post(url, json={"emails": ["nobody@example.com"]})
+    assert lecturer.delete(f"{url}/nobody@example.com").status_code == 200
+    assert "demo_code" not in app.post("/api/auth/request-otp", json={"email": "nobody@example.com"}).json()
 
 
 # ---- Permissions ----
@@ -160,7 +177,7 @@ LECTURER_ROUTES = [
     ("PATCH", "/api/courses/{course}", {"title": "Hacked"}),
     ("DELETE", "/api/courses/{course}", None),
     ("GET", "/api/courses/{course}/students", None),
-    ("POST", "/api/courses/{course}/students", {"email": STUDENT}),
+    ("POST", "/api/courses/{course}/students", {"emails": [STUDENT]}),
     ("DELETE", f"/api/courses/{{course}}/students/{STUDENT2}", None),
     ("POST", "/api/sessions/start", {"course_id": COURSE}),
     ("PATCH", "/api/sessions/{lecture}", {"title": "Hacked"}),

@@ -1,19 +1,17 @@
 """Questions tied to slides, and polls: ordinary ones and "vote, discuss, vote again" concept questions."""
 import hashlib
-from collections import Counter
 from datetime import timedelta
 from typing import Literal
 
 from fastapi import APIRouter
 from pydantic import BaseModel, Field
 from sqlalchemy import func, select
-from sqlalchemy.orm import joinedload, Session, object_session, selectinload
+from sqlalchemy.orm import Session, object_session, selectinload
 
 from backend.accounts import auth, sandbox
 from backend.core import hub, models
-from backend.classroom import promises
 from backend.core.common import (course_members, find_course, is_lecturer, iso, lecture_for_lecturer,
-                                 lecture_for_member, limited_text, MIN_GROUP, notify, require, require_student,
+                                 lecture_for_member, limited_text, notify, require, require_student,
                                  write_lock)
 
 router = APIRouter(prefix="/api", tags=["discussion"])
@@ -52,7 +50,7 @@ class AskerStatus(BaseModel):
     status: Literal["got_it", "unclear"]
 
 
-OPEN = ("unanswered", "promised", "unclear")
+OPEN = ("unanswered", "unclear")
 
 
 def has_answer(post: models.ForumPost) -> bool:
@@ -60,19 +58,12 @@ def has_answer(post: models.ForumPost) -> bool:
 
 
 def question_status(post: models.ForumPost) -> str:
-    """Silence is never counted as understanding: only the asker can confirm an answer.
-
-    A promised answer is still coming, also when a classmate replied meanwhile."""
-    if has_answer(post) and post.asker_status:
-        return post.asker_status
-    if post.promise and post.promise.status == "open":
-        return "promised"
-    return "not_confirmed" if has_answer(post) else "unanswered"
+    """Silence is never counted as understanding: only the asker can confirm an answer."""
+    return (post.asker_status or "not_confirmed") if has_answer(post) else "unanswered"
 
 
 def forum_posts(db: Session, session_id: int) -> list[models.ForumPost]:
-    return db.query(models.ForumPost).options(selectinload(models.ForumPost.replies), joinedload(models.ForumPost.promise),
-                                             selectinload(models.ForumPost.supports)).filter_by(
+    return db.query(models.ForumPost).options(selectinload(models.ForumPost.replies), selectinload(models.ForumPost.supports)).filter_by(
         session_id=session_id).order_by(models.ForumPost.id.desc()).all()
 
 
@@ -85,9 +76,7 @@ def forum_revision(db: Session, session_id: int) -> str:
     support = db.execute(select(models.QuestionSupport.post_id, func.count()).join(models.ForumPost).where(
         models.ForumPost.session_id == session_id).group_by(models.QuestionSupport.post_id).order_by(
         models.QuestionSupport.post_id)).all()
-    promised = db.execute(select(models.Promise.id, models.Promise.status).where(
-        models.Promise.session_id == session_id).order_by(models.Promise.id)).all()
-    state = [tuple(post) for post in posts], [tuple(row) for row in promised], last_reply, [tuple(row) for row in support]
+    state = [tuple(post) for post in posts], last_reply, [tuple(row) for row in support]
     return short_hash(state)
 
 
@@ -107,8 +96,7 @@ def get_forum(session_id: int, user: auth.CurrentUser, db: auth.Db):
     lecturer = lecture.course.lecturer_email
     return [{"id": post.id, "student_name": post.student_name, "mine": post.student_email == user.email,
              "is_lecturer": post.student_email == lecturer, "message": post.message, "slide": post.slide,
-             "status": question_status(post), "promised": bool(post.promise and post.promise.status == "open"),
-             "created_at": iso(post.created_at),
+             "status": question_status(post), "created_at": iso(post.created_at),
              "me_too": len(post.supports),
              "me_too_mine": any(row.student_email == user.email for row in post.supports),
              "replies": [{"id": reply.id, "author_name": reply.author_name,
@@ -148,8 +136,6 @@ def reply_to(post_id: int, body: NewReply, user: auth.CurrentUser, db: auth.Db):
         db.add(reply)
         if user.email != post.student_email:
             post.asker_status = None  # a new answer needs a new confirmation
-        if user.email == lecture.course.lecturer_email:
-            promises.close_with_reply(post, body.message)
         # Somebody who left the course no longer receives its content.
         asker = {post.student_email} & {*course_members(db, lecture.course_id)}
         notify(db, [*asker, lecture.course.lecturer_email], lecture.course_id, "forum_reply",
@@ -169,8 +155,6 @@ def confirm(post_id: int, body: AskerStatus, user: auth.CurrentUser, db: auth.Db
         if body.status == "unclear" and post.asker_status != "unclear":
             notify(db, [lecture.course.lecturer_email], lecture.course_id, "forum_unclear", "An answer is still unclear",
                    f"{user.name}: {post.message[:150]}", "session", lecture.id, except_email=user.email)
-        if body.status == "unclear":
-            promises.open_again(post)
         post.asker_status = body.status
         lecture_id = lecture.id
     hub.publish(lecture_id)
@@ -197,37 +181,6 @@ def me_too(post_id: int, body: MeToo, user: auth.CurrentUser, db: auth.Db):
     return {"count": count, "on": body.on}
 
 
-def checked_polls(db: Session, session_ids) -> list[models.Poll]:
-    """The polls of slide checks with their votes, oldest first."""
-    return (db.query(models.Poll).join(models.SlideCheck).options(selectinload(models.Poll.votes),
-                                                                  joinedload(models.Poll.slide_check), joinedload(models.Poll.session))
-            .filter(models.Poll.session_id.in_(session_ids)).order_by(models.Poll.id).all())
-
-
-@router.get("/sessions/{session_id}/question-heatmap")
-def question_heatmap(session_id: int, user: auth.CurrentUser, db: auth.Db):
-    """Questions per slide. Open = unanswered, or answered and still unclear to the asker.
-
-    Only the lecturer also gets lost_peak, the most students who were lost at the same time on that slide,
-    and the last check of that slide."""
-    lecture = lecture_for_member(db, session_id, user)
-    asked, still_open = Counter(), Counter()
-    for post in forum_posts(db, session_id):
-        if post.student_email == lecture.course.lecturer_email:
-            continue  # an announcement by the lecturer is not a question
-        asked[post.slide] += 1
-        still_open[post.slide] += question_status(post) in OPEN
-    slides = [{"slide": number, "questions": asked[number], "open": still_open[number]}
-              for number in range(1, lecture.slide_count + 1)]
-    if is_lecturer(db, lecture, user):
-        peaks = {row.slide: row.peak for row in db.query(models.SlidePulse).filter_by(session_id=session_id)}
-        checks = {poll.slide: poll for poll in checked_polls(db, [session_id])}
-        for item in slides:
-            item["lost_peak"] = peaks.get(item["slide"])
-            item["check"] = check_view(checks[item["slide"]]) if item["slide"] in checks else None
-    return {"slides": slides, "general": asked[None]}
-
-
 # ---- Polls ----
 MIN_MOVEMENT = 5  # students who voted twice, before the lecturer sees how they moved
 
@@ -239,7 +192,6 @@ class NewPoll(BaseModel):
     duration_minutes: int | None = Field(default=None, ge=1, le=10080)
     is_concept: bool = False
     correct_option: int | None = None
-    plan_item_id: int | None = None  # the topic of the lecturer's plan that this question checks
 
 
 class Vote(BaseModel):
@@ -257,32 +209,6 @@ def both_rounds(poll: models.Poll) -> dict | None:
     pairs = poll.compared
     return {"students": len(pairs), "before_correct": sum(before for before, _ in pairs),
             "after_correct": sum(after for _, after in pairs)} if pairs else None
-
-
-def to_explain(poll: models.Poll, options: list[int]) -> dict:
-    """What the lecturer should talk about: the correct answer, and the wrong one that most chose (several when equal).
-
-    A few voters say nothing about the class, so then wrong is None."""
-    wrong = Counter(option for option in options if option != poll.correct_option)
-    most = max(wrong.values(), default=0)
-    return {"correct": poll.options[poll.correct_option],
-            "wrong": [poll.options[option] for option in sorted(wrong) if wrong[option] == most]
-            if len(options) >= MIN_GROUP else None, "count": most if len(options) >= MIN_GROUP else None}
-
-
-def check_view(poll: models.Poll) -> dict | None:
-    """The whole story of a checked slide, for the lecturer only: lost, first vote, second vote, decision."""
-    check = poll.slide_check
-    if not check:
-        return None
-    first = [vote.option for vote in poll.votes_in(1)]
-    stage = check.stage
-    return {"poll_id": poll.id, "slide": poll.slide, "stage": stage, "round": poll.round, "lost": check.lost,
-            "voted": len(poll.votes_in(poll.round)),
-            "first": {"correct": first.count(poll.correct_option), "voters": len(first)}
-            if stage != "first" and len(first) >= MIN_GROUP else None,
-            "to_explain": to_explain(poll, first) if stage == "explain" else None,
-            "both": both_rounds(poll), "decision": check.decision}
 
 
 def movement(poll: models.Poll) -> dict | None:
@@ -312,11 +238,10 @@ def poll_view(poll: models.Poll, staff: bool) -> dict:
     view = {"poll_id": poll.id, "question": poll.question, "options": poll.options,
             "allow_multiple": poll.allow_multiple, "is_active": poll.is_open, "expires_at": iso(poll.closes_at),
             "is_concept": poll.is_concept, "round": poll.round, "correct_option": poll.correct_option,
-            "slide": poll.slide, "in_practice": poll.in_practice, "plan_item_id": poll.plan_item_id,
+            "slide": poll.slide,
             "both_rounds": both_rounds(poll), "movement": movement(poll),
             "results": results(poll.round), "first_results": results(1) if second else None,
             "total_votes": voters.get(poll.round, 0), "first_total_votes": voters.get(1, 0) if second else None,
-            "pause": poll.pause,
             "comments_paused": poll.is_concept and poll.is_open,
             "comments": [{"id": comment.id, "name": comment.author_name, "message": comment.message,
                           "created_at": iso(comment.created_at)}
@@ -326,14 +251,14 @@ def poll_view(poll: models.Poll, staff: bool) -> dict:
 
 def student_safe(view: dict) -> dict:
     """Seeing the majority would make students copy it, so an open concept question hides every result."""
-    view = {name: value for name, value in view.items() if name not in ("in_practice", "plan_item_id", "movement")}
+    view = {name: value for name, value in view.items() if name != "movement"}
     if view["is_concept"] and view["is_active"]:
         return {**view, "results": None, "first_results": None, "correct_option": None, "comments": []}
     return view
 
 
 def find_polls(db: Session, session_id: int) -> list[models.Poll]:
-    return db.query(models.Poll).options(selectinload(models.Poll.comments), joinedload(models.Poll.slide_check)).filter_by(
+    return db.query(models.Poll).options(selectinload(models.Poll.comments)).filter_by(
         session_id=session_id).order_by(models.Poll.id.desc()).all()
 
 
@@ -364,7 +289,7 @@ def create_poll(session_id: int, body: NewPoll, user: auth.CurrentUser, db: auth
 
 
 def add_poll(db: Session, lecture: models.Session, user: models.User, body: NewPoll) -> models.Poll:
-    """Inside an open transaction: from the poll form, and from a question of the class plan."""
+    """Inside an open transaction."""
     sandbox.check_room(db, user, models.Poll, session_id=lecture.id)
     require(len(set(body.options)) == len(body.options), 400, "Each option must be different")
     if body.is_concept:
@@ -374,14 +299,10 @@ def add_poll(db: Session, lecture: models.Session, user: models.User, body: NewP
             400, "Invalid correct option")
     require(lecture.is_active or body.duration_minutes, 400, "A poll after the lecture needs a duration")
     lecture.require_no_vote(alone=body.is_concept)
-    if body.plan_item_id is not None:
-        item = db.get(models.PlanItem, body.plan_item_id)
-        require(item and item.course_id == lecture.course_id, 404, "Plan item not found")
     closes_at = None if lecture.is_active else models.utcnow() + timedelta(minutes=body.duration_minutes)
     poll = models.Poll(session_id=lecture.id, question=body.question, options=body.options,
                        allow_multiple=body.allow_multiple, closes_at=closes_at, is_concept=body.is_concept,
-                       correct_option=body.correct_option, plan_item_id=body.plan_item_id,
-                       slide=lecture.screen_slide)
+                       correct_option=body.correct_option, slide=lecture.screen_slide)
     db.add(poll)
     notify(db, course_members(db, lecture.course_id), lecture.course_id, "new_poll", "New class poll",
            body.question, "session", lecture.id)

@@ -11,11 +11,11 @@ from fastapi.staticfiles import StaticFiles
 
 from backend.accounts import auth, sync
 from backend.core import config, database, hub, invites, theme
-from backend.classroom import attendance, attendance_report, count, discussion, example, exceptions, live, media, promises, runner
+from backend.classroom import attendance, attendance_report, count, discussion, example, exceptions, live, media, unclear
 from backend.core import models  # noqa: F401  (registers the tables)
-from backend.courses import courses, planning, slide_check
+from backend.courses import courses, page
 from backend.homework import assignments, comparison, review
-from backend.learning import another_look, resume, steps, study, summaries
+from backend.learning import practice, summaries
 from backend.services import ai, mail
 
 database.refuse_older_version()  # here and not at startup, so the terminal shows one clear message
@@ -26,9 +26,10 @@ async def lifespan(_app):
     database.create_tables()
     auth.init()
     if invites.accounts():
-        example.prepare(database.SessionLocal, invites.COURSE)
+        example.replace_older(database.SessionLocal, invites.COURSE)
+        example.prepare(database.SessionLocal, invites.COURSE, example.PUBLIC)
         with database.SessionLocal.begin() as db:
-            example.clean(db, invites.COURSE)
+            example.clean(db, invites.COURSE, example.PUBLIC)
     sync.check()
     hub.start()
     review.requeue_reviews()
@@ -86,8 +87,8 @@ async def protect(request: Request, call_next):
     return response
 
 
-for module in (auth, sync, courses, attendance, attendance_report, exceptions, count, discussion, promises, runner, live, slide_check, media, summaries, assignments,
-               comparison, planning, steps, resume, study, another_look, theme):
+for module in (auth, sync, courses, page, attendance, attendance_report, exceptions, count, discussion, unclear, live, media, summaries,
+               assignments, comparison, practice, theme):
     app.include_router(module.router)
 
 
@@ -99,7 +100,7 @@ def health():
             "gemini": ai.ready(), "zoom": media.zoom_ready()}
 
 
-def page(name: str):
+def html(name: str):
     def show():
         headers = {"Cache-Control": "no-cache"}
         if config.demo_language() == "en":
@@ -110,9 +111,9 @@ def page(name: str):
     return show
 
 
-app.add_api_route("/", page("index.html"), include_in_schema=False)
-app.add_api_route("/projector", page("projector.html"), include_in_schema=False)
-app.add_api_route("/mobile-photo", page("mobile-photo.html"), include_in_schema=False)
+app.add_api_route("/", html("index.html"), include_in_schema=False)
+app.add_api_route("/projector", html("projector.html"), include_in_schema=False)
+app.add_api_route("/mobile-photo", html("mobile-photo.html"), include_in_schema=False)
 
 
 class Assets(StaticFiles):

@@ -18,21 +18,20 @@ log = logging.getLogger("smartclass.sandbox")
 REFUSED = "This is turned off for public test accounts"
 ALLOWED = re.compile("/api/(" + "|".join([
     r"attendance/scan", r"sessions/start",
-    r"sessions/\d+/(qr-control|headcount|approve|reset-attendance|close|slide|lost|polls|forum|summary|visit|check)",
-    r"sessions/\d+/(from-home|exceptions|exceptions/decide|exceptions/\d+)", r"sessions/\d+/(notes|another-look)/\d+", r"sessions/\d+/another-look/\d+/ask", r"forum/\d+/(replies|status|me-too|promise)", r"promises/\d+(/(answer|wait))?",
-    r"polls/\d+/(vote|revote|close|comments|practice)", r"(practice|retry)/\d+/(answer|reveal)",
-    r"checks/\d+/(explain|decide)", r"courses/join", r"courses/[\w-]+/(prep|prep/answer|plan|promises|parts|parts/order)", r"plan/\d+", r"parts/\d+(/(start|end|extend|leave|signal))?",
-    r"notifications(/.*)?", r"courses", r"courses/[\w-]+(/(students|students/[^/]+|join-requests|assignments))?", r"sessions/\d+",
+    r"sessions/\d+(/(qr-control|headcount|approve|reset-attendance|close|slide|lost|polls|forum|summary))?",
+    r"sessions/\d+/(from-home|exceptions|exceptions/decide|exceptions/\d+)",
+    r"forum/\d+/(replies|status|me-too)", r"polls/\d+/(vote|revote|close|comments)", r"practice/\d+(/(answer|solution|self))?",
+    r"notifications(/.*)?", r"courses", r"courses/join",
+    r"courses/[\w-]+(/(students|students/[^/]+|join-requests|assignments|page|page/syllabus))?",
     r"assignments/\d+(/submissions)?", r"submissions/\d+/grade"]) + ")")
 SAMPLE_ONLY = "The sample course stays the same for every visitor. Create your own course to try this"
 KEPT_COURSES = 10  # of all visitors together, besides the sample course
 COURSES_PER_ADDRESS, COURSE_WINDOW = 5, 3600  # so one visitor cannot push out the courses of all others at once
 JUST_STARTED = timedelta(minutes=10)
 KEPT_LECTURES = 20
-KEPT_PROMISES = 5  # promises said aloud, when a new lecture starts
 LONGEST_LECTURE = timedelta(hours=3)
 LIMITS = {models.ForumPost: 100, models.ForumReply: 30, models.PollComment: 50, models.Poll: 20,
-          models.PlanItem: 30, models.Prep: 50, models.Promise: 30, models.ClassPart: 30, models.Assignment: 20}
+          models.Assignment: 20}
 
 
 def check_action(method: str, path: str):
@@ -73,34 +72,27 @@ def course_to_replace(db, user, address: str) -> models.Course | None:
 
 
 def check_room(db, user, table, **where):
-    """A public lecture holds a limited number of questions, polls and topics."""
+    """A public lecture holds a limited number of questions and polls."""
     if invites.is_open(user.email) and db.query(table).filter_by(**where).count() >= LIMITS[table]:
         raise HTTPException(429, "This course has the most assignments a test course can have. Delete one to continue"
                             if table is models.Assignment else "The public test course is full. Start a new lecture to continue")
 
 
-def tidy(db, course_id: str, keep: tuple = (), finish=lambda db, lecture: None) -> tuple[list[int], list[int]]:
+def tidy(db, course_id: str, keep: tuple = ()) -> tuple[list[int], list[int]]:
     """Before a public lecture starts, inside its transaction: ends a forgotten lecture and deletes the oldest ones.
-    Lectures with a title in keep stay. finish(db, lecture) runs for a lecture that ends here.
+    Lectures with a title in keep stay.
 
     Returns the deleted and the ended lectures; the caller removes slides and tells open screens after the commit."""
     now, ended = models.utcnow(), []
     lectures = db.query(models.Session).filter_by(course_id=course_id).order_by(models.Session.id.desc()).all()
     for lecture in lectures:
         if lecture.is_active and now - lecture.started_at > LONGEST_LECTURE:
-            finish(db, lecture)
             lecture.end()
             ended.append(lecture.id)
     gone = [lecture for lecture in lectures if not lecture.is_active and lecture.title not in keep][KEPT_LECTURES - 1:]
     ids = [lecture.id for lecture in gone]
     for lecture in gone:
         db.delete(lecture)
-    db.query(models.Prep).filter_by(course_id=course_id, is_open=False, session_id=None).delete(
-        synchronize_session=False)
-    # What a visitor promised aloud must not fill the course for the next visitor.
-    aloud = db.query(models.Promise).filter_by(course_id=course_id, post_id=None).order_by(models.Promise.id.desc()).offset(KEPT_PROMISES).all()
-    for promise in aloud:
-        db.delete(promise)
     db.query(models.Notification).filter(
         models.Notification.course_id == course_id,
         (models.Notification.created_at < now - timedelta(days=1))

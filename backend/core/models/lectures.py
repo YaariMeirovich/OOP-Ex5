@@ -42,14 +42,10 @@ class Session(Base):
     attendance_records = children("AttendanceRecord", "session")
     polls = children("Poll", "session")
     forum_posts = children("ForumPost", "session")
-    slide_pulses = children("SlidePulse", "session")
-    notes = children("Note", "session")
+    flags = children("SlideFlag", "session")
+    unclear_report = relationship("UnclearReport", back_populates="session", uselist=False, cascade="all, delete-orphan")
     class_list = relationship("ClassList", back_populates="session", uselist=False, cascade="all, delete-orphan")
     exceptions = children("AttendanceException", "session")
-    visits = children("LectureVisit", "session")
-    looks = children("SlideLook", "session")
-    requests = children("SlideRequest", "session")
-    parts = children("ClassPart", "session")
 
     # ---- Rules of the state ----
     def require_live(self):
@@ -121,25 +117,12 @@ class Session(Base):
         self.attendance_round += 1
 
     # ---- One thing at a time in class ----
-    @property
-    def plan(self) -> list:
-        return sorted(self.parts, key=lambda part: (part.position, part.id))
-
-    @property
-    def current_part(self):
-        return next((part for part in self.parts if part.status == "current"), None)
-
     def require_no_vote(self, alone: bool):
-        """A concept question (planned, a slide check or asked freely) has the attention of the class alone.
+        """A concept question has the attention of the class alone.
 
         Two ordinary polls may be open together. The caller holds the write lock, so two windows cannot both pass."""
         if self.is_active and any(poll.is_open and (alone or poll.is_concept) for poll in self.polls):
             refuse(409, "POLL_OPEN", "A vote is already open. Close it first")
-
-    def require_no_slide_check(self):
-        """A slide check runs until its second vote. Going on would close it, show the answer and lose that vote."""
-        if any(poll.slide_check and poll.is_open for poll in self.polls):
-            refuse(409, "CHECK_OPEN", "Finish the slide check first")
 
 
 class AttendanceRecord(Base):
@@ -183,17 +166,3 @@ class AttendanceException(Base):
     decided_at = Column(DateTime)
 
     session = relationship("Session", back_populates="exceptions")
-
-
-class SlidePulse(Base):
-    """The most students who were lost at the same time on a slide. One number: no names and no times.
-
-    Peaks below 3 are never stored, so one or two people do not leave a trace."""
-    __tablename__ = "slide_pulses"
-    __table_args__ = (UniqueConstraint("session_id", "slide"),)
-    id = Column(Integer, primary_key=True)
-    session_id = Column(Integer, ForeignKey("sessions.id"), nullable=False)
-    slide = Column(Integer, nullable=False)
-    peak = Column(Integer, nullable=False)
-
-    session = relationship("Session", back_populates="slide_pulses")

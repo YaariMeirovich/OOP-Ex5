@@ -55,7 +55,6 @@ def test_the_lecturer_opens_together_with_the_students(site, monkeypatch):  # no
 
 def test_a_whole_demo_lecture(stage):
     teacher, students = stage
-    assert teacher.put(f"{HERE}/prep", json={"goal": "Read", "topics": ["Stacks"]}).status_code == 200
     lecture = begin(teacher)
     here = f"/api/sessions/{lecture}"
     assert teacher.get(f"{here}/slides/1").status_code == 200
@@ -81,15 +80,11 @@ def test_a_whole_demo_lecture(stage):
 def test_the_ten_minute_demo_of_the_docs(stage):
     """docs/testing-strategy.md, "10-minute demo", minute by minute with the public accounts, and what is in the files."""
     teacher, students = stage
-    example.prepare(SessionLocal, invites.COURSE)
-    # 0-2: the example of the last two lectures, and the preparation from its open topic
-    page = teacher.get(f"{HERE}/next-class").json()
-    assert [(item["done"], bool(item["returned_in"])) for item in page["plan"]] == [(False, False), (True, True)]
-    topic = page["plan"][0]
-    prep = teacher.put(f"{HERE}/prep", json={"goal": "Read slide 3 again", "topics": [topic["label"]]}).json()
-    prep_id = teacher.get(f"{HERE}/next-class").json()["prep"]["id"]
-    assert prep and all(s.post(f"{HERE}/prep/answer", json={"prep_id": prep_id, "needs": needs}).status_code == 200
-                        for s, needs in zip(students, ([0], [0], [])))
+    example.prepare(SessionLocal, invites.COURSE, example.PUBLIC)
+    # 0-2: what the last class found hard, with the notes and without names
+    hard = teacher.get(f"/api/sessions/{teacher.get(f'{HERE}/sessions').json()[-1]['id']}/unclear")
+    assert [(row["slide"], row["students"], len(row["notes"])) for row in hard.json()["slides"]] == [(3, 3, 2), (2, 1, 1)]
+    assert "@" not in hard.text and "סטודנט 1" not in hard.text
     # 2-4: the sample slides are already in the lecture, and three students check in
     here = f"/api/sessions/{begin(teacher)}"
     assert teacher.get(f"{here}/status").json()["slide_count"] == 3
@@ -103,24 +98,21 @@ def test_the_ten_minute_demo_of_the_docs(stage):
     assert teacher.post(f"{here}/approve", json={}).status_code == 200
     book = openpyxl.load_workbook(io.BytesIO(teacher.get(f"{here}/attendance-report").content))
     assert [(row[0], row[3]) for row in list(book.active.values)[1:]] == [
-        (f"Test Learner {number}", "Present" if number < 4 else "Absent") for number in range(1, 6)]
+        (f"חשבון סטודנט {number}", "Present" if number < 4 else "Absent") for number in range(1, 6)]
     details = dict(book["Lecture"].values)
     assert (details["Headcount"], details["Check-ins"], details["Students in the course"],
             details["Approved with a difference"]) == (3, 3, 5, "No")
-    # 5-8: slides and the question of the topic, twice
+    # 5-8: slides, "I'm lost" with a note, and one question twice
     assert teacher.post(f"{here}/slide", json={"slide": 3}).status_code == 200
+    assert students[0].post(f"{here}/lost", json={"lost": True, "slide": 3, "note": "Why?"}).status_code == 200
     poll = teacher.post(f"{here}/polls", json={
         "question": "A phone misses two updates and reconnects. Which slide should appear?", "is_concept": True, "correct_option": 2,
-        "options": ["The slide where it stopped", "The first slide it missed", "The slide the class is on now"],
-        "plan_item_id": topic["id"]}).json()["poll_id"]
+        "options": ["The slide where it stopped", "The first slide it missed", "The slide the class is on now"]}).json()["poll_id"]
     for step, votes in (("revote", (0, 1, 2)), ("close", (2, 2, 2))):
         for student, option in zip(students, votes):
             assert student.post(f"/api/polls/{poll}/vote", json={"option": option}).status_code == 200
         assert teacher.post(f"/api/polls/{poll}/{step}").status_code == 200
-    # 8-10: the result is beside the topic, it is ticked, the lecture ends, and one file has all lectures
-    asked = next(item for item in teacher.get(f"{HERE}/next-class").json()["plan"] if item["id"] == topic["id"])
-    assert asked["now"]["both"] == {"voters": 3, "before": 1, "after": 3}
-    assert teacher.patch(f"/api/plan/{topic['id']}", json={"done": True}).status_code == 200
+    # 8-10: the lecture ends, the picture of what was not clear is ready, and one file has all lectures
     assert teacher.post(f"{here}/close", json={}).status_code == 200
     book = openpyxl.load_workbook(io.BytesIO(teacher.get(f"{HERE}/attendance-report").content))
     header, *rows = book["Course attendance"].values
@@ -158,12 +150,11 @@ def test_a_visitor_manages_a_course_from_start_to_end(stage):
     asked = teacher.get(f"{here}/join-requests").json()[0]["email"]
     assert teacher.post(f"{here}/join-requests", json={"email": asked, "approve": True}).status_code == 200
     other = LEARNERS[1] + invites.DOMAIN
-    assert teacher.post(f"{here}/students", json={"email": other}).status_code == 200
+    assert teacher.post(f"{here}/students", json={"emails": [other]}).status_code == 200
     assert second.get(here).json()["title"] == "Renamed"
     assert teacher.delete(f"{here}/students/{other}").status_code == 200
     assert second.get(here).status_code == 403
     lecture = teacher.post("/api/sessions/start", json={"course_id": course}).json()["session_id"]
-    assert teacher.get(f"{here}/next-class").json()["parts"] == []  # nothing was planned by somebody else
     assert teacher.delete(f"/api/sessions/{lecture}").status_code == 409  # it is live
     assert teacher.patch(f"/api/sessions/{lecture}", json={"title": "Queues"}).status_code == 200
     assert teacher.post(f"/api/sessions/{lecture}/close", json={}).status_code == 200
@@ -176,7 +167,7 @@ def test_homework_without_files(stage, db):
     """A visitor writes homework and grades it. The student hands in our own file, so nobody publishes a file here."""
     teacher, (student, *_) = stage
     course = own_course(teacher)
-    teacher.post(f"/api/courses/{course}/students", json={"email": LEARNERS[0] + invites.DOMAIN})
+    teacher.post(f"/api/courses/{course}/students", json={"emails": [LEARNERS[0] + invites.DOMAIN]})
     fields = {"title": "Stack", "due_date": "2030-01-01", "description": "Write a stack"}
     new = teacher.post(f"/api/courses/{course}/assignments", data=fields)
     assert new.status_code == 200
@@ -201,7 +192,7 @@ def test_homework_without_files(stage, db):
 
 def test_the_sample_course_stays_for_the_next_visitor(stage):
     teacher, _ = stage
-    example.prepare(SessionLocal, invites.COURSE)
+    example.prepare(SessionLocal, invites.COURSE, example.PUBLIC)
     lectures = teacher.get(f"{HERE}/sessions").json()
     for method, path, body in (("PATCH", HERE, {"title": "x"}), ("DELETE", HERE, None),
                                ("DELETE", f"{HERE}/students/{LEARNERS[0]}{invites.DOMAIN}", None),
@@ -218,7 +209,7 @@ def test_the_sample_course_stays_for_the_next_visitor(stage):
 
 def test_what_visitors_wrote_in_the_example_goes_away(stage, db):
     teacher, (student, *_) = stage
-    example.prepare(SessionLocal, invites.COURSE)
+    example.prepare(SessionLocal, invites.COURSE, example.PUBLIC)
     ended = teacher.get(f"{HERE}/sessions").json()[-1]["id"]
     old = [post["id"] for post in teacher.get(f"/api/sessions/{ended}/forum").json()]
     fields = {"title": "T", "due_date": "2030-01-01", "description": "D"}
@@ -230,6 +221,7 @@ def test_what_visitors_wrote_in_the_example_goes_away(stage, db):
     assert teacher.post(f"/api/sessions/{ended}/summary", json={"text": "Buy"}).status_code == 200
     begin(teacher)
     assert "Buy" not in str([teacher.get(f"/api/sessions/{ended}/{part}").json() for part in ("forum", "polls", "summary")])
+    assert teacher.get(f"/api/sessions/{ended}/summary").json()["summary"] == example.PUBLIC.summary
     newer = teacher.get(f"{HERE}/sessions").json()[1]["id"]
     assert [post["id"] for post in teacher.get(f"/api/sessions/{ended}/forum").json()] == old
     assert teacher.get(f"/api/sessions/{newer}/forum").json()[0]["replies"]  # the answer of the example stays
@@ -297,8 +289,6 @@ def test_no_way_from_the_public_lecturer_to_real_data(stage, app, monkeypatch, d
 
 def test_no_links_and_no_unlimited_content(stage, monkeypatch):
     teacher, students = stage
-    link = teacher.put(f"{HERE}/prep", json={"goal": "x", "resource_url": "https://evil.example/"})
-    assert link.status_code == 403
     lecture = begin(teacher)
     monkeypatch.setitem(sandbox.LIMITS, models.ForumPost, 2)
     codes = [students[0].post(f"/api/sessions/{lecture}/forum", json={"message": "x"}).status_code for _ in range(3)]

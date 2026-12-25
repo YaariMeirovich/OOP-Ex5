@@ -8,11 +8,10 @@ from pydantic import BaseModel, Field, StringConstraints
 
 from backend.accounts import auth, limits, members, sandbox
 from backend.classroom import media
-from backend.classroom.lost_signals import signals
-from backend.core import hub, models
+from backend.core import hub, invites, models
 from backend.core.common import (course_members, CourseRef, iso, lecturer_course, member_course, notify,
-                                 refuse, require, same_world, write_lock)
-from backend.homework import assignments
+                                 refuse, require, same_world, valid_email, write_lock)
+from backend.homework import assignments, uploads
 
 router = APIRouter(tags=["courses"])
 CourseTitle = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100)]
@@ -29,6 +28,10 @@ class CourseName(BaseModel):
 
 class StudentRef(BaseModel):
     email: str = Field(min_length=3, max_length=254)
+
+
+class StudentEmails(BaseModel):
+    emails: list[Annotated[str, Field(max_length=254)]] = Field(min_length=1, max_length=200)
 
 
 class JoinAnswer(StudentRef):
@@ -163,6 +166,8 @@ def remove(db, course: models.Course) -> list[int]:
     # Files first: the rows that say where they are disappear with the course.
     for assignment in course.assignments:
         assignments.remove_files(assignment)
+    if course.page:
+        uploads.remove(course.page.stored_path)
     for lecture_id in lecture_ids:
         media.remove(lecture_id)
     db.delete(course)
@@ -206,18 +211,40 @@ def course_students(course_id: str, user: auth.CurrentUser, db: auth.Db):
     rows = (db.query(models.StudentCourse.student_email, models.User.name)
             .outerjoin(models.User, models.User.email == models.StudentCourse.student_email)
             .filter(models.StudentCourse.course_id == course_id).order_by(models.StudentCourse.student_email))
-    return [{"email": email, "name": name or email} for email, name in rows]
+    waiting = db.query(models.CourseInvite.email).filter_by(course_id=course_id).order_by(models.CourseInvite.email)
+    return [{"email": email, "name": name or email, "waiting": False} for email, name in rows] + [
+        {"email": email, "name": email, "waiting": True} for email, in waiting]
 
 
 @router.post("/api/courses/{course_id}/students")
-def add_student(course_id: str, body: StudentRef, user: auth.CurrentUser, db: auth.Db):
-    email = body.email.strip().lower()
+def add_students(course_id: str, body: StudentEmails, user: auth.CurrentUser, db: auth.Db):
+    """The way into a course: the lecturer lists emails. Who has an account is in at once, and the others wait for
+    their first sign-in with that email. No email is sent from here."""
+    result = {"added": [], "already": [], "waiting": [], "refused": []}
     with write_lock(db):
         course = lecturer_course(db, course_id, user)
-        known = db.query(models.User).filter_by(email=email, role="student").first()
-        require(known and same_world(course, email) and not members.blocked(db, email), 404, "Student is not registered in the institution")
-        added = enroll(db, course, email, "Added to a course", "You have been enrolled in")
-    return {"message": "Student added" if added else "Student is already enrolled", "already_enrolled": not added}
+        for email in dict.fromkeys(text.strip().lower() for text in body.emails):
+            result[add_by_email(db, course, email)].append(email)
+    return result
+
+
+def add_by_email(db, course, email: str) -> str:
+    """Inside the open transaction. Where the email belongs in the answer of add_students()."""
+    if not valid_email(email) or not same_world(course, email):
+        return "refused"
+    known = db.query(models.User).filter_by(email=email).first()
+    if known and known.role != "student":
+        return "refused"
+    if members.blocked(db, email):
+        return "refused"  # the institution switched this account off
+    if known:
+        return "added" if enroll(db, course, email, "Added to a course", "You have been enrolled in") else "already"
+    if invites.is_test(email):
+        return "refused"  # a test account that does not exist
+    if not db.query(models.CourseInvite).filter_by(course_id=course.course_id, email=email).first():
+        db.add(models.CourseInvite(course_id=course.course_id, email=email))
+        db.flush()
+    return "waiting"
 
 
 @router.delete("/api/courses/{course_id}/students/{email}")
@@ -226,12 +253,14 @@ def remove_student(course_id: str, email: str, user: auth.CurrentUser, db: auth.
     with write_lock(db):
         course = lecturer_course(db, course_id, user)
         sandbox.keep_sample(user, course_id)
-        enrollment = db.query(models.StudentCourse).filter_by(course_id=course_id, student_email=email).first()
+        enrollment = (db.query(models.StudentCourse).filter_by(course_id=course_id, student_email=email).first()
+                      or db.query(models.CourseInvite).filter_by(course_id=course_id, email=email).first())
         require(enrollment, 404, "Student is not enrolled in this course")
         lecture_ids = {lecture.id for lecture in course.sessions}
         db.delete(enrollment)
+        live = [lecture.id for lecture in course.sessions if lecture.is_active]
+        db.query(models.SlideFlag).filter(models.SlideFlag.session_id.in_(live), models.SlideFlag.student_email == email).delete()
     hub.kick(email, session_ids=lecture_ids)
-    signals.forget(lecture_ids, email)
     for lecture_id in lecture_ids:
         hub.publish(lecture_id)
     return {"message": "Student removed"}

@@ -1,13 +1,11 @@
 """WebSocket room, slide sync, the anonymous signal and what each screen may see."""
 import json
-from concurrent.futures import ThreadPoolExecutor
 
 import pytest
 from starlette.websockets import WebSocketDisconnect
 
 from backend.accounts import auth
 from backend.classroom import live, media
-from backend.classroom.lost_signals import signals
 from backend.core import config, database, hub, models
 from conftest import COURSE, LECTURER, STUDENT
 
@@ -16,7 +14,6 @@ DECK = config.EXAMPLES / "demo.pdf"
 
 @pytest.fixture
 def lecture(app):
-    signals.restart()  # a new test database starts again from lecture 1
     with database.SessionLocal.begin() as db:
         row = models.Session(course_id=COURSE, title="Trees", slide_count=3)
         db.add(row)
@@ -121,7 +118,7 @@ def test_deleted_lecture_closes_the_room(lecture, student):
 def test_slide_sync_and_reconnect(lecture, lecturer, student):
     path = f"/api/sessions/{lecture}/slide"
     with connect(student, lecture) as ws:
-        assert ws.receive_json() == {"type": "me", "role": "student", "checked_in": False, "lost": False}
+        assert ws.receive_json() == {"type": "me", "role": "student", "checked_in": False}
         assert until(ws, lambda state: True)["slide"] == 1
         post(lecturer, path, slide=3)
         until(ws, lambda state: state["slide"] == 3)
@@ -184,106 +181,6 @@ def test_projector_shows_no_personal_or_forum_content(lecture, lecturer, student
         assert "SECRET-QUESTION" not in json.dumps(view)
 
 
-def test_lost_is_an_anonymous_count(lecture, lecturer, student, student2, db):
-    path = f"/api/sessions/{lecture}/lost"
-    with connect(lecturer, lecture) as desk:
-        for client in (student, student, student2):  # pressing twice counts once
-            assert post(client, path, lost=True) == {"lost": True}
-        state = until(desk, lambda s: s["lost_count"] == 2)
-        raw = json.dumps(state)
-        for private in ("@", "Noa", "Omer"):
-            assert private not in raw
-        assert signals.is_lost(lecture, STUDENT)
-        assert STUDENT not in repr(vars(signals))
-        with connect(student, lecture) as ws:
-            assert ws.receive_json()["lost"]
-            assert "lost" not in json.dumps(until(ws, lambda s: True))
-        post(student, path, lost=False)
-        until(desk, lambda s: s["lost_count"] == 1)
-        post(lecturer, f"/api/sessions/{lecture}/slide", slide=2)
-        until(desk, lambda s: s["slide"] == 2 and s["lost_count"] == 0)
-    assert lecturer.post(path, json={"lost": True}).status_code == 403
-
-
-@pytest.fixture
-def class_of(sign_in):
-    """class_of(n) enrolls and signs in n more students."""
-    def make(count):
-        emails = [f"extra{number}@example.com" for number in range(count)]
-        with database.SessionLocal.begin() as db:
-            for email in emails:
-                db.add(models.User(email=email, name="Extra Student", role="student"))
-                db.add(models.StudentCourse(student_email=email, course_id=COURSE))
-        return [sign_in(email) for email in emails]
-    return make
-
-
-def peaks(client, lecture):
-    slides = client.get(f"/api/sessions/{lecture}/question-heatmap").json()["slides"]
-    return [item["lost_peak"] for item in slides]
-
-
-def test_lost_peak_is_remembered_for_the_lecturer(lecture, lecturer, class_of, db):
-    path, slide = f"/api/sessions/{lecture}/lost", f"/api/sessions/{lecture}/slide"
-    students = class_of(4)
-    for student in students[:2]:
-        for _ in range(3):  # repeated taps
-            post(student, path, lost=True, slide=1)
-    with connect(students[0], lecture) as one, connect(students[0], lecture) as two:  # two tabs, then a reconnect
-        assert one.receive_json()["lost"] and two.receive_json()["lost"]
-        post(students[0], path, lost=True)
-    assert peaks(lecturer, lecture) == [None, None, None] and db.query(models.SlidePulse).count() == 0
-    post(students[2], path, lost=True)
-    post(students[2], path, lost=True)
-    assert peaks(lecturer, lecture) == [3, None, None]
-    for student in students[:3]:
-        post(student, path, lost=False)
-    post(lecturer, slide, slide=2)
-    signals.restart()  # what a restart does
-    assert peaks(lecturer, lecture) == [3, None, None]
-    post(lecturer, slide, slide=1)
-    for student in students[:3]:
-        post(student, path, lost=True)
-    assert peaks(lecturer, lecture) == [3, None, None]
-    post(students[3], path, lost=True)
-    assert peaks(lecturer, lecture) == [4, None, None]
-
-    raw = students[0].get(f"/api/sessions/{lecture}/question-heatmap").text
-    assert "lost" not in raw and "peak" not in raw
-    assert "peak" not in json.dumps(live.snapshot(lecture))
-    columns = set(models.SlidePulse.__table__.columns.keys())
-    assert columns <= {"id", "session_id", "slide", "peak"}  # no person and no time
-    db.delete(db.get(models.Session, lecture))
-    db.commit()
-    assert db.query(models.SlidePulse).count() == 0
-
-
-def test_lost_without_slides_stores_nothing(lecture, class_of, db):
-    db.get(models.Session, lecture).slide_count = 0
-    db.commit()
-    for student in class_of(3):
-        post(student, f"/api/sessions/{lecture}/lost", lost=True)
-    assert signals.count(lecture) == 3 and db.query(models.SlidePulse).count() == 0
-
-
-def test_late_tap_is_not_credited_to_the_next_slide(lecture, lecturer, class_of):
-    path, slide = f"/api/sessions/{lecture}/lost", f"/api/sessions/{lecture}/slide"
-    students = class_of(8)
-    with ThreadPoolExecutor(9) as pool:  # every tap is about slide 1, the lecturer moves on meanwhile
-        taps = [pool.submit(student.post, path, json={"lost": True, "slide": 1}) for student in students[:4]]
-        move = pool.submit(lecturer.post, slide, json={"slide": 2})
-        taps += [pool.submit(student.post, path, json={"lost": True, "slide": 1}) for student in students[4:]]
-    accepted = [tap.result().status_code for tap in taps].count(200)
-    assert move.result().status_code == 200
-    assert all(tap.result().json()["detail"]["code"] == "SLIDE_CHANGED"
-               for tap in taps if tap.result().status_code != 200)
-    assert peaks(lecturer, lecture) == [accepted if accepted >= 3 else None, None, None]
-    assert not signals.count(lecture)
-    late = students[0].post(path, json={"lost": True, "slide": 1})
-    assert late.status_code == 409 and not signals.count(lecture)
-    assert post(students[0], path, lost=False, slide=1) == {"lost": False}
-
-
 def test_forum_and_summary_revisions(lecture, lecturer, student):
     def revisions():
         view = live.snapshot(lecture)["student"]
@@ -325,9 +222,7 @@ def test_upload_slides(lecture, lecturer, student, outsider):
     assert image.headers["content-type"] == "image/png" and image.content.startswith(b"\x89PNG")
     assert lecturer.get(path + "/4").status_code == student.get(path + "/0").status_code == 404
     assert outsider.get(path + "/1").status_code == 403
-    summary = lecturer.get(f"/api/sessions/{lecture}/slide-summary").json()
-    assert summary["method"] == "extractive" and [s["slide"] for s in summary["slides"]] == [1, 2, 3]
-    assert outsider.get(f"/api/sessions/{lecture}/slide-summary").status_code == 403
+    assert len(media.slide_texts(lecture)) == 3 and "pop" in media.slide_texts(lecture)[0]
     media.remove(lecture)
     assert student.get(path + "/1").status_code == 404
 
@@ -341,10 +236,7 @@ def test_students_cannot_look_ahead_during_the_lecture(lecture, lecturer, studen
     def visible(client):
         images = [client.get(f"{path}/slides/{number}") for number in (1, 2, 3)]
         assert all(r.json()["detail"]["code"] == "NOT_SHOWN" for r in images if r.status_code == 403)
-        text = [item["slide"] for item in client.get(path + "/slide-summary").json()["slides"]]
-        shown = [number for number, r in enumerate(images, 1) if r.status_code == 200]
-        assert shown == text
-        return shown
+        return [number for number, r in enumerate(images, 1) if r.status_code == 200]
     assert visible(student) == [1]
     # The projector window is the lecturer's login with ?view=projector, so it loads any slide at once.
     assert visible(lecturer) == [1, 2, 3]

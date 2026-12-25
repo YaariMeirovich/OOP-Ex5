@@ -1,9 +1,8 @@
 """Three invented students for whoever tries the demo alone: python manage.py demo --with-students
 
 They do what a class could do, a moment after the lecturer, through the same API and WebSocket as a phone:
-check in, press "I'm lost" on slide 2, vote (first one of three is right, two when the same question returns in another class,
-and everybody in a second vote), finish a task,
-and ask after class to go over the slide. The program knows the correct answer from the database of the demo,
+check in, press "I'm lost" on slide 2 (one of them with a note), and vote: first one of three is right, and everybody in a
+second vote. The program knows the correct answer from the database of the demo,
 so a good second vote shows how the page looks and says nothing about learning."""
 import asyncio
 import json
@@ -15,9 +14,10 @@ from starlette.responses import Response
 
 from backend.accounts import auth
 from backend.classroom.rotating_code import RotatingCode
-from backend.core import database, models
+from backend.core import config, database, models
 
 HARD_SLIDE = 2
+NOTES = {"en": "Which item goes out first?", "he": "איזה פריט יוצא קודם?"}
 STEP = 0.8  # seconds between two students, so the numbers grow on the screen
 
 
@@ -31,12 +31,10 @@ def cookie_of(email: str) -> str:
 
 def choice(poll_id: int, number: int, order: int, options: int) -> int:
     with database.SessionLocal() as db:
-        poll = db.get(models.Poll, poll_id)
-        right = poll.correct_option
-        known = db.query(models.Poll).filter(models.Poll.question == poll.question, models.Poll.id < poll_id).first()
+        right = db.get(models.Poll, poll_id).correct_option
     if right is None:
         return order % options
-    return right if number == 2 or order == 2 or (known and order) else (right + 1) % options
+    return right if number == 2 or order == 2 else (right + 1) % options
 
 
 class Student:
@@ -71,21 +69,17 @@ class Student:
                     break
                 if state["type"] == "state":
                     self.react(lecture, state)
-        if ("lost", lecture) in self.done:
-            self.once(("ask", lecture), "PUT", f"{path}/another-look/{HARD_SLIDE}/ask")
 
     def react(self, lecture: int, state: dict):
         if state["slide_count"] and state["slide"] == HARD_SLIDE:
-            self.once(("lost", lecture), "POST", f"/sessions/{lecture}/lost", lambda: {"lost": True, "slide": HARD_SLIDE})
+            self.once(("lost", lecture), "POST", f"/sessions/{lecture}/lost", lambda: {
+                "lost": True, "slide": HARD_SLIDE, "note": NOTES[config.demo_language()] if self.order == 0 else None})
         for poll in state["polls"]:
-            if poll["is_active"] and poll.get("pause") != "now":
+            if poll["is_active"]:
                 number = poll["round"]
                 option = choice(poll["poll_id"], number, self.order, len(poll["options"]))
                 self.once(("vote", poll["poll_id"], number), "POST", f"/polls/{poll['poll_id']}/vote",
                           lambda poll_round=number, option=option: {"option": option, "round": poll_round, "chosen": True})
-        part = state.get("part")
-        if part and part["kind"] == "task":
-            self.once(("task", part["id"]), "POST", f"/parts/{part['id']}/signal", lambda: {"state": "done"})
 
     async def come_to_class(self, course: str):
         async with httpx.AsyncClient(base_url=self.address, headers=self.headers, timeout=10) as self.http:

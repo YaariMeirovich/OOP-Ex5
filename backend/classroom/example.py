@@ -1,17 +1,16 @@
-"""A finished example of the main idea: one hard topic, from the first lecture to the next one.
+"""A finished example, so a visitor does not meet an empty course. All of it is invented.
 
-The demo and the public test course start with it, so a visitor does not meet an empty course. All of it is invented.
-Lecture 1: three students are lost on slide 3. Lecture 2: they ask for help with it, vote twice, and it is covered.
-A question from lecture 1 is still open, for the next class.
-The texts, in English and in Hebrew, are in core/example_texts.py. The public test course is in English.
+The demo and the public test course start with it: two finished lectures with slides, attendance, questions, polls and a
+summary, slides that students marked as not clear, four practice questions (one of each kind) and a course page.
+The texts, in English and in Hebrew, are in core/example_texts.py. The public test course is in Hebrew.
 """
 from datetime import timedelta
 
 from backend.classroom import media
 from backend.core import models
-from backend.core.example_texts import EN, HARD_SLIDE
+from backend.core.example_texts import EN, HARD_SLIDE, HE
 
-TITLES, HARD_TOPIC, OPEN_QUESTION = EN.titles, EN.hard_topic, EN.open_question  # what the public test course keeps
+PUBLIC = HE  # what the public test course keeps
 
 
 def lectures(db, course_id: str, words=EN) -> list[models.Session]:
@@ -20,67 +19,46 @@ def lectures(db, course_id: str, words=EN) -> list[models.Session]:
 
 
 def add(db, course_id: str, words=EN) -> list[int]:
-    """Adds the two lectures and the plan when neither lecture exists. Returns the lectures that need slides."""
+    """Adds the two lectures when neither exists. Returns the lectures that need slides."""
     if lectures(db, course_id, words):
         return []
     everyone = (db.query(models.User).join(models.StudentCourse, models.StudentCourse.student_email == models.User.email)
                 .filter(models.StudentCourse.course_id == course_id).order_by(models.User.id).all())
     students = everyone[:3]  # those who came to class
     first, second = (finished_lecture(db, course_id, title, days, students, everyone) for title, days in zip(words.titles, (7, 2)))
-    db.add(models.SlidePulse(session_id=first.id, slide=HARD_SLIDE, peak=len(students)))
+    first.ai_summary = words.summary
+    for number, student in enumerate(students):
+        db.add(models.SlideFlag(session_id=first.id, student_email=student.email, slide=HARD_SLIDE, note=(*words.hard_notes, "")[number]))
+    db.add(models.SlideFlag(session_id=first.id, student_email=students[0].email, slide=2, note=words.other_note))
+    db.add(models.SlideFlag(session_id=second.id, student_email=students[-1].email, slide=HARD_SLIDE))
     db.add(models.ForumPost(session_id=first.id, student_email=students[0].email, student_name=students[0].name,
                             message=words.open_question, slide=HARD_SLIDE, created_at=first.started_at))
-    question(db, first, students, words.first_poll, words.first_options, [(0, 1, 1)],
-             slide=2, in_practice=True, explanation=words.first_explanation)
-    prep = models.Prep(course_id=course_id, goal=words.prep_goal, topics=[words.hard_topic], is_open=False,
-                       session_id=second.id, created_at=second.started_at - timedelta(days=1))
-    db.add(prep)
-    db.flush()
-    db.add_all(models.PrepResponse(prep_id=prep.id, student_email=student.email, needs=[0]) for student in students)
-    topic = restore_plan(db, course_id, words)
-    question(db, second, students, words.second_poll, words.second_options, [(0, 0, 1), (1, 1, 1)],
-             slide=HARD_SLIDE, plan_item_id=topic.id)
-    checked = db.query(models.Poll).filter_by(session_id=second.id).one()
-    at = second.started_at
-    parts = [("talk", words.talk, 20, 24, 1, None), ("question", checked.question, 10, 9, HARD_SLIDE, checked.id),
-             ("break", words.pause, 10, 11, None, None), ("task", words.pairs, 5, None, None, None)]
-    for position, (kind, title, minutes, took, slide, poll_id) in enumerate(parts, 1):
-        ends = took and at + timedelta(minutes=took)
-        db.add(models.ClassPart(course_id=course_id, session_id=second.id, position=position, kind=kind, title=title, minutes=minutes,
-                                status="done" if took else "moved", started_at=at if took else None, ended_at=ends, slide=slide,
-                                poll_id=poll_id, options=checked.options if poll_id else None))
-        at = ends or at
-    # The first student stopped after one slide, and an answer came a day later: something to continue from.
+    question(db, first, students, words.first_poll, words.first_options, [(0, 1, 1)], slide=2)
+    question(db, second, students, words.second_poll, words.second_options, [(0, 0, 1), (1, 1, 1)], slide=HARD_SLIDE)
     asker, teacher = students[1 % len(students)], db.query(models.User).join(models.Course, models.Course.lecturer_email == models.User.email).filter(
         models.Course.course_id == course_id).one()
-    answered_at = second.ended_at + timedelta(days=1)
     db.add(models.ForumPost(session_id=second.id, student_email=asker.email, student_name=asker.name, message=words.answered, slide=HARD_SLIDE,
                             asker_status="got_it", created_at=second.started_at, replies=[models.ForumReply(
-                                author_email=teacher.email, author_name=teacher.name, created_at=answered_at,
+                                author_email=teacher.email, author_name=teacher.name, created_at=second.ended_at + timedelta(days=1),
                                 message=words.answer)]))
-    # Worth another look: the wrong vote on slide 2 is there already, and this student also marked the hard slide.
-    db.add(models.Note(session_id=first.id, student_email=students[0].email, slide=HARD_SLIDE, bookmark=True, updated_at=first.ended_at))
-    stop_early(db, second, students[0].email)
-    plan_next_class(db, course_id, words)
     return [first.id, second.id]
 
 
-def stop_early(db, lecture, email: str):
-    db.query(models.LectureVisit).filter_by(session_id=lecture.id, student_email=email).delete()
-    db.add(models.LectureVisit(session_id=lecture.id, student_email=email, slides=[1], seen_at=lecture.ended_at))
-
-
-def plan_next_class(db, course_id: str, words=EN):
-    """Four short parts, so a visitor can run a lecture at once. Only when nothing waits: a plan of the lecturer stays."""
-    if db.query(models.ClassPart).filter_by(course_id=course_id, session_id=None).first():
-        return
-    missed = db.query(models.ClassPart.id).filter_by(course_id=course_id, title=words.pairs, status="moved").first()
-    for position, (kind, title, minutes, extra) in enumerate((
-            ("talk", words.open_question, 10, {}), ("task", words.pairs, 5, {"moved_from": missed and missed.id}),
-            ("question", words.next_question, 5,
-             {"options": words.next_options, "correct_option": 1}),
-            ("break", words.pause, 5, {})), 1):
-        db.add(models.ClassPart(course_id=course_id, position=position, kind=kind, title=title, minutes=minutes, **extra))
+def add_course_parts(db, course_id: str, words=EN):
+    """The practice questions and the course page, each only when the course has none."""
+    course = db.query(models.Course).filter_by(course_id=course_id).one()
+    if not course.practice_questions:
+        first = next(iter(lectures(db, course_id, words)), None)
+        for kind, slide, text, options, correct, solution in reversed(words.practice):  # the page shows the newest first
+            db.add(models.PracticeQuestion(course_id=course_id, kind=kind, question=text, options=options, correct_option=correct,
+                                           solution=solution, source=words.titles[0], session_id=first and first.id,
+                                           slide=first and slide, by_ai=False))
+            db.flush()
+    if not course.page:
+        kinds = ("text", "schedule", "grades", "list")
+        course.page = models.CoursePage(published=True, by_ai=False, sections=[
+            {"title": title, "kind": kind, "items": [{"name": name, "detail": detail} for name, detail in items]}
+            for kind, (title, items) in zip(kinds, words.page)])
 
 
 def finished_lecture(db, course_id, title, days_ago, students, everyone) -> models.Session:
@@ -97,10 +75,10 @@ def finished_lecture(db, course_id, title, days_ago, students, everyone) -> mode
     return lecture
 
 
-def question(db, lecture, students, text, options, rounds, **fields):
+def question(db, lecture, students, text, options, rounds, slide):
     """A closed concept question. Each round holds the choice of every student, and option 1 is correct."""
     poll = models.Poll(session_id=lecture.id, question=text, options=options, is_concept=True, correct_option=1,
-                       is_active=False, round=len(rounds), **fields)
+                       is_active=False, round=len(rounds), slide=slide)
     db.add(poll)
     db.flush()
     db.add_all(models.PollVote(poll_id=poll.id, round=number, student_email=student.email, option=option)
@@ -108,7 +86,7 @@ def question(db, lecture, students, text, options, rounds, **fields):
 
 
 def clean(db, course_id: str, words=EN):
-    """What visitors of the public site wrote in the two example lectures goes away. The newest text of the example itself
+    """What visitors of the public site wrote in the example goes away. The newest text of the example itself
     is an answer from one day after its lecture."""
     for lecture in lectures(db, course_id, words):
         after = lecture.ended_at + timedelta(days=1)
@@ -123,36 +101,22 @@ def clean(db, course_id: str, words=EN):
                 db.delete(poll)
             for comment in poll.comments:
                 db.delete(comment)
-        lecture.ai_summary = None
+        lecture.ai_summary = words.summary if lecture.title == words.titles[0] else None
+    for row in db.query(models.PracticeAnswer).join(models.PracticeQuestion).filter(models.PracticeQuestion.course_id == course_id):
+        db.delete(row)
     db.flush()
 
 
-def restore_plan(db, course_id: str, words=EN) -> models.PlanItem | None:
-    """Visitors of the public course may delete topics; the two of the example come back. Returns the covered one."""
-    found = lectures(db, course_id, words)
-    if len(found) != len(words.titles):  # the lecturer deleted or renamed one, and that choice stays
-        return None
-    first, second = found
-    post = db.query(models.ForumPost.id).filter_by(session_id=first.id, message=words.open_question).first()
-    wanted = [("lost", f"{first.id}:{HARD_SLIDE}", words.hard_topic, second.ended_at)]
-    if post:
-        wanted.append(("question", str(post.id), words.open_question, None))
-    # Visitors share the account of the first student, so the place to continue from comes back as well.
-    came = db.query(models.AttendanceRecord).filter_by(session_id=second.id).order_by(models.AttendanceRecord.id).first()
-    if came and db.query(models.LectureVisit).filter_by(session_id=second.id, student_email=came.student_email).first():
-        stop_early(db, second, came.student_email)
-        for table in (models.SlideLook, models.SlideRequest):
-            db.query(table).filter(table.session_id.in_([first.id, second.id]), table.student_email == came.student_email).delete()
-    items = []
-    for kind, source, label, covered_at in wanted:
-        item = db.query(models.PlanItem).filter_by(course_id=course_id, kind=kind, source_id=source).first()
-        if not item:
-            item = models.PlanItem(course_id=course_id, kind=kind, source_id=source, label=label, session_id=first.id,
-                                   slide=HARD_SLIDE, done=covered_at is not None, covered_at=covered_at)
-            db.add(item)
-        items.append(item)
-    db.flush()
-    return items[0]
+def replace_older(session_factory, course_id: str):
+    """The public test course once kept this example in English. That invented copy goes away, and nothing else."""
+    with session_factory.begin() as db:
+        old = lectures(db, course_id, EN)
+        ids = [lecture.id for lecture in old if not lecture.is_active]
+        for lecture in old:
+            if lecture.id in ids:
+                db.delete(lecture)
+    for lecture_id in ids:
+        media.remove(lecture_id)
 
 
 def add_slides(db, lecture_ids: list[int], words=EN):
@@ -168,7 +132,6 @@ def prepare(session_factory, course_id: str, words=EN):
     """Once at the start of a demo or a public test site."""
     with session_factory.begin() as db:
         new = add(db, course_id, words)
-        if not new:
-            restore_plan(db, course_id, words)
+        add_course_parts(db, course_id, words)
     with session_factory() as db:
         add_slides(db, new, words)

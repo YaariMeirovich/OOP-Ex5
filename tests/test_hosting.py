@@ -112,7 +112,7 @@ def test_invite_opens_only_its_own_fictional_accounts(site, db):
         assert enter(client, account, code).status_code in (401, 422)
     assert client.get("/api/auth/me").status_code == 401
     answer = enter(client, "learner2", LEARNER_CODE)
-    assert answer.json() == {"email": "learner2" + invites.DOMAIN, "name": "Test Learner 2", "role": "student"}
+    assert answer.json() == {"email": "learner2" + invites.DOMAIN, "name": "חשבון סטודנט 2", "role": "student"}
     assert "Secure" in answer.headers["set-cookie"] and "HttpOnly" in answer.headers["set-cookie"]
     assert LEARNER_CODE not in answer.text + str(answer.headers)
     assert [c["course_id"] for c in client.get("/api/courses").json()] == [invites.COURSE]
@@ -264,10 +264,10 @@ def test_sandbox_and_real_courses_never_meet(world, db):
         unknown = client.post("/api/courses/join", json={"course_id": "CRS-000000"})
         assert (answer.status_code, answer.json()) == (unknown.status_code, unknown.json()) == (404, unknown.json())
     # The same answer for a real person and an unknown one: the test lecturer learns nothing about who is registered.
-    known, unknown = (teacher.post(f"/api/courses/{invites.COURSE}/students", json={"email": email})
+    known, unknown = (teacher.post(f"/api/courses/{invites.COURSE}/students", json={"emails": [email]})
                       for email in (STUDENT, "nobody@example.com"))
-    assert (known.status_code, known.json()) == (unknown.status_code, unknown.json()) == (404, known.json())
-    assert lecturer.post(f"/api/courses/{COURSE}/students", json={"email": invites.LEARNERS[0]}).status_code == 404
+    assert known.json() == {**unknown.json(), "refused": [STUDENT]} and unknown.json()["refused"] == ["nobody@example.com"]
+    assert lecturer.post(f"/api/courses/{COURSE}/students", json={"emails": [invites.LEARNERS[0]]}).json()["refused"] == [invites.LEARNERS[0]]
     assert db.query(models.JoinRequest).count() == 0
     assert visitor.post("/api/courses", json={"title": "Mine"}).status_code == 403
 
@@ -289,7 +289,7 @@ def test_roster_cannot_touch_the_sandbox(site, tmp_path):
     file = tmp_path / "roster.csv"
     header = "email,name,course_id,course_title,role\n"
     for row in (f"{invites.LEARNERS[0]},Name,{COURSE},Introduction to Computer Science,student",
-                f"new@example.com,New,{invites.COURSE},Test course,student"):
+                f"new@example.com,New,{invites.COURSE},x,student"):
         file.write_text(header + row + "\n", encoding="utf-8")
         with pytest.raises(ValueError):
             roster.import_csv(file)

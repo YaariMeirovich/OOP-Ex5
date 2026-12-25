@@ -13,6 +13,8 @@ DOMAIN = "@test.smartclass.example"  # .example can never be a real address, so 
 INSTRUCTOR = "instructor" + DOMAIN
 LEARNERS = [f"learner{number}{DOMAIN}" for number in range(1, 6)]
 COURSE = "TEST-101"
+COURSE_NAME, INSTRUCTOR_NAME, LEARNER_NAME = "מבני נתונים (קורס לדוגמה)", "מרצה לדוגמה", "חשבון סטודנט {}"
+OLDER_NAMES = ("Test course", "Test Instructor", "Test Learner {}")  # in the databases of earlier versions
 MIN_LENGTH = 20
 VARIABLES = {"lecturer": "INSTRUCTOR_INVITE_CODE", "student": "LEARNER_INVITE_CODE"}
 
@@ -62,15 +64,25 @@ def seed(db):
     """The test course is created once, together with the test lecturer. Later changes to it stay."""
     if not accounts():
         return
+    rename_older(db)
     known = {email for email, in db.query(models.User.email)}
     first = INSTRUCTOR not in known
     if first:
-        db.add(models.User(email=INSTRUCTOR, name="Test Instructor", role="lecturer"))
+        db.add(models.User(email=INSTRUCTOR, name=INSTRUCTOR_NAME, role="lecturer"))
     for number, email in enumerate(LEARNERS, 1):
         if email not in known:
-            db.add(models.User(email=email, name=f"Test Learner {number}", role="student"))
+            db.add(models.User(email=email, name=LEARNER_NAME.format(number), role="student"))
     db.flush()
     if first and not db.query(models.Course).filter_by(course_id=COURSE).first():
-        db.add(models.Course(course_id=COURSE, title="Test course", description="", lecturer_email=INSTRUCTOR))
+        db.add(models.Course(course_id=COURSE, title=COURSE_NAME, description="", lecturer_email=INSTRUCTOR))
         db.flush()
         db.add_all(models.StudentCourse(student_email=email, course_id=COURSE) for email in LEARNERS)
+
+
+def rename_older(db):
+    """The names of an earlier version were in English. Only those exact names change."""
+    course, instructor, learner = OLDER_NAMES
+    db.query(models.Course).filter_by(course_id=COURSE, title=course).update({"title": COURSE_NAME})
+    db.query(models.User).filter_by(email=INSTRUCTOR, name=instructor).update({"name": INSTRUCTOR_NAME})
+    for number, email in enumerate(LEARNERS, 1):
+        db.query(models.User).filter_by(email=email, name=learner.format(number)).update({"name": LEARNER_NAME.format(number)})

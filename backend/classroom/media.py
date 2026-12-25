@@ -28,6 +28,7 @@ from backend.core.database import DATA_DIR, SessionLocal
 router = APIRouter(tags=["zoom"])
 log = logging.getLogger("smartclass.media")
 MAX_DECK, MAX_SLIDES = 20 * 1024 * 1024, 100
+MAX_SLIDE_TEXT = 4000
 MAX_UNZIPPED = 150_000_000
 MAX_TRANSCRIPT, MAX_WEBHOOK = 5_000_000, 1_000_000
 _render_lock = Lock()  # PDFium is not thread safe
@@ -88,7 +89,7 @@ def convert_pptx(staging: Path, data: bytes) -> bytes:
 
 
 def save_deck(session_id: int, filename: str, data: bytes) -> int:
-    """Render every slide to PNG and keep its key sentences. A failed upload leaves nothing behind."""
+    """Render every slide to PNG and keep its text. A failed upload leaves nothing behind."""
     if len(data) > MAX_DECK:
         raise HTTPException(413, "Maximum deck size is 20 MB")
     suffix = Path(filename or "").suffix.lower()
@@ -111,11 +112,11 @@ def save_deck(session_id: int, filename: str, data: bytes) -> int:
                     scale = 1440 / max(1, *page.get_size())
                     page.render(scale=scale).to_pil().save(images / f"{number}.png")
                     page_text = page.get_textpage()
-                    texts.append(key_sentences(page_text.get_text_bounded()[:30000]))
+                    texts.append(" ".join(page_text.get_text_bounded()[:MAX_SLIDE_TEXT].split()))
                     titles.append(slide_title(page_text))
                     page.close()
             (images / "slides.json").write_text(json.dumps(texts), encoding="utf-8")
-            (images / "titles.json").write_text(json.dumps(titles), encoding="utf-8")  # names of plan topics
+            (images / "titles.json").write_text(json.dumps(titles), encoding="utf-8")
         except (pdf.PdfiumError, OSError, ValueError, zipfile.BadZipFile, subprocess.SubprocessError) as error:
             log.warning("Deck rejected: %s", type(error).__name__)
             raise HTTPException(422, "Cannot read this deck. Try an unlocked PDF.") from error
@@ -139,7 +140,7 @@ def slide_texts(session_id: int) -> list[str]:
 
 
 def slide_names(session_id: int) -> list[str]:
-    """The titles of the slides; a deck without titles.json has only its key sentences."""
+    """The titles of the slides; a deck of an earlier version has only its texts."""
     path = folder(session_id) / "titles.json"
     return json.loads(path.read_text(encoding="utf-8")) if path.is_file() else slide_texts(session_id)
 

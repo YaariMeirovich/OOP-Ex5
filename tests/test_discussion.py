@@ -110,20 +110,6 @@ def test_forum_shows_names_but_no_emails(lecture, lecturer, student, student2):
     assert forum(student, lecture)[0]["mine"] and item["created_at"].endswith("Z")
 
 
-def test_heatmap(lecture, lecturer, student):
-    change(lecture, max_slide=3)
-    first = ask(student, lecture, slide=1).json()["id"]
-    ask(student, lecture, slide=1)
-    ask(student, lecture, slide=None)
-    ask(lecturer, lecture, message="Exam is on Monday", slide=3)
-    lecturer.post(f"/api/forum/{first}/replies", json={"message": "Because"})
-    result = student.get(f"/api/sessions/{lecture}/question-heatmap").json()
-    assert result == {"slides": [{"slide": 1, "questions": 2, "open": 1}, {"slide": 2, "questions": 0, "open": 0},
-                                 {"slide": 3, "questions": 0, "open": 0}], "general": 1}
-    student.post(f"/api/forum/{first}/status", json={"status": "unclear"})
-    assert student.get(f"/api/sessions/{lecture}/question-heatmap").json()["slides"][0]["open"] == 2
-
-
 # ---- "Me too" ----
 def me_too(client, post, on=True):
     return client.post(f"/api/forum/{post}/me-too", json={"on": on})
@@ -159,7 +145,7 @@ def test_me_too_never_names_the_supporter(lecture, lecturer, student, student2, 
     with third.websocket_connect(f"/ws/sessions/{lecture}") as ws:
         raw += ws.receive_text() + ws.receive_text()
     for client in (third, student, lecturer):
-        for path in ("forum", "question-heatmap", "polls", "status"):
+        for path in ("forum", "unclear", "polls", "status"):
             raw += client.get(f"/api/sessions/{lecture}/{path}").text
         raw += client.get("/api/notifications").text
     assert '"me_too":1' in raw.replace(" ", "")
@@ -208,7 +194,7 @@ def test_other_screens_of_the_same_student_follow_and_nobody_else(lecture, lectu
         while len([message for message in seen if message["type"] != "state"]) < 2:
             seen.append(mine.receive_json())
         assert [message for message in seen if message["type"] != "state"] == [
-            {"type": "votes", "poll_id": poll, "my_votes": [1], "round": 1}, {"type": "lost", "lost": True, "slide": 2}]
+            {"type": "votes", "poll_id": poll, "my_votes": [1], "round": 1}, {"type": "lost", "lost": True, "slide": 2, "note": ""}]
         new_poll(lecturer, lecture, question="Last one?")
         while True:  # up to the last change, the other student gets the shared state only
             message = other.receive_json()
@@ -350,25 +336,11 @@ def test_both_rounds_compares_the_same_students(lecture, lecturer, sign_in, db):
     assert play(everyone, everyone, correct_option=None) is None
 
 
-def test_poll_slide_practice_flag_and_plan_item(lecture, lecturer, student, db):
-    own = models.PlanItem(course_id=COURSE, kind="own", label="Recursion")
-    db.add(models.Course(course_id="CRS-OTHER", title="Other", lecturer_email=LECTURER))
-    db.flush()
-    foreign = models.PlanItem(course_id="CRS-OTHER", kind="own", label="Elsewhere")
-    db.add_all([own, foreign])
-    db.commit()
-    for bad in (foreign.id, 999):
-        assert new_poll(lecturer, lecture, plan_item_id=bad).status_code == 404
-    poll = new_poll(lecturer, lecture, is_concept=True, correct_option=0, plan_item_id=own.id).json()["poll_id"]
-    row = db.get(models.Poll, poll)
-    assert row.plan_item_id == own.id
-    row.explanation = "SECRET-EXPLANATION"
-    db.commit()
-    lecturer.post(f"/api/polls/{poll}/close")
-    raw = student.get(f"/api/sessions/{lecture}/polls").text
-    assert "in_practice" not in raw and "SECRET" not in raw and "plan_item" not in raw
-    [view] = polls(lecturer, lecture)
-    assert view["in_practice"] is False and view["plan_item_id"] == own.id and view["slide"] == 2 and "explanation" not in view
+def test_a_poll_keeps_its_slide_and_its_hidden_answer(lecture, lecturer, student):
+    new_poll(lecturer, lecture, is_concept=True, correct_option=0)
+    assert "correct_option" not in polls(student, lecture)[0] or polls(student, lecture)[0]["correct_option"] is None
+    assert polls(lecturer, lecture)[0]["slide"] == 2
+    lecturer.post(f"/api/polls/{polls(lecturer, lecture)[0]['poll_id']}/close")
     change(lecture, slide_count=0)
     new_poll(lecturer, lecture)
     assert polls(student, lecture)[0]["slide"] is None

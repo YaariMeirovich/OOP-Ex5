@@ -24,24 +24,6 @@ def start(lecturer):
     return lecturer.post("/api/sessions/start", json={"course_id": COURSE}).json()["session_id"]
 
 
-def test_plan_topic_never_shows_another_questions_numbers(lecturer, student, student2, sign_in, lecture):
-    old = concept(lecturer, lecture, "Recursion")
-    lecturer.post(f"/api/polls/{old}/close")
-    topic = {"kind": "poll", "source_id": str(old), "label": "Recursion"}
-    assert lecturer.post(f"/api/courses/{COURSE}/plan", json=topic).status_code == 200
-    lecturer.post(f"/api/sessions/{lecture}/close", json={})
-    assert lecturer.delete(f"/api/sessions/{lecture}").status_code == 200
-    later = start(lecturer)
-    new = concept(lecturer, later, "Sorting")
-    assert new != old
-    for client in (student, student2, sign_in("student3@example.com")):
-        assert client.post(f"/api/polls/{new}/vote", json={"option": 0}).status_code == 200
-    lecturer.post(f"/api/sessions/{later}/close", json={})
-    page = lecturer.get(f"/api/courses/{COURSE}/next-class").json()
-    assert page["plan"][0]["label"] == "Recursion" and page["plan"][0]["before"] is None
-    assert "Sorting" in [item["label"] for item in page["suggestions"]]
-
-
 def test_comments_wait_until_a_concept_vote_closes(lecturer, student, student2, lecture):
     poll = concept(lecturer, lecture, "Which end?")
     path = f"/api/polls/{poll}/comments"
@@ -119,13 +101,6 @@ def test_numbers_of_deleted_work_are_not_reused(lecturer):
     assert lecturer.delete(f"/api/assignments/{first}").status_code == 200
     assert make_assignment(lecturer) != first
 
-    def topic(label):
-        lecturer.post(f"/api/courses/{COURSE}/plan", json={"kind": "own", "label": label})
-        return lecturer.get(f"/api/courses/{COURSE}/next-class").json()["plan"][0]["id"]
-    old = topic("Recursion")
-    assert lecturer.delete(f"/api/plan/{old}").status_code == 200
-    assert topic("Sorting") != old
-
 
 def test_second_tab_cannot_replace_an_approved_grade(lecturer, student):
     made = make_assignment(lecturer)
@@ -181,14 +156,14 @@ def test_older_database_is_refused_and_not_changed(tmp_path):
     folder = tmp_path / "demo"
     folder.mkdir()
     with contextlib.closing(sqlite3.connect(folder / "smartclass.db")) as old, old:
-        old.execute("CREATE TABLE plan_items (id INTEGER PRIMARY KEY, label TEXT)")
+        old.execute("CREATE TABLE polls (id INTEGER PRIMARY KEY, label TEXT)")
     before = (folder / "smartclass.db").read_bytes()
     env = {**os.environ, "DEMO": "1", "SMARTCLASS_DATA_DIR": str(tmp_path)}
     done = subprocess.run([sys.executable, "-c", "import main; from backend.core import database; database.create_tables()"],
                           cwd=ROOT, env=env, capture_output=True, text=True)
     assert done.returncode == 1 and "older version" in done.stderr and "Traceback" not in done.stderr
     with contextlib.closing(sqlite3.connect(folder / "smartclass.db")) as old:
-        assert [row[0] for row in old.execute("SELECT name FROM sqlite_master")] == ["plan_items"]
+        assert [row[0] for row in old.execute("SELECT name FROM sqlite_master")] == ["polls"]
     assert before[:16] == (folder / "smartclass.db").read_bytes()[:16]
 
 
@@ -198,3 +173,29 @@ def test_home_knows_which_course_is_live(lecturer, student, outsider, lecture):
     assert outsider.get("/api/courses").json() == []
     lecturer.post(f"/api/sessions/{lecture}/close", json={})
     assert student.get("/api/courses").json()[0]["live"] is None
+
+
+def test_tables_of_removed_features_stay_and_do_not_block(tmp_path):
+    """A database of an earlier version still has preparations, notes and plans. Their rows stay until their lecture goes."""
+    script = """
+from sqlalchemy import text
+import main
+from backend.core import database, models
+from backend.accounts import auth
+database.create_tables(); auth.init()
+with database.engine.begin() as c:
+    c.execute(text("CREATE TABLE notes (id INTEGER PRIMARY KEY, session_id INTEGER NOT NULL REFERENCES sessions(id), text TEXT)"))
+    c.execute(text("CREATE TABLE note_marks (id INTEGER PRIMARY KEY, note_id INTEGER NOT NULL REFERENCES notes(id))"))
+database.create_tables(); database.create_tables()
+with database.SessionLocal.begin() as db:
+    db.add_all([models.Session(id=1, course_id="CRS-101"), models.Session(id=2, course_id="CRS-101")])
+    db.flush()
+    db.execute(text("INSERT INTO notes VALUES (1, 1, 'a'), (2, 2, 'b')")); db.execute(text("INSERT INTO note_marks VALUES (1, 1), (2, 2)"))
+with database.SessionLocal.begin() as db:
+    db.delete(db.get(models.Session, 1))
+with database.SessionLocal() as db:
+    print(db.execute(text("SELECT id FROM notes")).all(), db.execute(text("SELECT id FROM note_marks")).all())
+"""
+    env = {**os.environ, "DEMO": "1", "SMARTCLASS_DATA_DIR": str(tmp_path)}
+    done = subprocess.run([sys.executable, "-c", script], cwd=ROOT, env=env, capture_output=True, text=True)
+    assert done.stdout.strip() == "[(2,)] [(2,)]", done.stderr

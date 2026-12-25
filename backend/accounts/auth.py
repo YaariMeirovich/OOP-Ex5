@@ -156,7 +156,7 @@ def request_otp(body: Address, request: Request, tasks: BackgroundTasks, db: Ses
         log.warning("The daily limit of sign-in emails is reached")
         raise HTTPException(503, "The daily email limit is reached. Try again tomorrow")
     known = db.query(models.User).filter_by(email=email).first()
-    if invites.is_test(email) or members.blocked(db, email) or not known and not may_sign_up(email, address):
+    if invites.is_test(email) or members.blocked(db, email) or not known and not may_sign_up(db, email, address):
         return answer
     stranger = not known or signed_up_alone(db, known)
     if not demo() and stranger and mails.to_new >= mail.daily_limit() // 2:
@@ -184,9 +184,14 @@ def signed_up_alone(db: Session, user: models.User) -> bool:
             and not db.query(models.StudentCourse).filter_by(student_email=user.email).first())
 
 
-def may_sign_up(email: str, address: str) -> bool:
-    if not open_signup() or not valid_email(email) or email.endswith(
-            (".example", ".test", ".invalid", ".local")):
+def invited(db: Session, email: str) -> bool:
+    """A lecturer added this email to a course, so it may become a student after it proved that it receives the code."""
+    return db.query(models.CourseInvite.id).filter_by(email=email).first() is not None
+
+
+def may_sign_up(db: Session, email: str, address: str) -> bool:
+    if not valid_email(email) or not (invited(db, email) or open_signup() and not email.endswith(
+            (".example", ".test", ".invalid", ".local"))):
         return False
     return not limits.count_and_check("new", address, NEW_PER_ADDRESS, NEW_WINDOW)
 
@@ -202,7 +207,7 @@ def verify_otp(body: Login, response: Response, db: Session = Depends(get_db)):
     challenge = db.get(models.LoginChallenge, email)
     user = db.query(models.User).filter_by(email=email).first()
     allowed = not members.blocked(db, email) and (
-        user or open_signup() and valid_email(email) and not invites.is_test(email))
+        user or (open_signup() or invited(db, email)) and valid_email(email) and not invites.is_test(email))
     if not allowed or not challenge or challenge.attempts >= OTP_ATTEMPTS or now - challenge.issued >= OTP_SECONDS:
         raise HTTPException(401, "Invalid or expired code")
     if not hmac.compare_digest(challenge.digest, digest(email, body.code)):
@@ -211,11 +216,23 @@ def verify_otp(body: Login, response: Response, db: Session = Depends(get_db)):
         raise HTTPException(401, "Invalid or expired code")
     db.delete(challenge)
     _last_code.pop(email, None)  # the owner may sign out and ask for the next code at once
-    if not user:  # only here, after the correct code: always a student, and in no course
+    if not user:  # only here, after the correct code: always a student
         user = models.User(email=email, name=display_name(body.name, email), role="student")
         db.add(user)
         db.flush()
+    accept_invites(db, user)
     return open_session(user, response, db)
+
+
+def accept_invites(db: Session, user: models.User):
+    """The courses whose lecturer listed this email open at the sign-in."""
+    for invite in db.query(models.CourseInvite).filter_by(email=user.email).all():
+        key = {"course_id": invite.course_id, "student_email": user.email}
+        if user.role == "student" and not db.query(models.StudentCourse).filter_by(**key).first():
+            db.query(models.JoinRequest).filter_by(**key).delete()
+            db.add(models.StudentCourse(**key))
+        db.delete(invite)
+    db.flush()
 
 
 class Invite(BaseModel):

@@ -1,0 +1,148 @@
+"""The training zone: questions from the material, four ways to answer, and what happens without a key."""
+import io
+import json
+
+import pytest
+from PIL import Image
+
+from backend.classroom import example
+from backend.core import models
+from backend.core.database import SessionLocal
+from backend.learning import practice
+from backend.services import ai
+from conftest import COURSE
+
+HERE = f"/api/courses/{COURSE}/practice"
+
+
+@pytest.fixture
+def ready(app):
+    example.prepare(SessionLocal, COURSE)
+
+
+def by_kind(client):
+    return {row["kind"]: row for row in client.get(HERE).json()["questions"]}
+
+
+def new(kind="choice", **fields):
+    return {"kind": kind, "question": f"A {kind} question", "solution": "Because", "lecture": 1, "slide": 2,
+            **({"options": ["a", "b"], "correct_option": 1} if kind == "choice" else {}), **fields}
+
+
+@pytest.fixture
+def gemini(monkeypatch):
+    """gemini.reply is the next answer; gemini.sent holds everything that was sent."""
+    class Fake:
+        sent, reply = [], None
+    fake = Fake()
+    fake.sent = []
+    monkeypatch.setattr(ai, "ready", lambda: True)
+    monkeypatch.setattr(ai, "generate", lambda parts, **_: fake.sent.append(parts) or json.dumps(fake.reply))
+    return fake
+
+
+# ---- Answers without a key ----
+def test_a_choice_is_checked_here(ready, student):
+    question = by_kind(student)["choice"]
+    assert question["solution"] is None and question["correct_option"] is None
+    path = f"/api/practice/{question['id']}/answer"
+    wrong = student.post(path, json={"option": 0}).json()
+    assert wrong["answer"]["result"] == "wrong" and wrong["solution"] is None and wrong["correct_option"] is None
+    right = student.post(path, json={"option": 1}).json()
+    assert right["answer"]["result"] == "right" and right["correct_option"] == 1 and right["solution"]
+    assert [student.post(path, json=body).status_code for body in ({"option": 9}, {"text": "x"}, {})] == [400, 400, 400]
+
+
+@pytest.mark.parametrize("kind", ["code", "text"])
+def test_an_open_answer_is_compared_with_the_solution(ready, student, kind):
+    path = f"/api/practice/{by_kind(student)[kind]['id']}"
+    assert student.post(f"{path}/self", json={"right": True}).status_code == 409  # nothing to compare yet
+    assert student.post(f"{path}/answer", json={"text": "  "}).status_code == 400
+    sent = student.post(f"{path}/answer", json={"text": "def f():\n    pass"}).json()
+    assert sent["answer"] == {"option": None, "text": "def f():\n    pass", "result": None, "feedback": ""} and sent["solution"]
+    assert student.post(f"{path}/self", json={"right": True}).json()["answer"]["result"] == "right"
+
+
+def test_answers_are_private_and_the_lecturer_sees_solutions(ready, student, student2, lecturer, outsider):
+    question = by_kind(student)["text"]
+    student.post(f"/api/practice/{question['id']}/answer", json={"text": "SECRET"})
+    assert "SECRET" not in student2.get(HERE).text and "SECRET" not in lecturer.get(HERE).text
+    assert by_kind(student2)["text"]["solution"] is None and by_kind(lecturer)["text"]["solution"]
+    assert outsider.get(HERE).status_code == 403
+    assert lecturer.post(f"/api/practice/{question['id']}/answer", json={"text": "x"}).status_code == 403
+
+
+# ---- New questions ----
+def test_a_student_makes_private_questions(ready, student, student2, gemini):
+    gemini.reply = {"questions": [new(), new("code"), new("choice", options=["a"]), new("math", solution=""), new("song")]}
+    made = student.post(HERE, json={"count": 5}).json()["questions"][:2]
+    assert {row["kind"] for row in made} == {"choice", "code"} and all(row["mine"] and row["by_ai"] for row in made)
+    assert all((row["session_id"], row["slide"]) == (1, 2) for row in made)
+    material = gemini.sent[0][0]["text"]
+    assert "What if the stack is empty?" in material and "@" not in material
+    assert len(student2.get(HERE).json()["questions"]) == 4
+    path = f"/api/practice/{made[0]['id']}"
+    assert student2.post(f"{path}/answer", json={"option": 1}).status_code == student2.delete(path).status_code == 404
+    assert student.delete(path).status_code == 200
+
+
+def test_questions_of_the_lecturer_are_for_everybody(ready, lecturer, student, gemini):
+    gemini.reply = {"questions": [new(lecture=99, slide=1)]}
+    assert lecturer.post(HERE, json={"source": "lecture", "source_id": 1, "count": 1}).status_code == 200
+    seen = student.get(HERE).json()["questions"][0]
+    assert (seen["mine"], seen["source"], seen["session_id"]) == (False, "Stacks", None)  # a place that does not exist is dropped
+    assert student.delete(f"/api/practice/{seen['id']}").status_code == 403
+    assert lecturer.delete(f"/api/practice/{seen['id']}").status_code == 200
+
+
+def test_only_the_wanted_kind_and_source(ready, lecturer, student, gemini):
+    lecturer.post(f"/api/courses/{COURSE}/assignments", data={"title": "Trees", "description": "Draw a tree", "due_date": "2030-01-01"})
+    gemini.reply = {"questions": [new(), new("math")]}
+    body = {"source": "assignment", "source_id": 1, "kind": "math", "count": 2}
+    assert student.post(HERE, json=body).json()["questions"][0]["source"] == "Trees"
+    assert "Draw a tree" in gemini.sent[0][0]["text"] and "stack" not in gemini.sent[0][0]["text"].split("MATERIAL:")[1]
+    assert student.post(HERE, json={**body, "source_id": 77}).status_code == 409
+
+
+def test_slides_that_were_not_shown_stay_out(lecturer, student, lecture, gemini):
+    deck = example.EN.slides.read_bytes()
+    lecturer.post(f"/api/sessions/{lecture}/slides", files={"file": ("d.pdf", deck, "application/pdf")})
+    gemini.reply = {"questions": [new(lecture=lecture, slide=1)]}
+    assert student.post(HERE, json={}).status_code == 200
+    assert "What is a stack?" in gemini.sent[0][0]["text"] and "What if the stack is empty?" not in gemini.sent[0][0]["text"]
+
+
+def test_failures_and_limits(ready, student, monkeypatch, gemini):
+    gemini.reply = {"questions": []}
+    assert student.post(HERE, json={}).json()["detail"]["code"] == "AI_INVALID"
+    monkeypatch.setattr(practice, "ROUNDS_PER_DAY", 1)
+    assert student.post(HERE, json={}).status_code == 429
+    monkeypatch.setattr(ai, "ready", lambda: False)
+    assert student.post(HERE, json={}).json()["detail"]["code"] == "AI_NOT_CONFIGURED"
+    assert student.get(HERE).json()["can_create"] is False
+
+
+# ---- Answers that Gemini checks ----
+def test_an_open_answer_is_checked(ready, student, gemini):
+    path = f"/api/practice/{by_kind(student)['text']['id']}"
+    gemini.reply = {"result": "partly", "feedback": "Add an example."}
+    seen = student.post(f"{path}/answer", json={"text": "Noa Student: undo"}).json()
+    assert seen["answer"]["result"] == "partly" and seen["answer"]["feedback"] == "Add an example." and seen["solution"] is None
+    assert "Noa" not in gemini.sent[0][0]["text"]
+    assert student.post(f"{path}/solution").json()["solution"]
+    assert student.post(f"{path}/self", json={"right": True}).status_code == 409  # a checked result is not replaced
+    gemini.reply = {"result": "great", "feedback": "x"}
+    assert student.post(f"{path}/answer", json={"text": "x"}).json()["detail"]["code"] == "AI_INVALID"
+
+
+def test_a_photo_of_the_notebook(ready, student, gemini, db):
+    questions, file = by_kind(student), io.BytesIO()
+    Image.new("RGB", (40, 30), "white").save(file, "PNG")
+    photo = {"file": ("page.png", file.getvalue(), "image/png")}
+    gemini.reply = {"result": "right", "feedback": "Correct."}
+    seen = student.post(f"/api/practice/{questions['math']['id']}/photo", files=photo)
+    assert seen.json()["answer"]["result"] == "right" and seen.json()["solution"]
+    assert gemini.sent[0][1]["inline_data"]["mime_type"] == "image/jpeg"
+    assert [column.name for column in models.PracticeAnswer.__table__.columns if "photo" in column.name] == []  # it is not kept
+    assert student.post(f"/api/practice/{questions['text']['id']}/photo", files=photo).status_code == 400
+    assert student.post(f"/api/practice/{questions['math']['id']}/photo", files={"file": ("a.png", b"x", "image/png")}).status_code == 422

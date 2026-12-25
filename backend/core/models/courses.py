@@ -18,10 +18,9 @@ class Course(Base):
     students = children("StudentCourse", "course")
     notifications = children("Notification", "course")
     join_requests = children("JoinRequest", "course")
-    preps = children("Prep", "course")
-    plan_items = children("PlanItem", "course")
-    promises = children("Promise", "course")
-    parts = children("ClassPart", "course")
+    invites = children("CourseInvite", "course")
+    practice_questions = children("PracticeQuestion", "course")
+    page = relationship("CoursePage", back_populates="course", uselist=False, cascade="all, delete-orphan")
 
 
 class StudentCourse(Base):
@@ -47,6 +46,18 @@ class JoinRequest(Base):
     created_at = Column(DateTime, nullable=False, default=utcnow)
 
     course = relationship("Course", back_populates="join_requests")
+
+
+class CourseInvite(Base):
+    """The lecturer added this email before it had an account. The first sign-in with it opens the course."""
+    __tablename__ = "course_invites"
+    __table_args__ = (UniqueConstraint("email", "course_id"),)
+    id = Column(Integer, primary_key=True)
+    email = Column(String(254), nullable=False, index=True)
+    course_id = Column(String(40), ForeignKey("courses.course_id"), nullable=False, index=True)
+    created_at = Column(DateTime, nullable=False, default=utcnow)
+
+    course = relationship("Course", back_populates="invites")
 
 
 class Notification(Base):

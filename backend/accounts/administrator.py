@@ -31,6 +31,11 @@ def open_session(db: Session, email: str, response: Response):
                         samesite="strict")
 
 
+def forget_browser(response: Response):
+    """Whoever signs in or out here as an ordinary person never finds the portal of the person before them open."""
+    response.delete_cookie(COOKIE, path=PATH, secure=not config.demo(), httponly=True, samesite="strict")
+
+
 def signed_in(conn: HTTPConnection, db: Session) -> str:
     """The email of the administrator, or an empty text. A changed setting ends the sign-in at once."""
     secret = conn.cookies.get(COOKIE, "")

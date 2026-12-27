@@ -33,6 +33,7 @@ _saved_key = b""
 OTP_SECONDS = 300
 OTP_WAIT_SECONDS = 60
 OTP_ATTEMPTS = 5
+ADMIN_ATTEMPTS = 50  # for one code of the administrator, from all places together
 SESSION_SECONDS = 8 * 3600
 # A whole class usually shares one campus address, so the address limit is deliberately wide.
 ADDRESS_LIMIT, ADDRESS_WINDOW = 400, 600
@@ -205,18 +206,31 @@ def display_name(name: str, email: str) -> str:
     return " ".join("".join(c if c.isprintable() else " " for c in name).split()) or email.split("@")[0]
 
 
+def guesses(challenge: models.LoginChallenge, request: Request) -> tuple[str, str]:
+    return "guesses", f"{challenge.digest} {limits.client_address(request)}"
+
+
+def used_up(challenge: models.LoginChallenge, request: Request) -> bool:
+    """A code stops working after a few wrong guesses. There is only one administrator, so for that code the guesses are
+    counted for each place: a stranger who guesses badly does not cancel the code of the administrator."""
+    if not access.is_super_admin(challenge.email):
+        return challenge.attempts >= OTP_ATTEMPTS
+    return challenge.attempts >= ADMIN_ATTEMPTS or limits.is_over(*guesses(challenge, request), OTP_ATTEMPTS, OTP_SECONDS)
+
+
 @router.post("/verify-otp")
-def verify_otp(body: Login, response: Response, db: Session = Depends(get_db)):
+def verify_otp(body: Login, request: Request, response: Response, db: Session = Depends(get_db)):
     email, now = body.email.strip().lower(), int(time.time())
     begin_write(db)  # two parallel guesses cannot share one attempt
     challenge = db.get(models.LoginChallenge, email)
     user = db.query(models.User).filter_by(email=email).first()
     allowed = access.is_super_admin(email) or not access.blocked(db, email) and (
         user or (open_signup() or invited(db, email)) and valid_email(email) and not invites.is_test(email))
-    if not allowed or not challenge or challenge.attempts >= OTP_ATTEMPTS or now - challenge.issued >= OTP_SECONDS:
+    if not allowed or not challenge or used_up(challenge, request) or now - challenge.issued >= OTP_SECONDS:
         raise HTTPException(401, "Invalid or expired code")
     if not hmac.compare_digest(challenge.digest, digest(email, body.code)):
         challenge.attempts += 1
+        limits.count_and_check(*guesses(challenge, request), OTP_ATTEMPTS, OTP_SECONDS)
         db.commit()
         raise HTTPException(401, "Invalid or expired code")
     db.delete(challenge)
@@ -224,6 +238,7 @@ def verify_otp(body: Login, response: Response, db: Session = Depends(get_db)):
     if access.is_super_admin(email):  # never creates an ordinary account; portal.py opens one that already exists
         administrator.open_session(db, email, response)
         return {"administrator": True}
+    administrator.forget_browser(response)
     if not user:  # only here, after the correct code: always a student
         user = models.User(email=email, name=display_name(body.name, email), role="student")
         db.add(user)
@@ -267,6 +282,7 @@ def use_invite(body: Invite, request: Request, response: Response, db: Session =
     limit_address(address)
     email = body.account + invites.DOMAIN
     user = db.query(models.User).filter_by(email=email).first()
+    administrator.forget_browser(response)
     if user and invites.is_open(email):
         return open_session(user, response, db)
     if limits.is_over("wrong invite", address, INVITE_FAILURES, ADDRESS_WINDOW):
@@ -364,4 +380,5 @@ def logout(conn: HTTPConnection, response: Response, db: Db):
         db.commit()
         hub.kick(token["sub"], login_id=token["jti"])
     response.delete_cookie("session", secure=not demo(), httponly=True, samesite="lax")
+    administrator.forget_browser(response)
     return {"message": "Signed out"}

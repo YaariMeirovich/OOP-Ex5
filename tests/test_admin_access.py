@@ -18,7 +18,7 @@ from test_hosting import site  # noqa: F401  (a fixture)
 
 def portal_routes():
     return [(path, method.upper()) for path, item in main.app.openapi()["paths"].items() if path.startswith("/api/admin")
-            for method in item]
+            and path != "/api/admin/logout" for method in item]
 
 
 def statuses(client):
@@ -63,6 +63,57 @@ def test_guessing_the_code_is_limited(app, monkeypatch):
     assert client.post("/api/auth/verify-otp", json={"email": ADMIN, "code": code}).status_code == 401
 
 
+def test_a_stranger_who_guesses_does_not_cancel_the_code_of_the_administrator(app, monkeypatch):
+    monkeypatch.setenv("SUPER_ADMIN_EMAIL", ADMIN)
+    client = browser(app)
+    code = code_for(client, ADMIN)
+    wrong = "00000000" if code != "00000000" else "11111111"
+    place = ["stranger"]
+    monkeypatch.setattr(limits, "client_address", lambda _request: place[0])
+    for _ in range(20):
+        assert client.post("/api/auth/verify-otp", json={"email": ADMIN, "code": wrong}).status_code == 401
+    assert client.post("/api/auth/verify-otp", json={"email": ADMIN, "code": code}).status_code == 401
+    place[0] = "home"
+    assert client.post("/api/auth/verify-otp", json={"email": ADMIN, "code": code}).status_code == 200
+
+
+def test_there_is_a_limit_for_guesses_from_everywhere(app, monkeypatch):
+    monkeypatch.setenv("SUPER_ADMIN_EMAIL", ADMIN)
+    client = browser(app)
+    code = code_for(client, ADMIN)
+    wrong = "00000000" if code != "00000000" else "11111111"
+    places = iter(range(1000))
+    monkeypatch.setattr(limits, "client_address", lambda _request: str(next(places)))
+    for _ in range(auth.ADMIN_ATTEMPTS):
+        client.post("/api/auth/verify-otp", json={"email": ADMIN, "code": wrong})
+    assert client.post("/api/auth/verify-otp", json={"email": ADMIN, "code": code}).status_code == 401
+
+
+def test_the_next_person_at_this_computer_does_not_find_the_portal_open(app, admin):
+    code = code_for(browser(app), STUDENT)
+    assert admin.post("/api/auth/verify-otp", json={"email": STUDENT, "code": code}).status_code == 200
+    assert admin.get("/api/auth/me").json()["email"] == STUDENT and admin.get("/api/admin/me").status_code == 403
+    _, second = enter(app, ADMIN)
+    assert second.post("/api/auth/logout").status_code == 200
+    assert second.get("/api/admin/me").status_code == 401
+
+
+def test_signing_out_works_after_the_portal_closed_by_itself(app, db, monkeypatch):
+    monkeypatch.setenv("SUPER_ADMIN_EMAIL", LECTURER)
+    _, client = enter(app, LECTURER)
+    client.post("/api/admin/workspace")
+    db.query(models.AdminSession).update({"expires": 1})
+    db.commit()
+    assert client.get("/api/admin/me").status_code == 403
+    assert client.post("/api/admin/logout").status_code == 200
+    assert client.get("/api/auth/me").status_code == 401
+
+
+def test_signing_out_of_the_portal_never_ends_the_sign_in_of_somebody_else(app, admin, student):
+    assert student.post("/api/admin/logout").status_code == 200
+    assert student.get("/api/auth/me").status_code == 200 and admin.get("/api/admin/me").status_code == 200
+
+
 def test_the_cookie_is_locked_down_and_only_its_hash_is_stored(app, db, monkeypatch):
     monkeypatch.setenv("SUPER_ADMIN_EMAIL", ADMIN)
     answer, client = enter(app, ADMIN)
@@ -77,7 +128,7 @@ def test_the_cookie_is_locked_down_and_only_its_hash_is_stored(app, db, monkeypa
 
 
 def test_everybody_else_is_refused_on_every_route(app, admin, student, lecturer):
-    assert len(portal_routes()) >= 18
+    assert len(portal_routes()) >= 17
     assert statuses(browser(app)) == {401}
     assert statuses(student) == statuses(lecturer) == {403}
     forged = browser(app)
@@ -323,6 +374,30 @@ def test_people_of_two_institutions_do_not_share_a_course(app, admin, db):
                       ).status_code == 409
     assert find(admin, STUDENT)["institution"] is None  # all of them or nobody
     limits._recent.clear()
+
+
+def test_students_of_two_institutions_do_not_meet_at_a_lecturer_without_one(app, admin, db):
+    ariel, haifa = institution(admin), institution(admin, "Haifa University")
+    person(admin, ariel, "one@uni.example.org")
+    person(admin, haifa, "two@uni.example.org")
+    teacher = person(admin, ariel, PROF, "lecturer")
+    _, client = enter(app, PROF)
+    course = client.post("/api/courses", json={"title": "Algebra"}).json()["course_id"]
+    client.post(f"/api/courses/{course}/students", json={"emails": ["one@uni.example.org", STUDENT]})
+    admin.patch(f"/api/admin/users/{teacher}", json={"institution_id": None})
+    answer = client.post(f"/api/courses/{course}/students", json={"emails": ["two@uni.example.org"]}).json()
+    assert answer["refused"] == [{"email": "two@uni.example.org", "reason": "other_institution"}]
+    who = find(admin, STUDENT)["id"]  # not assigned yet, in a course of Ariel
+    assert admin.patch(f"/api/admin/users/{who}", json={"institution_id": haifa}).json()["detail"]["code"] == "OTHER_COURSES"
+    assert admin.patch(f"/api/admin/users/{who}", json={"institution_id": ariel}).status_code == 200
+
+
+def test_the_link_of_a_disabled_lecturer_says_nothing(app, admin, lecturer):
+    token = lecturer.post(f"/api/courses/{COURSE}/link").json()["token"]
+    stranger = browser(app)
+    assert stranger.post("/api/courses/link-title", json={"token": token}).status_code == 200
+    admin.post(f"/api/admin/users/{find(admin, LECTURER)['id']}/deactivate")
+    assert stranger.post("/api/courses/link-title", json={"token": token}).status_code == 404
 
 
 def test_an_older_database_opens_with_everybody_in_place(app, db, monkeypatch):

@@ -113,7 +113,7 @@ def confirm(file: UploadFile, institution_id: Annotated[int, Form()], digest: An
 def export(admin: Admin, db: auth.Db, filters: Annotated[users.Filters, Depends()]):
     """The list as it is on the page, with all its pages. The first columns fit an import."""
     file = io.StringIO()
-    writer = csv.writer(file)
+    writer = csv.writer(file, quoting=csv.QUOTE_ALL)  # so ; inside a name never starts a new cell with a formula
     writer.writerow([*COLUMNS, "institution", "status", "date_added"])
     for row in users.rows(filters.apply(accounts.people(db))):
         user, added, _, institution, state = row

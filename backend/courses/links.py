@@ -56,7 +56,7 @@ def link_title(body: LinkToken, request: Request, db: auth.Db):
     address = limits.client_address(request)
     require(not limits.is_over("wrong links before sign-in", address, TRIES_PER_ADDRESS, 3600), 429, "Too many attempts. Try again later")
     link = db.query(models.CourseLink).filter_by(token=body.token).first()
-    if not link:
+    if not link or access.blocked(db, link.course.lecturer_email):
         limits.count_and_check("wrong links before sign-in", address, TRIES_PER_ADDRESS, 3600)
         refuse(404, "NO_LINK", OLD_LINK)
     return {"title": link.course.title}
@@ -75,7 +75,7 @@ def join_by_link(body: LinkToken, user: auth.CurrentUser, db: auth.Db):
         require(same_world(course, user.email), 403,
                 "This link opens a course of a test account. Sign in as a test student to join"
                 if invites.is_test(course.lecturer_email) else "Test accounts cannot join a real course")
-        require(access.same_institution(db, course.lecturer_email, user.email), 403, "This course belongs to another institution")
+        require(access.same_institution(db, course, user.email), 403, "This course belongs to another institution")
         asked = db.query(models.JoinRequest).filter_by(course_id=course.course_id, student_email=user.email).first()
         if asked and asked.declined:
             refuse(403, "DECLINED", "Your request was declined. Please speak to your lecturer")

@@ -138,18 +138,9 @@ def manage(db, user: models.User) -> models.ManagedAccount:
 
 def check_courses(db, user: models.User, institution_id: int):
     """An assignment must not put people of two institutions in one course."""
-    courses = db.query(models.Course.course_id)
-    if user.role == "lecturer":
-        met = (db.query(models.ManagedAccount.institution_id).join(models.User)
-               .join(models.StudentCourse, models.StudentCourse.student_email == models.User.email)
-               .filter(models.StudentCourse.course_id.in_(courses.filter_by(lecturer_email=user.email))))
-    else:
-        met = (db.query(models.ManagedAccount.institution_id).join(models.User)
-               .join(models.Course, models.Course.lecturer_email == models.User.email)
-               .filter(models.Course.course_id.in_(
-                   db.query(models.StudentCourse.course_id).filter_by(student_email=user.email))))
-    if met.filter(models.ManagedAccount.institution_id.isnot(None),
-                  models.ManagedAccount.institution_id != institution_id).first():
+    courses = (db.query(models.Course.course_id).filter_by(lecturer_email=user.email) if user.role == "lecturer"
+               else db.query(models.StudentCourse.course_id).filter_by(student_email=user.email))
+    if access.institutions_in(db, courses, but=user.email) - {institution_id}:
         refuse(409, "OTHER_COURSES", "This person is in a course with people of another institution, so the institution "
                                      "cannot change")
 
@@ -253,8 +244,9 @@ def switch(db, admin: str, user_id: int, active: bool) -> dict:
         user = find(db, user_id)
         if access.is_super_admin(user.email):
             refuse(409, "ADMINISTRATOR", "The administrator cannot be disabled")
-        account = db.get(models.ManagedAccount, user.id) or manage(db, user)
-        if account.active != active:
+        new_here = db.get(models.ManagedAccount, user.id) is None
+        account = manage(db, user)
+        if account.active != active or new_here:
             account.active, account.changed_at = active, models.utcnow()
             record(db, admin, "user_reactivated" if active else "user_deactivated", user, account.institution_id)
         if not active:

@@ -247,11 +247,11 @@ def why_not(db, course, email: str) -> str | None:
     known = db.query(models.User).filter_by(email=email).first()
     if known and known.role != "student":
         return "lecturer"
-    if known and access.blocked(db, email):
+    if known and (access.blocked(db, email) or config.managed_access() and access.institution_of(db, email) is None):
         return "blocked"  # the institution switched this account off
     if not known and config.managed_access():
         return "not_listed"  # only the administrator adds people
-    if not access.same_institution(db, course.lecturer_email, email):
+    if not access.same_institution(db, course, email):
         return "other_institution"
     return "no_such_test_account" if not known and invites.is_test(email) else None
 

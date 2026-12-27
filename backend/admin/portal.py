@@ -1,8 +1,7 @@
 """The first page of the admin portal, its sign-out, and the way to the administrator's own courses."""
 import os
 
-import jwt
-from fastapi import APIRouter, Request, Response
+from fastapi import APIRouter, HTTPException, Request, Response
 from sqlalchemy import func
 
 from backend.accounts import administrator, auth
@@ -41,24 +40,24 @@ def overview(admin: Admin, db: auth.Db):
 
 
 @router.post("/logout")
-def logout(request: Request, admin: Admin, response: Response, db: auth.Db):
-    """Also ends the administrator's own lecturer or student sign-in in this browser."""
+def logout(request: Request, response: Response, db: auth.Db):
+    """Also ends the administrator's own lecturer or student sign-in in this browser. It needs no permission, because it
+    must work after the time of the sign-in ended too."""
     begin_write(db)
-    administrator.close_sessions(db, admin)
-    login = None
+    if admin := administrator.signed_in(request, db):
+        administrator.close_sessions(db, admin)
+    administrator.forget_browser(response)
     try:
         login = db.get(models.LoginSession, auth.read_token(request)["jti"])
-    except (jwt.InvalidTokenError, auth.HTTPException):
-        pass
-    mine = login is not None and login.email == admin
-    login_id = login.id if mine else None
-    if mine:
+    except HTTPException:
+        login = None
+    ended = login.id if login and access.is_super_admin(login.email) else None
+    if ended:
         db.delete(login)
-        response.delete_cookie("session", secure=not auth.demo(), httponly=True, samesite="lax")
+        response.delete_cookie("session", secure=not config.demo(), httponly=True, samesite="lax")
     db.commit()
-    if mine:
-        hub.kick(admin, login_id=login_id)
-    response.delete_cookie(administrator.COOKIE, path=administrator.PATH, secure=not auth.demo(), httponly=True, samesite="strict")
+    if ended:
+        hub.kick(access.super_admin(), login_id=ended)
     return {"message": "Signed out"}
 
 

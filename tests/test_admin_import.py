@@ -123,7 +123,7 @@ def test_a_very_large_file_is_refused(admin, place):
 
 def test_the_exported_file_is_safe_and_can_be_imported(admin, place):
     person(admin, place, name="=HYPERLINK(\"http://evil.example\")")
-    person(admin, place, "off@uni.example.org", name="נועה", active=False)
+    person(admin, place, "off@uni.example.org", name="נועה;=1+1", active=False)
     person(admin, institution(admin, "Haifa"), PROF, "lecturer")
     answer = admin.get("/api/admin/export", params={"institution": place})
     assert answer.headers["content-type"].startswith("text/csv") and "attachment" in answer.headers["content-disposition"]
@@ -134,6 +134,7 @@ def test_the_exported_file_is_safe_and_can_be_imported(admin, place):
     assert next(row for row in rows if row["email"] == LEARNER)["name"][0] not in "=+-@"
     assert set(rows[0]) == {"email", "role", "name", "institution", "status", "date_added"}  # no codes, no sessions
     assert results(admin, answer.content, place) == ["exists", "exists"]
+    assert '"נועה;=1+1"' in answer.content.decode("utf-8-sig")  # in quotation marks, so it stays one cell
     only = admin.get("/api/admin/export", params={"institution": place, "status": "disabled"}).content.decode("utf-8-sig")
     assert LEARNER not in only and "off@uni.example.org" in only
 

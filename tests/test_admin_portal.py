@@ -255,6 +255,8 @@ def test_somebody_the_files_disabled_can_be_enabled_here(app, admin, db):
     db.commit()
     row = find(admin, LEARNER)
     assert row["state"] == "disabled" and not can_sign_in(app, LEARNER)
+    admin.post(f"/api/admin/users/{row['id']}/deactivate")
+    assert log(admin) == ["user_deactivated"]  # from here on the portal decides, so there is a line
     place = institution(admin)
     assert admin.patch(f"/api/admin/users/{row['id']}", json={"institution_id": place}).json()["state"] == "disabled"
     assert admin.post(f"/api/admin/users/{row['id']}/reactivate").json()["state"] == "active"

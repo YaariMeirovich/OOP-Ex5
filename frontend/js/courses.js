@@ -68,6 +68,8 @@ function showCourseTab(name) {
     if (button.dataset.go === name) button.setAttribute('aria-current', 'true'); else button.removeAttribute('aria-current');
   });
   byId('course-view-section').dataset.place = name;
+  const page = history.state?.page;  // a reload returns to this part
+  if (page?.course && page.course === currentCourseId && page.tab !== name) history.replaceState({...history.state, page: {...page, tab: name}}, '');
   announcePage('sc:course-tab', {name});
 }
 
@@ -432,7 +434,7 @@ async function loadRealSessionsForCourse() {
         const tile = document.createElement('button');
         tile.type = 'button';
         tile.className = `lecture-tile${isLive ? ' live' : ''}`;
-        tile.innerHTML = `<span class="lecture-tile-main"><span class="lecture-mark">${isLive ? '●' : Number(session.number)}</span><span class="lecture-tile-text"><strong dir="auto"${session.title ? ' data-no-translate' : ''}>${session.title ? escapeHtml(session.title) : (isLive ? `Lecture #${Number(session.number)} is live` : `Lecture #${Number(session.number)}`)}</strong><small>${isLive ? 'Click to enter' : `<span data-no-translate>${escapeHtml(new Date(session.started_at).toLocaleDateString(pageLocale(), {dateStyle: 'medium'}))}</span>${session.has_summary ? ' · <span>With a summary</span>' : ''}`}</small></span></span><span class="lecture-end">${session.missed ? '<span class="assignment-chip todo">Missed</span>' : ''}<span class="lecture-status">${isLive ? 'Live' : 'Finished'}</span><span class="lecture-chevron">›</span></span>`;
+        tile.innerHTML = `<span class="lecture-tile-main"><span class="lecture-mark">${isLive ? '●' : Number(session.number)}</span><span class="lecture-tile-text"><strong dir="auto"${session.title ? ' data-no-translate' : ''}>${session.title ? escapeHtml(session.title) : `Lecture #${Number(session.number)}`}</strong><small>${isLive ? 'Click to enter' : `<span data-no-translate>${escapeHtml(new Date(session.started_at).toLocaleDateString(pageLocale(), {dateStyle: 'medium'}))}</span>${session.has_summary ? ' · <span>With a summary</span>' : ''}`}</small></span></span><span class="lecture-end">${session.missed ? '<span class="assignment-chip todo">Missed</span>' : ''}${isLive ? '' : '<span class="lecture-status">Finished</span>'}<span class="lecture-chevron">›</span></span>`;
         tile.addEventListener('click', () => openSessionView(session.id, isLive));
         row.appendChild(tile);
         if (!isLive && currentUser.role === 'lecturer') {

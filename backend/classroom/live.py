@@ -37,7 +37,8 @@ def snapshot(session_id: int) -> dict | None:
             "zoom_url": lecture.zoom_url, "attendance_open": lecture.check_in_open,
             "attendance_approved": lecture.approved_at is not None, "attendance_round": lecture.attendance_round,
             # Says only that something changed. Times with microseconds go in, so nobody can guess names or numbers from it.
-            "exceptions_rev": revision(*((row.id, row.status, row.created_at, row.decided_at) for row in lecture.exceptions)),
+            "exceptions_rev": revision(*((row.id, row.status, row.created_at, row.decided_at) for row in lecture.exceptions),
+                                       db.query(models.StudentCourse).filter_by(course_id=lecture.course_id).count()),
             "forum_rev": discussion.forum_revision(db, session_id),
             "summary_rev": revision(lecture.ai_summary, lecture.transcript_summary)}
         polls = [discussion.poll_view(poll) for poll in discussion.find_polls(db, session_id)]

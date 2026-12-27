@@ -194,7 +194,7 @@ function showDueDates() {
   if (!original) return;
   const mine = mySubmission && mySubmission.assignmentId === currentAssignmentId ? mySubmission : null;
   const revision = (askedRevision(mine) || {}).due_date;
-  byId('assignment-due').textContent = revision ? `Revision due · ${revision}` : `Due · ${original}`;
+  byId('assignment-due').textContent = revision ? `Revision due: ${revision}` : `Due: ${original}`;
   byId('assignment-original-due').textContent = revision ? `Original due date · ${original}` : '';
   byId('assignment-original-due').classList.toggle('hidden', !revision);
 }
@@ -271,21 +271,27 @@ function reviewParts(parsed) {
   return parts;
 }
 
+/* The names of the files as the server keeps them: "a.py", or "2 files: a.py, b.py". Each name keeps its own direction. */
+function handedIn(names) {
+  const [, several] = /^\d+ files: (.+)$/s.exec(names) || [];
+  const own = name => `\u2068${name}\u2069`;
+  return several ? `Submitted files: ${several.split(', ').map(own).join(', ')}` : `Submitted file: ${own(names)}`;
+}
 function gradeCard(value, statusText, fileName) {
   const top = el('div', 'my-result-top final'), grade = el('div', 'my-grade'), meta = el('div', 'my-grade-meta');
   grade.dir = 'ltr';  // "70/100" also on a Hebrew page
   grade.append(el('strong', '', value ?? '—'), el('span', '', '/100'));
-  meta.append(el('span', 'my-status final', statusText), el('small', '', fileName ? `Submitted file: ${fileName}` : ''));
+  meta.append(el('span', 'my-status final', statusText), el('small', '', fileName ? handedIn(fileName) : ''));
   top.append(grade, meta);
   return top;
 }
 
 /* What I handed in and when. A PDF, a picture and a text file open beside the page, and any other file is downloaded. */
 function myFile(data) {
-  const row = el('div', 'my-file'), words = el('div'), open = el('a', 'btn btn-quiet', data.can_view ? 'Open the file' : 'Download the file');
+  const row = el('div', 'my-file'), words = el('div'), open = el('a', 'btn btn-quiet', data.can_view ? 'Open the file' : /^\d+ files: /.test(data.file_url) ? 'Download the files' : 'Download the file');
   const at = new Date(data.submitted_at), date = at.toLocaleDateString(pageLocale(), {dateStyle: 'medium'});
   words.append(el('strong', '', `Submitted on ${date} at ${at.toLocaleTimeString(pageLocale(), {hour: '2-digit', minute: '2-digit'})}`),
-    el('small', '', `Submitted file: ${data.file_url}`));
+    el('small', '', handedIn(data.file_url)));
   open.href = `/api/submissions/${data.id}/file${data.can_view ? '?view=true' : ''}`;
   if (data.can_view) { open.target = '_blank'; open.rel = 'noopener'; }
   row.append(words, open);
@@ -315,7 +321,7 @@ function displayMySubmission(data) {
   byId('student-not-submitted').classList.add('hidden');
   byId('open-submit-popup').textContent = data.revision ? 'Submit a revised version' : 'Submit a new version';
   if (currentAssignmentMeta && currentAssignmentMeta.id === currentAssignmentId) currentAssignmentMeta.submitted = true;
-  const signature = JSON.stringify([currentAssignmentId, data]);
+  const signature = JSON.stringify([currentAssignmentId, data, document.documentElement.lang]);  // the dates are written in the language of the page
   if (box.dataset.signature === signature && !box.classList.contains('hidden')) return;  // keeps opened sections open
   box.dataset.signature = signature;
   box.classList.remove('hidden');
@@ -809,7 +815,7 @@ async function updateGrade(submission,grade,request,button) {
   const revision=request.value();
   if (revision && (!revision.items.length || revision.items.length>5 || revision.items.some(item=>item.length>300))) {
     request.focus();
-    return showToast('Write 1 to 5 items, one per line, up to 300 characters each.',true);
+    return showToast(revision.items.length ? 'Write 1 to 5 items, one per line, up to 300 characters each.' : 'Write at least one item to improve.',true);
   }
   button.disabled=true;
   try {

@@ -143,6 +143,7 @@ window.SCMotion = (() => {
   let ticket = null, watcher = null, ticketEnd = 0;
   function expect(find, play, root, {wait = 4000, hold = 0} = {}) {
     forget();
+    if (!root) return;  // the slides were drawn again since the press
     let started = 0, playing = null;
     ticket = () => {
       const node = find(), now = performance.now();

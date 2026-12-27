@@ -81,6 +81,12 @@ def enroll(db, course, email: str, title: str, message: str) -> bool:
     return True
 
 
+def show_in_live_lectures(db, course_id: str):
+    """After the transaction: whoever has a lecture of this course on the screen sees the new students."""
+    for lecture_id, in db.query(models.Session.id).filter_by(course_id=course_id, is_active=True):
+        hub.publish(lecture_id)
+
+
 @router.post("/api/courses/join")
 def join_course(body: CourseRef, user: auth.CurrentUser, db: auth.Db):
     """A course ID can be guessed or forwarded, so it only creates a request for the lecturer."""
@@ -133,6 +139,7 @@ def answer_join_request(course_id: str, body: JoinAnswer, user: auth.CurrentUser
             request.declined = True
             notify(db, [email], course_id, "join_declined", "Request declined",
                    "Your request to join a course was declined. Please speak to your lecturer")
+    show_in_live_lectures(db, course_id)
     return {"approved": body.approve}
 
 
@@ -227,6 +234,7 @@ def add_students(course_id: str, body: StudentEmails, user: auth.CurrentUser, db
                 result["refused"].append({"email": email, "reason": reason})
             else:
                 result[add_by_email(db, course, email)].append(email)
+    show_in_live_lectures(db, course_id)
     return result
 
 

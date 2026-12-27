@@ -125,10 +125,13 @@ function iconButton(className, icon, text, onClick, iconLast = false) {
   return button;
 }
 
+const NOTE_DRAFT = 'smartclass-note';  // a note about a slide that was written and not sent, for a reload
+
 window.SCLive = (() => {
   let id = null, connection = null, connected = false, state = null, mover = null;
   let last = {}, announced = '', parts = null, shape = '', zoomReady = false;
   let marks = new Map();  // the slides this student did not understand: {slide: note}
+  let marksOf = null;  // the lecture whose marks were loaded
   // The slide this person chose to look at after class. During class everybody follows the lecturer.
   let browsing = null;
 
@@ -141,6 +144,20 @@ window.SCLive = (() => {
   function writingNote() {
     const field = parts.note.elements.note, words = field.value.trim();
     return Boolean(words) && (document.activeElement === field || words !== (marks.get(parts.noteSlide) || ''));
+  }
+
+  function keepNote() {
+    const text = parts.note.elements.note.value;
+    try { if (writingNote()) sessionStorage.setItem(NOTE_DRAFT, JSON.stringify({key: lectureKey(), slide: parts.noteSlide, text})); else sessionStorage.removeItem(NOTE_DRAFT); } catch (e) {}
+  }
+  function returnNote() {  // once, when the marks of this student are known
+    parts.noteReturned = true;
+    let kept = null;
+    try { kept = JSON.parse(sessionStorage.getItem(NOTE_DRAFT)); } catch (e) {}
+    if (kept?.key !== lectureKey() || !marks.has(kept.slide)) return;
+    parts.noteSlide = kept.slide;
+    parts.note.dataset.key = `${kept.slide}:true:${marks.get(kept.slide)}`;
+    parts.note.elements.note.value = kept.text;
   }
 
   function open(sessionId) {
@@ -163,6 +180,7 @@ window.SCLive = (() => {
       const {mine} = await api(`/api/sessions/${opened}/unclear`);
       if (id !== opened) return;
       marks = new Map(mine.map(mark => [mark.slide, mark.note || '']));
+      marksOf = opened;
       if (state) draw();
     } catch (error) { console.warn('Could not load the marked slides:', error); }
   }
@@ -250,6 +268,7 @@ window.SCLive = (() => {
   }
 
   function drawMark() {
+    if (marksOf === id && !parts.noteReturned) returnNote();
     const slide = slideNow(), lost = marks.has(slide), note = marks.get(slide) || '';
     parts.pulse.classList.toggle('on', lost);  // the words of the button say it, so no second state is read aloud
     parts.pulse.textContent = lost ? 'I understand now' : "I'm lost";
@@ -341,6 +360,7 @@ window.SCLive = (() => {
       if (field.value.trim()) sendMark(true, field.value.trim(), parts.noteSlide);
       else field.focus();
     });
+    field.addEventListener('input', keepNote);
     field.addEventListener('blur', () => { if (state?.is_active && !field.value.trim()) draw(); });  // deleted: it does not hold its slide any more
     return form;
   }
@@ -487,7 +507,7 @@ window.SCLive = (() => {
       const mark = await api(`/api/sessions/${session}/lost`, {method: 'POST', json: {lost, slide, ...(note === undefined ? {} : {note})}});
       if (id !== session) return;
       setMark(mark);
-      if (note) { parts.note.elements.note.value = mark.note || ''; document.activeElement?.closest('.ls-note') && document.activeElement.blur(); }
+      if (note) { parts.note.elements.note.value = mark.note || ''; document.activeElement?.closest('.ls-note') && document.activeElement.blur(); keepNote(); }
       draw();
     } catch (error) { showToast(error.message, true); }
     finally { sending = false; }

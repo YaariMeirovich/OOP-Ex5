@@ -131,7 +131,7 @@ function rememberPage(page) {
   const before = history.state?.page;
   const which = ({home, course, lecture, assignment, draft}) => JSON.stringify([home, course, lecture, assignment, draft]);
   if (before && which(before) === which(page)) {  // also after Back and a reload: the browser is already there
-    if (page.title) history.replaceState({...history.state, page}, '');  // the name may be known only now
+    if (page.title) history.replaceState({...history.state, page: {...before, ...page}}, '');  // the name may be known only now
     return;
   }
   history[before ? 'pushState' : 'replaceState']({page, who: currentUser.email}, '');
@@ -139,7 +139,7 @@ function rememberPage(page) {
 async function openPage({page, place} = {}) {
   try {
     if (page?.lecture) { await openLecture(page.lecture); returnToPlace(place); }
-    else if (page?.course) openCourseView(page.course, page.title, page.about);
+    else if (page?.course) { openCourseView(page.course, page.title, page.about); if (page.tab) showCourseTab(page.tab); }
     else if (page?.assignment) {
       currentCourseId = page.of; currentCourseTitle = page.title; currentCourseDescription = page.about;
       openAssignmentView(page.assignment, page.name);

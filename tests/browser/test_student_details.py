@@ -90,8 +90,8 @@ def test_a_student_without_a_course_and_lectures_reads_hebrew(people, api):
     course = api(lecturer, "POST", "/api/courses", {"title": "Empty"})["course_id"]
     page = people(STUDENT, hebrew=True)
     lines = page.evaluate("""() => ['Open the link that your lecturer sent, or paste it in “Join a course”.',
-        'No lectures yet. They appear here when they end.', 'Submitted file: 2 files: queue.py, notebook.png'].map(SC_I18N.t)""")
-    assert course and lines[2] == "הוגשו 2 קבצים: queue.py, notebook.png"
+        'No lectures yet. They appear here when they end.', 'Submitted files: queue.py, notebook.png'].map(SC_I18N.t)""")
+    assert course and lines[2] == "הקבצים שהוגשו: queue.py, notebook.png"
     assert not any(re.search("[a-z]{3}", line) for line in lines[:2]), lines
 
 
@@ -231,3 +231,37 @@ def test_a_mistyped_code_says_to_check_the_digits(people, classroom, hebrew):
     student.fill("#scan-qr-token", "12345678")
     student.keyboard.press("Enter")
     expect(student.locator("#checkin-result .problem")).to_contain_text("בדקו את הספרות" if hebrew else "Check the digits")
+
+
+def test_a_note_and_the_part_of_the_course_survive_a_reload(people, api, classroom):
+    classroom.slides(2)
+    student = people(STUDENT)
+    open_lecture(student, classroom.id)
+    student.click(".ls-pulse")
+    student.fill(".ls-note input", "Why is it on top")
+    student.reload()
+    expect(student.locator(".ls-note input")).to_have_value("Why is it on top")
+    student.click("#checkin-later")
+    student.click(".ls-note button")
+    expect(student.locator(".ls-pulse-note")).to_contain_text("sees your note")
+    student.evaluate("id => openCourseView(id, 'Course')", COURSE)
+    student.click('#course-tabs [data-go="work"]')
+    student.reload()
+    expect(student.locator('#course-tabs [data-go="work"]')).to_have_attribute("aria-current", "true")
+
+
+def test_all_eight_digits_of_the_code_are_seen_on_a_narrow_phone(people, classroom):
+    student = people(STUDENT, phone=True)
+    student.set_viewport_size({"width": 320, "height": 640})
+    open_checkin(student, classroom.id)
+    student.fill("#scan-qr-token", "98765432")
+    assert student.eval_on_selector("#scan-qr-token", "field => field.scrollWidth <= field.clientWidth")
+    assert student.evaluate("document.documentElement.scrollWidth <= innerWidth")
+
+
+def test_names_of_several_files_keep_their_direction(people, server, homework):
+    student = people(STUDENT, hebrew=True)
+    hand_in(student, server, homework[1], code("stack (גרסה סופית).py"), code("b.txt"))
+    student.evaluate("id => openAssignmentView(id, 'Recursion exercise')", homework[1])
+    expect(student.locator(".my-file small")).to_have_text("הקבצים שהוגשו: \u2068stack (גרסה סופית).py\u2069, \u2068b.txt\u2069")
+    expect(student.locator(".my-file a")).to_have_text("הורדת הקבצים")

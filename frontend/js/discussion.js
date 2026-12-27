@@ -615,12 +615,16 @@ async function voteInSessionPoll(pollId, option) {
   finally { polls.busy = null; }
 }
 
+let controllingPoll = false;  // a second press on the same button is not another wish
 async function controlPoll(pollId, action) {
+  if (controllingPoll) return;
+  controllingPoll = true;
   try {
     await api(`/api/polls/${pollId}/${action}`, {method: 'POST'});
     if (action === 'revote') showToast('Second vote is open. Give the class a minute to discuss.');
-  } catch (error) { showToast(error.message, true); await loadSessionPolls(); return; }
+  } catch (error) { showToast(error.message, true); }
   await loadSessionPolls();
+  controllingPoll = false;
 }
 
 async function postPollComment(pollId, message) {
@@ -691,6 +695,33 @@ function refreshConceptForm() {
   if (concept) byId('poll-allow-multiple').checked = false;
 }
 
+// A poll that is being written survives a reload of the page.
+const POLL_DRAFT = 'smartclass-poll';
+function keepPollDraft() {
+  const text = {key: lectureKey(), question: byId('poll-question').value, options: pollOptionValues(), multiple: byId('poll-allow-multiple').checked,
+    concept: byId('poll-concept').checked, correct: byId('poll-correct').value};
+  try { if (text.question.trim() || text.options.length) sessionStorage.setItem(POLL_DRAFT, JSON.stringify(text)); else sessionStorage.removeItem(POLL_DRAFT); } catch (e) {}
+}
+function forgetPollDraft() { try { sessionStorage.removeItem(POLL_DRAFT); } catch (e) {} }
+function returnPollDraft() {
+  let kept = null;
+  try { kept = JSON.parse(sessionStorage.getItem(POLL_DRAFT)); } catch (e) {}
+  if (currentUser?.role !== 'lecturer' || kept?.key !== lectureKey() || byId('poll-question').value) return;
+  resetPollComposer();
+  byId('poll-question').value = kept.question;
+  byId('poll-options-list').replaceChildren();
+  [...kept.options, ''].forEach(option => addPollOptionField(option));
+  if (kept.options.length < 1) addPollOptionField();
+  byId('poll-allow-multiple').checked = kept.multiple;
+  byId('poll-concept').checked = kept.concept;
+  refreshCorrectChoices();
+  byId('poll-correct').value = kept.correct;
+  refreshConceptForm();
+  byId('poll-compose-form').classList.remove('hidden');
+}
+document.addEventListener('sc:lecture', returnPollDraft);
+byId('poll-compose-form')?.addEventListener('input', keepPollDraft);  // the projector page has no form
+
 function resetPollComposer() {
   byId('poll-question').value = '';
   byId('poll-allow-multiple').checked = false;
@@ -738,6 +769,7 @@ async function createSessionPollFromForm(event) {
   submit.disabled = true;
   try {
     const {poll_id} = await api(`/api/sessions/${currentSessionId}/polls`, {method: 'POST', json: body});
+    forgetPollDraft();
     resetPollComposer();
     togglePollComposer(false);
     await loadSessionPolls();

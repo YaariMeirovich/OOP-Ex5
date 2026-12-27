@@ -10,7 +10,7 @@ from pydantic import BaseModel, Field
 from backend.accounts import auth, limits
 from backend.core import invites, models
 from backend.core.common import lecturer_course, refuse, require, same_world, write_lock
-from backend.courses.courses import enroll
+from backend.courses.courses import enroll, show_in_live_lectures
 
 router = APIRouter(prefix="/api/courses", tags=["courses"])
 TRIES_PER_HOUR = 60  # wrong links, for one account
@@ -65,4 +65,6 @@ def join_by_link(body: LinkToken, user: auth.CurrentUser, db: auth.Db):
         if asked and asked.declined:
             refuse(403, "DECLINED", "Your request was declined. Please speak to your lecturer")
         joined = enroll(db, course, user.email, "Added to a course", "You have been enrolled in")
-        return {"course_id": course.course_id, "title": course.title, "description": course.description, "joined": joined}
+        answer = {"course_id": course.course_id, "title": course.title, "description": course.description, "joined": joined}
+    show_in_live_lectures(db, answer["course_id"])
+    return answer

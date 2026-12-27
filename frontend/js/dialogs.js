@@ -2,7 +2,9 @@
 
 /* ---- Dialogs: focus moves in, Tab stays inside, and closing returns to the button that opened it ---- */
 const dialogOpeners = new Map();  // a question can stand on another window, and each returns to its own button
+let openedAt = 0;
 function openDialog(id, focusId) {
+  openedAt = performance.now();
   dialogOpeners.set(id, document.activeElement);
   byId(id).classList.remove('hidden');
   byId(focusId).focus();
@@ -13,6 +15,10 @@ function closeDialog(id) {
   if (dialogOpeners.get(id)?.isConnected) dialogOpeners.get(id).focus();
   dialogOpeners.delete(id);
 }
+// The second press of a double press lands beside the window that the first one opened. It must not close it.
+document.addEventListener('click', event => {
+  if (event.target.matches?.('.join-overlay') && performance.now() - openedAt < 600) event.stopPropagation();
+}, true);
 document.addEventListener('keydown', event => {
   const dialog = event.key === 'Tab' && [...document.querySelectorAll('.join-overlay:not(.hidden)')].pop();
   if (!dialog) return;

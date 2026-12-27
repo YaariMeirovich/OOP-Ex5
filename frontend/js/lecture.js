@@ -206,10 +206,11 @@ async function refreshSessionStatus() {
     if (id !== currentSessionId) return;
     if (status.is_active !== currentSessionIsActive) {
       const writing = document.activeElement === byId('session-forum-input') && byId('session-forum-input').value.trim();
+      const hadSlides = SCLive.view().slideCount > 0;
       openSessionView(id, status.is_active);
       if (writing && !status.is_active) return showToast('The lecture has ended. You can still send your question.');
       if (!status.is_active) showToast(currentUser.role === 'lecturer' ? 'The lecture has ended.'
-        : 'The lecture has ended. The slides stay here.');
+        : hadSlides ? 'The lecture has ended. The slides stay here.' : 'The lecture has ended.');
       return;
     }
     if ((status.title || null) !== currentLectureTitle) setLectureTitle(status.title);

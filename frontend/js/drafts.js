@@ -290,7 +290,7 @@ const SCDrafts = (function () {
           await Promise.all([loadSessionPolls(), loadWaiting(session)]);
           goToNewPoll(poll_id);
           showToast('✓ Poll published to students');
-        } catch (error) { showToast(error.message, true); button.disabled = false; }
+        } catch (error) { showToast(error.message, true); button.disabled = false; loadWaiting(session); }  // maybe opened on another screen
       });
       row.append(userText('span', '', poll.question), button);
       return row;
@@ -298,6 +298,9 @@ const SCDrafts = (function () {
   }
 
   document.addEventListener('sc:course', ({detail}) => loadList(detail));
+  document.addEventListener('sc:state', ({detail: {state, prev}}) => {
+    if (staff() && prev && state.session_id === currentSessionId && state.polls.length !== prev.polls.length && !waiting.classList.contains('hidden')) loadWaiting(currentSessionId);
+  });
   document.addEventListener('sc:leave', () => waiting.classList.add('hidden'));
   document.addEventListener('sc:lecture', ({detail}) => { if (staff() && detail.isActive) loadWaiting(detail.sessionId); });
   return {create, open, rename, remove, start};

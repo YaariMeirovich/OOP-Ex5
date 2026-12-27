@@ -308,3 +308,10 @@ html:not(.studio) {
 .my-file + .my-result-top { margin-top: 14px; }
 .my-file small { font-size: 15px; overflow-wrap: anywhere; }
 .lecture-end .assignment-chip { margin: 0; white-space: nowrap; }
+
+/* The 8 digits of the attendance code are always seen whole: on a narrow phone the button goes under them */
+.checkin-code { flex-wrap: wrap; }
+.checkin-code .field-control { flex: 99 1 205px !important; }
+.checkin-code .btn { flex: 1 1 auto; }
+@media (max-width: 359px) { .checkin-controls .checkin-code .field-control { padding-inline: 8px; font-size: 22px !important; } }
+@media (hover: none) and (pointer: coarse) { .submit-paste { display: none; } }  /* nobody presses Ctrl+V on a phone */

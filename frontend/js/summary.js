@@ -119,9 +119,12 @@ byId('summary-editor').addEventListener('input', ({target}) => {
   keepSummaryDraft(lectureKey(), target.value, savedSummaryText);
 });
 
+let savingSummary = false;  // a second press while saving would meet its own text as somebody else's change
 async function saveSessionSummary() {
+  if (savingSummary) return;
   const editor = byId('summary-editor'), sent = editor.value, text = sent.trim(), key = lectureKey();
   const url = `/api/sessions/${currentSessionId}/summary`, stillHere = () => currentUser && key === lectureKey();
+  savingSummary = true;
   try {
     await api(url, {method: 'POST', json: {text, seen: savedSummaryText}});
     if (!stillHere()) return keepSummaryDraft(key, '', '');
@@ -140,7 +143,7 @@ async function saveSessionSummary() {
       }
     }
     showToast(error.message, true);
-  }
+  } finally { savingSummary = false; }
 }
 
 // One direction for the whole text, so a Hebrew line that starts with an English word keeps its order.

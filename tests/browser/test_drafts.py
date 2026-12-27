@@ -126,3 +126,46 @@ def test_a_poll_that_was_not_saved_is_never_lost(people):
     lecturer.click("#btn-start-draft")
     agree(lecturer)
     lecturer.wait_for_selector("#session-header.live")
+
+
+def test_a_double_press_does_not_close_the_question(people, classroom):
+    lecturer = classroom.lecturer
+    open_lecture(lecturer, classroom.id)
+    lecturer.evaluate("void endLecture()")
+    lecturer.wait_for_selector("#sure-overlay:not(.hidden)")
+    lecturer.evaluate("byId('sure-overlay').click()")  # the second press, beside the window
+    assert lecturer.is_visible("#sure-dialog")
+    lecturer.wait_for_timeout(650)
+    lecturer.evaluate("byId('sure-overlay').click()")
+    assert lecturer.is_hidden("#sure-dialog")
+
+
+def test_a_poll_that_is_written_in_class_survives_a_reload(classroom):
+    lecturer = classroom.lecturer
+    open_lecture(lecturer, classroom.id)
+    lecturer.evaluate("setSessionTab('polls')")
+    lecturer.click("#btn-create-poll")
+    lecturer.fill("#poll-question", "Which end?")
+    lecturer.locator(".poll-option-input").first.fill("Top")
+    lecturer.reload()
+    lecturer.wait_for_function("byId('poll-question').value === 'Which end?'")
+    assert lecturer.locator(".poll-option-input").first.input_value() == "Top"
+
+
+def test_a_student_who_joins_during_the_lecture_appears_at_once(classroom, server):
+    lecturer = classroom.lecturer
+    open_lecture(lecturer, classroom.id)
+    share = lecturer.locator("#checkin-share-text")
+    lecturer.wait_for_function("byId('checkin-share-text').textContent.includes('3 students')")
+    lecturer.request.post(f"{server.url}/api/courses/{COURSE}/students", data={"emails": ["outsider@example.com"]})
+    lecturer.wait_for_function("byId('checkin-share-text').textContent.includes('4 students')")
+    assert "4" in share.inner_text()
+
+
+def test_saving_the_summary_twice_is_not_a_conflict(classroom, api):
+    lecturer = classroom.lecturer
+    api(lecturer, "POST", f"/api/sessions/{classroom.id}/close", {"approve_mismatch": True})
+    lecturer.evaluate("id => openLecture(id)", classroom.id)
+    lecturer.wait_for_function("byId('ai-summary-text').textContent.includes('No summary') || byId('ai-summary-text').textContent.includes('no summary')")
+    lecturer.evaluate("byId('summary-editor').value = 'A stack'; saveSessionSummary(); saveSessionSummary();")
+    lecturer.wait_for_function("document.querySelector('#app-toast')?.textContent.includes('Summary saved')")

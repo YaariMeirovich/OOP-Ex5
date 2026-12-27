@@ -49,7 +49,7 @@ class Filters:
 
     def place(self, query):
         if self.unassigned:
-            return query.filter(models.ManagedAccount.institution_id.is_(None), models.User.email != access.super_admin())
+            return query.filter(accounts.no_place())
         return query if self.institution is None else query.filter(models.ManagedAccount.institution_id == self.institution)
 
     def apply(self, query):
@@ -85,14 +85,17 @@ def show(db, user_id: int) -> dict:
 
 @router.get("")
 def list_users(admin: Admin, db: auth.Db, filters: Annotated[Filters, Depends()], page: int = 1):
-    everybody = filters.place(accounts.people(db))
+    everybody = accounts.people(db)
+    if filters.institution is not None:
+        everybody = everybody.filter(models.ManagedAccount.institution_id == filters.institution)
     by_role = dict(everybody.with_entities(models.User.role, func.count()).group_by(models.User.role))
     found = filters.apply(accounts.people(db))
     total, page = found.count(), max(1, min(page, 1_000_000))
     return {"total": total, "page": page, "size": PAGE,
             "items": [view(row) for row in rows(found).offset((page - 1) * PAGE).limit(PAGE)],
             "counts": {"all": sum(by_role.values()), "student": by_role.get("student", 0), "lecturer": by_role.get("lecturer", 0),
-                       "disabled": everybody.filter(accounts.switched_off()).count()}}
+                       "disabled": everybody.filter(accounts.switched_off()).count(),
+                       **({} if filters.institution is not None else {"unassigned": everybody.filter(accounts.no_place()).count()})}}
 
 
 # ---- Rules for one account ----
@@ -141,8 +144,8 @@ def check_courses(db, user: models.User, institution_id: int):
     courses = (db.query(models.Course.course_id).filter_by(lecturer_email=user.email) if user.role == "lecturer"
                else db.query(models.StudentCourse.course_id).filter_by(student_email=user.email))
     if access.institutions_in(db, courses, but=user.email) - {institution_id}:
-        refuse(409, "OTHER_COURSES", "This person is in a course with people of another institution, so the institution "
-                                     "cannot change")
+        refuse(409, "OTHER_COURSES", f"{user.name} ({user.email}) is in a course with people of another institution, so "
+                                     "the institution cannot change")
 
 
 def assign(db, admin: str, user: models.User, institution: models.Institution | None) -> bool:

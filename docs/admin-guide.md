@@ -26,7 +26,7 @@ One administrator manages the institutions, lecturers and students of a SmartCla
 
 **9. מעבר בטוח לגישה מנוהלת.** במצב הזה רק מי ששייך למוסד פעיל יכול להיכנס, ולכן עושים את זה רק בסוף:
 1. בעמוד הראשי בודקים אם כתוב **משתמשים ללא מוסד**. לוחצים על **לרשימה**, מסמנים את האנשים ולוחצים על **שיוך למוסד**.
-2. כשאין יותר משתמשים כאלה, מוסיפים בשרת את ההגדרה `ADMIN_MANAGED_ACCESS=1`.
+2. כשאין יותר משתמשים כאלה, מוסיפים ב-Railway, תחת **Variables**, את המשתנה `ADMIN_MANAGED_ACCESS` עם הערך `1`.
 3. בודקים שמרצה אחד וסטודנט אחד מצליחים להיכנס. אם משהו לא עובד, מוחקים את ההגדרה והכול חוזר לקדמותו.
 
 </div>
@@ -36,7 +36,7 @@ One administrator manages the institutions, lecturers and students of a SmartCla
 | Variable | Value | Meaning |
 |---|---|---|
 | `SUPER_ADMIN_EMAIL` | One email address | The only administrator. Empty or not a real address: the portal is closed, everything else works, and the log has a warning without the address |
-| `SUPER_ADMIN_NAME` | Optional, for example a first name | Only for the greeting on the first page |
+| `SUPER_ADMIN_NAME` | Optional, for example a first name | Only for the greeting on the first page. `Hebrew name\|English name` greets in both languages |
 | `ADMIN_MANAGED_ACCESS` | Empty or `1` | `1`: only accounts that belong to an active institution can sign in |
 
 The administrator needs working email codes: `BREVO_API_KEY` (or another [mail service](running.md#environment-variables)) and `EMAIL_FROM`.
@@ -72,6 +72,7 @@ The first rule that fits decides.
 
 ## Turning it on safely (Railway)
 
+0. **Keep a copy** of the volume if your Railway plan offers **Backups** in the settings of the volume, as before every larger update.
 1. **Deploy** with `SUPER_ADMIN_EMAIL` set and **without** `ADMIN_MANAGED_ACCESS`. For everybody else nothing changes.
 2. **Sign in** as the administrator with the code from the email.
 3. **Look at the existing accounts:** Users → Not assigned.
@@ -111,4 +112,4 @@ Automated tests use invented people and a simulated mail service, so these steps
 - **A stranger who knows the administrator's address can ask for codes in its name.** After 30 codes in a day the site sends no more to it until the next day, and the daily limit of the whole site can also be used up. A session that is open keeps working. A restart of the service clears the first counter. Wrong guesses from another place do not cancel the administrator's code.
 - An institution or a person cannot be deleted, only disabled.
 - The portal does not show grades, submissions or lectures, and the administrator cannot act as somebody else.
-- The activity log has no search and is not deleted automatically.
+- The activity log does not show who made the change, because there is one administrator (the database keeps the address). It has no search and is not deleted automatically.

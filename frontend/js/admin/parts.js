@@ -12,7 +12,11 @@ Admin.api = async (path, {method = 'GET', json, form} = {}) => {
   catch (e) { throw new Error('Unable to reach SmartClass. Please try again.'); }
   if (response.ok) return response.headers.get('content-type')?.includes('json') ? response.json() : response;
   const {detail} = await response.json().catch(() => ({}));
-  if (response.status === 401 || response.status === 403) { location.replace('/'); return new Promise(() => {}); }
+  if (response.status === 401 || response.status === 403) {
+    if (document.querySelector('dialog[open]')) throw new Error('Your sign-in ended. Sign in again in another tab, then come back and press the button once more');  // nothing that was typed is lost
+    location.replace('/');  // the sign-in page says why: see restoreAdmin() in sign-in.js
+    return new Promise(() => {});
+  }
   const text = typeof detail === 'string' ? detail : detail?.message;
   throw Object.assign(new Error(text || (response.status >= 500 ? 'Something went wrong on the server. Please try again.'
     : 'Please check what you entered and try again.')), {code: detail?.code});
@@ -54,7 +58,7 @@ Admin.el = (tag, options = {}, ...children) => {
   return node;
 };
 Admin.button = (text, {icon, kind = '', label, ...options} = {}) =>
-  Admin.el('button', {type: 'button', class: `btn ${kind}`, 'aria-label': label, ...options}, icon && Admin.icon(icon), Admin.el('span', {}, text));
+  Admin.el('button', {type: 'button', class: `btn ${kind}`, 'aria-label': label, title: kind.startsWith('row') && text, ...options}, icon && Admin.icon(icon), Admin.el('span', {}, text));
 Admin.name = (text, tag = 'span', className = '') => userText(tag, className, text);  // never translated
 Admin.email = text => { const node = userText('span', 'email', text); node.dir = 'ltr'; return node; };
 Admin.date = value => value ? new Date(value).toLocaleDateString(pageLocale(), {day: 'numeric', month: 'short', year: 'numeric'}) : '';

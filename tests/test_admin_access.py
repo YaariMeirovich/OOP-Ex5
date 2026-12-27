@@ -371,7 +371,7 @@ def test_people_of_two_institutions_do_not_share_a_course(app, admin, db):
     refused = admin.patch(f"/api/admin/users/{same}", json={"institution_id": haifa})
     assert refused.json()["detail"]["code"] == "OTHER_COURSES"
     assert admin.post("/api/admin/users/assign", json={"users": [find(admin, STUDENT)["id"], same], "institution_id": haifa}
-                      ).status_code == 409
+                      ).json()["detail"]["message"].startswith("Noa Levi (same@uni.example.org) is in a course")
     assert find(admin, STUDENT)["institution"] is None  # all of them or nobody
     limits._recent.clear()
 

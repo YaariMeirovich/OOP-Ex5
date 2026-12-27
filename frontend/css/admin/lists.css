@@ -42,6 +42,8 @@ td.person { line-height: 1.35; }
 td.person > * { display: block; width: fit-content; }
 td.person .email { overflow-wrap: anywhere; color: var(--soft); font-size: 14px; }
 td.place { min-width: 120px; }
+.move { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 4px 6px; }
+.move svg { width: 14px; height: 14px; color: var(--soft); }
 td.date { white-space: nowrap; color: var(--soft); }
 .row-link { display: inline-flex; flex-direction: column; align-items: flex-start; justify-content: center; min-height: 36px; padding: 0; border: 0; background: none; color: var(--ink); text-align: start; text-decoration: none; }
 .row-link strong { font-weight: 600; }

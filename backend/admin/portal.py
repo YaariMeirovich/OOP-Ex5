@@ -34,8 +34,7 @@ def overview(admin: Admin, db: auth.Db):
     return {"institutions": institutions.get(True, 0), "inactive_institutions": institutions.get(False, 0),
             "lecturers": by_role.get("lecturer", 0), "students": by_role.get("student", 0), "people": sum(by_role.values()),
             "disabled": accounts.people(db).filter(accounts.switched_off()).count(),
-            "unassigned": accounts.people(db).filter(models.ManagedAccount.institution_id.is_(None),
-                                                     models.User.email != access.super_admin()).count(),
+            "unassigned": accounts.people(db).filter(accounts.no_place()).count(),
             "managed_access": config.managed_access()}
 
 

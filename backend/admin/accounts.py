@@ -17,6 +17,11 @@ def people(db: Session):
             .filter(~User.email.endswith(invites.DOMAIN)))
 
 
+def no_place():
+    """People that the administrator still has to assign. The administrator needs no institution."""
+    return and_(Managed.institution_id.is_(None), User.email != access.super_admin())
+
+
 def switched_off():
     """This person was disabled: here, or by the membership files before the portal managed the account."""
     return and_(User.email != access.super_admin(),

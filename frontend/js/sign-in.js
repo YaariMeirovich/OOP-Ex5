@@ -135,7 +135,7 @@ async function useInvite() {
 // The session cookie survives a page reload; the login board stays hidden until the server answers.
 // localStorage only remembers that someone signed in here, so a first visit does not ask (and get a 401) for nothing.
 async function restoreSession() {
-  try { if (!localStorage.getItem('smartclass-signed-in')) return; } catch (e) {}
+  try { if (!localStorage.getItem('smartclass-signed-in')) return localStorage.getItem('smartclass-admin') && restoreAdmin(); } catch (e) {}
   document.body.classList.add('restoring');
   try {
     const {page, place, who} = history.state || {}, lecture = sessionStorage.getItem('smartclass-lecture'), fromLink = Boolean(pendingCheckin || pendingJoin);
@@ -149,6 +149,17 @@ async function restoreSession() {
     else setLoginMessage('Unable to reach SmartClass. Please try again.', true);
   }
   finally { document.body.classList.remove('restoring'); }
+}
+
+// The administrator was here before. The mark in localStorage opens nothing: the server decides again.
+async function restoreAdmin() {
+  document.body.classList.add('restoring');
+  const answer = await fetch('/api/admin/me', {cache: 'no-store'}).catch(() => null);
+  if (answer?.ok) return location.replace('/admin');
+  document.body.classList.remove('restoring');
+  if (!answer) return;
+  localStorage.removeItem('smartclass-admin');
+  setLoginMessage('Your session ended. Sign in again to continue.', true);
 }
 
 async function requestOtp() {
@@ -229,7 +240,7 @@ function enterApp(user, reloaded = false) {
   }
   lastUser = user.email;
   currentUser = user;
-  try { localStorage.setItem('smartclass-signed-in', '1'); localStorage.setItem('smartclass-account', user.email); } catch (e) {}
+  try { localStorage.setItem('smartclass-signed-in', '1'); localStorage.setItem('smartclass-account', user.email); if (!user.administrator) localStorage.removeItem('smartclass-admin'); } catch (e) {}
   stopOtpTimer();
   showDemoCode(null);
   otpEmail = ''; otpResendAt = 0;

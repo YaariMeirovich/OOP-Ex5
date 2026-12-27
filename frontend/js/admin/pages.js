@@ -8,9 +8,12 @@
   const head = (title, about, ...actions) => el('header', {class: 'page-head'}, el('div', {}, title, about && el('p', {class: 'page-about'}, about)), el('div', {class: 'page-actions'}, ...actions));
   const h1 = text => el('h1', {}, text);
 
+  /* SUPER_ADMIN_NAME can hold two names, "Hebrew|English" */
+  const myName = () => { const names = Admin.me.name.split('|'); return (document.documentElement.lang === 'he' ? names[0] : names.at(-1)).trim(); };
+
   /* ---- Overview ---- */
   async function overview() {
-    const name = Admin.me.name;
+    const name = myName();
     const title = name ? el('h1', {}, el('span', {}, 'Welcome,'), ' ', Admin.name(name)) : h1('Welcome');
     const cards = [['institutions', 'Active institutions'], ['lecturers', 'Active lecturers'], ['students', 'Active students'], ['people', 'Total active users']]
       .map(([key, text]) => [key, Admin.fixed('–', 'figure'), text]);
@@ -80,7 +83,9 @@
     if (action === 'user_edited') return CHANGED[detail] || '';
     if (action === 'csv_imported') return `Users added: ${detail}`;
     if (action === 'institution_deactivated' || action === 'institution_reactivated') return `Users of the institution: ${detail}`;
-    return detail && Admin.name(detail);
+    if (!detail) return '';
+    const [before, after] = detail.split(' → ').map(name => name === '-' ? el('span', {class: 'none'}, 'Not assigned') : Admin.name(name));
+    return el('span', {class: 'move'}, before, Admin.icon('next', true), el('span', {class: 'unseen'}, 'changed to'), after);
   }
   async function activity() {
     const list = Admin.list({
@@ -99,6 +104,7 @@
     [/^\/admin\/users\/?$/, people, 'users'], [/^\/admin\/activity\/?$/, activity, 'activity']];
   function show() {
     turn++;
+    byId('who-name').textContent = myName();
     const [pattern, open, name] = ROUTES.find(([route]) => route.test(location.pathname)) || ROUTES[0];
     document.querySelectorAll('.side nav a').forEach(link => { if (link.dataset.page === name) link.setAttribute('aria-current', 'page'); else link.removeAttribute('aria-current'); });
     return open(location.pathname.match(pattern)?.[1]);
@@ -114,6 +120,7 @@
     const was = document.body.classList.contains('menu');
     document.body.classList.toggle('menu', open);
     byId('shade').hidden = !open;
+    page.inert = open;
     byId('menu-open').setAttribute('aria-expanded', String(open));
     if (open) byId('side').querySelector('a').focus(); else if (was) byId('menu-open').focus();
   }
@@ -130,7 +137,7 @@
   document.querySelectorAll('.lang-toggle').forEach(button => button.addEventListener('click', () => { SC_I18N.toggle(); show(); }));  // drawn again: dates have words
   byId('sign-out').addEventListener('click', async () => {
     try { await api('/logout', {method: 'POST'}); } catch (error) { return Admin.toast(error.message, true); }
-    try { localStorage.removeItem('smartclass-signed-in'); } catch (e) {}
+    try { ['smartclass-signed-in', 'smartclass-admin'].forEach(name => localStorage.removeItem(name)); } catch (e) {}
     location.replace('/');
   });
   byId('workspace').addEventListener('click', async () => {
@@ -144,7 +151,7 @@
       document.body.classList.remove('opening');
       return page.replaceChildren(el('div', {class: 'message'}, el('strong', {}, error.message), Admin.button('Try again', {icon: 'refresh', onclick: () => location.reload()})));
     }
-    byId('who-name').textContent = Admin.me.name;
+    try { localStorage.setItem('smartclass-admin', '1'); } catch (e) {}
     byId('who-email').textContent = Admin.me.email;
     byId('workspace').hidden = !Admin.me.workspace;
     document.body.classList.remove('opening');

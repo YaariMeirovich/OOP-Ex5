@@ -244,3 +244,44 @@ def test_people_from_before_the_portal_get_an_institution_together(site, visit):
     press(page, "Save")
     expect(page.locator("#page")).to_contain_text("Everybody belongs to an institution")
     assert page.request.get(site.url + "/api/admin/institutions").json()["items"][0]["people"] == count
+
+
+def test_a_sign_in_that_ends_loses_nothing(site, visit):
+    page = visit()
+    enter(site, page, ADMIN)
+    page.wait_for_url("**/admin")
+    page.request.post(site.url + "/api/admin/institutions", data={"name": "Ariel University"})
+    page.goto(site.url)  # whoever is still signed in goes straight to the portal
+    page.wait_for_url("**/admin")
+    press(page.locator(".page-actions"), "Add user")
+    add_user(page, "Noa Levi", NOA)
+    cookies = page.context.cookies(site.url + "/api/admin/me")
+    page.context.clear_cookies()
+    press(page, "Save")
+    expect(page.locator(".problem")).to_contain_text("Your sign-in ended")
+    expect(page.locator("#field-name")).to_have_value("Noa Levi")
+    page.context.add_cookies(cookies)  # signed in again
+    press(page, "Save")
+    expect(page.locator("#toast")).to_contain_text("The user was added")
+    page.context.clear_cookies()
+    page.locator(".side nav a", has_text="Users").click()
+    page.wait_for_url(site.url + "/")
+    expect(page.locator("#login-msg")).to_contain_text("Your session ended")
+    page.reload()
+    expect(page.locator("#login-msg")).to_have_text("")
+
+
+def test_enabling_a_person_of_a_disabled_institution_says_the_truth(site, visit):
+    page = visit()
+    enter(site, page, ADMIN)
+    page.wait_for_url("**/admin")
+    place = page.request.post(site.url + "/api/admin/institutions", data={"name": "Ariel University"}).json()["id"]
+    page.request.post(site.url + "/api/admin/users", data={
+        "name": "Noa Levi", "email": NOA, "role": "student", "institution_id": place, "active": False})
+    page.request.post(f"{site.url}/api/admin/institutions/{place}/deactivate")
+    page.goto(site.url + "/admin/users?tab=unassigned")
+    expect(page.locator("[data-tab=disabled] .count")).to_have_text("1")
+    page.click("[data-tab=disabled]")
+    row(page, NOA).get_by_role("button", name="Reactivate").click()
+    press(page, "Reactivate user")
+    expect(page.locator("#toast")).to_contain_text("its institution is disabled")

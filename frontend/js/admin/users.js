@@ -54,14 +54,16 @@ Admin.users = (() => {
   const face = user => el('div', {class: 'who-line'}, Admin.name(user.name, 'strong'), Admin.email(user.email));
   function toggle(user, done) {
     const off = user.state !== 'disabled', send = async () => {
-      await Admin.api(`/users/${user.id}/${off ? 'deactivate' : 'reactivate'}`, {method: 'POST'});
-      Admin.toast(off ? '✓ The user was disabled' : '✓ The user is active again');
+      const {state} = await Admin.api(`/users/${user.id}/${off ? 'deactivate' : 'reactivate'}`, {method: 'POST'});
+      if (state === 'institution_off') Admin.toast('The account is on, but its institution is disabled, so the user cannot sign in yet', true);
+      else if (state === 'no_institution') Admin.toast('The account is on, but it has no institution, so the user cannot sign in yet', true);
+      else Admin.toast(off ? '✓ The user was disabled' : '✓ The user is active again');
       done();
     };
     if (off) Admin.confirm({title: 'Disable this user?', who: face(user), yes: 'Disable user', action: send,
       lines: ['The user is signed out at once and cannot sign in. Courses, attendance, grades and every other record stay, and you can reactivate the user at any time.']});
     else Admin.confirm({title: 'Reactivate this user?', who: face(user), yes: 'Reactivate user', danger: false, action: send,
-      lines: ['The user can sign in again, with the same courses and records.']});
+      lines: ['Courses, attendance, grades and every other record are as they were.']});
   }
 
   async function show(person, done) {
@@ -110,7 +112,7 @@ Admin.users = (() => {
         : [el('strong', {}, tab === 'lecturer' ? 'No lecturers yet' : tab === 'student' ? 'No students yet' : 'No users yet'), ...(institution && !institution.active ? [] : [el('p', {}, 'Add people one by one, or import a CSV file.'),
           Admin.button('Add user', {icon: 'plus', kind: 'main', onclick: () => addHere()})])],
       onLoad: ({counts}) => {
-        tabs.forEach(button => { if (button.dataset.tab in counts && tab !== 'unassigned') button.querySelector('.count').textContent = counts[button.dataset.tab]; });
+        tabs.forEach(button => { if (button.dataset.tab in counts) button.querySelector('.count').textContent = counts[button.dataset.tab]; });
         drawChosen();
       },
     });

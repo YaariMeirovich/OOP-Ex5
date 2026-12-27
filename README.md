@@ -176,7 +176,7 @@ No activation is needed. On macOS and Linux write `.venv/bin/python` instead.
 
 [GitHub Actions](.github/workflows/tests.yml) is configured to run the API tests, the browser tests in all three looks and the load test, and to build the Docker image, on every push to `main`. Tests never call email, Gemini or Zoom.
 
-The results, the bugs we found and the demo script are in the [Testing Strategy](docs/testing-strategy.md#results). In short: all tests pass on our computer and on GitHub, in all three looks.
+The results, the bugs we found and the demo script are in the [Testing Strategy](docs/testing-strategy.md#results). In short: they pass in all three looks, except one browser test that sometimes fails and is described there.
 
 ## Known limits
 

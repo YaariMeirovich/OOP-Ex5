@@ -137,8 +137,9 @@ The scores did not simply rise, because every round looked at other pages. The d
 ## Results
 | Check | Result |
 |---|---|
-| Unit and API tests | 563 passed on Linux with Python 3.13. The one test that needs LibreOffice runs only where it is installed |
-| Browser tests | 143 passed in each look: light, future and classic |
+| Unit and API tests | 719 passed on 27 December on Linux with Python 3.14. 616 of them are from before the admin portal, and none was weakened. The one test that needs LibreOffice runs only where it is installed |
+| Browser tests | 27 December: 198 of 198 passed in the light and the future look, and 197 of 198 in the classic look. `test_after_class_the_desk_opens_at_its_top` sometimes ends a few pixels from the top of the page. It fails now and then in the version before the admin portal too, and we did not repair it yet |
+| Admin portal with a real code on the live site | **Not done yet.** The mail service in the tests is simulated, and all the people are invented. The [checklist](admin-guide.md#check-by-hand-after-a-deployment) is for the first real sign-in |
 | Private routes checked for permissions | Found automatically, so a new route cannot be forgotten |
 | GitHub Actions | Every push to `main` runs the unit and API tests with LibreOffice, the browser tests in the three looks, the load test, and builds and starts the Docker image. [See the runs](https://github.com/YaariMeirovich/OOP-Ex5/actions) |
 | The public site | On 25 December we uploaded slides, a syllabus and homework with test accounts on the real site, handed in a file and deleted it all again |

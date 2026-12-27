@@ -233,7 +233,7 @@
       <form id="assignment-create-form" class="assignment-studio-body" onsubmit="createCourseAssignment(event)">
         <div class="assignment-form-grid">
           <div class="assignment-field"><label for="new-assignment-title">Assignment title *</label><input id="new-assignment-title" class="field-control" maxlength="200" placeholder="e.g. Data structures · Exercise 3" required /></div>
-          <div class="assignment-field"><label for="new-assignment-date">Due date *</label><input id="new-assignment-date" class="field-control" type="date" required /></div>
+          <div class="due-fields"><div class="assignment-field"><label for="new-assignment-date">Due date *</label><input id="new-assignment-date" class="field-control" type="date" required /></div><div class="assignment-field"><label for="new-assignment-hour">Hour *</label><input id="new-assignment-hour" class="field-control" type="time" value="23:59" required /></div></div>
           <div class="assignment-field full"><label for="new-assignment-description">Instructions *</label><textarea id="new-assignment-description" class="field-control" rows="4" placeholder="What should students do and hand in?"></textarea></div>
           <div class="assignment-field full"><label for="new-assignment-brief">Assignment file (optional)</label><label class="assignment-upload" for="new-assignment-brief"><span class="upload-icon">↥</span><span><strong>Choose your assignment document</strong><small id="assignment-brief-name">PDF, Word, ZIP or source file · up to 50 MB</small></span><input id="new-assignment-brief" type="file" accept=".pdf,.docx,.txt,.md,.zip,.py,.java,.js,.html,.json,.cpp" onchange="updateAssignmentBriefName()" /></label></div>
           <div class="assignment-field full"><label for="new-assignment-rubric">How the grade is made (optional)</label><textarea id="new-assignment-rubric" class="field-control" rows="3" placeholder="Correctness: 60%
@@ -537,8 +537,7 @@ Documentation: 15%"></textarea><span class="hint needs-ai">The AI suggests feedb
       <form id="edit-assignment-form" onsubmit="saveEditedAssignment(event)">
         <label for="edit-assignment-title">TITLE</label>
         <input id="edit-assignment-title" maxlength="200" required>
-        <label for="edit-assignment-date">DUE DATE</label>
-        <input id="edit-assignment-date" type="date" required>
+        <div class="due-fields"><div><label for="edit-assignment-date">DUE DATE</label><input id="edit-assignment-date" type="date" required></div><div><label for="edit-assignment-hour">HOUR</label><input id="edit-assignment-hour" type="time" required></div></div>
         <label for="edit-assignment-description">INSTRUCTIONS</label>
         <textarea id="edit-assignment-description" dir="auto" rows="4"></textarea>
         <label for="edit-assignment-rubric">EVALUATION RUBRIC (OPTIONAL)</label>

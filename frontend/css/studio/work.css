@@ -124,7 +124,6 @@ html[dir="rtl"] .sub-grade { border-radius: 0 0 var(--sheet) 28px; }
 .revision-request { margin: 10px 0 14px; }
 .revision-toggle { display: inline-flex; align-items: center; gap: 12px; min-height: 46px; font-weight: 600; cursor: pointer; }
 .revision-fields { display: grid; gap: 8px; padding: 4px 0 8px; }
-.revision-fields input[type="date"] { max-width: 230px; }
 .versions { margin: 6px 0 12px; }
 .versions-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
 .versions-cols > div { min-width: 0; padding: 14px 16px; border-radius: var(--sheet); background: var(--mist-2); }

@@ -5,9 +5,10 @@ The AI only advises. A student sees neither the review nor the grade before the 
 and grading by hand always works without AI.
 """
 import json
+import re
 import zlib
 from contextlib import asynccontextmanager
-from datetime import date
+from datetime import datetime, time
 from difflib import SequenceMatcher
 from pathlib import Path
 from typing import Annotated
@@ -93,8 +94,23 @@ def open_revision(submission: models.Submission) -> dict | None:
     return submission.revision if submission.final_grade_approved else None
 
 
+def due_moment(due: str) -> tuple[datetime, bool]:
+    """The only place that reads a due date. ValueError for any other text.
+
+    "2027-01-03T21:59Z" is a moment in UTC. "2027-01-03", from before there was an hour, lasts until the end of that day
+    where the reader is. The second value says whether it is such a day."""
+    if re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}", due):
+        return datetime.combine(datetime.strptime(due, "%Y-%m-%d"), time.max), True
+    if not re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}Z", due):
+        raise ValueError("Use YYYY-MM-DDTHH:MMZ or YYYY-MM-DD")
+    moment = datetime.strptime(due, "%Y-%m-%dT%H:%MZ")
+    if not 1 < moment.year < 9999:
+        raise ValueError("No time zone can show this year")
+    return moment, False
+
+
 def due_date(submission: models.Submission) -> str:
-    """The date this version was due: that of the revision it answers, or of the assignment."""
+    """When this version was due, as due_moment reads it: the date of the revision it answers, or of the assignment."""
     asked = submission.history[-1]["revision"] if submission.history else None
     return (asked or {}).get("due_date") or submission.assignment.due_date
 
@@ -131,12 +147,11 @@ def student_view(submission: models.Submission) -> dict:
 def assignment_fields(form) -> dict:
     title = uploads.form_text(form, "title", 200, "The title")
     require(title, 400, "Enter a title")
-    due_date = uploads.form_text(form, "due_date", 10, "The due date")
+    due_date = uploads.form_text(form, "due_date", 20, "The due date")
     try:
-        valid = date.fromisoformat(due_date).isoformat() == due_date
+        due_moment(due_date)
     except ValueError:
-        valid = False
-    require(valid, 400, "Due date must be YYYY-MM-DD")
+        raise HTTPException(400, "Enter a real due date and hour")
     return {"title": title, "due_date": due_date,
             "description": uploads.form_text(form, "description", 20000, "The instructions"),
             "rubric": uploads.form_text(form, "rubric", 5000, "The rubric")}
@@ -171,6 +186,7 @@ def save_assignment(form, db: Session, user: models.User, course_id: str | None 
         notify(db, course_members(db, assignment.course_id), assignment.course_id,
                "new_assignment" if created else "assignment_updated",
                "New assignment published" if created else "Assignment updated",
+               # The server does not know the reader's time zone: the browser turns this moment into a local hour.
                assignment.title if created else f"{assignment.title} · due {assignment.due_date}",
                "assignment", assignment.id)
         answer = {"message": "Assignment published" if created else "Assignment updated",
@@ -203,7 +219,7 @@ async def upload_form(request: Request, max_files: int):
 
 @router.post("/courses/{course_id}/assignments", max_body_size=uploads.MAX_BODY)
 async def create_assignment(course_id: str, request: Request, user: auth.CurrentUser, db: auth.Db):
-    """Multipart: title, due_date, description, rubric, file (optional)."""
+    """Multipart: title, due_date (a moment in UTC, 2027-01-03T21:59Z), description, rubric, file (optional)."""
     await run_in_threadpool(allow, db, lecturer_course, course_id, user)
     async with upload_form(request, 1) as form:
         return await run_in_threadpool(save_assignment, form, db, user, course_id=course_id)
@@ -461,8 +477,8 @@ class Revision(BaseModel):
     @field_validator("due_date")
     @classmethod
     def real_date(cls, value):
-        if value is not None and date.fromisoformat(value).isoformat() != value:
-            raise ValueError("Use YYYY-MM-DD")
+        if value is not None:
+            due_moment(value)
         return value
 
 

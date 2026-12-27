@@ -53,7 +53,7 @@ Object.assign((window.SC_HE = window.SC_HE || {}), {
   [/^The due date has passed, so your work will be marked as late\. (.*)$/, (m, rest) => `מועד ההגשה עבר, ולכן ההגשה תסומן כמאוחרת. ${SC_I18N.t(rest)}`],
   [/^Revision due · (.+)$/, (m, date) => `הגשת התיקון עד · ${SC_I18N.day(date)}`],
   [/^Revision due: (.+)$/, (m, date) => `הגשת התיקון עד: ${SC_I18N.day(date)}`],
-  [/^Revision due (\S+)\. (.*)$/, (m, date, rest) => `הגשת התיקון עד ${SC_I18N.day(date)}. ${SC_I18N.t(rest)}`],
+  [/^Revision due (.+?)\. (.*)$/, (m, date, rest) => `הגשת התיקון עד ${SC_I18N.day(date)}. ${SC_I18N.t(rest)}`],
   [/^Original due date · (.+)$/, (m, date) => `תאריך ההגשה המקורי · ${SC_I18N.day(date)}`],
   [/^Original due date: (.+)$/, (m, date) => `תאריך ההגשה המקורי: ${SC_I18N.day(date)}`],
 );

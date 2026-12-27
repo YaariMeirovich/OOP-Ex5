@@ -17,8 +17,8 @@ function assignmentTile(assignment, {inCourse = true} = {}) {
   tile.type = 'button';
   words.append(userText('strong', 'course-assignment-title', assignment.title));
   if (!inCourse) words.append(userText('small', 'tile-course', assignment.course_title));
-  const due = mine?.revision_due || assignment.due_date, asked = mine?.revision && !mine.revision_due;
-  words.append(makeNode('small', 'course-assignment-due', mine?.revision_due ? `Revision due: ${due}` : `${asked ? 'Original due date' : 'Due'}: ${due}`));
+  const due = dueOf(assignment), when = dueText(due), asked = mine?.revision && !mine.revision_due;
+  words.append(makeNode('small', 'course-assignment-due', mine?.revision_due ? `Revision due: ${when}` : `${asked ? 'Original due date' : 'Due'}: ${when}`));
   if (needsWork(assignment)) words.append(...timeLeft(due));
   words.append(...(assignment.progress ? progressChips(assignment.progress) : [myState(mine)]));
   tile.append(words, Object.assign(makeNode('span', 'tile-chevron', '›'), {ariaHidden: 'true'}));
@@ -38,18 +38,18 @@ function progressChips({students, submitted, waiting}) {
   return [chip('done', `${submitted} of ${students} submitted`), ...(waiting ? [chip('todo', waiting === 1 ? '1 waits for a grade' : `${waiting} wait for a grade`)] : [])];
 }
 // Something is still expected from this student. For the lecturer: the assignment is still open.
-const needsWork = ({progress, my_submission: mine, due_date}) => (progress ? due_date >= today() : !mine || mine.revision);
+const needsWork = ({progress, my_submission: mine, due_date}) => (progress ? !isPast(due_date) : !mine || mine.revision);
 function timeLeft(due) {
-  const days = Math.round((new Date(`${due}T12:00`) - new Date(`${today()}T12:00`)) / 86400000);
+  const days = Math.round((new Date(`${localDate(dueMoment(due))}T12:00`) - new Date(`${today()}T12:00`)) / 86400000);
   if (days > 14) return [];
-  return [makeNode('small', `tile-left${days < 2 ? ' is-soon' : ''}`, days < 0 ? 'The due date has passed' : days === 0 ? 'Today' : days === 1 ? 'Tomorrow' : `${days} days left`)];
+  return [makeNode('small', `tile-left${days < 2 ? ' is-soon' : ''}`, isPast(due) ? 'The due date has passed' : days === 0 ? 'Today' : days === 1 ? 'Tomorrow' : `${days} days left`)];
 }
 
 /* The home page: what is still open in all my courses, the nearest date first. Finished work stays inside its course. */
 function showWorkAtHome(assignments) {
-  const open = assignments.filter(row => needsWork(row) || row.due_date >= today() || row.progress?.waiting)
-    .sort((a, b) => (a.due_date < today()) - (b.due_date < today()) || a.due_date.localeCompare(b.due_date));
-  const list = byId('home-work-list'), signature = JSON.stringify([open, today()]);
+  const open = assignments.filter(row => needsWork(row) || !isPast(row.due_date) || row.progress?.waiting)
+    .sort((a, b) => isPast(a.due_date) - isPast(b.due_date) || dueMoment(a.due_date) - dueMoment(b.due_date));
+  const list = byId('home-work-list'), signature = workSignature(open);
   byId('home-work').classList.toggle('hidden', !open.length);
   if (list.dataset.signature === signature) return;
   list.dataset.signature = signature;
@@ -92,7 +92,7 @@ async function loadAssignmentsForCourse() {
   try {
     const assignments = await api(`/api/courses/${encodeURIComponent(courseId)}/assignments`);
     if (courseId !== currentCourseId) return;
-    const signature = JSON.stringify(assignments);
+    const signature = workSignature(assignments);
     if (container.dataset.signature === signature) return;  // redraw only on a real change, so focus is kept
     container.dataset.signature = signature;
     container.replaceChildren();
@@ -106,14 +106,31 @@ async function loadAssignmentsForCourse() {
 
 const localDate = moment => moment.toLocaleDateString('en-CA');  // YYYY-MM-DD, like the date field
 function today() { return localDate(new Date()); }
-const isLate = submission => localDate(new Date(submission.submitted_at)) > submission.due_date;
+
+/* The only place that reads and writes a due date. "2027-01-03T21:59Z" is a moment in UTC and is shown in the time zone of
+   the reader. "2027-01-03", from before there was an hour, lasts until the end of that day and is shown without an hour. */
+const LAST_HOUR = '23:59';
+const dueMoment = due => new Date(due.length === 10 ? `${due}T23:59:59.999` : due);
+const localHour = moment => `${String(moment.getHours()).padStart(2, '0')}:${String(moment.getMinutes()).padStart(2, '0')}`;
+const dueText = due => (due.length === 10 ? due : `${localDate(dueMoment(due))} at ${localHour(dueMoment(due))}`);
+const isPast = due => new Date() > dueMoment(due);
+const isLate = submission => new Date(submission.submitted_at) > dueMoment(submission.due_date);
+const dueOf = assignment => assignment.my_submission?.revision_due || assignment.due_date;
+// The tiles change with the clock too: "Tomorrow", "Today", "The due date has passed".
+const workSignature = rows => JSON.stringify([rows, today(), rows.map(row => isPast(dueOf(row)))]);
+// What the two fields of a form say, as the server keeps it. A date that does not exist stays as typed, and the server refuses it.
+function dueFrom(date, hour) {
+  const moment = new Date(`${date}T${hour || LAST_HOUR}`);
+  return isNaN(moment) ? date : `${moment.toISOString().slice(0, 16)}Z`;
+}
+const dueFields = due => (due ? {date: localDate(dueMoment(due)), hour: localHour(dueMoment(due))} : {date: '', hour: LAST_HOUR});
 
 function openCreateAssignmentUI(force = null) {
   const panel = byId('assignment-studio');
   const open = force === null ? panel.classList.contains('hidden') : Boolean(force);
   panel.classList.toggle('hidden', !open);
   if (open) {
-    if (!byId('new-assignment-date').value) byId('new-assignment-date').value = new Date(Date.now()+7*86400000).toISOString().slice(0,10);
+    if (!byId('new-assignment-date').value) byId('new-assignment-date').value = localDate(new Date(Date.now()+7*86400000));
     panel.scrollIntoView({behavior:'smooth',block:'start'});
     byId('new-assignment-title').focus({preventScroll:true});
   }
@@ -129,14 +146,14 @@ async function createCourseAssignment(event) {
   const title = byId('new-assignment-title').value.trim();
   const description = byId('new-assignment-description').value.trim();
   const rubric = byId('new-assignment-rubric').value.trim();
-  const dueDate = byId('new-assignment-date').value;
+  const date = byId('new-assignment-date').value, dueDate = date && dueFrom(date, byId('new-assignment-hour').value);
   const file = byId('new-assignment-brief').files[0];
   const status = byId('assignment-create-feedback');
   if (!title || !dueDate || (!description && !file)) {
     status.textContent = 'Enter a title, due date, and either instructions or an assignment document.';
     return;
   }
-  if (dueDate < today() && !await sure('This due date has passed, so every submission will be late. Publish anyway?', 'Publish assignment')) return;
+  if (isPast(dueDate) && !await sure('This due date has passed, so every submission will be late. Publish anyway?', 'Publish assignment')) return;
   const body = new FormData();
   body.append('title',title);
   body.append('description',description);
@@ -194,8 +211,8 @@ function showDueDates() {
   if (!original) return;
   const mine = mySubmission && mySubmission.assignmentId === currentAssignmentId ? mySubmission : null;
   const revision = (askedRevision(mine) || {}).due_date;
-  byId('assignment-due').textContent = revision ? `Revision due: ${revision}` : `Due: ${original}`;
-  byId('assignment-original-due').textContent = revision ? `Original due date · ${original}` : '';
+  byId('assignment-due').textContent = revision ? `Revision due: ${dueText(revision)}` : `Due: ${dueText(original)}`;
+  byId('assignment-original-due').textContent = revision ? `Original due date · ${dueText(original)}` : '';
   byId('assignment-original-due').classList.toggle('hidden', !revision);
 }
 
@@ -362,7 +379,7 @@ function displayMySubmission(data) {
   if (data.revision) {
     const card = el('section', 'revision-card'), list = el('ul', 'revision-list');
     card.append(reviewTitle('Your lecturer asks for a revision'));
-    if (data.revision.due_date) card.append(el('p', 'revision-due', `Revision due: ${data.revision.due_date}`));
+    if (data.revision.due_date) card.append(el('p', 'revision-due', `Revision due: ${dueText(data.revision.due_date)}`));
     data.revision.items.forEach(item => {
       const li = el('li'), mark = el('span', 'revision-mark', '○'); mark.setAttribute('aria-hidden', 'true');
       li.append(mark, el('span', '', item.text, true)); list.appendChild(li);
@@ -378,7 +395,9 @@ function openEditAssignment() {
   const d = currentAssignmentDetails;
   if (!d) return showToast('Assignment details are still loading. Try again in a moment.', true);
   byId('edit-assignment-title').value = d.title || '';
-  byId('edit-assignment-date').value = d.due_date || '';
+  const due = dueFields(d.due_date);
+  byId('edit-assignment-date').value = due.date;
+  byId('edit-assignment-hour').value = due.hour;
   byId('edit-assignment-description').value = d.description || '';
   byId('edit-assignment-rubric').value = d.rubric || '';
   byId('edit-assignment-file').value = '';
@@ -397,7 +416,7 @@ async function saveEditedAssignment(event) {
   const error = byId('edit-assignment-error');
   const body = new FormData();
   body.append('title', byId('edit-assignment-title').value.trim());
-  body.append('due_date', byId('edit-assignment-date').value);
+  body.append('due_date', dueFrom(byId('edit-assignment-date').value, byId('edit-assignment-hour').value));
   body.append('description', byId('edit-assignment-description').value.trim());
   body.append('rubric', byId('edit-assignment-rubric').value.trim());
   body.append('remove_file', byId('edit-assignment-remove-file').checked);
@@ -454,7 +473,7 @@ function openSubmitPopup(meta = null) {
   const mine = mySubmission && mySubmission.assignmentId === m.id ? mySubmission : null;
   const revision = askedRevision(mine);
   const due = (revision && revision.due_date) || m.due_date;
-  byId('submit-popup-meta').textContent = (due ? `${revision && revision.due_date ? 'Revision due' : 'Due'} ${due}. ` : '') + (due && due < today() ? 'The due date has passed, so your work will be marked as late. ' : '') + (serverFeatures.gemini
+  byId('submit-popup-meta').textContent = (due ? `${revision && revision.due_date ? 'Revision due' : 'Due'} ${dueText(due)}. ` : '') + (due && isPast(due) ? 'The due date has passed, so your work will be marked as late. ' : '') + (serverFeatures.gemini
     ? 'Add your files. The AI reviews your work right after you submit.' : 'Add your files. Your lecturer reviews your work.');
   const keepsGrade = gradeStays(mine);
   byId('submit-replace-note').classList.toggle('hidden', !m.submitted);
@@ -721,11 +740,11 @@ const revisionDrafts = new Map();   // submission id -> what the lecturer typed;
 function revisionRequest(sub, review, gradeInput) {
   const key = `${currentUser.email}/${sub.id}`;
   const feedback = sub.feedback || '';
-  const saved = sub.revision ? {on: true, feedback, text: sub.revision.items.map(i => i.text).join('\n'), due: sub.revision.due_date || ''}
-    : {on: false, feedback, text: ((review && review.improvements) || []).slice(0, 3).map(i => i.replace(/\s+/g, ' ').slice(0, 300)).join('\n'), due: ''};
+  const saved = sub.revision ? {on: true, feedback, text: sub.revision.items.map(i => i.text).join('\n'), due: dueFields(sub.revision.due_date)}
+    : {on: false, feedback, text: ((review && review.improvements) || []).slice(0, 3).map(i => i.replace(/\s+/g, ' ').slice(0, 300)).join('\n'), due: dueFields()};
   let draft = revisionDrafts.get(key) || saved;
   // After a resubmission the lecturer decides again; only the typed texts are kept.
-  if (draft !== saved && draft.version !== sub.version) draft = {on: false, text: draft.text, due: '', feedback: draft.feedback};
+  if (draft !== saved && draft.version !== sub.version) draft = {on: false, text: draft.text, due: dueFields(), feedback: draft.feedback};
   const wordsLabel = el('label', 'field-label', 'Feedback for the student (optional)'), words = el('textarea', 'field-control');
   words.rows = 3; words.dir = 'auto'; words.maxLength = 3000; words.id = `feedback-${sub.id}`; wordsLabel.htmlFor = words.id; words.value = draft.feedback;
   const node = el('div', 'revision-request'), toggle = el('label', 'revision-toggle'), box = el('input'), fields = el('div', 'revision-fields');
@@ -734,16 +753,19 @@ function revisionRequest(sub, review, gradeInput) {
   const itemsLabel = el('label', 'field-label', 'What to improve: one item per line, up to 5'), items = el('textarea', 'field-control');
   items.rows = 3; items.dir = 'auto'; items.id = `revision-items-${sub.id}`; itemsLabel.htmlFor = items.id; items.value = draft.text;
   const dueLabel = el('label', 'field-label', 'Revision due date (optional)'), due = el('input', 'field-control');
-  due.type = 'date'; due.id = `revision-due-${sub.id}`; dueLabel.htmlFor = due.id; due.value = draft.due;
-  fields.append(itemsLabel, items, dueLabel, due);
+  due.type = 'date'; due.id = `revision-due-${sub.id}`; dueLabel.htmlFor = due.id; due.value = draft.due.date;
+  const hourLabel = el('label', 'field-label', 'Hour'), hour = el('input', 'field-control'), when = el('div', 'due-fields');
+  hour.type = 'time'; hour.id = `revision-hour-${sub.id}`; hourLabel.htmlFor = hour.id; hour.value = draft.due.hour;
+  [[dueLabel, due], [hourLabel, hour]].forEach(pair => { const part = el('div'); part.append(...pair); when.append(part); });
+  fields.append(itemsLabel, items, when);
   const show = () => fields.classList.toggle('hidden', !box.checked);
   if (draft.grade !== undefined) gradeInput.value = draft.grade;
-  const remember = () => { revisionDrafts.set(key, {on: box.checked, feedback: words.value, text: items.value, due: due.value, grade: gradeInput.value, version: sub.version}); show(); };
-  [box, words, items, due, gradeInput].forEach(input => input.addEventListener('input', remember));
+  const remember = () => { revisionDrafts.set(key, {on: box.checked, feedback: words.value, text: items.value, due: {date: due.value, hour: hour.value}, grade: gradeInput.value, version: sub.version}); show(); };
+  [box, words, items, due, hour, gradeInput].forEach(input => input.addEventListener('input', remember));
   show();
   node.append(wordsLabel, words, el('p', 'cmp-note', 'Only this student sees it, after you approve the grade.'), toggle, fields);
   return {node, feedback: () => words.value, focus: () => items.focus(), forget: () => revisionDrafts.delete(key),
-    value: () => box.checked ? {items: items.value.split('\n').map(x => x.trim()).filter(Boolean), due_date: due.value || null} : null};
+    value: () => box.checked ? {items: items.value.split('\n').map(x => x.trim()).filter(Boolean), due_date: due.value ? dueFrom(due.value, hour.value) : null} : null};
 }
 
 function versionsPanel(sub) {

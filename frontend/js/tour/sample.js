@@ -60,7 +60,7 @@ window.SCSample = (() => {
   const CLASS = 20, LOST = {1: 1, 2: 5, 3: 3};  // how many students marked every slide
   let begun = true, came = 0, voted = 0, checkIn = true, counted = null, approved = false, polling = true;
 
-  const homework = () => ({id: 1, title: TEXT.homework, description: TEXT.task, due_date: day(6), has_reference: false, my_submission: null, course_id: COURSE, course_title: TEXT.course});
+  const homework = () => ({id: 1, title: TEXT.homework, description: TEXT.task, due_date: dueFrom(day(6), LAST_HOUR), has_reference: false, my_submission: null, course_id: COURSE, course_title: TEXT.course});
   const lecture = id => ({id, number: id, course_id: COURSE, title: id === LECTURE ? TEXT.lecture : TEXT.earlier, is_active: id === LECTURE && live, has_summary: id === EARLIER || !live,
     started_at: id === LECTURE ? started : ago(7 * 1440), ended_at: id === LECTURE && live ? null : ago(id === LECTURE ? 1 : 7 * 1440 - 90)});
   const votes = () => staff ? [Math.round(voted * .3), voted - Math.round(voted * .3)] : OTHERS.map((count, index) => count + (vote === index ? 1 : 0));

@@ -3,6 +3,7 @@ import io
 import json
 import re
 import zipfile
+from datetime import datetime
 from pathlib import Path
 
 import openpyxl
@@ -46,6 +47,10 @@ def gemini(monkeypatch):
     monkeypatch.setattr(ai, "generate", fake.generate)
     monkeypatch.setattr(review.time, "sleep", lambda seconds: None)
     return fake
+
+
+BAD_MOMENTS = ["2027-02-30", "2027-02-30T10:00Z", "2027-01-03T24:00Z", "2027-01-03T21:60Z", "2027-01-03T21:59", "2027-01-03 21:59Z",
+               "2027-01-03T21:59+02", "2027-1-3T21:59Z", "2027-W01-1", "0000-01-01T10:00Z", "9999-12-31T23:59Z", "٢٠٢٧-01-03"]
 
 
 def create(client, files=None, course=COURSE, **fields):
@@ -131,7 +136,7 @@ def test_unknown_ids(lecturer):
         assert lecturer.get(url).status_code == 404
 
 
-@pytest.mark.parametrize("fields", [{"due_date": "31/12/2026"}, {"due_date": "20261231"}, {"title": "  "},
+@pytest.mark.parametrize("fields", [{"due_date": "31/12/2026"}, {"due_date": "20261231"}, *({"due_date": due} for due in BAD_MOMENTS), {"title": "  "},
                                     {"title": "x" * 201}, {"description": " "}, {"rubric": "x" * 5001}])
 def test_bad_assignment_is_refused(lecturer, fields):
     assert create(lecturer, **fields).status_code == 400
@@ -617,7 +622,8 @@ def test_withdrawn_request_does_not_drop_the_note_silently(lecturer, student, as
 
 
 @pytest.mark.parametrize("revision", [{"items": []}, {"items": ["x"] * 6}, {"items": [" "]}, {"items": ["x" * 301]},
-                                      {"items": ["x"], "due_date": "10/01/2027"}, {"items": ["x"], "due_date": ""}])
+                                      {"items": ["x"], "due_date": "10/01/2027"}, {"items": ["x"], "due_date": ""},
+                                      *({"items": ["x"], "due_date": due} for due in BAD_MOMENTS)])
 def test_bad_revision_requests(lecturer, student, assignment, revision):
     assert grade(lecturer, submitted(student, assignment), revision=revision).status_code == 422
     assert mine(student, assignment)["final_grade_approved"] is False
@@ -751,6 +757,36 @@ def test_the_grades_file_has_every_student(student, lecturer, assignment):
     grade(lecturer, 1, 90)
     assert rows()[STUDENT][2] == "Grade approved" and rows()[STUDENT][5] == 90
     assert rows()[STUDENT2][2:] == ("Not submitted", None, None, None) and rows("he")[STUDENT2][2] == "לא הוגש"
+
+
+@pytest.mark.parametrize("due,offset,sent,late", [
+    ("2027-01-03T21:59Z", 120, "2027-01-03 21:58:59", "No"), ("2027-01-03T21:59Z", 120, "2027-01-03 21:59:00", "No"),
+    ("2027-01-03T21:59Z", 120, "2027-01-03 21:59:01", "Yes"), ("2027-01-03T21:59Z", -300, "2027-01-03 21:59:01", "Yes"),
+    # Without an hour, as before: until the end of the day of the lecturer.
+    ("2027-01-03", 120, "2027-01-03 21:59:59", "No"), ("2027-01-03", 120, "2027-01-03 22:00:00", "Yes"),
+    ("2027-01-03", 0, "2027-01-03 23:59:59", "No"), ("2027-01-03", -300, "2027-01-04 04:59:59", "No")])
+def test_late_is_after_the_exact_moment(student, lecturer, assignment, due, offset, sent, late):
+    submit(student, assignment)
+    with SessionLocal.begin() as db:
+        db.get(models.Assignment, assignment).due_date = due
+        db.query(models.Submission).one().submitted_at = datetime.fromisoformat(sent)
+    url = f"/api/assignments/{assignment}/grades-report?utc_offset={offset}"
+    book = openpyxl.load_workbook(io.BytesIO(lecturer.get(url).content))
+    assert {row[1]: row[4] for row in book.worksheets[0].iter_rows(values_only=True)}[STUDENT] == late
+
+
+def test_the_due_hour_is_kept_and_named_with_its_time_zone(student, lecturer, assignment):
+    form = {"title": "Ex1", "description": "Do it", "due_date": "2027-01-03T21:59Z"}
+    assert lecturer.patch(f"/api/assignments/{assignment}", data=form, files={"none": ("", b"")}).status_code == 200
+    assert student.get(f"/api/assignments/{assignment}").json()["due_date"] == student.get("/api/assignments").json()[0]["due_date"] == form["due_date"]
+    # The server does not know where the reader is, so it sends the moment and never an hour that looks local.
+    assert "Ex1 · due 2027-01-03T21:59Z" in [note["message"] for note in student.get("/api/notifications").json()["items"]]
+
+    def about(query):
+        book = openpyxl.load_workbook(io.BytesIO(lecturer.get(f"/api/assignments/{assignment}/grades-report?{query}").content))
+        return [*book.worksheets[1].iter_rows(values_only=True)][-1]
+    assert about("utc_offset=120") == ("Due date (UTC+02:00)", "2027-01-03 23:59")
+    assert about("utc_offset=180&language=he") == ("מועד הגשה (UTC+03:00)", "2027-01-04 00:59")
 
 
 def test_the_home_page_lists_the_assignments_of_all_my_courses(student, lecturer, outsider, assignment):

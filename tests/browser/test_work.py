@@ -251,6 +251,53 @@ def test_late_work_and_changed_homework_are_shown(people, api, server):
     student.wait_for_selector(".late-note", state="detached")
 
 
+def test_the_due_hour_is_the_same_moment_in_every_time_zone(people, api, server):
+    lecturer = people("lecturer@example.com", zone="Asia/Jerusalem")
+    here, abroad = (people(email, phone=True, hebrew=True, zone=zone) for email, zone in (
+        ("student@example.com", "Asia/Jerusalem"), ("student2@example.com", "America/New_York")))
+    lecturer.evaluate("id => openCourseView(id)", COURSE)
+    lecturer.click("#course-tabs [data-go=work]")
+    lecturer.click("#btn-create-assignment")
+    assert lecturer.input_value("#new-assignment-hour") == "23:59"
+    lecturer.fill("#new-assignment-title", "Stack")
+    lecturer.fill("#new-assignment-description", "Write a stack")
+    lecturer.fill("#new-assignment-date", "2030-01-03")
+    lecturer.click("#assignment-publish-button")
+    lecturer.wait_for_selector(".course-assignment-due:has-text('Due: 2030-01-03 at 23:59')")
+    row = api(lecturer, "GET", "/api/assignments")[0]
+    assert row["due_date"] == "2030-01-03T21:59Z"
+    for page, text in ((here, "3.1.2030 בשעה 23:59"), (abroad, "3.1.2030 בשעה 16:59")):
+        page.evaluate("refreshCurrentView(true)")
+        page.wait_for_selector(f"#home-work-list .course-assignment-due:text-is('להגשה עד: {text}')")
+        page.evaluate("id => openAssignmentView(id, 'Stack')", row["id"])
+        page.wait_for_selector(f"#assignment-due:text-is('להגשה עד: {text}')")
+        page.click("#open-submit-popup")
+        page.wait_for_selector(f"#submit-popup-meta:has-text('להגשה עד {text}.')")
+        assert sideways(page) <= 0
+    # The edit form shows the same hour. A minute that has just passed is late at once, although the day is not over.
+    lecturer.evaluate("id => openAssignmentView(id, 'Stack')", row["id"])
+    lecturer.wait_for_selector("#assignment-due:has-text('23:59')")
+    lecturer.evaluate("openEditAssignment()")
+    assert (lecturer.input_value("#edit-assignment-date"), lecturer.input_value("#edit-assignment-hour")) == ("2030-01-03", "23:59")
+    date, hour = lecturer.evaluate("(d => [localDate(d), localHour(d)])(new Date(Date.now() - 60000))")
+    lecturer.fill("#edit-assignment-date", date)
+    lecturer.fill("#edit-assignment-hour", hour)
+    lecturer.click("#edit-assignment-save")
+    lecturer.wait_for_selector(f"#assignment-due:has-text('Due: {date} at {hour}')")
+    here.reload()
+    here.wait_for_selector("#dashboard-section:not(.hidden), #assignment-view-section:not(.hidden)")
+    here.evaluate("loadNotifications()")
+    here.wait_for_function("hour => document.querySelector('#notification-items').textContent.includes(`בשעה ${hour}`)", arg=hour)
+    here.evaluate("id => openAssignmentView(id, 'Stack')", row["id"])
+    here.wait_for_selector(f"#assignment-due:has-text('{hour}')")
+    here.click("#open-submit-popup")
+    here.wait_for_selector("#submit-popup-meta:has-text('ההגשה תסומן כמאוחרת')")
+    here.set_input_files("#student-file-upload", upload("stack.py", FIRST))
+    here.click("#submit-assignment-button")
+    here.wait_for_selector(".late-note")
+    lecturer.wait_for_selector(".sub-late")
+
+
 def test_typed_text_waits_for_its_owner_only(people, api, classroom):
     lecturer = classroom.lecturer
     api(lecturer, "POST", f"/api/sessions/{classroom.id}/close", {})  # the summary is written after class

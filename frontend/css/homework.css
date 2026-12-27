@@ -50,7 +50,6 @@ html[dir="rtl"] .pending-files .file-name { text-align: right; }
 .revision-toggle { display: inline-flex; align-items: center; gap: 10px; min-height: 40px; color: var(--ink-2); font-size: 14.5px; font-weight: 600; cursor: pointer; }
 .revision-toggle input { width: 20px; height: 20px; accent-color: var(--marker-edge); }
 .revision-fields { display: grid; gap: 6px; padding: 4px 0 8px; }
-.revision-fields input[type="date"] { max-width: 220px; }
 .versions { margin: 4px 0 12px; padding: 2px 14px 10px; border: 1px solid var(--rule); border-radius: 10px; }
 .versions:not([open]) { padding-bottom: 2px; }
 .versions-answer a { display: inline-block; margin-top: 10px; font-size: 14px; font-weight: 600; overflow-wrap: anywhere; }

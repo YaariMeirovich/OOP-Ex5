@@ -13,7 +13,7 @@ from backend.classroom import exceptions
 from backend.classroom.attendance import check_in_count, enrolled_now
 from backend.core.common import (find_course, Language, lecture_for_lecturer, lecture_title, lecturer_course, refuse,
                                  require)
-from backend.services.excel import EXCEL, excel_file, safe_cell
+from backend.services.excel import EXCEL, excel_file, safe_cell, zone_name
 from backend.services.report_words import in_language, UserText
 
 router = APIRouter(tags=["lectures and attendance"])
@@ -37,11 +37,6 @@ def title_cell(lecture, before: str = "") -> str:
 def local_time(moment, offset: int) -> str:
     """The database keeps UTC. offset is minutes east of UTC, sent by the lecturer's browser."""
     return f"{moment + timedelta(minutes=offset):%Y-%m-%d %H:%M:%S}"
-
-
-def zone_name(offset: int) -> str:
-    hours, minutes = divmod(abs(offset), 60)
-    return f"UTC{'-' if offset < 0 else '+'}{hours:02d}:{minutes:02d}" if offset else "UTC"
 
 
 def added_text(lecture, row, offset: int) -> str:

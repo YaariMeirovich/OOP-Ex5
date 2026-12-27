@@ -1,6 +1,6 @@
 """Where the homework stands: the lists of assignments, and for the lecturer who submitted, who did not, and what waits for a grade."""
 from collections import defaultdict
-from datetime import timedelta
+from datetime import datetime, timedelta
 from typing import Annotated
 
 from fastapi import APIRouter, Query, Response
@@ -9,8 +9,8 @@ from sqlalchemy.orm import Session
 from backend.accounts import auth
 from backend.core import models
 from backend.core.common import Language, course_members, member_course
-from backend.homework.assignments import assignment_for_lecturer, due_date, open_revision
-from backend.services.excel import EXCEL, excel_file, safe_cell
+from backend.homework.assignments import assignment_for_lecturer, due_date, due_moment, open_revision
+from backend.services.excel import EXCEL, excel_file, safe_cell, zone_name
 
 router = APIRouter(prefix="/api", tags=["homework"])
 
@@ -92,6 +92,19 @@ def assignment_progress(assignment_id: int, user: auth.CurrentUser, db: auth.Db)
                                                     key=lambda row: (row["name"] or row["email"]).lower())}
 
 
+def is_late(submitted_at: datetime, due: str, utc_offset: int) -> bool:
+    """After the due moment. A due date without an hour ends with the day of the lecturer (utc_offset: minutes east of UTC)."""
+    moment, whole_day = due_moment(due)
+    return submitted_at + timedelta(minutes=utc_offset if whole_day else 0) > moment
+
+
+def due_row(due: str, utc_offset: int) -> list[str]:
+    moment, whole_day = due_moment(due)
+    if whole_day:
+        return ["Due date", due]
+    return [f"Due date ({zone_name(utc_offset)})", f"{moment + timedelta(minutes=utc_offset):%Y-%m-%d %H:%M}"]
+
+
 def state_of(submission: models.Submission | None) -> str:
     if not submission:
         return "Not submitted"
@@ -113,11 +126,11 @@ def grades_report(assignment_id: int, user: auth.CurrentUser, db: auth.Db,
         cells = [safe_cell(names[email]), safe_cell(email), state_of(row)]
         if row:
             sent, grade = f"{row.submitted_at + timedelta(minutes=utc_offset):%Y-%m-%d %H:%M}", grade_now(row)
-            cells += [sent, "Yes" if sent[:10] > due_date(row) else "No", int(grade) if grade else ""]
+            cells += [sent, "Yes" if is_late(row.submitted_at, due_date(row), utc_offset) else "No", int(grade) if grade else ""]
         rows.append(cells)
     rows.sort(key=lambda row: (row[0] or row[1]).lower())
     head = ["Student Name", "Institutional Email", "Status", "Submitted at", "Late", "Grade"]
     about = [["Detail", "Value"], ["Assignment", safe_cell(assignment.title)], ["Course", safe_cell(assignment.course.title)],
-             ["Due date", assignment.due_date]]
+             due_row(assignment.due_date, utc_offset)]
     return Response(excel_file([("Grades", [head, *rows], (28, 34, 24, 20, 10, 10)), ("Assignment", about, (24, 44))], language),
                     media_type=EXCEL, headers={"Content-Disposition": f'attachment; filename="grades_assignment_{assignment_id}.xlsx"'})

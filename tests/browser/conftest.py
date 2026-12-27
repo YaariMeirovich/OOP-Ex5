@@ -103,9 +103,9 @@ def people(chromium, server):
     """people(email, phone=, hebrew=) opens a signed-in page. Any JavaScript error fails the test."""
     contexts, problems = [], []
 
-    def make(email=None, phone=False, hebrew=False, path="/", tour=False):
+    def make(email=None, phone=False, hebrew=False, path="/", tour=False, zone=None):
         context = chromium.new_context(viewport={"width": 375, "height": 780} if phone else {"width": 1300, "height": 850},
-                                       locale="en-US", accept_downloads=True)
+                                       locale="en-US", accept_downloads=True, timezone_id=zone)
         contexts.append(context)
         # Only this server: the fonts and anything else outside the computer are not needed.
         context.route(re.compile(rf"^https?://(?!localhost:{server.port}|127\.0\.0\.1:{server.port})"),

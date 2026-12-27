@@ -47,6 +47,7 @@ HEBREW = {
 REASONS = {"Arrived late": "הגעה באיחור", "No working phone": "אין טלפון תקין"}
 PATTERNS = [
     (r"Check-in time \((.+)\)", lambda m: f"שעת הרישום ({m[1]})"),
+    (r"Due date \((.+)\)", lambda m: f"מועד הגשה ({m[1]})"),
     (r"Date \((.+)\)", lambda m: f"תאריך ({m[1]})"),
     (r"Approved at \((.+)\)", lambda m: f"מועד האישור ({m[1]})"),
     (r"(\S+ )?Lecture #(\d+)", lambda m: f"{m[1] or ''}הרצאה {m[2]}"),

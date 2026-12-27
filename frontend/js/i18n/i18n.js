@@ -50,7 +50,7 @@
     'Loading assignments…': 'טוענים מטלות…', 'No assignments have been posted yet.': 'עדיין לא פורסמו מטלות.',
     'Unable to load assignments.': 'המטלות לא נטענו.', 'Not submitted': 'לא הוגש', 'Submitted': 'הוגש', 'Submissions': 'הגשות',
     // ---- create / edit assignment
-    'Assignment title *': 'שם המטלה *', 'Due date *': 'תאריך הגשה *',
+    'Assignment title *': 'שם המטלה *', 'Due date *': 'תאריך הגשה *', 'Hour *': 'שעה *', 'Hour': 'שעה', 'HOUR': 'שעה',
     'Choose your assignment document': 'בחרו קובץ', 'PDF, Word, ZIP or source file · up to 50 MB': 'PDF, Word, ZIP או קובץ קוד · עד 50MB',
     'Publish assignment': 'פרסמו מטלה',
     '✕ Close': '✕ סגירה', 'Close': 'סגירה', 'e.g. Data structures · Exercise 3': 'לדוגמה: מבני נתונים · תרגיל 3',
@@ -255,7 +255,7 @@
     // ---- server messages: courses, assignments, summaries
     'Lecturer account required': 'נדרש חשבון מרצה', 'Student account required': 'נדרש חשבון סטודנט', 'Could not allocate a course ID': 'הקורס לא נוצר. נסו שוב',
     'Student is not enrolled in this course': 'הסטודנט לא בקורס הזה', 'Notification not found': 'ההתראה לא נמצאה',
-    'Submission not found': 'ההגשה לא נמצאה', 'Enter a title': 'הזינו שם', 'Due date must be YYYY-MM-DD': 'תאריך ההגשה לא תקין', 'The file is not available': 'הקובץ לא זמין',
+    'Submission not found': 'ההגשה לא נמצאה', 'Enter a title': 'הזינו שם', 'Enter a real due date and hour': 'הזינו תאריך ושעה תקינים להגשה', 'The file is not available': 'הקובץ לא זמין',
     'Provide readable assignment instructions or enter them as text': 'צרפו קובץ הנחיות קריא או כתבו את ההנחיות', 'Not permitted to download this submission': 'אין הרשאה להוריד את ההגשה הזאת',
     'This grade is already approved, so its review stays as it is': 'הציון כבר אושר, ולכן אי אפשר לשנות את המשוב', 'At least two readable submissions are required': 'צריך לפחות שתי הגשות שאפשר לקרוא',
     'Set GEMINI_API_KEY to enable real AI comparison': 'השוואת AI לא זמינה. צריך להגדיר GEMINI_API_KEY בשרת', 'A comparison is already being generated': 'ההשוואה כבר בהכנה',
@@ -291,7 +291,8 @@
     // ---- symbols that point in reading direction
     '→': '←', '←': '→',
   };
-  const day = date => date.replace(/^(\d{4})-0?(\d+)-0?(\d+)$/, '$3.$2.$1');  // 2027-01-09 is 9.1.2027 in Hebrew
+  // 2027-01-09 is 9.1.2027 in Hebrew, and "2027-01-09 at 23:59" also has its hour.
+  const day = date => date.replace(/^(\d{4})-0?(\d+)-0?(\d+)(?: at (\d\d:\d\d))?$/, (m, y, mo, d, hour) => `${d}.${mo}.${y}${hour ? ` בשעה ${hour}` : ''}`);
   const PATTERNS = [
     [/^(\d+) courses?$/, (m, n) => n === '1' ? 'קורס אחד' : `${n} קורסים`],
     [/^(\d+) live$/, (m, n) => n === '1' ? 'מתקיימת עכשיו' : `${n} מתקיימות עכשיו`],

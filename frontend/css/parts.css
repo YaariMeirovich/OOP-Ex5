@@ -327,3 +327,12 @@ html:not(.studio) {
 .checkin-code .btn { flex: 1 1 auto; }
 @media (max-width: 359px) { .checkin-controls .checkin-code .field-control { padding-inline: 8px; font-size: 22px !important; } }
 @media (hover: none) and (pointer: coarse) { .submit-paste { display: none; } }  /* nobody presses Ctrl+V on a phone */
+
+/* When homework is due: the date and the hour side by side, each under its own label. The widths leave room for "11:59 PM" */
+.due-fields { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 8px; align-self: start; }
+.due-fields > div { flex: 1 1 126px; min-width: 0; }
+.due-fields > div:first-child { flex: 1.2 1 146px; }
+.due-fields input:is([type="date"], [type="time"]) { width: 100%; max-width: none; padding-inline: 7px; }
+.revision-fields .due-fields { max-width: 420px; }
+.revision-fields .due-fields label { display: block; margin-bottom: 6px; }
+@media (min-width: 821px) { .assignment-form-grid { grid-template-columns: minmax(0, 1fr) minmax(290px, .5fr) !important; } }

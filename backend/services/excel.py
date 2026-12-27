@@ -11,6 +11,11 @@ from backend.services.report_words import UserText, hebrew, in_language
 EXCEL = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 
 
+def zone_name(offset: int) -> str:
+    hours, minutes = divmod(abs(offset), 60)
+    return f"UTC{'-' if offset < 0 else '+'}{hours:02d}:{minutes:02d}" if offset else "UTC"
+
+
 def safe_cell(text: str) -> str:
     """Excel runs text that starts with one of these characters as a formula. A leading ' keeps it text."""
     text = ILLEGAL_CHARACTERS_RE.sub("", text)

@@ -29,6 +29,37 @@ classDiagram
         +int issued
         +int attempts
     }
+    class Institution {
+        +int id
+        +str name
+        +str name_key
+        +str english_name
+        +str short_name
+        +bool active
+        +datetime created_at
+        +datetime updated_at
+    }
+    class ManagedAccount {
+        +int user_id
+        +int institution_id
+        +bool active
+        +datetime added_at
+        +datetime changed_at
+    }
+    class AdminSession {
+        +str digest
+        +str email
+        +int expires
+    }
+    class AdminAction {
+        +int id
+        +datetime at
+        +str actor
+        +str action
+        +int user_id
+        +int institution_id
+        +str detail
+    }
     class LoginSession {
         +str id
         +str email
@@ -308,6 +339,10 @@ classDiagram
         +bool is_concept
         +int correct_option
     }
+    User "1" -- "0..1" ManagedAccount : managed in the portal
+    Institution "0..1" -- "*" ManagedAccount : people
+    AdminAction "*" --> "0..1" User : about
+    AdminAction "*" --> "0..1" Institution : about
     Course "1" *-- "*" Session : sessions
     Course "1" *-- "*" LectureDraft : drafts
     LectureDraft "1" *-- "*" DraftPoll : polls
@@ -353,6 +388,8 @@ A filled diamond means "belongs to and is deleted with". A plain arrow is an opt
 |---|---|---|
 | `User` | email | One account for each person |
 | `Member` | email | A person from the membership files. Not active means no sign-in |
+| `ManagedAccount` | user | One institution for a person. No row: the portal never touched this account |
+| `Institution` | name_key | The name without case, spaces and signs, so the same institution is not added twice |
 | `MailCount` | day | One counter for the daily limit of emails |
 | `Course` | course_id | The ID that students type |
 | `StudentCourse`, `JoinRequest` | student, course | One enrollment and one request |
@@ -371,7 +408,8 @@ A filled diamond means "belongs to and is deleted with". A plain arrow is an opt
 | Area | Functions |
 |---|---|
 | Identity | `auth.identify`, `auth.current_user`, `roster.import_csv`, `mail.send_code`, `limits.count_and_check` |
-| Who may enter | `members.compare`, `members.apply`, `members.blocked`, `invites.is_open`, `sandbox.check_room` |
+| Who may enter | `access.blocked`, `access.may_join`, `members.compare`, `members.apply`, `invites.is_open`, `sandbox.check_room` |
+| Admin portal | `administrator.open_session`, `guard.require_admin`, `guard.record`, `users.assign`, `transfer.look`, `transfer.confirm` |
 | Permissions | `common.member_course`, `common.lecturer_course`, `common.lecture_for_member`, `common.lecture_for_lecturer` |
 | QR and attendance | `RotatingCode.at`, `RotatingCode.accepts`, `RoomCheck.status`, `Session.approve_attendance` |
 | Home, late, no phone | `exceptions.call_number`, `exceptions.receipt`, `exceptions.lecturer_view` |
@@ -455,6 +493,33 @@ sequenceDiagram
     else
         S->>D: apply everything in one transaction
         S->>S: close the open screens of removed people
+    end
+```
+
+### The administrator signs in and adds a person
+
+```mermaid
+sequenceDiagram
+    actor M as Administrator
+    participant A as auth.py
+    participant P as backend/admin
+    participant D as Database
+    actor S as New student
+    M->>A: email, then the code from the email
+    A->>D: check the code, as for everybody
+    A->>A: is this the address of SUPER_ADMIN_EMAIL?
+    A->>D: save a hash of a new secret, for 8 hours
+    A-->>M: a cookie that the browser sends only to /api/admin
+    M->>P: name, email, role, institution
+    P->>D: is there such a sign-in, and is it still the same administrator?
+    alt Not the administrator
+        P-->>M: 401 or 403
+    else
+        P->>D: one transaction: User, ManagedAccount and AdminAction
+        P-->>M: saved
+        S->>A: asks for a code and signs in
+        A->>D: access.blocked: is the person active, and the institution?
+        A-->>S: the courses page
     end
 ```
 

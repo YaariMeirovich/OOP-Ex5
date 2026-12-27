@@ -50,6 +50,14 @@ The same example course, with Hebrew names, texts and slides. The page opens in 
 
 For whoever tries the demo alone. [tools/demo_students.py](../tools/demo_students.py) signs in as the three students and uses the same requests and WebSocket as a phone. In every live lecture they check in, press "I'm lost" on slide 2, vote, finish tasks, and after class ask to go over slide 2. When a question has a correct answer, one of three is right in the first vote and all of them in the second. This is written in the program, so the numbers say nothing about real students. It works only inside the temporary demo and can be combined with `--language he`.
 
+## The demo with the admin portal
+
+```powershell
+.venv\Scripts\python manage.py demo --admin
+```
+
+Sign in as `admin@example.com` on the ordinary sign-in page. The people are the invented people of the demo.
+
 ## Demo mode and real services
 
 | Service | In the demo | For real use | Tested for real? |
@@ -95,6 +103,8 @@ student@example.com,Noa Student,CRS-101,Introduction to Computer Science,student
 | `BREVO_API_KEY` or `RESEND_API_KEY`, with `EMAIL_FROM` | Email codes over HTTPS with [Brevo](https://www.brevo.com) or [Resend](https://resend.com). Brevo is used first, then Resend, then SMTP |
 | `OPEN_STUDENT_SIGNUP` | `1` = an unknown email becomes a student after the correct code. Off by default: only people in the roster can sign in |
 | `EMAIL_DAILY_LIMIT` | Sign-in emails in one day (UTC). Default 200. New addresses can use at most half |
+| `SUPER_ADMIN_EMAIL`, `SUPER_ADMIN_NAME` | The address of the one administrator, who signs in with an email code and opens the [admin portal](admin-guide.md). The name is optional and only for the greeting. Empty = the portal is closed |
+| `ADMIN_MANAGED_ACCESS` | `1` = only people with an active institution in the portal can sign in. It is stronger than `OPEN_STUDENT_SIGNUP`, invitations and the membership files, and does not change the test accounts. [Assign everybody first](admin-guide.md#turning-it-on-safely-railway) |
 | `MEMBERS_SYNC_KEY` | Lets `manage.py members --site` update the people of this server. At least 32 random characters. Empty = off |
 | `SMARTCLASS_DATA_DIR` | Folder for the database, slides and homework files, with a `demo` and a `real` subfolder. Default `data` |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM` | Email with STARTTLS. Port 587 by default |
@@ -130,6 +140,8 @@ The repository deploys from its `Dockerfile`. In the service settings:
 | `LEARNER_INVITE_CODE` | Only without `PUBLIC_TEST_LEARNERS`: a different private code for the test students |
 | `BREVO_API_KEY`, `EMAIL_FROM` | For real email codes. `EMAIL_FROM` is the sender that Brevo verified, for example `SmartClass <you@example.com>` |
 | `OPEN_STUDENT_SIGNUP` | `1`: students can create their own account with a real email |
+| `SUPER_ADMIN_EMAIL` | The administrator's own email address. Needs the two mail variables |
+| `ADMIN_MANAGED_ACCESS` | Leave it out at first. `1` only after everybody has an institution: [the six steps](admin-guide.md#turning-it-on-safely-railway) |
 
 Create each code on your own computer: `python -c "import secrets; print(secrets.token_urlsafe(24))"`
 
@@ -141,7 +153,7 @@ Create each code on your own computer: `python -c "import secrets; print(secrets
 - Ten wrong invite codes from one address in ten minutes stop that address for a few minutes.
 - **The email form is always on the sign-in page.** Until a mail service is connected, its button answers that email codes are not connected yet. After you add `BREVO_API_KEY` and `EMAIL_FROM` and the server starts again, it sends codes by itself.
 - Railway blocks SMTP on its Hobby plan, so use Brevo or Resend there. In Brevo, verify one sender address and check **Security > Authorized IPs**: if unknown addresses are blocked, Railway's requests are refused. Without your own domain, Resend delivers only to the address of your own Resend account.
-- **Real lecturers and students come from the [membership files](../institution/README.md):** set `MEMBERS_SYNC_KEY` and run `python manage.py members apply --site https://your-app.up.railway.app` on your computer. Lecturers can only be added this way or with a roster.
+- **Real lecturers and students are added in the [admin portal](admin-guide.md).** Without it they come from the [membership files](../institution/README.md): set `MEMBERS_SYNC_KEY` and run `python manage.py members apply --site https://your-app.up.railway.app` on your computer. Lecturers can only be added in the portal, this way or with a roster.
 - **With `OPEN_STUDENT_SIGNUP=1`** an unknown email can also become a student. A new student is in no course: the student asks with the course ID, and the lecturer approves. Add lecturers to the file first, because an account keeps its role.
 - One email gets at most 10 codes a day from one address on the internet, and 30 in all. If an email does not arrive, the service log says "Sign-in email failed" with the provider's status, and never the address or the code.
 - Every deployment stops the old server first, so do not deploy in the middle of a lecture.

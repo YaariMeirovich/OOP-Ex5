@@ -25,6 +25,8 @@ We wrote these stories ourselves. They are not interviews with real lecturers or
 | 18 | lecturer | upload my syllabus and get a course page | I do not write it twice |
 | 19 | student | find the schedule, the grades and the books on one page | I do not search in old emails |
 | 20 | lecturer | paste the emails of my students | they join without a course code |
+| 21 | administrator | add a lecturer or a student from any computer or phone | they can sign in at once, without files and commands |
+| 22 | administrator | disable a person and bring them back | access ends today, and no grade is lost |
 
 ## 2. Use case diagram
 
@@ -34,7 +36,7 @@ The numbers inside the diagram belong to the diagram only. The written use cases
 flowchart LR
     L([Lecturer])
     V([Visitor])
-    A([Site manager])
+    A([Site manager / administrator])
     S([Student])
     M([Email server])
     AI([Gemini, optional])
@@ -60,12 +62,15 @@ flowchart LR
         UC17[Update the people]
         UC18[Prepare a lecture]
         UC19[Take the quick tour]
+        UC20[Manage institutions]
+        UC21[Manage lecturers and students]
+        UC22[Import and export people]
     end
 
     L --- UC1 & UC2 & UC4 & UC5 & UC6 & UC8 & UC9 & UC10 & UC12 & UC13 & UC14 & UC15 & UC18 & UC19
     S --- UC1 & UC2 & UC3 & UC5 & UC6 & UC7 & UC9 & UC10 & UC11 & UC12 & UC13 & UC14 & UC19
     V --- UC16
-    A --- UC17
+    A --- UC1 & UC17 & UC20 & UC21 & UC22
     UC1 --- M
     UC4 & UC8 & UC11 & UC12 & UC13 & UC14 --- AI
     UC14 & UC15 --- Z
@@ -209,6 +214,16 @@ flowchart LR
 
 **Other cases:** a lecture is live → the offer waits. A code is scanned → the tour closes and the check-in opens. The page is loaded again in the middle → the sample is gone and the offer returns. The choice is kept in the browser, so another device offers the tour once more.
 
+### UC-15: Manage the people of an institution
+**Actor:** administrator
+
+1. The administrator signs in on the ordinary page with an email code. The admin portal opens.
+2. They add an institution, or open one from the list.
+3. They press **Add user**, write a name and an email, choose lecturer or student, and save.
+4. The person signs in with an email code, at once.
+
+**Other cases:** many people → a CSV file, with a preview before anything is saved. Somebody leaves → **Disable**: they are signed out at once, and their work stays. The address already has an account → the page says so and changes nothing. The administrator also teaches → **My courses** opens that account.
+
 ## 4. Main software components
 
 ```mermaid
@@ -221,6 +236,7 @@ flowchart TB
         TOUR["Quick tour: tour/welcome.js, and sample.js, stops.js and guide.js inside its frame"]
         LOOP["After class: after-class.js, unclear.js, stuck.js, practice.js"]
         PROJ["Projector: projector.js"]
+        ADMINJS["Admin portal: admin.html, js/admin/"]
         SHARED["Shared by all pages: dom.js, dialogs.js, i18n/, studio.js (light look)"]
     end
 
@@ -228,6 +244,8 @@ flowchart TB
         AUTH["auth.py, limits.py: codes, session"]
         MAIL["mail.py: sends the codes"]
         PEOPLE["members.py, sync.py, roster.py: people of the institution"]
+        ACCESS["access.py: who may use the site, and institutions apart"]
+        ADMIN["admin/: institutions, users, CSV, activity log"]
         SAND["invites.py, sandbox.py: test accounts"]
         COMMON["common.py: permissions, transactions"]
         COURSE["courses.py: courses, joining, notifications"]
@@ -262,6 +280,8 @@ flowchart TB
     MEDIA & HW & PAGE --> FILES
     ATT & HW & STUDY --> FILE
     AUTH --> MAIL --> SMTP
+    AUTH & COURSE & PEOPLE & ADMIN --> ACCESS
+    ADMINJS --> ADMIN
     AI --> GEM
     MEDIA --> ZOOM
 ```
@@ -271,6 +291,10 @@ flowchart TB
 | **backend/accounts/auth.py** | Checks the code and creates the session. The only place that decides who the user is |
 | **backend/accounts/roster.py, backend/accounts/limits.py** | Imports the roster CSV. Counts events for all the limits |
 | **backend/services/mail.py** | Sends the codes with Brevo, Resend or SMTP |
+| **backend/core/access.py** | The one place that answers "may this person use the site" and "may this person join this course" |
+| **backend/accounts/administrator.py** | The separate session of the administrator |
+| **backend/admin/** | The admin portal. `guard.py`: the one permission check and the activity log. `institutions.py`, `users.py`, `transfer.py` (CSV), `portal.py` (first page, sign-out). `accounts.py`: the shared questions to the database |
+| **frontend/admin.html, frontend/js/admin/, frontend/css/admin/** | The pages of the portal, separate from the pages of the courses |
 | **backend/accounts/members.py, backend/accounts/sync.py** | Compares the membership files with the accounts, and applies the changes. Here or over HTTPS |
 | **backend/core/invites.py, backend/accounts/sandbox.py** | The fictional test accounts, and the limits on their amounts |
 | **backend/core/theme.py** | Which look the pages use |

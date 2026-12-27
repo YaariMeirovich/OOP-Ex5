@@ -1,5 +1,7 @@
 # People of the institution
 
+> **There is an easier way now:** the [admin portal](../docs/admin-guide.md) adds and disables people in the browser, without files. The files below keep working. The portal is stronger: a person who was added or changed there is left alone by these files, and `preview` lists such people separately. With `ADMIN_MANAGED_ACCESS=1` a person from the files must also get an institution in the portal.
+
 | File | Who |
 |---|---|
 | `lecturers.csv` | Everybody who may sign in as a lecturer |

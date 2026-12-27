@@ -5,6 +5,7 @@
 Your own data is never opened: everything lives in a new temporary folder that is deleted when you
 stop it with Ctrl+C.
 Add --theme future or --theme classic for another look, --language he for the same course in Hebrew, or --port 8080 for another port.
+Add --admin to open the admin portal too, with an invented administrator.
 Add --with-students to try it alone: three invented students check in, mark slide 2 as not clear, vote and ask."""
 import argparse
 import os
@@ -17,6 +18,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 COURSE = "CRS-101"
+ADMIN = "admin@example.com"
 STUDENTS = ["student@example.com", "student2@example.com", "student3@example.com"]
 
 
@@ -26,6 +28,7 @@ def main():
     parser.add_argument("--theme", choices=("light", "future", "classic"), default="light", help="the look")
     parser.add_argument("--language", choices=("en", "he"), default="en", help="the language of the example, and of the page at the first visit")
     parser.add_argument("--with-students", action="store_true", help="three invented students react to the lecturer, to try the demo alone")
+    parser.add_argument("--admin", action="store_true", help="also open the admin portal, for admin@example.com")
     parser.add_argument("--no-browser", action="store_true")
     options = parser.parse_args()
     if not 1024 <= options.port <= 65535:
@@ -35,6 +38,7 @@ def main():
             parser.error(f"port {options.port} is in use. Try: --port {options.port + 1}")
     with tempfile.TemporaryDirectory(prefix="smartclass-demo-", ignore_cleanup_errors=True) as folder:
         os.environ.update(DEMO="1", DEMO_USE_SERVICES="", DEMO_LANGUAGE=options.language, PUBLIC_URL="", SMARTCLASS_DATA_DIR=folder,
+                          SUPER_ADMIN_EMAIL=ADMIN if options.admin else "", SUPER_ADMIN_NAME="", ADMIN_MANAGED_ACCESS="",
                           JWT_SECRET=secrets.token_hex(32))
         os.chdir(ROOT)
         import uvicorn
@@ -55,7 +59,8 @@ def main():
         print(f"\n  SmartClass Live demo: {address}\n\n"
               "  Lecturer   lecturer@example.com\n"
               "  Students   student@example.com, student2@example.com, student3@example.com\n"
-              "             (use a private window or a second browser)\n\n"
+              "             (use a private window or a second browser)\n"
+              + (f"  Admin      {ADMIN}\n" if options.admin else "") + "\n"
               "  The code appears on the sign-in page. Everything is fictional and temporary.\n"
               "  Start: open the course and start a lecture.\n"
               "  Stop: Ctrl+C\n", flush=True)

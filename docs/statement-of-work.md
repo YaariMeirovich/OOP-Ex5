@@ -6,6 +6,7 @@ Turn our Ex2 website into one simple place for a lecture. Students check in, fol
 ## Scope
 **In scope:**
 - **Access:** one-time code by email, people from CSV files, joining by email or with a course code and lecturer approval
+- **Administration:** a portal for one administrator: institutions, lecturers, students, import and export, activity log
 - **Attend:** changing QR, headcount by the lecturer, approval, Excel / CSV report, optional estimate from 1–3 photos of the same room, and students at home, late or without a phone, decided by the lecturer
 - **Follow:** slides on every phone, moved only by the lecturer, that stay after class, questions per slide, polls, projector window, reconnect
 - **What was not understood:** "I'm lost" on a slide with a note, and after class the slides and topics that were hard
@@ -21,6 +22,7 @@ Turn our Ex2 website into one simple place for a lecture. Students check in, fol
 - Face recognition or any identification from photos
 - Ranking, scoring or tracking individual students
 - Several servers or a large database
+- More than one administrator, deleting people, and acting as another person
 
 ## Deliverables
 1. GitHub repo with README and setup for Windows, macOS / Linux and Docker
@@ -46,7 +48,8 @@ Turn our Ex2 website into one simple place for a lecture. Students check in, fol
 | 8 | New design, class plan, promised answers, attendance without a scan, where to continue. Tested by simulated users | ✓ |
 | 9 | "Check this slide", "Worth another look", requests for the next class, a demo in Hebrew | ✓ |
 | 10 | Fewer things: features far from the main idea were taken out. Added: notes on slides that were not clear, practice zone, course page from a syllabus, joining by email | ✓ |
-| 11 | Demo in class and conclusions | After the presentation |
+| 11 | Admin portal: institutions, people, CSV, strict access. Reviewed by independent AI agents | ✓ Not tried with a real code on the live site yet |
+| 12 | Demo in class and conclusions | After the presentation |
 
 ## Team
 Yair Cohen and Yaari Meirovich.

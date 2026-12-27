@@ -124,3 +124,30 @@ def test_the_invented_students_let_one_person_show_the_whole_story(tmp_path, mon
     finally:
         process.kill()
         process.wait()
+
+
+def test_demo_with_the_admin_portal(tmp_path, monkeypatch):
+    """--admin opens the portal to an invented administrator. A setting of this computer is never used."""
+    monkeypatch.undo()
+    with socket.socket() as probe:
+        probe.bind(("127.0.0.1", 0))
+        port = probe.getsockname()[1]
+    env = {**os.environ, "TEMP": str(tmp_path), "TMPDIR": str(tmp_path), "SUPER_ADMIN_EMAIL": "lecturer@example.com"}
+    process = subprocess.Popen([sys.executable, "manage.py", "demo", "--admin", "--no-browser", "--port", str(port)], cwd=ROOT,
+                               env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    try:
+        with httpx.Client(base_url=f"http://127.0.0.1:{port}/api") as client:
+            for _ in range(200):
+                try:
+                    client.get("/health")
+                    break
+                except httpx.HTTPError:
+                    time.sleep(0.1)
+            for email, admin in (("lecturer@example.com", False), ("admin@example.com", True)):
+                code = client.post("/auth/request-otp", json={"email": email}).json()["demo_code"]
+                answer = client.post("/auth/verify-otp", json={"email": email, "code": code}).json()
+                assert (answer == {"administrator": True}) is admin
+            assert client.get("/admin/overview").json()["lecturers"] == 1
+    finally:
+        process.kill()
+        process.wait()

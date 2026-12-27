@@ -49,6 +49,8 @@ These are test accounts with invented names. Online they are shared by all visit
 | [![Projector window](docs/screenshots/projector.png)](docs/screenshots/projector.png) | [![Student screen in Hebrew](docs/screenshots/student-he.png)](docs/screenshots/student-he.png) |
 | **After class: what was not understood** | **Practice** |
 | [![What was not understood, by slide](docs/screenshots/unclear.png)](docs/screenshots/unclear.png) | [![Practice questions](docs/screenshots/practice.png)](docs/screenshots/practice.png) |
+| **Admin portal** | **Admin portal, Hebrew** |
+| [![Admin portal](docs/screenshots/admin.png)](docs/screenshots/admin.png) | [![Admin portal in Hebrew](docs/screenshots/admin-he.png)](docs/screenshots/admin-he.png) |
 
 ## The problem
 
@@ -67,6 +69,8 @@ In a large lecture the lecturer does not know who is lost, and students leave wi
 7. **Assignments** – students submit files or photos of the notebook, Gemini can suggest feedback, and the lecturer decides. The lecturer can ask for a revision with a short checklist. The home page lists what is still open and until when. Only the lecturer sees who submitted, who did not and what waits for a grade, and downloads the grades to Excel.
 8. **Course page** – the lecturer chooses the syllabus file, and the app takes out only what is about the course: schedule, grades, books, contact. Students see it after the lecturer reads and publishes it.
 9. **Joining** – the lecturer sends one invitation link to the class, and a student who opens it and signs in is in the course. The link can be replaced or turned off. The lecturer can also paste email addresses. Whoever has no account yet joins at the first sign-in. An email that could not be added stays on the screen with the reason.
+
+10. **Admin portal** – one administrator adds institutions, lecturers and students in the browser, one by one or from a CSV file, and disables or brings back a person. Everybody else is refused. [The guide](docs/admin-guide.md), with a short part in Hebrew.
 
 A new student or lecturer is offered a **quick tour** of about a minute, each about their own side. It shows the real screens with a sample course that exists only in the page, and it is always under **Help**.
 
@@ -114,7 +118,7 @@ python3 -m venv .venv
 
 Open <http://localhost:8000> and press **Enter as a lecturer** or **Enter as a student**. Use a private window for the second role.
 
-The last command opens a ready-made course: two finished lectures with slides that students marked as not clear, practice questions of every kind, homework and a course page. It uses a new temporary folder and deletes it when you press Ctrl+C, so **your own data is never opened**. `--with-students` adds three invented students who check in, mark slide 2 as not clear, vote and ask. `--language he` opens the same course in Hebrew, with Hebrew names, texts and slides. `--theme classic` starts in the Ex2 look, `--port 8080` uses another port. To keep your data between runs, see [Running it](docs/running.md).
+The last command opens a ready-made course: two finished lectures with slides that students marked as not clear, practice questions of every kind, homework and a course page. It uses a new temporary folder and deletes it when you press Ctrl+C, so **your own data is never opened**. `--with-students` adds three invented students who check in, mark slide 2 as not clear, vote and ask. `--language he` opens the same course in Hebrew, with Hebrew names, texts and slides. `--admin` also opens the admin portal, for `admin@example.com`. `--theme classic` starts in the Ex2 look, `--port 8080` uses another port. To keep your data between runs, see [Running it](docs/running.md).
 
 ### Demo accounts
 
@@ -139,7 +143,7 @@ On Windows write `.venv\Scripts\python` instead of `python`. `python manage.py` 
 
 ## Who can sign in
 
-By default, only people you listed. `members init` creates `institution/lecturers.csv` and `institution/students.csv`. Write the people there, look with `members preview`, and change with `members apply`, here or on a server. A person you remove cannot sign in, and all history stays. Two optional settings open more: students with a real email can create an account, and visitors can use fictional test accounts. The [guide](institution/README.md) has the details.
+By default, only people you listed. The easy way is the [admin portal](docs/admin-guide.md): the administrator adds people in the browser. The other way is files: `members init` creates `institution/lecturers.csv` and `institution/students.csv`. Write the people there, look with `members preview`, and change with `members apply`, here or on a server. A person you remove cannot sign in, and all history stays. Two optional settings open more: students with a real email can create an account, and visitors can use fictional test accounts. The [guide](institution/README.md) has the details.
 
 ## Put it online
 
@@ -149,7 +153,7 @@ The repository runs on Railway from its `Dockerfile`, with a volume at `/data`. 
 
 | Folder | Content |
 |---|---|
-| `backend/` | The server, one package for each area: `core`, `accounts`, `courses`, `classroom`, `homework`, `learning`, `services` |
+| `backend/` | The server, one package for each area: `core`, `accounts`, `admin`, `courses`, `classroom`, `homework`, `learning`, `services` |
 | `frontend/` | The pages, `css/`, `js/` with the Hebrew texts in `js/i18n/`, and two small libraries in `vendor/` |
 | `institution/` | Your lists of people, with examples |
 | `examples/` | The demo course and a small deck to upload, in English and in Hebrew |
@@ -190,6 +194,7 @@ The results, the bugs we found and the demo script are in the [Testing Strategy]
 | | |
 |---|---|
 | [Running it](docs/running.md) | Phones, looks, settings, Docker, Railway |
+| [Admin portal guide](docs/admin-guide.md) | Short guide in Hebrew, settings, who can sign in, turning it on safely |
 | [SoW](docs/statement-of-work.md) | Goal, scope and milestones |
 | [Technical Tools Report](docs/technical-tools-report.md) | Tools we tried and what we chose |
 | [SRS](docs/srs.md) | Requirements and how each one is checked |

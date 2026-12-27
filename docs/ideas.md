@@ -13,7 +13,7 @@ What we added to Ex2, which ideas we considered, and why we rejected some of the
 |---|---|---|---|---|---|
 | Sign-in code | Shown on screen | Sent by email. Hash only, 5 minutes, 5 tries, one per minute | A code on screen proves nothing | `test_real_mode_emails_the_code_and_marks_the_cookie_secure` | Real email not tried. Demo mode still shows it |
 | Identity | Email in the URL | Signed session, checked on every request | One student could act as another | `test_client_cannot_choose_an_identity`, `test_forged_and_expired_tokens` | Whoever controls the mailbox controls the account |
-| Roster | Users in the code | CSV import, all or nothing | Real courses need real lists | `test_one_bad_row_cancels_the_whole_import` | Command line only. People who left are switched off through the [membership files](../institution/README.md) |
+| Roster | Users in the code | CSV import, all or nothing | Real courses need real lists | `test_one_bad_row_cancels_the_whole_import` | The [admin portal](admin-guide.md) does it in the browser. People who left are switched off through the [membership files](../institution/README.md) |
 | Joining | The course code was enough | Request, lecturer approves | IDs can be guessed or forwarded | `test_outsider_who_guessed_the_course_id_gets_nothing` | One more click for the lecturer, unless the roster is imported |
 | All routes checked | Tests for selected routes | Automatic check of every route | A forgotten check is the common mistake | `tests/test_permissions.py` | Checks access, not every attack |
 
@@ -287,13 +287,25 @@ After round 8 the project owner opened the site as a new user and could not unde
 
 **What we learned:** the simulated reviewers of rounds 6 to 8 scored features one by one. They did not show us what a new user sees when all of them are on the screen together.
 
-## 12. What we do not claim
+## 12. Round 10: an administrator
+People came from CSV files and a command on one computer. The project owner asked for a page that works from any computer or phone.
+
+| Decision | Why | What we rejected |
+|---|---|---|
+| The administrator is an address on the server, not a role | Nobody can become an administrator through the site or the database of accounts | A third role: every permission check of the site would have to know it |
+| A separate session, only for the portal | An open lecturer session on a class computer never opens the list of people | One session with more rights |
+| New tables beside the old ones | An existing database opens as it is, and nothing is converted | New columns in the table of users |
+| Disable, never delete | Grades and attendance stay correct | A delete button |
+| Import in two steps, and it only adds | A wrong file cannot remove a class | A file that is the whole truth, like the membership files |
+| Strict access is a second switch | The portal can be filled in quietly before it decides who enters | One switch for both |
+
+## 13. What we do not claim
 - No proof that students learn more. "Before" and "after" are answers, sometimes to different questions and from different students.
 - No accuracy for Gemini. One small trial is not a measurement.
 - No proof that three photos are better than one. `tools/evaluate_counts.py` can compare them on real paired counts later.
 - No proof of presence. The QR limits sharing to about 20 seconds, and the lecturer's count is the check.
 
-## 13. Possible future work
+## 14. Possible future work
 | Idea | What must be solved first |
 |---|---|
 | Try it with a real class and ask students and lecturers | Permission, real accounts, HTTPS |
@@ -303,3 +315,4 @@ After round 8 the project owner opened the site as a new user and could not unde
 | Slide as text (R6) | Correct reading order in Hebrew |
 | Phone remote (D2), offline actions (D1) | Clear rules for two controls and for late votes |
 | Several workers | A shared message service instead of memory |
+| More administrators, one for each institution | Rules about who may see and change what |

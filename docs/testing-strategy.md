@@ -47,6 +47,10 @@ python manage.py load-test
 | Public site | Start on Railway, email services, daily limits, invite codes, sign-up | [test_hosting.py](../tests/test_hosting.py) |
 | Test accounts | A visitor can do what a real account can, limits on amounts, and no way to real data | [test_public_instructor.py](../tests/test_public_instructor.py), [browser](../tests/browser/test_invite.py) |
 | Membership files | Preview, apply, switching off and on, sync over HTTPS | [test_members.py](../tests/test_members.py) |
+| Admin portal: access | Codes, separate session, every route as everybody else, wrong and changed settings, strict mode, an older database | [test_admin_access.py](../tests/test_admin_access.py) |
+| Admin portal: work | Institutions, people, numbers, log, a failure in the middle, a restart, the files and the roster beside it | [test_admin_portal.py](../tests/test_admin_portal.py) |
+| Admin portal: CSV | Files as people save them, every kind of wrong row, all or nothing, safe export, 5,000 people | [test_admin_import.py](../tests/test_admin_import.py) |
+| Admin portal: pages | The whole story with a restart, Hebrew at five sizes, assigning many people | [browser](../tests/browser/test_admin.py) |
 | Demo and its example | A ready course in a temporary folder. The example is added once, and the lecturer's own changes stay | [test_demo.py](../tests/test_demo.py), [test_example.py](../tests/test_example.py) |
 | Problems found in reviews | One test for each problem that was proved | [test_regressions.py](../tests/test_regressions.py) |
 | Limits, demo safety | Large bodies, private words in the log, keys of the computer ignored | [test_limits.py](../tests/test_limits.py), [test_security.py](../tests/test_security.py) |
@@ -100,6 +104,9 @@ Bugs of features that were taken out later are not listed, because their tests w
 | Excel, CSV and the notes file were in English for a Hebrew page | Simulated users | `test_hebrew_files_have_no_english_words_of_ours` |
 | Past lectures had no date, and the question before deleting one did not say its name | Simulated users | `test_an_ended_lecture_has_a_date_and_is_deleted_by_its_name` |
 | The brackets of `stack.pop()` jumped to the other side of a Hebrew line | Simulated users | `test_code_inside_a_hebrew_sentence_keeps_its_brackets` |
+| Five wrong guesses of a stranger cancelled the code of the only administrator | Independent security review (AI agent) | `test_a_stranger_who_guesses_does_not_cancel_the_code_of_the_administrator` |
+| Students of two institutions could meet in a course whose lecturer had no institution yet | Independent security review (AI agent) | `test_students_of_two_institutions_do_not_meet_at_a_lecturer_without_one` |
+| The admin portal stayed open in a browser after another person signed in there | Independent security review (AI agent) | `test_the_next_person_at_this_computer_does_not_find_the_portal_open` |
 
 ## Review by simulated users
 AI agents played students, lecturers, a QA engineer and a strict grader, and used the running pages. **They are not people, and there is no verified rubric of Ex5, so the scores are simulated and not a grade.** They helped to find defects. A serious defect got a test. The scores below are of the version **before** we took features out, and nobody scored the simple version yet.

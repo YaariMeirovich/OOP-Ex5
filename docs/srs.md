@@ -6,6 +6,7 @@ SmartClass Live is a web app for lecturers and students. It covers attendance, a
 **Users**
 - **Lecturer** – owns courses, runs lectures, approves attendance, join requests and grades, sees what was not understood.
 - **Student** – belongs to courses, checks in, follows the slides, asks, votes, marks what is not clear, practises, submits homework.
+- **Administrator** – the one person who manages institutions, lecturers and students. Not a role of an account: it is the address in `SUPER_ADMIN_EMAIL`.
 - **Projector** – a window the lecturer opens for the class. It shows no personal data.
 
 **Priority:** M = must have, S = should have, C = could have (optional service).
@@ -41,6 +42,19 @@ Test names are in the `tests` folder. "Browser" means the browser tests in `test
 | FR-17 | One command switches the look (light, future or the classic Ex2 look) while the server runs. | C | ● | `test_theme.py`, browser |
 
 The numbers show the order in which requirements were added, so a newer number can stand in an earlier group. Missing numbers belong to features that we took out on 25 December to keep the site simple ([Ideas](ideas.md#11-round-9-fewer-things)).
+
+### Admin portal
+| ID | Requirement | P | New | Verified by |
+|---|---|---|---|---|
+| FR-109 | One administrator, set on the server, signs in with the ordinary email code and gets a separate session of 8 hours. No other session opens the portal. A missing, wrong or changed address closes it, and everything else keeps working. | M | ● | `test_only_a_correct_code_opens_the_portal`, `test_everybody_else_is_refused_on_every_route`, `test_another_administrator_ends_the_old_sign_in_for_good`, `test_a_missing_or_wrong_setting_closes_the_portal_only` |
+| FR-110 | The administrator's address is reserved: it cannot be added, imported or registered as an ordinary account, and cannot be disabled. An account that already had it keeps its courses and opens with a separate button. | M | ● | `test_the_address_is_reserved`, `test_the_administrator_cannot_lock_themselves_out`, `test_an_ordinary_sign_in_never_becomes_an_administrator` |
+| FR-111 | Institutions are added, edited, disabled and enabled again, and never deleted. The same name twice is refused. Disabling signs all its people out. | M | ● | `test_add_edit_and_find_an_institution`, `test_the_same_institution_twice_is_refused`, `test_disabling_an_institution_stops_its_people_and_keeps_their_work` |
+| FR-112 | Lecturers and students are added, edited, assigned, disabled and enabled again. A new person can sign in at once. Email and role change only while the account has no work. | M | ● | `test_new_people_sign_in_at_once_with_their_role`, `test_edit_a_person`, `test_an_account_with_work_keeps_its_email_and_role`, `test_a_disabled_person_leaves_an_open_lecture` |
+| FR-113 | A CSV file is checked and shown before anything is saved. The import only adds, and adds all new people or nobody. The exported list has no private data and no formulas. | M | ● | `tests/test_admin_import.py` |
+| FR-114 | Optional strict mode: only people with an active institution can sign in. | M | ● | `test_managed_access_lets_in_only_people_with_an_institution`, `test_managed_access_is_stronger_than_open_sign_up_and_invitations` |
+| FR-115 | People of two institutions are never in one course. | M | ● | `test_people_of_two_institutions_do_not_share_a_course`, `test_students_of_two_institutions_do_not_meet_at_a_lecturer_without_one` |
+| FR-116 | Every change in the portal is written to an activity log, in the same transaction. The numbers on the first page never count test accounts. | S | ● | `test_a_failure_in_the_middle_saves_nothing`, `test_the_numbers_are_the_real_numbers` |
+| FR-117 | The portal works in Hebrew and English, from 360 px to 1920 px. | M | ● | Browser: `test_the_whole_story_of_an_administrator`, `test_hebrew_and_every_size` |
 
 ### Attend
 | ID | Requirement | P | New | Verified by |
@@ -162,6 +176,8 @@ We write "names are not shown" and not "anonymous", because the server knows mor
 | Sign-in code | Only a keyed hash is stored. Deleted after a successful sign-in |
 | Email address for a code | Sent to the email service that the site uses (Brevo, Resend or an SMTP server), together with the code |
 | People removed from the lists | The account is switched off, not deleted, so attendance and grades stay correct |
+| Admin portal | The administrator sees names, emails, roles, institutions, and how many courses a person has. Never grades, submissions, questions or notes |
+| Activity log of the portal | The change, its time, and the number of the account. The name and email are read from the account when the page opens |
 | Class photos | Made smaller, location and other metadata removed, sent to Gemini, not saved by the app. The upload can pass through a temporary file. Google has its own rules for what it receives |
 | "I'm lost" | See below |
 | Practice answers | Kept with the email, so the student can continue. The lecturer has no page or route that shows them. A photo of a notebook or a screenshot is sent to Gemini and not saved |

@@ -28,6 +28,8 @@ extra2@example.com,Extra Two,CRS-202,Another course,student
 
 
 class Server:
+    app = "main:app"
+
     def __init__(self, **settings):
         self.data = tempfile.mkdtemp(prefix="smartclass-browser-")
         self.env = {name: value for name, value in os.environ.items()
@@ -53,7 +55,7 @@ class Server:
     def start(self):
         self.log = open(Path(self.data, "server.log"), "ab")
         self.process = subprocess.Popen(
-            [sys.executable, "-m", "uvicorn", "main:app", "--port", str(self.port), "--log-level", "warning"],
+            [sys.executable, "-m", "uvicorn", self.app, "--port", str(self.port), "--log-level", "warning"],
             cwd=ROOT, env=self.env, stdout=self.log, stderr=self.log)
         for _ in range(150):
             try:

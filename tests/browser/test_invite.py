@@ -243,9 +243,21 @@ def test_another_account_in_a_second_tab_stops_the_first(open_site, visitor):
     expect(first.locator("#badge-name")).to_have_text("חשבון סטודנט 1")
 
 
-def test_without_a_mail_service_only_the_ways_that_work_are_shown(visitor):
-    page = visitor()
+def test_without_a_mail_service_the_email_form_says_so(visitor):
+    page, asked = visitor(phone=True), []
+    page.on("request", lambda request: asked.append(request.url) if "request-otp" in request.url else None)
+    page.click(".login-lang")
     expect(page.locator("#try-lecturer")).to_be_visible()
     expect(page.locator("#try-student")).to_be_visible()
-    expect(page.locator("#email-input")).to_be_hidden()
-    expect(page.locator("#otp-request")).to_be_hidden()
+    expect(page.locator("#mail-on")).to_be_hidden()  # it promises a code
+    message = page.locator("#login-msg")
+    page.click("#otp-request")
+    expect(message).to_have_text("שליחת קודים במייל עוד לא מחוברת באתר. בינתיים היכנסו עם אחד מחשבונות הבדיקה.")
+    expect(message).to_be_in_viewport(ratio=1)
+    page.evaluate("setLoginMessage('')")
+    page.fill("#email-input", "someone@place.example")
+    page.press("#email-input", "Enter")
+    expect(message).to_contain_text("עוד לא מחוברת")
+    expect(message).not_to_have_class("error")
+    expect(page.locator("#otp-box")).to_be_hidden()
+    assert not asked and page.evaluate("document.documentElement.scrollWidth <= innerWidth")

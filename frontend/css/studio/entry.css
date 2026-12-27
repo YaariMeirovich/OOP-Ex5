@@ -63,6 +63,7 @@ html[dir="rtl"] .role-btn { background-position: -140px 0; }
 #login-msg.error { color: var(--stop); }
 .otp-timer-box { margin-top: 6px; }
 .otp-timer-box .timer-track { height: 6px; }
+.otp-timer-box .timer-resend { margin-top: 10px; }
 .signup-name, .signup-note { margin-top: 12px; }
 .signup-note { color: var(--soft); font-size: 15px; }
 .demo-note { margin-top: 2px; color: var(--soft); font-size: 14px; }

@@ -22,12 +22,13 @@ function showDemoCode(code) {
 
 function loginEmail() { return byId('email-input').value.trim().toLowerCase(); }
 
+// This server has no mail service, so a code would never arrive.
+function noMail() { return !serverFeatures.demo && serverFeatures.email === false; }
+
 async function loadServerFeatures() {
   try { serverFeatures = await api('/api/health'); } catch (error) { console.warn('Server status unavailable:', error); }
   byId('demo-note').classList.toggle('hidden', !serverFeatures.demo);
-  // Without a mail service a code never arrives, so the test accounts are the only way in.
-  const noMail = !serverFeatures.demo && serverFeatures.email === false && serverFeatures.invites;
-  ['email-way', 'or-email'].forEach(id => byId(id).classList.toggle('hidden', noMail));
+  byId('mail-on').classList.toggle('hidden', noMail());  // the form stays, and the button says that no code can be sent yet
   if (serverFeatures.invites) loadInviteAccounts();
   else if (serverFeatures.demo) showTryRoles(['instructor', 'learner1'], []);
   byId('signup-note').classList.toggle('hidden', !serverFeatures.signup);
@@ -151,6 +152,11 @@ async function restoreSession() {
 }
 
 async function requestOtp() {
+  if (noMail()) {
+    setLoginMessage(serverFeatures.invites ? 'Email codes are not connected on this site yet. For now, sign in with one of the test accounts.'
+      : 'Email codes are not connected on this site yet.');
+    return byId('login-msg').scrollIntoView({block: 'nearest'});
+  }
   const email = loginEmail();
   if (!email) { byId('email-input').focus(); return setLoginMessage('Please enter your institutional email.', true); }
   const wait = Math.ceil((otpResendAt - Date.now()) / 1000);
@@ -316,5 +322,5 @@ function showSignIn() {
   byId('login-section').classList.remove('hidden');
   byId('otp-input').value = '';
   setLoginMessage('');
-  byId('email-input').focus();
+  if (!noMail()) byId('email-input').focus();
 }

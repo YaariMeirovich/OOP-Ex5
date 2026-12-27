@@ -230,6 +230,8 @@
     'Test Instructor': 'מרצה לבדיקה',
     'This invite code does not open this account': 'קוד ההזמנה לא מתאים לחשבון הזה', 'Too many wrong codes. Try again in a few minutes': 'יותר מדי קודים שגויים. נסו שוב בעוד כמה דקות',
     'Demo mode.': 'מצב הדגמה.', 'Test accounts only. The verification code is shown on this screen instead of being sent by email.': 'קוד האימות מוצג כאן ולא נשלח במייל.',
+    'Email codes are not connected on this site yet. For now, sign in with one of the test accounts.': 'שליחת קודים במייל עוד לא מחוברת באתר. בינתיים היכנסו עם אחד מחשבונות הבדיקה.',
+    'Email codes are not connected on this site yet.': 'שליחת קודים במייל עוד לא מחוברת באתר.',
     'Check your inbox. If this email is registered, an 8-digit code is on its way.': 'אם המייל רשום אצלנו, נשלח אליו קוד בן 8 ספרות.',
     'Enter the 8-digit code to continue.': 'הזינו את הקוד בן 8 הספרות כדי להמשיך.', 'Your session ended. Sign in again to continue.': 'יצאתם מהחשבון. היכנסו שוב.',
     'Could not sign out. Check your connection and try again.': 'היציאה לא הצליחה. בדקו את החיבור ונסו שוב.',
@@ -252,7 +254,7 @@
     'Approve': 'אישור', 'Decline': 'דחייה', 'Request declined': 'הבקשה נדחתה', 'Request approved': 'הבקשה אושרה', 'New request to join': 'בקשת הצטרפות חדשה',
     'Your request to join a course was declined. Please speak to your lecturer': 'הבקשה שלכם להצטרף לקורס נדחתה. אפשר לפנות למרצה',
     // ---- server messages: sign-in and permissions
-    'Something went wrong on the server. Please try again.': 'משהו השתבש בשרת. נסו שוב.', 'Please check what you entered and try again.': 'בדקו את מה שהזנתם ונסו שוב.', 'Invalid or expired code': 'הקוד שגוי או שפג תוקפו', 'Wait one minute before requesting a new code': 'חכו דקה לפני בקשת קוד חדש',
+    'Something went wrong on the server. Please try again.': 'משהו השתבש בשרת. נסו שוב.', 'Please check what you entered and try again.': 'בדקו את מה שהזנתם ונסו שוב.', 'Invalid or expired code': 'הקוד שגוי או שפג תוקפו. בדקו אותו או בקשו קוד חדש', 'Wait one minute before requesting a new code': 'חכו דקה לפני בקשת קוד חדש',
     'Too many sign-in requests. Try again in a few minutes': 'יותר מדי בקשות כניסה. נסו שוב בעוד כמה דקות', 'Email delivery is not configured on the server': 'שליחת מיילים לא מוגדרת בשרת',
     'Sign in required': 'צריך להיכנס לחשבון', 'Session ended. Sign in again': 'יצאתם מהחשבון. היכנסו שוב', 'Cross-site request blocked': 'הבקשה נחסמה כי הגיעה מאתר אחר',
     // ---- server messages: courses, assignments, summaries

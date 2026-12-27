@@ -80,6 +80,8 @@ input:where([type="checkbox"], [type="radio"]) { width: 18px; height: 18px; marg
 html[dir="rtl"] .chosen { padding: 8px 16px 8px 8px; }
 
 /* The names of the buttons stay, and the less important columns leave first */
+@media (max-width: 1500px) { th, td { padding-inline: 10px; } td.mail { font-size: 14.5px; } }
+@media (min-width: 781px) and (max-width: 1400px) { table:has(.place) .date:is(th[data-sort], td:has(.small-title)) { display: none; } }
 @media (max-width: 1300px) { th, td { padding-inline: 10px; } .lead { min-width: 140px; } td.place { min-width: 100px; } }
 @media (max-width: 1180px) { .search { min-width: 160px; flex-basis: 220px; } .tools .btn { padding-inline: 12px; } td.date { white-space: normal; } .date:is(th[data-sort], td:has(.small-title)) { display: none; } td .btn.row { width: 38px; padding: 0; } td .btn.row span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } }
 

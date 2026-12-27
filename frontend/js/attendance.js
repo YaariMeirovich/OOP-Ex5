@@ -288,7 +288,61 @@ function renderAttendanceSummary(state) {
   byId('session-attendance-summary').classList.toggle('uncounted', approved && uncounted);
   byId('attendance-report-link').classList.toggle('hidden', !state.report_ready);
   byId('summary-restart').classList.toggle('hidden', !state.is_active);
+  byId('attendance-names-button').classList.toggle('hidden', state.is_active);
+  if (namesShown) loadAttendanceNames();  // somebody was added or decided about
 }
+
+/* Who was absent and who was present, after class. The groups come from the report, so the page and the file always agree.
+   Like in class, the names are asked for only when the lecturer presses the button. */
+let namesShown = false;
+function showAttendanceNames(show) {
+  namesShown = show;
+  const button = byId('attendance-names-button');
+  button.setAttribute('aria-expanded', String(show));
+  button.textContent = show ? 'Hide names' : 'Show names';
+  byId('attendance-names').classList.add('hidden');
+  byId('attendance-names').replaceChildren();
+  if (show) loadAttendanceNames();
+}
+
+async function loadAttendanceNames() {
+  const id = currentSessionId;
+  try {
+    const names = await api(`/api/sessions/${id}/attendance-names`);
+    if (id !== currentSessionId || !namesShown) return;
+    byId('attendance-names').replaceChildren(...nameGroups(names));
+    byId('attendance-names').classList.remove('hidden');
+  } catch (error) {
+    if (id !== currentSessionId || !namesShown) return;
+    showAttendanceNames(false);
+    showToast(error.message, true);
+  }
+}
+
+function nameGroups({approved, class_list_saved, absent, waiting, unknown, present}) {
+  const group = (title, people, note = '') => {
+    const box = makeNode('div', 'an-group'), head = makeNode('h4'), list = makeNode('ul');
+    head.append(makeNode('span', '', title), ' ', numberText('b', '', people.length));
+    list.append(...people.map(({name, email}) => {
+      const row = makeNode('li');
+      row.append(userText('span', '', name));
+      if (email !== name) row.append(userText('small', '', email));
+      return row;
+    }));
+    box.append(head);
+    if (note) box.append(makeNode('p', '', note));
+    if (people.length) box.append(list);
+    return box;
+  };
+  const groups = [];
+  if (!approved) groups.push(makeNode('p', '', 'The attendance was not approved, so nobody is listed as absent.'));
+  else if (class_list_saved) groups.push(group('Were absent', absent, absent.length ? '' : 'Nobody was absent.'));
+  if (waiting.length) groups.push(group('Waiting for your decision', waiting, 'They asked for attendance from home. Until you decide they are not absent and not present.'));
+  if (unknown.length) groups.push(group('Did not check in', unknown, 'The class list was not saved in this lecture, so we cannot tell who was absent.'));
+  groups.push(group('Were present', present, present.length ? '' : 'Nobody was present.'));
+  return groups;
+}
+['sc:lecture', 'sc:leave'].forEach(name => document.addEventListener(name, () => showAttendanceNames(false)));
 
 // One file for the whole course: every approved lecture, every student.
 const downloadCourseAttendance = button => downloadExcel(button,

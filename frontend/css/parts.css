@@ -251,6 +251,18 @@ html:not(.studio) .my-marks { margin-top: 18px; }
 .seats i { width: 14px; height: 14px; border-radius: 6px 6px 2px 2px; background: currentColor; opacity: .2; }
 .seats .on { opacity: 1; }
 .tab-figure, .slide-strip, .sc-summary-strip > h3 { display: none; }
+/* Who was absent and who was present, after class */
+.an { display: grid; gap: 28px; margin-block: 20px 28px; }
+.an-group { display: grid; gap: 8px; min-width: 0; }
+.an h4 { margin: 0; font: 400 24px/1.25 var(--p-title); }
+.an h4 b { color: var(--p-quiet); font-weight: 400; }
+.an p { margin: 0; max-width: 62ch; color: var(--p-quiet); }
+.an ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr)); gap: 0 28px; margin: 0; padding: 0; list-style: none; }
+.an li { display: grid; align-content: start; justify-items: start; min-width: 0; padding: 9px 0; border-bottom: 1px solid var(--p-line); overflow-wrap: anywhere; }
+.an li > * { min-width: 0; max-width: 100%; }
+.an small { color: var(--p-quiet); font-size: 14px; }
+.summary-actions { flex-wrap: wrap; }
+.summary-actions #attendance-names-button { min-height: 48px; margin-block: 3px; }
 
 /* ---- The two older looks: what css/studio draws for the light one ---- */
 html:not(.studio) {

@@ -52,8 +52,8 @@ def added_text(lecture, row, offset: int) -> str:
     return f"{ADDED[row.kind]}, {local_time(row.created_at, offset)}{after}"
 
 
-def report_rows(db, lecture, offset: int) -> list[list[str]]:
-    """The class list of the approval, plus students who checked in and left the course before it."""
+def report_people(db, lecture, offset: int = 0) -> list[list[str]]:
+    """The class list of the approval, plus students who checked in and left the course before it. For the file and the page."""
     saved = lecture.class_list
     missing = "Absent" if saved else NOT_KNOWN
     people = {email: (name, "", missing, "", "") for email, name in
@@ -73,8 +73,12 @@ def report_rows(db, lecture, offset: int) -> list[list[str]]:
             people[row.student_email] = (row.student_name, local_time(row.created_at, offset) if home else "",
                                          "Present" if row.status == "accepted" else NOT_DECIDED,
                                          HOME if home else "Room", added_text(lecture, row, offset))
-    rows = sorted(([name, email, *rest] for email, (name, *rest) in people.items()),
+    return sorted(([name, email, *rest] for email, (name, *rest) in people.items()),
                   key=lambda row: (row[0].casefold(), row[1]))
+
+
+def report_rows(db, lecture, offset: int) -> list[list[str]]:
+    rows = report_people(db, lecture, offset)
     return [["Student Name", "Institutional Email", f"Check-in time ({zone_name(offset)})", "Status", "Where",
              "Added by the lecturer"], *([safe_cell(name), safe_cell(email), *rest] for name, email, *rest in rows)]
 
@@ -191,6 +195,19 @@ def course_attendance_report(course_id: str, user: auth.CurrentUser, db: auth.Db
     course = lecturer_course(db, course_id, user)
     return Response(excel_file(course_sheets(db, course, utc_offset), language), media_type=EXCEL, headers={
         "Content-Disposition": 'attachment; filename="course_attendance.xlsx"'})
+
+
+@router.get("/api/sessions/{session_id}/attendance-names")
+def attendance_names(session_id: int, user: auth.CurrentUser, db: auth.Db):
+    """Lecturer only: the people of the file in groups. Before the approval nobody is absent, so only who came is named."""
+    lecture = lecture_for_lecturer(db, session_id, user)
+    groups = {"Absent": [], NOT_DECIDED: [], NOT_KNOWN: [], "Present": []}
+    for name, email, _, status, *_ in report_people(db, lecture):
+        groups[status].append({"name": name, "email": email})
+    approved = lecture.approved_at is not None
+    return {"approved": approved, "class_list_saved": lecture.class_list is not None,
+            "absent": groups["Absent"], "waiting": groups[NOT_DECIDED],
+            "unknown": groups[NOT_KNOWN] if approved else [], "present": groups["Present"]}
 
 
 @router.get("/api/sessions/{session_id}/attendance-report")

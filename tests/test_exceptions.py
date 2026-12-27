@@ -133,6 +133,33 @@ def test_the_reports_say_where_and_why(lecturer, student, student2, lecture, db)
     assert mine(student2, lecture)["exception"]["status"] == "declined"
 
 
+def test_the_names_on_the_page_are_those_of_the_report(lecturer, student, student2, lecture, db):
+    path = f"/api/sessions/{lecture}/attendance-names"
+    third = "student3@example.com"
+
+    def names(client=lecturer):
+        said = client.get(path).json()
+        return {group: [person["email"] for person in people] for group, people in said.items() if isinstance(people, list)}
+    scan(student, lecture)
+    ask(student2, lecture, number(db, lecture))
+    assert not lecturer.get(path).json()["approved"]
+    assert names() == {"absent": [], "waiting": [STUDENT2], "unknown": [], "present": [STUDENT]}  # nobody is absent yet
+    post(lecturer, lecture, "close", approve_mismatch=True)
+    assert student.get(path).status_code == 403  # also a student of the course, after class
+    assert names() == {"absent": [third], "waiting": [STUDENT2], "unknown": [], "present": [STUDENT]}
+    decide(lecturer, lecture, True, entries(lecturer, lecture)[0]["id"])
+    add(lecturer, lecture, third, "late")
+    assert names() == {"absent": [], "waiting": [], "unknown": [], "present": sorted([STUDENT, STUDENT2, third], key=lambda email: rows(lecturer, lecture)[email][0])}
+    decide(lecturer, lecture, False, entries(lecturer, lecture)[0]["id"])
+    assert names()["absent"] == [STUDENT2]
+    said = {"absent": "Absent", "present": "Present"}
+    assert {email: said[group] for group, people in names().items() for email in people} == {
+        email: row[3] for email, row in rows(lecturer, lecture).items()}
+    db.query(models.ClassList).delete()  # like a lecture of an older version
+    db.commit()
+    assert (names()["absent"], names()["unknown"]) == ([], [STUDENT2])
+
+
 def test_a_wrong_number_is_refused_and_guessing_is_limited(lecturer, student, lecture, db):
     right = number(db, lecture)
     wrong = "0000" if right != "0000" else "1111"

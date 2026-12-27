@@ -376,7 +376,8 @@ Documentation: 15%"></textarea><span class="hint needs-ai">The AI suggests feedb
           </div>
         </div>
       </section>
-      <section id="session-attendance-summary" class="sc-summary-strip ac-band hidden" aria-live="polite"><h3>Attendance</h3><span id="summary-count-text"></span><span id="attendance-seats"></span><span class="summary-actions"><a id="attendance-report-link" href="#" class="hidden" download>↓ Attendance (Excel)</a><button id="summary-restart" type="button" class="link-btn hidden" onclick="confirmRestartAttendance()">Restart attendance</button></span></section>
+      <section id="session-attendance-summary" class="sc-summary-strip ac-band hidden" aria-live="polite"><h3>Attendance</h3><span id="summary-count-text"></span><span id="attendance-seats"></span><span class="summary-actions"><a id="attendance-report-link" href="#" class="hidden" download>↓ Attendance (Excel)</a><button id="attendance-names-button" type="button" class="btn btn-quiet hidden" aria-expanded="false" aria-controls="attendance-names" onclick="showAttendanceNames(this.getAttribute('aria-expanded') !== 'true')">Show names</button><button id="summary-restart" type="button" class="link-btn hidden" onclick="confirmRestartAttendance()">Restart attendance</button></span></section>
+      <section id="attendance-names" class="an hidden" aria-label="Names"></section>
       <section id="attendance-exceptions" class="ax hidden" aria-label="At home, late or without a phone"></section>
         </section>
         <section class="session-extra-card" data-panel="forum" role="tabpanel">

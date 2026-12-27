@@ -192,6 +192,7 @@ LECTURER_ROUTES = [
     ("POST", "/api/sessions/{lecture}/reset-attendance", None),
     ("POST", "/api/sessions/{lecture}/close", {"approve_mismatch": True}),
     ("GET", "/api/sessions/{lecture}/attendance-report", None),
+    ("GET", "/api/sessions/{lecture}/attendance-names", None),
     ("GET", "/api/courses/{course}/attendance-report", None),
     ("GET", "/api/sessions/{lecture}/photo-link", None),
     ("POST", "/api/sessions/{lecture}/photos", None),

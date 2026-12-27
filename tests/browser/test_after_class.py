@@ -129,6 +129,42 @@ def test_present_is_said_only_when_the_check_ins_are_everybody(people, api, clas
     assert lecturer.locator("#attendance-seats i.on").count() == 3
 
 
+def test_the_names_after_class_wait_for_a_press(people, api, classroom):
+    lecturer, student = classroom.lecturer, people("student@example.com")
+    check_in(api, lecturer, classroom.id, student)
+    number = api(lecturer, "GET", f"/api/sessions/{classroom.id}/live-state")["exceptions"]["call_number"]
+    api(people("student2@example.com"), "POST", f"/api/sessions/{classroom.id}/from-home", {"number": number})
+    api(lecturer, "POST", f"/api/sessions/{classroom.id}/close", {"approve_mismatch": True})
+    asked = []
+    lecturer.on("request", lambda request: asked.append(request.url) if "attendance-names" in request.url else None)
+    lecturer.set_viewport_size({"width": 320, "height": 700})
+    open_lecture(lecturer, classroom.id)
+    lecturer.click("#tab-attendance")
+    lecturer.wait_for_selector("#attendance-names-button:visible")
+    assert not asked and lecturer.is_hidden("#attendance-names")  # the page may be on the screen of the class
+    lecturer.click("#attendance-names-button")
+    lecturer.wait_for_selector("#attendance-names .an-group")
+    groups = """all => all.map(box => [box.querySelector('h4').textContent, ...[...box.querySelectorAll('small')].map(node => node.textContent)])"""
+    assert lecturer.eval_on_selector_all(".an-group", groups) == [
+        ["Were absent 1", "student3@example.com"], ["Waiting for your decision 1", "student2@example.com"], ["Were present 1", "student@example.com"]]
+    # A decision on the same page moves the person, and the names stay open.
+    lecturer.evaluate("document.querySelector('#attendance-exceptions details').open = true")
+    lecturer.click("#attendance-exceptions button:text-is('Accept')")
+    lecturer.wait_for_selector(".an-group:has-text('Were present 2')")
+    assert lecturer.locator(".an-group").count() == 2
+    lecturer.evaluate("document.querySelector('.an-group span[dir]').textContent = 'n'.repeat(90)")
+    assert sideways(lecturer) <= 0
+    lecturer.evaluate("SC_I18N.toggle()")
+    assert lecturer.locator(".an h4").all_inner_texts() == ["נעדרו 1", "נכחו 2"]
+    assert lecturer.inner_text("#attendance-names-button") == "הסתרת שמות"
+    lecturer.click("#attendance-names-button")
+    assert lecturer.is_hidden("#attendance-names") and lecturer.text_content("#attendance-names") == ""
+    lecturer.click("#attendance-names-button")
+    lecturer.wait_for_selector("#attendance-names .an-group")
+    open_lecture(lecturer, classroom.id)  # opened again, the names are hidden again
+    assert lecturer.is_hidden("#attendance-names")
+
+
 def in_hebrew(page, selector):
     page.evaluate("SC_I18N.toggle()")
     text = page.inner_text(selector)

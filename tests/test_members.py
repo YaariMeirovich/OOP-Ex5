@@ -7,7 +7,7 @@ import pytest
 
 from backend.accounts import auth, limits, members, sync
 from backend.services import mail
-from backend.core import invites, models
+from backend.core import access, invites, models
 from conftest import COURSE, LECTURER, OUTSIDER, ROOT, STUDENT, STUDENT2
 
 KEY = "sync-key-for-tests-only-0123456789abcdef"
@@ -78,7 +78,7 @@ def test_other_people_are_never_touched(app, db):
     update(db, ["new@example.com"])
     update(db, ["other@example.com"], allow_many=True)
     after = {u.email: (u.name, u.role) for u in db.query(models.User)}
-    assert before.items() <= after.items() and OUTSIDER in after and not members.blocked(db, OUTSIDER)
+    assert before.items() <= after.items() and OUTSIDER in after and not access.blocked(db, OUTSIDER)
 
 
 def test_large_removal_needs_a_decision(app, db):

@@ -12,6 +12,8 @@ from backend.core.rules import MIN_GROUP, refuse, require
 
 __all__ = ["MIN_GROUP", "refuse", "require"]  # used by almost every module together with the functions below
 
+# No real mailbox can have such an address, so a public site gives it no account.
+FICTIONAL = (".example", ".test", ".invalid", ".local")
 Language = Literal["en", "he"]  # of a file that a person downloads. The pages translate themselves in the browser
 
 

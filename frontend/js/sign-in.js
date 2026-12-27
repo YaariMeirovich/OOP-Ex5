@@ -222,6 +222,7 @@ window.addEventListener('storage', event => {
 
 let lastUser = '';
 function enterApp(user, reloaded = false) {
+  if (user.administrator && !user.role) return location.assign('/admin');  // the code was of the administrator
   // Half-written forms wait for the same person after a session ends, and never for somebody else.
   if (lastUser && lastUser !== user.email) {
     document.querySelectorAll('#assignment-create-form, #edit-assignment-form, #poll-compose-form, .forum-composer').forEach(form => form.reset());
@@ -235,6 +236,7 @@ function enterApp(user, reloaded = false) {
   byId('signup-name').value = '';
   ['login-section', 'otp-timer-box', 'otp-box', 'signup-name-box'].forEach(id => byId(id).classList.add('hidden'));
   ['sync-controls', 'notification-wrap', 'user-badge', 'logout-btn'].forEach(id => byId(id).classList.remove('hidden'));
+  byId('admin-link').classList.toggle('hidden', !user.administrator);
   byId('badge-name').textContent = user.name;
   byId('badge-role').textContent = user.role;
   byId('badge-avatar').textContent = user.name.split(/\s+/).map(part => part[0]).slice(0, 2).join('').toUpperCase();

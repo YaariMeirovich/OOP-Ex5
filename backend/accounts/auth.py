@@ -19,9 +19,9 @@ from sqlalchemy import delete
 from sqlalchemy.orm import Session
 from starlette.requests import HTTPConnection
 
-from backend.accounts import limits, members, roster, sandbox
-from backend.core import config, hub, invites, models
-from backend.core.common import begin_write, valid_email
+from backend.accounts import administrator, limits, roster, sandbox
+from backend.core import access, config, hub, invites, models
+from backend.core.common import FICTIONAL, begin_write, valid_email
 from backend.core.database import SessionLocal, get_db
 from backend.services import mail
 
@@ -79,8 +79,9 @@ def saved_key() -> bytes:
 
 
 def open_signup() -> bool:
-    """OPEN_STUDENT_SIGNUP=1: an unknown address becomes a student after it proved that it receives the code."""
-    return os.getenv("OPEN_STUDENT_SIGNUP") == "1" and not demo() and mail.ready()
+    """OPEN_STUDENT_SIGNUP=1: an unknown address becomes a student after it proved that it receives the code.
+    ADMIN_MANAGED_ACCESS=1 is stronger: then only the administrator adds people."""
+    return os.getenv("OPEN_STUDENT_SIGNUP") == "1" and not demo() and mail.ready() and not config.managed_access()
 
 
 def init():
@@ -89,6 +90,9 @@ def init():
     mail.daily_limit()
     with SessionLocal.begin() as db:
         invites.seed(db)
+        administrator.forget_former(db)
+    for problem in access.problems():
+        log.warning(problem)
     if demo():
         with SessionLocal() as db:
             if not db.query(models.User).filter_by(email="lecturer@example.com").first():
@@ -156,9 +160,11 @@ def request_otp(body: Address, request: Request, tasks: BackgroundTasks, db: Ses
         log.warning("The daily limit of sign-in emails is reached")
         raise HTTPException(503, "The daily email limit is reached. Try again tomorrow")
     known = db.query(models.User).filter_by(email=email).first()
-    if invites.is_test(email) or members.blocked(db, email) or not known and not may_sign_up(db, email, address):
+    admin = access.is_super_admin(email)
+    if not admin and (invites.is_test(email) or access.blocked(db, email)
+                      or not known and not may_sign_up(db, email, address)):
         return answer
-    stranger = not known or signed_up_alone(db, known)
+    stranger = not admin and (not known or signed_up_alone(db, known))
     if not demo() and stranger and mails.to_new >= mail.daily_limit() // 2:
         log.warning("The daily limit of sign-in emails to people outside the lists is reached")
         return answer
@@ -180,7 +186,7 @@ def signed_up_alone(db: Session, user: models.User) -> bool:
     emails, so they never lock out the people of the institution.
 
     A refusal is only logged: a different answer would reveal which emails are registered."""
-    return (user.role == "student" and db.get(models.Member, user.email) is None
+    return (user.role == "student" and db.get(models.Member, user.email) is None and not access.managed(db, user.email)
             and not db.query(models.StudentCourse).filter_by(student_email=user.email).first())
 
 
@@ -190,8 +196,7 @@ def invited(db: Session, email: str) -> bool:
 
 
 def may_sign_up(db: Session, email: str, address: str) -> bool:
-    if not valid_email(email) or not (invited(db, email) or open_signup() and not email.endswith(
-            (".example", ".test", ".invalid", ".local"))):
+    if not valid_email(email) or not (invited(db, email) or open_signup() and not email.endswith(FICTIONAL)):
         return False
     return not limits.count_and_check("new", address, NEW_PER_ADDRESS, NEW_WINDOW)
 
@@ -206,7 +211,7 @@ def verify_otp(body: Login, response: Response, db: Session = Depends(get_db)):
     begin_write(db)  # two parallel guesses cannot share one attempt
     challenge = db.get(models.LoginChallenge, email)
     user = db.query(models.User).filter_by(email=email).first()
-    allowed = not members.blocked(db, email) and (
+    allowed = access.is_super_admin(email) or not access.blocked(db, email) and (
         user or (open_signup() or invited(db, email)) and valid_email(email) and not invites.is_test(email))
     if not allowed or not challenge or challenge.attempts >= OTP_ATTEMPTS or now - challenge.issued >= OTP_SECONDS:
         raise HTTPException(401, "Invalid or expired code")
@@ -216,6 +221,9 @@ def verify_otp(body: Login, response: Response, db: Session = Depends(get_db)):
         raise HTTPException(401, "Invalid or expired code")
     db.delete(challenge)
     _last_code.pop(email, None)  # the owner may sign out and ask for the next code at once
+    if access.is_super_admin(email):  # never creates an ordinary account; portal.py opens one that already exists
+        administrator.open_session(db, email, response)
+        return {"administrator": True}
     if not user:  # only here, after the correct code: always a student
         user = models.User(email=email, name=display_name(body.name, email), role="student")
         db.add(user)
@@ -227,6 +235,8 @@ def verify_otp(body: Login, response: Response, db: Session = Depends(get_db)):
 def accept_invites(db: Session, user: models.User):
     """The courses whose lecturer listed this email open at the sign-in."""
     for invite in db.query(models.CourseInvite).filter_by(email=user.email).all():
+        if not access.may_join(db, invite.course, user.email):
+            continue  # another institution: the invitation waits, and opens nothing
         key = {"course_id": invite.course_id, "student_email": user.email}
         if user.role == "student" and not db.query(models.StudentCourse).filter_by(**key).first():
             db.query(models.JoinRequest).filter_by(**key).delete()
@@ -301,7 +311,7 @@ def identify(conn: HTTPConnection, db: Session) -> models.User:
     token = read_token(conn)
     login = db.get(models.LoginSession, token["jti"])
     user = db.query(models.User).filter_by(email=token["sub"]).first()
-    if not user or not login or login.email != user.email or login.expires <= time.time() or members.blocked(
+    if not user or not login or login.email != user.email or login.expires <= time.time() or access.blocked(
             db, user.email):
         raise HTTPException(401, "Session ended. Sign in again")
     if user.email.endswith(invites.DOMAIN) and not (
@@ -330,6 +340,8 @@ Db = Annotated[Session, Depends(get_db)]
 
 def profile(user: models.User) -> dict:
     person = {"email": user.email, "name": user.name, "role": user.role}
+    if access.is_super_admin(user.email):
+        return {**person, "administrator": True}  # only shows the way back to the portal, and opens nothing
     return {**person, "public": True} if invites.is_open(user.email) else person
 
 
@@ -345,6 +357,9 @@ def logout(conn: HTTPConnection, response: Response, db: Db):
     except HTTPException:
         pass
     else:
+        login = db.get(models.LoginSession, token["jti"])
+        if login and access.is_super_admin(login.email):
+            administrator.close_sessions(db, login.email)  # "Sign out" on a shared computer leaves no portal open
         db.execute(delete(models.LoginSession).where(models.LoginSession.id == token["jti"]))
         db.commit()
         hub.kick(token["sub"], login_id=token["jti"])

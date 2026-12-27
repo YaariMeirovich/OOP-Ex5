@@ -111,7 +111,7 @@ def test_the_browser_never_mixes_two_versions(app):
         assert answer.headers["cache-control"] == "no-cache"
     assert app.get("/static/js/app.js", headers={
         "if-none-match": app.get("/static/js/app.js").headers["etag"]}).status_code == 304
-    for name in ("index", "projector", "mobile-photo"):
+    for name in ("index", "projector", "mobile-photo", "admin"):
         page = (ROOT / "frontend" / f"{name}.html").read_text(encoding="utf-8")
         links = re.findall(r'"(/(?:static/(?:js|css)/[^"]+|theme\.css[^"]*))"', page)
         assert links and all(link.endswith("?v=13") for link in links)  # copies cached before this rule are not used

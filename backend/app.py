@@ -11,6 +11,7 @@ from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from backend.accounts import auth, sync
+from backend.admin import institutions, portal, transfer, users
 from backend.core import config, database, hub, invites, theme
 from backend.classroom import attendance, attendance_report, count, discussion, drafts, example, exceptions, live, media, unclear
 from backend.core import models  # noqa: F401  (registers the tables)
@@ -90,7 +91,7 @@ async def protect(request: Request, call_next):
 
 
 for module in (auth, sync, courses, links, page, attendance, attendance_report, exceptions, count, discussion, drafts, unclear, live, media, summaries,
-               assignments, overview, comparison, practice, theme):
+               assignments, overview, comparison, practice, theme, portal, institutions, users, transfer):
     app.include_router(module.router)
 
 
@@ -134,6 +135,8 @@ def html(name: str):
 
 
 app.add_api_route("/", html("index.html"), include_in_schema=False)
+for admin_page in ("/admin", "/admin/institutions", "/admin/institutions/{institution_id}", "/admin/users", "/admin/activity"):
+    app.add_api_route(admin_page, html("admin.html"), include_in_schema=False)  # an empty page: the server checks every request for data
 app.add_api_route("/projector", html("projector.html"), include_in_schema=False)
 app.add_api_route("/mobile-photo", html("mobile-photo.html"), include_in_schema=False)
 

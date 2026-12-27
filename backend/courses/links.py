@@ -8,7 +8,7 @@ from fastapi import APIRouter, Request
 from pydantic import BaseModel, Field
 
 from backend.accounts import auth, limits
-from backend.core import invites, models
+from backend.core import access, invites, models
 from backend.core.common import lecturer_course, refuse, require, same_world, write_lock
 from backend.courses.courses import enroll, show_in_live_lectures
 
@@ -68,13 +68,14 @@ def join_by_link(body: LinkToken, user: auth.CurrentUser, db: auth.Db):
     require(not limits.is_over("wrong links", user.email, TRIES_PER_HOUR, 3600), 429, "Too many attempts. Try again later")
     with write_lock(db):
         link = db.query(models.CourseLink).filter_by(token=body.token).first()
-        if not link:
+        if not link or access.blocked(db, link.course.lecturer_email):
             limits.count_and_check("wrong links", user.email, TRIES_PER_HOUR, 3600)
             refuse(404, "NO_LINK", OLD_LINK)
         course = link.course
         require(same_world(course, user.email), 403,
                 "This link opens a course of a test account. Sign in as a test student to join"
                 if invites.is_test(course.lecturer_email) else "Test accounts cannot join a real course")
+        require(access.same_institution(db, course.lecturer_email, user.email), 403, "This course belongs to another institution")
         asked = db.query(models.JoinRequest).filter_by(course_id=course.course_id, student_email=user.email).first()
         if asked and asked.declined:
             refuse(403, "DECLINED", "Your request was declined. Please speak to your lecturer")

@@ -39,6 +39,8 @@ def show(changes: dict):
             print(f"\n{title}: {len(changes[kind])}")
             for email, name, role in changes[kind]:
                 print(f"  {role:<9} {email}  {name}")
+    if changes.get("portal"):
+        print(f"\nLeft alone, because the admin portal manages them: {len(changes['portal'])}")
     if not any(changes[kind] for kind in TITLES):
         print(f"\nNothing to change. The files list {changes['people']} people.")
 

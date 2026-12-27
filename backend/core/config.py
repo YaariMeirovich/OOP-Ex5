@@ -34,6 +34,11 @@ def public_url() -> str:
     return (os.getenv("PUBLIC_URL", "").strip() or (f"https://{domain}" if domain else "")).rstrip("/")
 
 
+def managed_access() -> bool:
+    """ADMIN_MANAGED_ACCESS=1: only people of an active institution in the admin portal can sign in."""
+    return os.getenv("ADMIN_MANAGED_ACCESS", "").strip() == "1"
+
+
 def check_hosting():
     """A public site must not show sign-in codes, and must not lose its data at the next deployment."""
     if not on_railway():

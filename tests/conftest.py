@@ -14,7 +14,7 @@ os.environ["JWT_SECRET"] = "test-only-secret-test-only-secret-1234"
 for name in list(os.environ):
     if name.startswith(("GEMINI_", "GOOGLE_API", "ZOOM_", "SMTP_", "RESEND_", "BREVO_", "RAILWAY_")) or name in (
             "PUBLIC_URL", "EMAIL_FROM", "INSTRUCTOR_INVITE_CODE", "LEARNER_INVITE_CODE", "PUBLIC_TEST_LEARNERS", "PUBLIC_TEST_INSTRUCTOR",
-            "OPEN_STUDENT_SIGNUP", "MEMBERS_SYNC_KEY", "EMAIL_DAILY_LIMIT", "DEMO_LANGUAGE"):
+            "OPEN_STUDENT_SIGNUP", "SUPER_ADMIN_EMAIL", "SUPER_ADMIN_NAME", "ADMIN_MANAGED_ACCESS", "MEMBERS_SYNC_KEY", "EMAIL_DAILY_LIMIT", "DEMO_LANGUAGE"):
         del os.environ[name]
 
 import httpx  # noqa: E402
@@ -102,3 +102,13 @@ def lecture(lecturer):
 def db(app):
     with database.SessionLocal() as session:
         yield session
+
+
+@pytest.fixture
+def admin(app, monkeypatch):
+    """A browser of the administrator, signed in with a code like everybody else."""
+    from admin_tools import ADMIN, enter
+    monkeypatch.setenv("SUPER_ADMIN_EMAIL", ADMIN)
+    answer, client = enter(app, ADMIN)
+    assert answer.json() == {"administrator": True}
+    return client

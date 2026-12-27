@@ -6,9 +6,9 @@ from typing import Annotated
 from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel, Field, StringConstraints
 
-from backend.accounts import auth, limits, members, sandbox
+from backend.accounts import auth, limits, sandbox
 from backend.classroom import exceptions, media
-from backend.core import hub, invites, models
+from backend.core import access, config, hub, invites, models
 from backend.core.common import (course_members, CourseRef, iso, lecturer_course, member_course, notify,
                                  refuse, require, same_world, valid_email, write_lock)
 from backend.homework import assignments, uploads
@@ -72,7 +72,7 @@ def create_course(body: NewCourse, request: Request, user: auth.CurrentUser, db:
 
 def enroll(db, course, email: str, title: str, message: str) -> bool:
     """Add the student inside the open transaction. False if already enrolled."""
-    require(same_world(course, email), 404, "Student is not registered in the institution")
+    require(access.may_join(db, course, email), 404, "Student is not registered in the institution")
     if db.query(models.StudentCourse).filter_by(course_id=course.course_id, student_email=email).first():
         return False
     db.query(models.JoinRequest).filter_by(course_id=course.course_id, student_email=email).delete()
@@ -93,7 +93,7 @@ def join_course(body: CourseRef, user: auth.CurrentUser, db: auth.Db):
     require(user.role == "student", 403, "Student account required")
     with write_lock(db):
         course = db.query(models.Course).filter_by(course_id=body.course_id.strip()).first()
-        require(course and same_world(course, user.email), 404,
+        require(course and access.may_join(db, course, user.email), 404,
                 "We found no course with this code. Check it with your lecturer and try again")
         key = {"course_id": course.course_id, "student_email": user.email}
         if db.query(models.StudentCourse).filter_by(**key).first():
@@ -247,8 +247,12 @@ def why_not(db, course, email: str) -> str | None:
     known = db.query(models.User).filter_by(email=email).first()
     if known and known.role != "student":
         return "lecturer"
-    if members.blocked(db, email):
+    if known and access.blocked(db, email):
         return "blocked"  # the institution switched this account off
+    if not known and config.managed_access():
+        return "not_listed"  # only the administrator adds people
+    if not access.same_institution(db, course.lecturer_email, email):
+        return "other_institution"
     return "no_such_test_account" if not known and invites.is_test(email) else None
 
 

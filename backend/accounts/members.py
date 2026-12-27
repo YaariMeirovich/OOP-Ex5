@@ -1,5 +1,7 @@
 """Who belongs to the institution: institution/lecturers.csv and institution/students.csv (email,name).
 
+People that the admin portal manages are left alone too: the portal decides about them, and compare() lists them.
+
 The two files are the complete list of the people they manage. Somebody who is removed from a file is switched off,
 not deleted: the account cannot sign in, its open sign-ins end, and all its history stays. Adding the line again
 switches the account on. Everybody else is left alone: test accounts, people from the older roster command and
@@ -13,7 +15,7 @@ from pathlib import Path
 from sqlalchemy import delete
 from sqlalchemy.orm import Session
 
-from backend.core import config, invites, models
+from backend.core import access, config, invites, models
 from backend.core.common import begin_write, valid_email
 
 FOLDER = config.PROJECT / "institution"
@@ -23,12 +25,6 @@ MOST_PEOPLE = 20_000
 
 class ListError(ValueError):
     """One or more problems in the files. Nothing was changed."""
-
-
-def blocked(db: Session, email: str) -> bool:
-    """A managed person who is not in the files any more."""
-    member = db.get(models.Member, email)
-    return member is not None and not member.active
 
 
 # ---- Files ----
@@ -66,6 +62,8 @@ def clean(lists: dict) -> dict[str, tuple[str, str]]:
                 problems.append(f"{where}: this is not an email address")
             elif invites.is_test(email):
                 problems.append(f"{where}: {email} is a test account")
+            elif access.is_super_admin(email):
+                problems.append(f"{where}: this address is reserved for the administrator")
             elif not 1 <= len(name) <= 100 or not name.isprintable():
                 problems.append(f"{where}: the name must have 1 to 100 letters")
             elif email in people:
@@ -84,6 +82,10 @@ def compare(db: Session, lists: dict) -> dict:
     people = clean(lists)
     users = {user.email: user for user in db.query(models.User)}
     members = {member.email: member for member in db.query(models.Member)}
+    portal = {email for email, in db.query(models.User.email).join(
+        models.ManagedAccount, models.ManagedAccount.user_id == models.User.id)}
+    in_portal = [[email, name, role] for email, (name, role) in sorted(people.items()) if email in portal]
+    people = {email: person for email, person in people.items() if email not in portal}
     changes = {"add": [], "adopt": [], "rename": [], "activate": [], "deactivate": []}
     problems = []
     for email, (name, role) in sorted(people.items()):
@@ -102,14 +104,14 @@ def compare(db: Session, lists: dict) -> dict:
                 changes["rename"].append([email, name, role])
     if problems:
         raise ListError("\n".join(problems[:20]))
-    current = [member for member in members.values() if member.active]
+    current = [member for member in members.values() if member.active and member.email not in portal]
     changes["deactivate"] = [[m.email, users[m.email].name if m.email in users else m.email, m.role]
                              for m in sorted(current, key=lambda m: m.email) if m.email not in people]
     removed = {role: sum(row[2] == role for row in changes["deactivate"]) for role in FILES}
     many = any(count and (count == total or total > 3 and count > total // 2) for role, count in removed.items()
                for total in [sum(m.role == role for m in current)])
     digest = hashlib.sha256(json.dumps(changes, sort_keys=True).encode()).hexdigest()[:16]
-    return {**changes, "people": len(people), "many_removed": many, "digest": digest}
+    return {**changes, "people": len(people), "portal": in_portal, "many_removed": many, "digest": digest}
 
 
 def apply(db: Session, lists: dict, digest: str, allow_many: bool = False) -> dict:

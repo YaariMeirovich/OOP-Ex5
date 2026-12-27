@@ -12,8 +12,8 @@ from fastapi import APIRouter, Request
 from starlette.concurrency import run_in_threadpool
 from starlette.datastructures import UploadFile
 
-from backend.accounts import auth, members, sandbox
-from backend.core import hub, models
+from backend.accounts import auth, sandbox
+from backend.core import access, hub, models
 from backend.core.common import lecture_for_lecturer, refuse, require, write_lock
 from backend.core.database import SessionLocal
 from backend.homework import uploads
@@ -60,7 +60,7 @@ def authorize(request: Request, session_id: int) -> str:
         lecture = db.get(models.Session, session_id)
         # Approval and the end of the lecture delete the stored token. All failures look the same.
         if not lecture or not lecture.photo_token or not secrets.compare_digest(
-                lecture.photo_token.encode(), token.encode()) or members.blocked(db, lecture.course.lecturer_email):
+                lecture.photo_token.encode(), token.encode()) or access.blocked(db, lecture.course.lecturer_email):
             refuse(403, "PHOTO_LINK_INVALID", "This photo link is no longer valid. Scan the new link")
         return lecture.course.lecturer_email
 

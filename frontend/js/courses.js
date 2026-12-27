@@ -183,7 +183,9 @@ const NOT_ADDED = {
   test_account: 'a test account cannot be added to a real course',
   no_such_test_account: 'there is no test account with this email',
   lecturer: 'this is the account of a lecturer',
-  blocked: 'the institution switched this account off'
+  blocked: 'the institution switched this account off',
+  not_listed: 'the administrator has to add this person first',
+  other_institution: 'this person belongs to another institution'
 };
 function addStudents() {
   const courseId = currentCourseId;

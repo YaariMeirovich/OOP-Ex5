@@ -4,7 +4,7 @@ import csv
 import re
 from pathlib import Path
 
-from backend.core import invites, models
+from backend.core import access, invites, models
 from backend.core.common import valid_email
 from backend.core.database import SessionLocal
 
@@ -26,6 +26,8 @@ def import_csv(path) -> int:
             email = email.lower()
             if not valid_email(email) or invites.is_test(email) or not 1 <= len(name) <= 100 or role not in ("student", "lecturer"):
                 raise ValueError(f"Invalid email, name or role at {where}")
+            if access.is_super_admin(email):
+                raise ValueError(f"The address at {where} is reserved for the administrator")
             if not re.fullmatch(r"[A-Za-z0-9_-]{1,40}", course) or not 1 <= len(title) <= 100:
                 raise ValueError(f"Invalid course at {where}")
             if people.setdefault(email, (name, role)) != (name, role):
@@ -42,7 +44,8 @@ def import_csv(path) -> int:
             if user and user.role != role:
                 raise ValueError(f"{email} is already registered as {user.role}")
             if user:
-                user.name = name
+                if not access.managed(db, email):  # the admin portal decides about the names of its people
+                    user.name = name
             else:
                 db.add(models.User(email=email, name=name, role=role))
         for course_id, title in titles.items():
@@ -62,6 +65,8 @@ def import_csv(path) -> int:
         for email, course_id, role in rows:
             if role == "student" and not db.query(models.StudentCourse).filter_by(
                     student_email=email, course_id=course_id).first():
+                if not access.may_join(db, db.query(models.Course).filter_by(course_id=course_id).one(), email):
+                    raise ValueError(f"{email} and the lecturer of {course_id} belong to different institutions")
                 db.add(models.StudentCourse(student_email=email, course_id=course_id))
     return len(rows)
 

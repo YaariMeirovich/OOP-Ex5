@@ -4,6 +4,7 @@ Object.assign((window.SC_HE = window.SC_HE || {}), {
   // ---- the way in and the home page
   'The whole lecture in one place.': 'כל ההרצאה במקום אחד.',
   'The lecturer presents. Students see the slides on their own screen, check in, ask and vote.': 'המרצה מציג, והסטודנטים רואים את המצגת במסך שלהם, נרשמים לנוכחות, שואלים ומצביעים.',
+  'Admin Console': 'לוח ניהול',
   'Join': 'נכנסים', 'Students scan a code and are marked present.': 'סורקים קוד, והנוכחות נרשמת.',
   'Learn': 'לומדים', 'Slides, questions and polls on every phone.': 'מצגת, שאלות וסקרים בכל טלפון.',
   'Practice': 'אימונים', 'Practice zone': 'מתחם האימונים', 'Keep practicing': 'מתרגלים', 'Slides, a summary and practice questions stay in the course.': 'המצגת, הסיכום ושאלות התרגול נשארים בקורס.',
@@ -149,6 +150,7 @@ Object.assign((window.SC_HE = window.SC_HE || {}), {
   'this is not a full email address': 'זו לא כתובת מייל מלאה', 'only test accounts can be added to a course of a test account': 'לקורס של חשבון בדיקה אפשר להוסיף רק חשבונות בדיקה',
   'a test account cannot be added to a real course': 'אי אפשר להוסיף חשבון בדיקה לקורס אמיתי', 'there is no test account with this email': 'אין חשבון בדיקה עם המייל הזה',
   'this is the account of a lecturer': 'זה חשבון של מרצה', 'the institution switched this account off': 'המוסד סגר את החשבון הזה',
+  'the administrator has to add this person first': 'מנהל המערכת צריך להוסיף את האדם הזה קודם', 'this person belongs to another institution': 'האדם הזה שייך למוסד אחר', 'This course belongs to another institution': 'הקורס הזה שייך למוסד אחר',
   'Check-in is closed. If you are in class, tell your lecturer.': 'הרישום נסגר. אם אתם בכיתה, פנו למרצה.',
   // ---- a lecture in preparation
   'Lectures you are preparing': 'הרצאות בהכנה', 'In preparation': 'בהכנה',

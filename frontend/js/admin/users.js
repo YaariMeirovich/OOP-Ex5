@@ -109,7 +109,10 @@ Admin.users = (() => {
         : tab === 'disabled' ? [el('strong', {}, 'No disabled users')]
         : [el('strong', {}, tab === 'lecturer' ? 'No lecturers yet' : tab === 'student' ? 'No students yet' : 'No users yet'), ...(institution && !institution.active ? [] : [el('p', {}, 'Add people one by one, or import a CSV file.'),
           Admin.button('Add user', {icon: 'plus', kind: 'main', onclick: () => addHere()})])],
-      onLoad: ({counts}) => tabs.forEach(button => { if (button.dataset.tab in counts && tab !== 'unassigned') button.querySelector('.count').textContent = counts[button.dataset.tab]; }),
+      onLoad: ({counts}) => {
+        tabs.forEach(button => { if (button.dataset.tab in counts && tab !== 'unassigned') button.querySelector('.count').textContent = counts[button.dataset.tab]; });
+        drawChosen();
+      },
     });
     const addHere = () => add({institution, role: tab === 'lecturer' ? 'lecturer' : 'student'}, changed);
     function open(name) {
@@ -122,8 +125,11 @@ Admin.users = (() => {
       made.load();
     }
     function drawChosen() {
-      chosenBar.hidden = !chosen.size;
-      chosenBar.replaceChildren(el('span', {}, `Users chosen: ${chosen.size}`), Admin.button('Assign to an institution', {kind: 'main', onclick: async () => {
+      const boxes = [...made.node.querySelectorAll('.pick')];
+      chosenBar.hidden = tab !== 'unassigned' || !boxes.length;
+      const all = Admin.button('Choose everyone on this page', {onclick: () => { boxes.forEach(box => { if (!box.checked) box.click(); }); chosenBar.querySelector('.main').focus(); }});
+      if (boxes.every(box => box.checked)) all.disabled = true;
+      chosenBar.replaceChildren(el('span', {}, `Users chosen: ${chosen.size}`), all, Admin.button('Assign to an institution', {kind: 'main', disabled: !chosen.size, onclick: async () => {
         let options;
         try { options = await places(); } catch (error) { return Admin.toast(error.message, true); }
         Admin.form({title: 'Assign to an institution', about: `Users chosen: ${chosen.size}`, submit: 'Save', fields: [{name: 'institution', label: 'Institution', required: true, choices: [['', 'Choose an institution', true], ...options]}], save: async values => {

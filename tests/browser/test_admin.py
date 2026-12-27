@@ -224,3 +224,23 @@ def test_the_administrator_who_also_teaches(site, visit):
     page.click("#admin-link")
     page.wait_for_url("**/admin")
     expect(page.locator("h1")).to_contain_text("Welcome")
+
+
+def test_people_from_before_the_portal_get_an_institution_together(site, visit):
+    page = visit()
+    enter(site, page, ADMIN)
+    page.wait_for_url("**/admin")
+    page.request.post(site.url + "/api/admin/institutions", data={"name": "Ariel University"})
+    count = page.request.get(site.url + "/api/admin/overview").json()["unassigned"]
+    assert count > 1
+    page.reload()
+    page.click(".notice a")
+    expect(page.locator("tbody tr")).to_have_count(count)
+    expect(page.get_by_role("button", name="Assign to an institution")).to_be_disabled()
+    press(page, "Choose everyone on this page")
+    expect(page.locator(".chosen")).to_contain_text(f"Users chosen: {count}")
+    press(page, "Assign to an institution")
+    page.select_option("#field-institution", label="Ariel University")
+    press(page, "Save")
+    expect(page.locator("#page")).to_contain_text("Everybody belongs to an institution")
+    assert page.request.get(site.url + "/api/admin/institutions").json()["items"][0]["people"] == count

@@ -62,7 +62,6 @@ Admin.list = ({url, params, columns, row, empty, nothing, label, onLoad, tools =
       const data = await Admin.api(`${url()}?${query()}`);
       if (mine !== turn) return;
       if (!data.items.length && data.total && params.page > 1) { params.page = Math.ceil(data.total / data.size); return load(); }
-      onLoad?.(data);
       body.replaceChildren(...data.items.map(item => {
         const cells = row(item);
         return el('tr', {'data-id': item.id}, ...cells.map((cell, i) => {
@@ -74,6 +73,7 @@ Admin.list = ({url, params, columns, row, empty, nothing, label, onLoad, tools =
       message.hidden = true; table.hidden = false;
       if (data.items.length) pages(data);
       else say(...(filtered() ? [el('strong', {}, nothing), Admin.button('Clear filters', {onclick: reset})] : empty()));
+      onLoad?.(data);
     } catch (error) {
       if (mine === turn) say(el('strong', {}, error.message), Admin.button('Try again', {icon: 'refresh', onclick: () => { say(); message.hidden = true; table.hidden = false; load(); }}));
     } finally { if (mine === turn) holder.removeAttribute('aria-busy'); }

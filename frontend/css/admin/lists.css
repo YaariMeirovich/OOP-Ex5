@@ -73,7 +73,8 @@ input:where([type="checkbox"], [type="radio"]) { width: 18px; height: 18px; marg
 @keyframes wait { to { opacity: .45; } }
 .pager { display: flex; align-items: center; justify-content: flex-end; gap: 4px; padding: 8px 12px; border-top: 1px solid var(--line); color: var(--soft); }
 .pager span { margin-inline-end: 8px; }
-.chosen { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; padding: 8px 8px 8px 16px; border-radius: var(--round); background: var(--main-tint); font-weight: 500; }
+.chosen { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; padding: 8px 8px 8px 16px; border-radius: var(--round); background: var(--main-tint); font-weight: 500; }
+.chosen > span { flex: 1 1 auto; }
 html[dir="rtl"] .chosen { padding: 8px 16px 8px 8px; }
 
 /* The names of the buttons stay, and the less important columns leave first */

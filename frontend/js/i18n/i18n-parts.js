@@ -70,7 +70,8 @@ Object.assign((window.SC_HE = window.SC_HE || {}), {
   'Written by AI from the notes and questions of the students. It can be wrong.': 'נכתב על ידי AI לפי ההערות והשאלות של הסטודנטים. ייתכנו טעויות.',
   // ---- practice
   'New questions': 'שאלות חדשות', 'Practice questions': 'שאלות תרגול', 'Mixed': 'מעורב', 'Multiple choice': 'שאלה אמריקאית', 'Code': 'קוד', 'Open question': 'שאלה פתוחה', 'Math': 'מתמטיקה',
-  '✓ Right': '✓ נכון', 'Partly right': 'נכון חלקית', 'Not yet': 'עוד לא', 'Could not load the questions.': 'לא הצלחנו לטעון את השאלות.',
+  'Your note was sent.': 'ההערה נשלחה.',
+  '✓ Right': '✓ נכון', 'Partly right': 'נכון חלקית', 'Not yet': 'לא נכון', 'Could not load the questions.': 'לא הצלחנו לטעון את השאלות.',
   'The AI writes practice questions for you, from the slides and the assignments of this course.': 'ה-AI כותב לכם שאלות תרגול מהמצגות ומהמטלות של הקורס.',
   'Write questions for me': 'כתבו לי שאלות', 'Write 3 questions': 'כתיבת 3 שאלות', 'From': 'מתוך', 'The whole course': 'כל הקורס', 'Type': 'סוג',
   'There are no slides or assignments in this course yet.': 'אין עדיין מצגות או מטלות בקורס.', 'No practice questions yet.': 'אין שאלות תרגול עדיין.',

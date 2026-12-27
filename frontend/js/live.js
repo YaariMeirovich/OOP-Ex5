@@ -506,8 +506,14 @@ window.SCLive = (() => {
     try {
       const mark = await api(`/api/sessions/${session}/lost`, {method: 'POST', json: {lost, slide, ...(note === undefined ? {} : {note})}});
       if (id !== session) return;
+      if (note) {  // sent: the box goes back to the slide on the screen, with the note of that slide
+        if (slide !== slideNow()) showToast('Your note was sent.');
+        parts.note.elements.note.value = '';
+        delete parts.note.dataset.key;
+        if (document.activeElement?.closest('.ls-note')) document.activeElement.blur();
+        keepNote();
+      }
       setMark(mark);
-      if (note) { parts.note.elements.note.value = mark.note || ''; document.activeElement?.closest('.ls-note') && document.activeElement.blur(); keepNote(); }
       draw();
     } catch (error) { showToast(error.message, true); }
     finally { sending = false; }

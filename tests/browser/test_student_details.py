@@ -167,6 +167,33 @@ def test_a_note_that_was_not_sent_waits_beside_its_own_slide(people, api, classr
     expect(student.locator(".ls-note")).to_be_hidden()
 
 
+def test_a_late_note_leaves_the_box_to_the_slide_on_the_screen(people, api, classroom):
+    lecturer, student = classroom.lecturer, people(STUDENT)
+    classroom.slides()
+    open_lecture(student, classroom.id)
+    note, says = student.locator(".ls-note input"), student.locator(".ls-pulse-note")
+
+    def turn(slide):
+        api(lecturer, "POST", f"/api/sessions/{classroom.id}/slide", {"slide": slide})
+        student.wait_for_function("slide => SCLive.view().slide === slide", arg=slide)
+
+    student.click(".ls-pulse")
+    note.fill("About the first")
+    student.click(".ls-note button")
+    expect(says).to_contain_text("sees your note")
+    turn(2)
+    student.click(".ls-pulse")
+    note.fill("About the second")
+    turn(1)
+    expect(says).to_have_text("Your note is about slide 2.")
+    student.click(".ls-note button")
+    expect(note).to_have_value("About the first")
+    expect(student.get_by_text("Your note was sent.")).to_be_visible()
+    turn(2)
+    expect(note).to_have_value("About the second")
+    expect(says).to_contain_text("sees your note")
+
+
 def test_the_call_to_a_lecture_is_not_answered_by_typing(people, api):
     lecturer, student = people("lecturer@example.com"), people(STUDENT)
     open_tab(student, "practice")

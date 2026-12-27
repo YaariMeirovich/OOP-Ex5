@@ -5,7 +5,7 @@ from datetime import date, timedelta
 import pytest
 from playwright.sync_api import expect
 
-from .conftest import COURSE, open_checkin, open_lecture
+from .conftest import COURSE, open_checkin, open_lecture, sideways
 from .test_course_link import start
 from .test_course_tools import open_tab, questions  # noqa: F401 (a fixture)
 
@@ -292,3 +292,68 @@ def test_names_of_several_files_keep_their_direction(people, server, homework):
     student.evaluate("id => openAssignmentView(id, 'Recursion exercise')", homework[1])
     expect(student.locator(".my-file small")).to_have_text("הקבצים שהוגשו: \u2068stack (גרסה סופית).py\u2069, \u2068b.txt\u2069")
     expect(student.locator(".my-file a")).to_have_text("הורדת הקבצים")
+
+
+# Place: what the student reads, what the lecturer reads (None: the place is not for them).
+EMPTY = {
+    "#ai-summary-text": ("הסיכום יופיע כאן אחרי שהמרצה יפרסם אותו.", 'כתבו סיכום למטה ולחצו "שמירת הסיכום" כדי שהסטודנטים יראו אותו.'),
+    "#session-polls-list": ("סקרים יופיעו כאן כשהמרצה יפתח אותם.", 'לחצו "סקר חדש" כדי לשאול את הכיתה.'),
+    "#practice .course-empty": ("שאלות התרגול נכתבות ב-AI, והוא לא זמין כרגע.", None),
+    "#assignments-list": ("מטלות יופיעו כאן אחרי שהמרצה יפרסם אותן.", 'לחצו "מטלה חדשה" כדי לפרסם מטלה לסטודנטים.'),
+    "#course-page .course-empty": ("דף הקורס יופיע כאן אחרי שהמרצה יפרסם אותו.", None),
+    "#notification-items": ("הרצאות, סקרים ומטלות חדשות יופיעו כאן.", "שאלות, הגשות ובקשות הצטרפות חדשות יופיעו כאן."),
+    "#student-not-submitted": ("עדיין לא הגשתם את המטלה. הציון יופיע כאן אחרי שהמרצה יאשר אותו.", None),
+    "#lecturer-submissions-container .course-empty": (None, "הגשות יופיעו כאן אחרי שהסטודנטים יגישו את המטלה."),
+    "#assignment-feedback-list": ("משוב AI יופיע כאן אחרי שהמרצה יאשר את הציון.", "משוב AI יופיע כאן אחרי שה-AI יבדוק הגשה."),
+}
+
+
+@pytest.mark.parametrize("student", [True, False], ids=["student", "lecturer"])
+def test_empty_places_say_what_will_come(people, api, server, classroom, student):
+    lecturer = classroom.lecturer
+    api(lecturer, "POST", f"/api/sessions/{classroom.id}/close", {"approve_mismatch": True})
+    page = people("student@example.com" if student else "lecturer@example.com", phone=student, hebrew=True)
+
+    def reads(place, press=None, visible=True):
+        text = EMPTY[place][0 if student else 1]
+        if text is None:
+            return
+        if press:
+            page.click(press)
+        node = page.locator(place)
+        expect(node).to_have_text(text, use_inner_text=visible)
+        if visible:
+            expect(node).to_be_visible()
+        assert not re.search("[A-Za-z]", text.replace("AI", "")) and sideways(page) <= 0
+
+    page.evaluate("id => openCourseView(id)", COURSE)
+    reads("#course-page .course-empty", '#course-tabs [data-go="page"]')
+    reads("#practice .course-empty", '#course-tabs [data-go="practice"]')
+    reads("#assignments-list", '#course-tabs [data-go="work"]')
+    open_lecture(page, classroom.id)
+    reads("#ai-summary-text", "#tab-summary")
+    reads("#session-polls-list", "#tab-polls")
+    reads("#practice .course-empty", "#tab-practice")
+    if not student:  # the buttons that the sentences name are on the page
+        for button in ("#btn-create-poll", "#btn-create-assignment", "#summary-editor-box button[onclick^=save]"):
+            name = page.locator(button).text_content().strip("＋ ")
+            assert any(f'"{name}"' in (texts[1] or "") for texts in EMPTY.values()), name
+
+    made = lecturer.request.post(f"{server.url}/api/courses/{COURSE}/assignments", multipart={
+        "title": "Stack", "description": "Write a stack", "due_date": "2030-03-01"}).json()
+    page.evaluate("id => openAssignmentView(id)", made["assignment_id"])
+    reads("#student-not-submitted")
+    reads("#lecturer-submissions-container .course-empty")
+    reads("#assignment-feedback-list", visible=False)  # shown only where the AI is connected
+    api(page, "DELETE", "/api/notifications")
+    page.evaluate("loadNotifications()")
+    reads("#notification-items", "#notification-button")
+
+
+def test_practice_without_slides_says_when_it_opens(people, api):
+    """With the AI connected, a student can ask for questions as soon as the course has something to read."""
+    page = people("student@example.com", hebrew=True)
+    page.route("**/practice", lambda route: route.fulfill(json={"questions": [], "sources": [], "stuck": [], "can_create": True}))
+    page.evaluate("id => openCourseView(id)", COURSE)
+    page.click('#course-tabs [data-go="practice"]')
+    expect(page.locator("#practice .course-empty")).to_have_text("אחרי שהמרצה יפרסם מצגת או מטלה, תוכלו ליצור כאן שאלות תרגול.")

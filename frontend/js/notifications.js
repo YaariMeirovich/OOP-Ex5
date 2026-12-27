@@ -47,7 +47,7 @@ async function loadNotifications() {
     lastNotificationIds = ids;
     notificationInitialized = true;
     const signature = JSON.stringify(data);
-    if (signature === JSON.stringify(notificationState)) return;
+    if (signature === JSON.stringify(notificationState) && data.items.length) return;  // the first answer may be empty, like the state before it
     notificationState = data;
     byId('notification-count').classList.toggle('hidden', !data.unread_total);
     byId('notification-count').textContent = data.unread_total > 99 ? '99+' : String(data.unread_total);
@@ -55,7 +55,8 @@ async function loadNotifications() {
     const list = byId('notification-items');
     list.replaceChildren();
     if (!data.items || !data.items.length) {
-      list.innerHTML = '<div class="notice-empty">You are all caught up. New course activity will appear here.</div>';
+      list.replaceChildren(makeNode('div', 'notice-empty', currentUser.role === 'lecturer' ? 'New questions, submissions and requests to join will appear here.'
+        : 'New lectures, polls and assignments will appear here.'));
       return;
     }
     data.items.forEach(note => {

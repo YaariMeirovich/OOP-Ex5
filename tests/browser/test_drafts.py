@@ -166,6 +166,6 @@ def test_saving_the_summary_twice_is_not_a_conflict(classroom, api):
     lecturer = classroom.lecturer
     api(lecturer, "POST", f"/api/sessions/{classroom.id}/close", {"approve_mismatch": True})
     lecturer.evaluate("id => openLecture(id)", classroom.id)
-    lecturer.wait_for_function("byId('ai-summary-text').textContent.includes('No summary') || byId('ai-summary-text').textContent.includes('no summary')")
+    lecturer.wait_for_function("byId('ai-summary-text').textContent.includes('Write a summary')")
     lecturer.evaluate("byId('summary-editor').value = 'A stack'; saveSessionSummary(); saveSessionSummary();")
     lecturer.wait_for_function("document.querySelector('#app-toast')?.textContent.includes('Summary saved')")

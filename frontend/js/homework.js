@@ -96,7 +96,8 @@ async function loadAssignmentsForCourse() {
     if (container.dataset.signature === signature) return;  // redraw only on a real change, so focus is kept
     container.dataset.signature = signature;
     container.replaceChildren();
-    if (!assignments.length) { container.innerHTML = '<div class="course-empty">No assignments have been posted yet.</div>'; return; }
+    if (!assignments.length) { container.replaceChildren(makeNode('div', 'course-empty', currentUser.role === 'lecturer' ? 'Press “New assignment” to publish an assignment to the students.'
+      : 'Assignments will appear here after the lecturer publishes them.')); return; }
     container.replaceChildren(...assignments.map(assignment => assignmentTile(assignment)));
   } catch (error) {
     if (container.dataset.signature) return;  // keep the last list during a short network problem
@@ -617,7 +618,8 @@ async function loadAssignmentFeedbackForum() {
     if (id!==currentAssignmentId) return;
     list.replaceChildren();
     byId('shared-feedback').classList.toggle('needs-ai', !items.length);  // only AI feedback is shared
-    if (!items.length) {list.innerHTML='<div class="course-empty">No shared feedback yet.</div>';return;}
+    if (!items.length) {list.replaceChildren(makeNode('div', 'course-empty', currentUser.role === 'lecturer' ? 'AI feedback will appear here after the AI reviews a submission.'
+      : 'AI feedback will appear here after the lecturer approves the grade.'));return;}
     items.forEach(item=>{
       const node=document.createElement('div');node.className='feedback-item';
       const label=document.createElement('strong');label.textContent=item.approved?item.label:`${item.label} · Not shared yet`;
@@ -686,7 +688,7 @@ async function loadAssignmentSubmissions() {
       insights.appendChild(list);
     }
     container.appendChild(insights);
-    if (!submissions.length) {const e=document.createElement('div');e.className='course-empty';e.textContent='No submissions yet.';container.appendChild(e);return;}
+    if (!submissions.length) {const e=document.createElement('div');e.className='course-empty';e.textContent='Submissions will appear here after students submit the assignment.';container.appendChild(e);return;}
     submissions.sort((a,b)=>a.final_grade_approved-b.final_grade_approved);  // the work that waits comes first
     submissions.forEach(sub=>{
       const card=document.createElement('div');

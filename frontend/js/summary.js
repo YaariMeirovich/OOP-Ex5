@@ -40,7 +40,8 @@ async function loadSessionSummary() {
     if (sessionId !== currentSessionId) return;
     const summary = data.summary || '';
     if (summary) byId('ai-summary-text').innerHTML = `<div data-no-translate>${renderSummaryText(summary)}</div>`;
-    else byId('ai-summary-text').textContent = 'There is no summary yet.';
+    else byId('ai-summary-text').textContent = currentUser.role === 'lecturer' ? 'Write a summary below and press “Save summary” so that students see it.'
+      : 'The summary will appear here after the lecturer publishes it.';
     SCAfter.figure('summary', summary ? '✓' : '–');
     const editor = byId('summary-editor');
     if (editor.value === savedSummaryText) {  // never replace text the lecturer is typing

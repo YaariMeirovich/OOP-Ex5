@@ -380,7 +380,7 @@ function renderPolls(items) {
   collectUnread('polls', items);
   SCAfter.figure('polls', items.length);
   const nodes = items.map(pollNode);
-  if (!nodes.length) nodes.push(makeNode('div', 'course-empty', 'No polls yet.'));
+  if (!nodes.length) nodes.push(makeNode('div', 'course-empty', currentUser.role === 'lecturer' ? 'Press “New poll” to ask the class.' : 'Polls will appear here when the lecturer opens them.'));
   syncChildren(byId('session-polls-list'), nodes);
   refreshVoteBar();
   // A timed poll closes by the clock, without a message from the server.

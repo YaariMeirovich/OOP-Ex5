@@ -307,7 +307,7 @@ function showSignIn() {
   currentCourseTitle = currentCourseDescription = '';
   // Nothing of the previous user stays in the page for the next person at this computer.
   ['courses-list', 'side-course-list', 'course-students-list', 'notification-items'].forEach(id => byId(id).replaceChildren());
-  delete byId('course-students-list').dataset.signature;
+  ['course-students-list', 'assignments-list'].forEach(id => delete byId(id).dataset.signature);
   notificationState = {unread_total: 0, unread_by_course: {}, items: []};
   notificationInitialized = false;
   byId('notification-count').classList.add('hidden');

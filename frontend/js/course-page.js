@@ -36,7 +36,7 @@
     if (staff() && (!ready || uploading)) parts.push(uploadForm(ready));
     if (staff() && ready && !uploading) parts.push(state());
     if (ready && !uploading) parts.push(...page.sections.map((section, index) => (editing === index ? editForm(section, index) : sectionNode(section, index))));
-    if (!staff() && !ready) parts.push(makeNode('p', 'course-empty', 'The lecturer has not published the course page yet.'));
+    if (!staff() && !ready) parts.push(makeNode('p', 'course-empty', 'The course page will appear here after the lecturer publishes it.'));
     body.replaceChildren(...parts);
   }
 

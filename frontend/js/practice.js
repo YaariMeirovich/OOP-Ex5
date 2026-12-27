@@ -69,7 +69,8 @@ const PRACTICE_DRAFTS = 'smartclass-practice';
     if (data.can_create && data.sources.length) {
       note.append(makeNode('p', '', 'The AI writes practice questions for you, from the slides and the assignments of this course.'),
         makeButton('btn btn-ink', 'Write questions for me', () => { creating = true; draw(); }));
-    } else note.append(makeNode('p', 'course-empty', data.can_create ? 'There are no slides or assignments in this course yet.' : 'No practice questions yet.'));
+    } else note.append(makeNode('p', 'course-empty', data.can_create ? 'After the lecturer publishes slides or an assignment, you can create practice questions here.'
+      : 'Practice questions are written by AI, which is not available right now.'));
     return note;
   }
 

@@ -276,7 +276,7 @@ flowchart TB
 | **backend/core/theme.py** | Which look the pages use |
 | **backend/core/common.py** | Permission checks and the write transaction that all modules share |
 | **backend/courses/courses.py** | Courses, join requests, students, notifications |
-| **backend/courses/links.py** | The invitation link of a course: create, replace, turn off, join |
+| **backend/courses/links.py** | The invitation link of a course: create, replace, turn off, join, and the course name for the sign-in page |
 | **backend/classroom/attendance.py, backend/classroom/count.py** | Rotating QR, check-in, headcount, approval. Photo estimate |
 | **backend/classroom/attendance_report.py** | The Excel and CSV files of the attendance |
 | **backend/services/excel.py, backend/services/report_words.py** | How every Excel file is built, and its Hebrew wording |

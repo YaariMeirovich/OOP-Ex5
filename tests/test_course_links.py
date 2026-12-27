@@ -61,6 +61,24 @@ def test_guessing_is_stopped(lecturer, outsider, monkeypatch):
     assert join(outsider, token).status_code == 429
 
 
+def test_the_sign_in_page_gets_only_the_name_of_the_course(lecturer, app, db):
+    old, new = (lecturer.post(LINK).json()["token"] for _ in range(2))
+    app.cookies.clear()
+    ask = lambda token: app.post("/api/courses/link-title", json={"token": token})  # noqa: E731
+    assert ask(new).json() == {"title": db.query(models.Course).filter_by(course_id=COURSE).one().title}
+    assert ask(old).status_code == 404 and ask(old).json()["detail"]["code"] == "NO_LINK"
+    lecturer.delete(LINK)
+    assert ask(new).status_code == 404
+
+
+def test_guessing_before_the_sign_in_is_stopped(lecturer, app, monkeypatch):
+    monkeypatch.setattr(links, "TRIES_PER_ADDRESS", 3)
+    token = lecturer.post(LINK).json()["token"]
+    app.cookies.clear()
+    tries = [token] * 5 + ["guess"] * 4 + [token]  # the right link never counts
+    assert [app.post("/api/courses/link-title", json={"token": one}).status_code for one in tries] == [200] * 5 + [404] * 3 + [429] * 2
+
+
 @pytest.mark.parametrize("token", ["", "x" * 81])
 def test_a_token_has_a_sensible_length(outsider, token):
     assert join(outsider, token).status_code == 422

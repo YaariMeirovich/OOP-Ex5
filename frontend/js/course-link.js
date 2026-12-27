@@ -12,20 +12,39 @@ function readJoinLink() {
   try { sessionStorage.setItem(JOIN_KEEP, token); } catch (e) {}
   history.replaceState(null, '', location.pathname);  // the link must not stay in the address bar
 }
-// On the sign-in page: why the person is here.
-function sayInvited() { byId('login-invited').classList.toggle('hidden', !pendingJoin); }
-
-async function openJoinLink() {
-  if (!pendingJoin || !currentUser) return;
-  const token = pendingJoin;
+// On the sign-in page: why the person is here, and to which course.
+async function sayInvited() {
+  const box = byId('login-invited'), token = pendingJoin;
+  const say = (...words) => { box.replaceChildren(...words); box.classList.remove('hidden', 'dead'); };
+  if (!token || currentUser) return box.classList.add('hidden');
+  say('You are invited to a course. Sign in as a student, and you are in.');  // stays when the name does not come
+  try {
+    const {title} = await api('/api/courses/link-title', {method: 'POST', json: {token}});
+    if (token === pendingJoin) say('You are invited to the course', ' ', userText('bdi', '', title), makeNode('span', '', 'Sign in as a student, and you are in.'));
+  } catch (error) {
+    if (error.code !== 'NO_LINK' || token !== pendingJoin) return;
+    forgetJoinLink();  // the sign-in goes on without it
+    say('This link does not work any more. Ask your lecturer for a new one.');
+    box.classList.add('dead');
+  }
+}
+function forgetJoinLink() {
   pendingJoin = null;
   try { sessionStorage.removeItem(JOIN_KEEP); } catch (e) {}
+}
+
+async function openJoinLink() {
+  if (!currentUser) return;
+  const token = pendingJoin;
+  forgetJoinLink();
+  sayInvited();  // not there any more after a sign-out
+  if (!token) return;
   try { await joinByLink(token); }
   catch (error) { showToast(error.message, true); }
 }
 async function joinByLink(token) {
   const course = await api('/api/courses/join-link', {method: 'POST', json: {token}});
-  showToast(course.joined ? '✓ You are in the course' : 'You are already enrolled');
+  showToast(course.joined ? `✓ You are in the course \u2068${course.title}\u2069` : 'You are already enrolled');
   await openCourseView(course.course_id, course.title, course.description);
 }
 window.addEventListener('hashchange', () => { if (JOIN_LINK.test(location.hash)) { readJoinLink(); sayInvited(); openJoinLink(); } });

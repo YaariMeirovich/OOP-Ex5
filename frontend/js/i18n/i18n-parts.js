@@ -24,10 +24,12 @@ Object.assign((window.SC_HE = window.SC_HE || {}), {
   'Send it to the class. Whoever opens it and signs in as a student is in the course.': 'שלחו אותו לכיתה. כל סטודנט שפותח אותו ומתחבר נכנס לקורס.',
   'Replace the link? The old one stops working. Students who joined stay in the course.': 'להחליף את הקישור? הקישור הישן יפסיק לעבוד. מי שכבר הצטרף נשאר בקורס.',
   'Turn the link off? Nobody else can join with it. Students who joined stay in the course.': 'לכבות את הקישור? אי אפשר יהיה להצטרף איתו יותר. מי שכבר הצטרף נשאר בקורס.',
-  '✓ The link is ready': '✓ הקישור מוכן', 'The link is off': 'הקישור כבוי', 'Copy the invitation link:': 'העתקת קישור ההזמנה:', '✓ You are in the course': '✓ נכנסתם לקורס',
+  '✓ The link is ready': '✓ הקישור מוכן', 'The link is off': 'הקישור כבוי', 'Copy the invitation link:': 'העתקת קישור ההזמנה:',
   'You are invited to a course. Sign in as a student, and you are in.': 'הוזמנתם לקורס. התחברו כסטודנטים, ותיכנסו אליו.',
   'This link is for students. Sign in with a student account to join': 'הקישור הזה מיועד לסטודנטים. התחברו עם חשבון של סטודנט כדי להצטרף',
+  'You are invited to the course': 'הוזמנתם לקורס', 'Sign in as a student, and you are in.': 'התחברו כסטודנטים, ותיכנסו אליו.',
   'This link does not work any more. Ask your lecturer for a new one': 'הקישור הזה כבר לא פעיל. בקשו מהמרצה קישור חדש',
+  'This link does not work any more. Ask your lecturer for a new one.': 'הקישור הזה כבר לא פעיל. בקשו מהמרצה קישור חדש.',
   'This link opens a course of a test account. Sign in as a test student to join': 'הקישור הזה שייך לקורס של חשבון בדיקה. היכנסו כסטודנט לבדיקה כדי להצטרף',
   'Test accounts cannot join a real course': 'אי אפשר להצטרף לקורס אמיתי עם חשבון בדיקה', 'Too many attempts. Try again later': 'יותר מדי ניסיונות. נסו שוב מאוחר יותר',
   'Paste the link from your lecturer, and you are in. With a course code, your lecturer approves the request first.': 'הדביקו את הקישור מהמרצה ותיכנסו מיד. עם קוד קורס, המרצה מאשר קודם את הבקשה.',
@@ -175,6 +177,7 @@ Object.assign((window.SC_HE = window.SC_HE || {}), {
   'After class': 'אחרי ההרצאה', 'The slides stay here, and practice and homework are beside them.': 'המצגת נשארת כאן, ולידה תרגול ומטלות.'
 });
 (window.SC_HE_PATTERNS = window.SC_HE_PATTERNS || []).push(
+  [/^You are in the course (.+)$/, (m, title) => `נכנסתם לקורס ${title}`],
   [/^Test Learner (\d+)$/, 'חשבון סטודנט $1'],
   [/^Step (\d+) of (\d+)$/, 'שלב $1 מתוך $2'],
   [/^(\d+) slides$/, '$1 שקופיות'],

@@ -4,7 +4,7 @@ The course code only asks to join, because it is short and easy to guess. The li
 lecturer can replace it or turn it off at any time, and then the old link opens nothing."""
 import secrets
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Request
 from pydantic import BaseModel, Field
 
 from backend.accounts import auth, limits
@@ -14,6 +14,8 @@ from backend.courses.courses import enroll, show_in_live_lectures
 
 router = APIRouter(prefix="/api/courses", tags=["courses"])
 TRIES_PER_HOUR = 60  # wrong links, for one account
+TRIES_PER_ADDRESS = 300  # the same before the sign-in: a class shares one address
+OLD_LINK = "This link does not work any more. Ask your lecturer for a new one"
 
 
 class LinkToken(BaseModel):
@@ -48,6 +50,18 @@ def turn_off(course_id: str, user: auth.CurrentUser, db: auth.Db):
     return {"token": None}
 
 
+@router.post("/link-title")
+def link_title(body: LinkToken, request: Request, db: auth.Db):
+    """For the sign-in page, so nobody is signed in yet: the name of the course and nothing else about it."""
+    address = limits.client_address(request)
+    require(not limits.is_over("wrong links before sign-in", address, TRIES_PER_ADDRESS, 3600), 429, "Too many attempts. Try again later")
+    link = db.query(models.CourseLink).filter_by(token=body.token).first()
+    if not link:
+        limits.count_and_check("wrong links before sign-in", address, TRIES_PER_ADDRESS, 3600)
+        refuse(404, "NO_LINK", OLD_LINK)
+    return {"title": link.course.title}
+
+
 @router.post("/join-link")
 def join_by_link(body: LinkToken, user: auth.CurrentUser, db: auth.Db):
     require(user.role == "student", 403, "This link is for students. Sign in with a student account to join")
@@ -56,7 +70,7 @@ def join_by_link(body: LinkToken, user: auth.CurrentUser, db: auth.Db):
         link = db.query(models.CourseLink).filter_by(token=body.token).first()
         if not link:
             limits.count_and_check("wrong links", user.email, TRIES_PER_HOUR, 3600)
-            refuse(404, "NO_LINK", "This link does not work any more. Ask your lecturer for a new one")
+            refuse(404, "NO_LINK", OLD_LINK)
         course = link.course
         require(same_world(course, user.email), 403,
                 "This link opens a course of a test account. Sign in as a test student to join"

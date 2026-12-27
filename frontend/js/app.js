@@ -85,9 +85,8 @@ document.addEventListener('DOMContentLoaded', () => {
   fileInput.addEventListener('change', () => { addPendingFiles(fileInput.files); fileInput.value = ''; });
   readCheckinLink();
   readJoinLink();
-  sayInvited();
   loadServerFeatures();
-  restoreSession();
+  restoreSession().then(sayInvited);  // whoever is signed in already goes straight into the course
 });
 
 /* ---- Attendance link: the QR on the board is <site>/#checkin=<lecture>.<code>, so a phone's own camera can open it ---- */

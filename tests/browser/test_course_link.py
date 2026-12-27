@@ -37,6 +37,8 @@ def test_the_link_leads_through_the_sign_in_into_the_course(people, api, hebrew)
     phone.fill("#otp-input", re.search(r"\d{8}", phone.inner_text("#demo-code"))[0])
     phone.click("#otp-signin")
     expect(phone.locator("#course-view-section h1")).to_have_text("Networks")
+    expect(phone.locator("#app-toast")).to_contain_text("נכנסתם לקורס" if hebrew else "You are in the course")
+    expect(phone.locator("#app-toast")).to_contain_text("Networks")
     expect(phone.locator("#tour-welcome")).to_be_hidden()
     lecturer.evaluate("loadCourseStudents()")
     expect(lecturer.locator("#course-students-list")).to_contain_text(STUDENT)
@@ -65,6 +67,35 @@ def test_a_pasted_link_and_a_link_that_was_replaced(people, api):
     # The lecturer who opens a link by mistake stays where they are.
     lecturer.evaluate("location.hash = 'join=abc'")
     expect(lecturer.locator("#app-toast")).to_contain_text("for students")
+
+
+def test_the_sign_in_page_names_the_course(people, api):
+    title = "Data <b>Structures</b> 2"
+    lecturer = people("lecturer@example.com")
+    link = link_of(lecturer, api, title)
+    path = "/" + link.split("/", 3)[3]
+    phone = people(phone=True, hebrew=True, path=path)
+    invited = phone.locator("#login-invited")
+    expect(invited).to_have_text(f"הוזמנתם לקורס {title}התחברו כסטודנטים, ותיכנסו אליו.")
+    expect(invited.locator("bdi")).to_have_css("unicode-bidi", "isolate")
+    # A long name in one word stays inside a narrow phone.
+    phone.set_viewport_size({"width": 320, "height": 640})
+    phone.evaluate("document.querySelector('#login-invited bdi').textContent = 'W'.repeat(100)")
+    assert sideways(phone) <= 0 and phone.evaluate("(b => b.scrollWidth <= b.clientWidth)(byId('login-invited'))")
+    # The server does not answer: the sentence without the name.
+    phone.route("**/api/courses/link-title", lambda route: route.abort())
+    phone.reload()
+    expect(invited).to_have_text("הוזמנתם לקורס. התחברו כסטודנטים, ותיכנסו אליו.")
+    # Turned off meanwhile: it is said before the sign-in, and the sign-in goes on as usual.
+    phone.unroute("**/api/courses/link-title")
+    lecturer.click("#course-link button:has-text('Turn off')")
+    agree(lecturer)
+    expect(lecturer.locator("#course-link input")).to_have_count(0)
+    phone.reload()
+    expect(invited).to_have_text("הקישור הזה כבר לא פעיל. בקשו מהמרצה קישור חדש.")
+    phone.click("#try-student")
+    expect(phone.locator("#dashboard-section")).to_be_visible()
+    expect(phone.locator("#app-toast.show")).to_have_count(0)
 
 
 def start(lecturer, api):

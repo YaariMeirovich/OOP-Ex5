@@ -24,7 +24,9 @@
 .sc-poll-comments > summary { min-height: 44px; padding: 10px 0; font-weight: 600; cursor: pointer; }
 
 /* ---- The invitation link of a course ---- */
-.login-invited { margin: 0 0 18px; padding: 14px 18px; border-radius: var(--p-round); background: var(--p-good); color: var(--p-good-ink); font-weight: 600; }
+.login-invited { margin: 0 0 18px; padding: 14px 18px; border-radius: var(--p-round); background: var(--p-good); color: var(--p-good-ink); font-weight: 600; overflow-wrap: anywhere; }
+.login-invited span { display: block; margin-top: 4px; font-weight: 400; }
+.login-invited.dead { background: var(--p-wait); color: var(--p-wait-ink); }
 .course-link { display: grid; gap: 16px; margin: 0 0 24px; padding: 22px 24px 24px; border-radius: var(--p-round); background: var(--p-soft); }
 .course-link:empty { display: none; }
 .course-link h3 { margin: 0; font: 400 24px/1.2 var(--p-title); }

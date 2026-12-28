@@ -49,20 +49,21 @@ def photo_link(session_id: int, user: auth.CurrentUser, db: auth.Db):
     return {"path": f"/mobile-photo#s={session_id}&t={token}"}
 
 
-def authorize(request: Request, session_id: int) -> str:
-    """Refuses a stranger, and answers whose lecture it is."""
+def authorize(request: Request, session_id: int) -> tuple[str, int]:
+    """Refuses a stranger, and answers whose lecture it is and which attendance round is open now."""
     token = request.headers.get("x-photo-token")
     with SessionLocal() as db:
         if token is None:
             user = auth.identify(request, db)
-            require_open_round(lecture_for_lecturer(db, session_id, user))
-            return user.email
+            lecture = lecture_for_lecturer(db, session_id, user)
+            require_open_round(lecture)
+            return user.email, lecture.attendance_round
         lecture = db.get(models.Session, session_id)
         # Approval and the end of the lecture delete the stored token. All failures look the same.
         if not lecture or not lecture.photo_token or not secrets.compare_digest(
                 lecture.photo_token.encode(), token.encode()) or access.blocked(db, lecture.course.lecturer_email):
             refuse(403, "PHOTO_LINK_INVALID", "This photo link is no longer valid. Scan the new link")
-        return lecture.course.lecturer_email
+        return lecture.course.lecturer_email, lecture.attendance_round
 
 
 def ask_gemini(photos: list[dict]) -> list[int]:
@@ -97,16 +98,21 @@ def change_round(session_id: int, change):
     hub.publish(session_id)
 
 
-def estimate(session_id: int, files: list[UploadFile]) -> dict:
-    """Runs in a worker thread. No database transaction is open while Gemini works."""
-    rounds = []
+def estimate(session_id: int, files: list[UploadFile], attendance_round: int) -> dict:
+    """Runs in a worker thread. No database transaction is open while Gemini works.
+
+    attendance_round is the one that was open when the upload began: a restart since then makes the photos old."""
+    def require_same_round(lecture):
+        if lecture.attendance_round != attendance_round:
+            refuse(409, "RESTARTED", "Check-in was reopened during the count. Take new photos after it closes")
 
     def lock_check_in(lecture):
+        require_same_round(lecture)
         lecture.attendance_open = False
-        rounds.append(lecture.attendance_round)
 
     def save(lecture):
-        if lecture.attendance_open or rounds != [lecture.attendance_round]:  # restarted while Gemini was working: the photos show the previous round
+        require_same_round(lecture)
+        if lecture.attendance_open:  # opened again while Gemini was working
             refuse(409, "RESTARTED", "Check-in was reopened during the count. Take new photos after it closes")
         lecture.photo_counts, lecture.photo_counted_at = counts, models.utcnow()
 
@@ -120,7 +126,7 @@ def estimate(session_id: int, files: list[UploadFile]) -> dict:
 @router.post("/api/sessions/{session_id}/photos", max_body_size=uploads.MAX_BODY)
 async def count_photos(session_id: int, request: Request):
     # The form is read here and not by FastAPI, so a stranger is refused before any upload is processed.
-    lecturer = await run_in_threadpool(authorize, request, session_id)
+    lecturer, attendance_round = await run_in_threadpool(authorize, request, session_id)
     form = await uploads.read_form(request, 3 * pictures.MAX_BYTES, 3, "Photos are too large")
     try:
         files = uploads.form_files(form, "files")
@@ -132,6 +138,6 @@ async def count_photos(session_id: int, request: Request):
             refuse(503, "AI_NOT_CONFIGURED",
                    "Photo estimates need a Gemini key on the server. Count the people yourself instead")
         sandbox.take_ai_call(lecturer)
-        return await run_in_threadpool(estimate, session_id, files)
+        return await run_in_threadpool(estimate, session_id, files, attendance_round)
     finally:
         await form.close()  # deletes the temporary copies

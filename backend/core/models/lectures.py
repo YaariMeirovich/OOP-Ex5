@@ -119,7 +119,7 @@ class Session(Base):
         self.photo_counts = self.photo_counted_at = self.headcount = self.approved_at = None
         self.approved_with_discrepancy = False
         self.class_list = None
-        self.attendance_open = True
+        self.attendance_open, self.photo_token = True, None  # photos of the old round must not count in the new one
         self.attendance_round += 1
 
     # ---- One thing at a time in class ----

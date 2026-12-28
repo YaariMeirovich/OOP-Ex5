@@ -241,7 +241,7 @@ def test_lecturer_from_the_button_to_the_estimate(board, api, classroom):
     key(page, SEND).click()
     in_state(page, "result")
     words = page.inner_text(f"{SCAN} .ss-page")
-    assert "One number, from 4 photos together. It is not a sum." in words and "Checked in" in words and "Scan: " in words and "Count: " in words
+    assert "One number, from 4 photos together. The numbers were not added." in words and "Checked in" in words and "Scan: " in words and "Count: " in words
     assert page.inner_text(f"{SCAN} .ss-number strong") == "31"
     parts = page.gemini.parts()
     assert [part[:2] for part in parts] == [("files", "image/jpeg")] * 4 + [("consent", None), ("views", None), ("round", None)]
@@ -813,7 +813,7 @@ def test_hebrew_on_every_screen(phone):
     in_state(page, "recovery")
     no_english(page, "paused")
     page.evaluate("Object.defineProperty(document, 'hidden', {configurable: true, get: () => false})")
-    page.locator(f"{SCAN} .ss-row button", has_text="בדקו את התמונות").click()
+    page.locator(f"{SCAN} .ss-row button", has_text="צפייה בתמונות").click()
     no_english(page, "review")
     page.gemini.answers = [refusal(503, "AI_FAILED", "Gemini could not count the photos. Try again, or count the people yourself")]
     page.locator(f"{SCAN} .ss-row .ss-main").first.click()

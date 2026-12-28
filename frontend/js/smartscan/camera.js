@@ -15,7 +15,7 @@ function createScanCamera(video, {ended = () => {}} = {}) {
     const mine = track;
     if (!mine) return false;
     try { await mine.applyConstraints({advanced: [{zoom: value}]}); } catch (error) { return false; }
-    for (let i = 0; i < 6 && mine === track; i++) {
+    for (let i = 0; i < 20 && mine === track; i++) {
       if (Math.abs(settings().zoom - value) <= Math.max(step, 0.01)) return true;
       await wait(60);
     }
@@ -81,6 +81,8 @@ function createScanCamera(video, {ended = () => {}} = {}) {
       if (mine === run && !worked) closest = null;
       return worked;
     },
+
+    giveUpZoom() { closest = null; },
 
     // The whole picture of the camera in its own size, exactly what the screen shows. null when judge(canvas) refuses it.
     async still(judge = () => true) {

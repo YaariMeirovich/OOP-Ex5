@@ -95,7 +95,7 @@
     sending = false;
     button.textContent = 'Estimate the number of people';
     steps.lock(false);
-    if (answer.ok && !scan) steps.showCounts(answer.data.counts);
+    if (answer.ok) steps.showCounts(scan ? [] : answer.data.counts);
     if (stop.signal.reason !== 'cancelled') sayAnswer(answer);
     return answer;
   }

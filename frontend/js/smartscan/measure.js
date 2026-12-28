@@ -150,10 +150,9 @@ const ScanMeasure = (() => {
     return {score: ab / (Math.sqrt(aa * bb) || 1), detail: n ? Math.sqrt(Math.min(aa, bb) / n) : 0};
   }
 
-  // `reach` smaller than half the picture makes it cheaper, for a view that should still be near.
-  function shift(first, second, w, h, reach = LIMITS.reach) {
+  function shift(first, second, w, h) {
     const a = reduce(first, w, h), b = reduce(second, w, h);
-    const {w: qw, h: qh} = a.quarter, reachX = Math.floor(qw * reach), reachY = Math.floor(qh * reach);
+    const {w: qw, h: qh} = a.quarter, reachX = Math.floor(qw * LIMITS.reach), reachY = Math.floor(qh * LIMITS.reach);
     // Every place at quarter size, then the best three separate places again at half size.
     const places = [];
     for (let dy = -reachY; dy <= reachY; dy++) for (let dx = -reachX; dx <= reachX; dx++) {

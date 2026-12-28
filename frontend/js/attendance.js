@@ -572,7 +572,7 @@ async function sendRoomPhotos({signal, round, scan}) {
   estimateRunning = false;
   roomPhotos.lock(false);
   if (id !== currentSessionId) return answer;
-  if (ok) { if (!scan) roomPhotos.showCounts(data.counts); }
+  if (ok) roomPhotos.showCounts(scan ? [] : data.counts);  // a scan replaces an older estimate
   else if (data.code !== 'RESTARTED') message.textContent = 'Your own headcount above still works.';  // the reason is under the bar
   loadLecturerLiveState();
   return answer;

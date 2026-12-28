@@ -21,8 +21,8 @@ Object.assign((window.SC_HE = window.SC_HE || {}), {
   "Hold steady": "החזיקו את המצלמה יציבה",
   "Move more slowly": "האטו את התנועה",
   "Not everyone fits. Step back a little": "לא כולם נכנסים לתמונה. התרחקו מעט",
-  "Turn slightly left. Someone is cut off there": "סובבו מעט שמאלה. מישהו נחתך שם",
-  "Turn slightly right. Someone is cut off there": "סובבו מעט ימינה. מישהו נחתך שם",
+  "Turn slightly left. Someone is cut off there": "כוונו מעט שמאלה. מישהו נחתך שם",
+  "Turn slightly right. Someone is cut off there": "כוונו מעט ימינה. מישהו נחתך שם",
   "Tilt up slightly. Someone is cut off there": "הרימו מעט את המצלמה. מישהו נחתך שם",
   "Tilt down slightly. Someone is cut off there": "הורידו מעט את המצלמה. מישהו נחתך שם",
   "Good. Hold still, taking the photo": "מצוין. אל תזוזו, מצלמים",
@@ -35,6 +35,10 @@ Object.assign((window.SC_HE = window.SC_HE || {}), {
   "The picture is too bright. Turn away from the window": "התמונה בהירה מדי. כוונו את המצלמה הרחק מהחלון",
   "Wait until the picture is sharp": "חכו עד שהתמונה תתחדד",
   "Point the camera at the class": "כוונו את המצלמה אל הכיתה",
+  "Turn the phone back, the way it was in the first photo": "סובבו את הטלפון חזרה, כמו בתמונה הראשונה",
+  "Not everyone may be in the picture": "ייתכן שלא כולם בתמונה",
+  "The picture is dark, so people may be missed": "התמונה חשוכה, וייתכן שלא רואים את כולם",
+  "The picture is too bright, so people may be missed": "התמונה בהירה מדי, וייתכן שלא רואים את כולם",
   "Someone may be cut off on the left": "אולי מישהו נחתך בצד שמאל",
   "Someone may be cut off on the right": "אולי מישהו נחתך בצד ימין",
   "Someone may be cut off at the top": "אולי מישהו נחתך למעלה",
@@ -57,7 +61,7 @@ Object.assign((window.SC_HE = window.SC_HE || {}), {
   "The whole class": "כל הכיתה", "From the left": "מצד שמאל", "From the right": "מצד ימין", "The back rows": "השורות האחוריות",
   "By sending you confirm that the class was told about the photos and agreed.": "בשליחה אתם מאשרים שהכיתה יודעת על הצילום ומסכימה לו.",
   "Everyone is in the first photo. Send": "רואים את כולם, אפשר לשלוח",
-  "Look at the photos": "בדקו את התמונות",
+  "Look at the photos": "צפייה בתמונות",
   "Close the large picture": "סגירת התמונה הגדולה",
   "The photos of this scan are not complete. Scan again": "חסרות תמונות בסריקה הזאת. סרקו שוב",
   // ---- sending and the answer
@@ -73,7 +77,7 @@ Object.assign((window.SC_HE = window.SC_HE || {}), {
   "Finish": "סיום",
   "Finish and type my headcount": "סיום והקלדת הספירה שלי",
   // ---- when something goes wrong
-  "Continue scanning": "המשך",
+  "Continue scanning": "המשך הסריקה",
   "The scan is paused": "הסריקה הושהתה",
   "The camera was turned off while you were away. Your photos are still here.": "המצלמה כבתה כשיצאתם מהעמוד. התמונות שלכם עדיין כאן.",
   "The camera was turned off while you were away.": "המצלמה כבתה כשיצאתם מהעמוד.",
@@ -99,7 +103,7 @@ Object.assign((window.SC_HE = window.SC_HE || {}), {
 (window.SC_HE_PATTERNS = window.SC_HE_PATTERNS || []).push(
   [/^Photo (\d+) is ready$/, (m, n) => `תמונה ${n} מוכנה`],
   [/^Photos: (\d+) of 4$/, (m, n) => `תמונות: ${n} מתוך 4`],
-  [/^One number, from (\d) photos together\. It is not a sum\.$/, (m, n) => `מספר אחד מ-${n} תמונות יחד. זה לא חיבור.`],
+  [/^One number, from (\d) photos together\. The numbers were not added\.$/, (m, n) => `מספר אחד מ-${n} תמונות יחד. לא חיברנו מספרים.`],
   [/^(The whole class|From the left|From the right|The back rows), show larger$/, (m, name) => `${window.SC_HE[name]}, הגדלה`],
   [/^Scan: (\d+) sec$/, (m, n) => `סריקה: ${n === '1' ? 'שנייה אחת' : `${n} שניות`}`],
   [/^Count: (\d+) sec$/, (m, n) => `ספירה: ${n === '1' ? 'שנייה אחת' : `${n} שניות`}`]

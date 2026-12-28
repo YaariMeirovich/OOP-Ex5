@@ -79,23 +79,21 @@ html.ss-open #app-toast { top: calc(66px + env(safe-area-inset-top)); bottom: au
 .ss-arrow svg { width: 30px; height: 30px; }
 [data-direction="left"] > .ss-arrow { order: 0; transform: rotate(180deg); }
 [data-direction="right"] > .ss-arrow { order: 0; }
-[data-direction="up"] > .ss-arrow, [data-direction="top"] > .ss-arrow { transform: rotate(-90deg); }
-[data-direction="down"] > .ss-arrow, [data-direction="bottom"] > .ss-arrow { transform: rotate(90deg); }
+[data-direction="up"] > .ss-arrow { transform: rotate(-90deg); }
+[data-direction="down"] > .ss-arrow { transform: rotate(90deg); }
 .ss-note { color: #cbd9de; font-size: 14px; text-align: center; }
 .ss-note:empty { display: none; }
 /* The class from above, with the place of the phone: done, now, and what is still to come */
 .ss-where { display: flex; align-items: center; justify-content: center; gap: 14px; }
-.ss-map { flex: none; width: 104px; }
+.ss-map { flex: none; width: 116px; }
 .ss-map svg { display: block; width: 100%; fill: #ffffff52; }
 .ss-map [data-now="done"] { fill: #5fe0b7; }
-.ss-map [data-now="now"] { fill: #fff; animation: ss-here 1.4s ease-in-out infinite; }
+.ss-map [data-now="now"] { fill: #ffd34d; animation: ss-here 1.4s ease-in-out infinite; }
 .ss-map [data-now="skipped"] { fill: #ffffff24; }
 @keyframes ss-here { 50% { opacity: .45; } }
 .ss-step { max-width: 200px; color: #e4edf0; font-size: 15px; line-height: 1.3; }
 .ss-actions { display: flex; flex-wrap: wrap; gap: 8px; width: 100%; }
 .ss-actions .ss-btn { flex: 1 1 28%; padding-inline: 8px; }
-/* two or three in one row, so the picture keeps its size */
-.ss-actions .ss-main { flex-basis: 100%; min-height: 54px; font-size: 17px; }
 .ss-camera .ss-quiet { background: #ffffff24; color: #fff; }
 
 /* On its side, and on a computer: the picture beside the buttons */
@@ -112,8 +110,7 @@ html.ss-open #app-toast { top: calc(66px + env(safe-area-inset-top)); bottom: au
   .ss-arrow svg { width: 24px; height: 24px; }
   .ss-map { width: 76px; }
   .ss-step { font-size: 14px; }
-  .ss-camera .ss-btn, .ss-camera .ss-actions .ss-main { min-height: 44px; padding: 4px 8px; font-size: 15px; }
-}
+  .ss-camera .ss-btn, .ss-camera }
 @media (max-width: 380px) and (max-height: 700px) {
   .ss-panel { gap: 8px; padding: 8px 10px 10px; }
   .ss-cue p { font-size: 18px; }

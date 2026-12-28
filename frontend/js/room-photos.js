@@ -25,7 +25,7 @@ function createPhotoSteps(list, {takePhoto = null, changed, problem}) {
     remove(index) { URL.revokeObjectURL(photos[index].url); photos[index] = null; forgetCounts(); render(); },
     clear() { steps.chosen().forEach(photo => URL.revokeObjectURL(photo.url)); photos = [null, null, null]; render(); },
     lock(value) { locked = value; render(); },
-    showCounts(counts) { steps.chosen().forEach((photo, i) => { photo.count = counts[i]; }); render(); }
+    showCounts(counts) { steps.chosen().forEach((photo, i) => { photo.count = counts[i] ?? null; }); render(); }
   };
 
   function render() {

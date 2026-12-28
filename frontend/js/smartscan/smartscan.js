@@ -3,7 +3,7 @@
    The number is an estimate and the lecturer's own headcount decides: nothing here writes a headcount or approves anything.
    The live picture is analysed on this device (measure.js, guide.js, detector.js). */
 const SmartScan = (() => {
-  const SAVED_MS = 1000, SPEAK_EVERY_MS = 3000, NO_PICTURE_MS = 8000, MAX_BLURRED = 3;
+  const SAVED_MS = 1000, SPEAK_EVERY_MS = 3000, NO_PICTURE_MS = 8000, CAMERA_MS = 6000, MAX_BLURRED = 3, MAX_FAILED = 3;
   // What may follow each state. Every other step is ignored, so a second tap or a late answer cannot do anything.
   const NEXT = {
     idle: ['intro'],
@@ -27,7 +27,7 @@ const SmartScan = (() => {
     'tilt up': 'Tilt up slightly. Someone is cut off there', 'tilt down': 'Tilt down slightly. Someone is cut off there',
     more_light: 'The picture is dark. Turn on more light', less_light: 'The picture is too bright. Turn away from the window',
     focus: 'Wait until the picture is sharp', texture: 'Point the camera at the class', look: 'Point the camera at the class',
-    hold: 'Good. Hold still, taking the photo',
+    rotate: 'Turn the phone back, the way it was in the first photo', hold: 'Good. Hold still, taking the photo',
     'step left': 'Take one step to the left, and point at the whole class', 'step right': 'Take one step to the right, and point at the whole class',
     far_right: 'Take two steps to the right, and point at the whole class',
     aim_back: 'The camera moved closer. Point it at the last rows', walk_back: 'Walk a few steps closer and point at the last rows'
@@ -35,8 +35,9 @@ const SmartScan = (() => {
   const STEPS = {middle: 'the whole class from the middle', left: 'from the left', right: 'from the right', back: 'the back rows'};
   const TITLES = {middle: 'The whole class', left: 'From the left', right: 'From the right', back: 'The back rows'};
   const VIEWS = {middle: 'middle', left: 'side', right: 'side', back: 'back'};  // what the server is told about each photo
-  const EDGES = {left: 'Someone may be cut off on the left', right: 'Someone may be cut off on the right',
-    top: 'Someone may be cut off at the top', bottom: 'Someone may be cut off at the bottom'};
+  const MARKS = {left: 'Someone may be cut off on the left', right: 'Someone may be cut off on the right',
+    top: 'Someone may be cut off at the top', bottom: 'Someone may be cut off at the bottom',
+    close: 'Not everyone may be in the picture', dark: 'The picture is dark, so people may be missed', bright: 'The picture is too bright, so people may be missed'};
   // Why the scan stopped: title, text, and whether the camera can be tried again.
   const CAMERA_PROBLEMS = {
     paused: ['The scan is paused', 'The camera was turned off while you were away. Your photos are still here.', 'Continue scanning'],
@@ -51,8 +52,8 @@ const SmartScan = (() => {
 
   let state = 'idle', run = 0, options = {}, ui = null;
   let camera = null, guide = null, detector = null, analysis = null;
-  let photos = [];                    // {file, url, stop, cut, blurred}, in the order of the stops
-  let blurred = 0, hint = null;       // hint: {words, until}, said before the instruction of the guide
+  let photos = [];                    // {file, url, stop, marks, blurred}, in the order of the stops
+  let blurred = 0, failed = 0, hint = null;  // hint: {words, until}, said before the instruction of the guide
   let view = null, trouble = null, answer = null, watching = false;
   let scanStarted = 0, scanMs = 0, sendMs = 0, stopSending = null;
   let grabbing = false, detecting = false, zooming = false, people = null, failures = 0, lastPicture = 0;
@@ -207,7 +208,8 @@ const SmartScan = (() => {
   async function startCamera() {
     if (!go('permission')) return;
     const mine = run += 1;
-    view = null; hint = null; note = ''; blurred = 0;
+    view = view && {...view, cue: null, progress: 0};  // the same step goes on after a pause
+    hint = null; note = ''; blurred = failed = 0;
     people = null; failures = 0; grabbing = detecting = zooming = false;
     camera ||= createScanCamera(ui.video, {ended: () => lost('ended')});
     ui.root.focus({preventScroll: true});
@@ -219,8 +221,9 @@ const SmartScan = (() => {
     }
     if (mine !== run || !go('warming')) return;
     ui.root.classList.toggle('is-mirrored', camera.mirrored);
+    scanStarted = performance.now();
     if (guide) guide.interrupted();  // the photos that were taken stay, the views are new
-    else { guide = createScanGuide({mirrored: camera.mirrored}); scanStarted = performance.now(); }
+    else guide = createScanGuide({mirrored: camera.mirrored});
     loadDetector(mine);
     lastPicture = performance.now();
     watchTimer = setInterval(watch, 2000);
@@ -268,14 +271,14 @@ const SmartScan = (() => {
     if (!LIVE.includes(state)) return;
     const started = performance.now(), {videoWidth, videoHeight} = ui.video;
     lastPicture = started;
-    if (!grabbing && !zooming && state !== 'captured' && videoWidth) {
+    if (!grabbing && !zooming && videoWidth) {
       try {
         const w = ScanMeasure.WIDTH, h = Math.max(1, Math.round(w * videoHeight / videoWidth));
         analysis ||= document.createElement('canvas').getContext('2d', {willReadFrequently: true});
         if (analysis.canvas.width !== w || analysis.canvas.height !== h) Object.assign(analysis.canvas, {width: w, height: h});
         analysis.drawImage(ui.video, 0, 0, w, h);
         const seen = guide.see({time: started, luma: ScanMeasure.luma(analysis.getImageData(0, 0, w, h).data, w, h), w, h, people,
-          detecting: ['idle', 'loading', 'ready'].includes(detector?.state), zoomed: camera.zoomed, zoomable: camera.canZoom});
+          detecting: ['idle', 'loading', 'ready'].includes(detector?.state), zoomed: camera.zoomed, zoomable: camera.canZoom, paused: state === 'captured'});
         people = null;  // one answer of the detector belongs to one moment
         failures = 0;
         use(seen);
@@ -289,18 +292,23 @@ const SmartScan = (() => {
   }
 
   function use(seen) {
+    if (seen.stop !== view?.stop) blurred = 0;
     view = seen;
+    if (state === 'captured') return;  // the last photo is still on the screen
     if (seen.done) return openReview();
     if (seen.capture) takePhoto();
     else if (seen.closer && !camera.zoomed) moveCloser();
     paint();
   }
 
+  // A camera that never answers must not hold the scan.
+  const soon = work => Promise.race([work, new Promise((_, stop) => setTimeout(stop, CAMERA_MS, new Error('no answer from the camera')))]);
+
   async function moveCloser() {
     const mine = run;
     zooming = true;
     people = null;
-    await camera.zoomIn();
+    await soon(camera.zoomIn()).catch(() => camera.giveUpZoom());
     if (mine === run) zooming = false;
   }
 
@@ -329,20 +337,21 @@ const SmartScan = (() => {
     grabbing = true;
     let file = null, sharp = true, blob = null;
     try {
-      blob = await camera.still(canvas => { sharp = isSharp(canvas); return sharp || blurred >= MAX_BLURRED; });
+      blob = await soon(camera.still(canvas => { sharp = isSharp(canvas); return sharp || blurred >= MAX_BLURRED; }));
       if (blob) file = asFile(blob, `class-${photos.length + 1}.jpg`);
     } catch (error) { console.warn('Smart scan could not take a photo:', error); }
     if (mine !== run) return;
     grabbing = false;
     if (!file) {
       if (!sharp) { blurred += 1; hint = {words: CUES.steady, until: performance.now() + 1800}; }
+      else if ((failed += 1) >= MAX_FAILED) return lost('failed');
       guide.missed();
       return;
     }
     const taken = guide.took();
     if (!taken || !go('captured')) return;
     photos.push({file, url: url(file), ...taken, blurred: !sharp});
-    blurred = 0; hint = null;
+    blurred = failed = 0; hint = null;
     navigator.vibrate?.(60);
     paint();
     savedTimer = setTimeout(() => { if (mine === run && state === 'captured' && go('scanning')) look(); }, SAVED_MS);  // the next step at once, and not the old words
@@ -370,7 +379,7 @@ const SmartScan = (() => {
     toggle(ui.arrow, Boolean(direction));
     if (direction) ui.cue.dataset.direction = direction; else delete ui.cue.dataset.direction;
     ui.cue.dataset.kind = good ? 'good' : '';
-    ui.frame.dataset.kind = good ? 'good' : state === 'scanning' && ['pan', 'tilt', 'fit', 'more_light', 'less_light', 'focus', 'slower'].includes(code) ? 'fix' : '';
+    ui.frame.dataset.kind = good ? 'good' : state === 'scanning' && ['pan', 'tilt', 'fit', 'more_light', 'less_light', 'focus', 'slower', 'rotate'].includes(code) ? 'fix' : '';
     ui.bar.style.transform = `scaleX(${state === 'captured' ? 1 : good ? view.progress : 0})`;
     paintMap(stop);
     write(ui.small, note === 'detector' ? 'Person detection is not available on this device. Check by yourself that everyone is in the picture.' : '');
@@ -424,7 +433,7 @@ const SmartScan = (() => {
     list.append(...photos.map(photo => {
       const item = makeNode('li'), title = TITLES[photo.stop], base = photo.stop === 'middle';
       item.append(makeNode('h4', '', title), picture(photo, title),
-        ...photo.cut.map(edge => text(EDGES[edge], 'ss-warn')), photo.blurred ? text('This photo may be a little blurred', 'ss-warn') : '',
+        ...photo.marks.map(mark => text(MARKS[mark], 'ss-warn')), photo.blurred ? text('This photo may be a little blurred', 'ss-warn') : '',
         base ? '' : row(key('ss-quiet ss-small', 'Remove', () => { drop(photo); drawReview(); })));  // without the first photo there is nothing to count
       return item;
     }));
@@ -445,7 +454,7 @@ const SmartScan = (() => {
   function scanAgain() {
     if (!NEXT[state].includes('permission')) return;
     photos.forEach(({url: address}) => URL.revokeObjectURL(address));
-    photos = []; answer = null; guide = null; scanMs = 0;
+    photos = []; answer = view = null; guide = null; scanMs = 0;
     startCamera();
   }
 
@@ -493,7 +502,7 @@ const SmartScan = (() => {
     cell.append(makeNode('dt', '', 'Checked in'), numberText('dd', '', String(here)));
     facts.append(cell);
     showPage('The estimate is ready', box, here !== null && facts,
-      text(photos.length === 1 ? 'One number, from one photo.' : `One number, from ${photos.length} photos together. It is not a sum.`),
+      text(photos.length === 1 ? 'One number, from one photo.' : `One number, from ${photos.length} photos together. The numbers were not added.`),
       text('It can still miss people. Your own headcount decides.', 'ss-strong'),
       options.phone && text("The estimate is on the lecturer's screen."),
       row(key('ss-main', options.phone ? 'Finish' : 'Finish and type my headcount', () => closeThen('done', options.phone ? null : options.byHand)), key('ss-quiet', 'Scan again', scanAgain)),

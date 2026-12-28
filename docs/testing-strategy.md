@@ -28,10 +28,10 @@ python manage.py load-test
 | Permissions | Every private route as signed-out, as an outsider with a pending request, and as a lecturer of another course | [test_permissions.py](../tests/test_permissions.py) |
 | Attendance | QR time, duplicates, late scan, headcount, mismatch, restart, Excel and CSV | [test_attendance.py](../tests/test_attendance.py) |
 | Photos | Never added together, consent, metadata removed, phone link, bad AI answers | [test_count.py](../tests/test_count.py) |
-| SmartScan: measuring and guiding | Dark, blurred and plain pictures, movement, the confirmation of the whole class, the same view twice, zoom, sides. Drawn pictures, no camera | [browser](../tests/browser/test_smartscan_engine.py) |
+| SmartScan: measuring and guiding | Dark, blurred and plain pictures, movement, the four stops, a real step against turning in place, zoom, people cut at an edge, what is skipped and when. Drawn pictures, no camera | [browser](../tests/browser/test_smartscan_engine.py) |
 | SmartScan: detector | The real model in Chromium, no request to another site, a failed download, an old browser, a slow device | [browser](../tests/browser/test_smartscan_detector.py) |
 | SmartScan: the window | From the button to the estimate on both pages, no camera, no HTTPS, no connection, Back, many taps, every way out, Hebrew, switched off | [browser](../tests/browser/test_smartscan.py) |
-| SmartScan: server | Three photos are one question and never a sum, no change in the attendance, an old link, the wrong person, two sends at once, the off switch | [test_smartscan_server.py](../tests/test_smartscan_server.py) |
+| SmartScan: server | All the photos of a scan are one question with one number, an answer that cannot be right, no change in the attendance, an old link, the wrong person, two sends at once, the off switch | [test_smartscan_server.py](../tests/test_smartscan_server.py) |
 | Count comparison tool | One photo against the median of three. One photo, three photos and SmartScan in the same rooms: failures, unverified rooms, targets | [test_evaluate_counts.py](../tests/test_evaluate_counts.py) |
 | Live lecture | Slides, reconnect, projector privacy | [test_live.py](../tests/test_live.py) |
 | Live engine | Many changes at once, frozen phone, failed read | [test_hub.py](../tests/test_hub.py) |

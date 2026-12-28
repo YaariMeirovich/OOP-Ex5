@@ -443,7 +443,7 @@ A filled diamond means "belongs to and is deleted with". A plain arrow is an opt
 | Chat with the AI | `tutor.background_of`, `tutor.ask_gemini`, `tutor.view` |
 | Course page | `page.sections_from`, `page.with_kinds`, `page.page_view` |
 | Photo estimate | `pictures.from_upload`, `count.ask_gemini`, `count.summarize` |
-| SmartScan (in the browser) | `ScanMeasure.stats`, `ScanMeasure.shift`, `createScanGuide().see`, `createScanCamera().still`, `createPersonDetector().detect`, `SmartScan.open` |
+| SmartScan (in the browser) | `ScanMeasure.stats`, `ScanMeasure.shift`, `ScanMeasure.parallax`, `createScanGuide().see`, `createScanCamera().still`, `createPersonDetector().detect`, `SmartScan.open` |
 | Live | `live.snapshot`, `hub.publish`, `hub.kick` |
 | Polls | `discussion.poll_view`, `discussion.student_safe`, `Poll.start_second_vote`, `Session.require_no_vote` |
 | Homework | `review.review_once`, `assignments.student_view`, `assignments.set_grade`, `overview.assignment_progress` |
@@ -632,21 +632,23 @@ sequenceDiagram
         U-->>W: One instruction
         W-->>L: For example "Hold steady"
     end
-    L->>W: The whole class is in view
-    loop Up to 3 different views
+    loop Middle, left, right, back rows
         U-->>W: Take a photo now
         W->>K: One full picture
-        W-->>L: Take one step to the side
+        W-->>L: Where to go next
+        opt Before the back rows
+            W->>K: Move closer
+        end
     end
     W->>K: Turn the camera off
     W-->>L: Look at the photos
-    L->>W: Choose, confirm the consent, Send
-    W->>C: POST photos, the same request as before
-    C-->>W: Counts, median and range (never a sum)
+    L->>W: Everyone is in the first photo. Send
+    W->>C: POST photos and what each one shows
+    C-->>W: One number (never a sum)
     W-->>L: The estimate. The headcount is still typed by the lecturer
 ```
 
-**States of the window:** `intro` → `permission` → `warming` → `overview` ⇄ `holding` → `captured` → `review` → `submitting` → `result`. `inspection` is the closer look. `recovery` is a problem with a way on. Every state can end in `cancelled`, which turns the camera off. A step that is not in the table `NEXT` is ignored, so a late answer or a second tap changes nothing.
+**States of the window:** `intro` → `permission` → `warming` → `scanning` ⇄ `captured` → `review` → `submitting` → `result`. `recovery` is a problem with a way on. Every state can end in `cancelled`, which turns the camera off. A step that is not in the table `NEXT` is ignored, so a late answer or a second tap changes nothing.
 
 ### Attendance from home
 ```mermaid

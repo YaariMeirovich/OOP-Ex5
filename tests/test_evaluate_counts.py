@@ -104,7 +104,7 @@ def test_empty_rooms_stand_apart(report):
 @pytest.mark.parametrize("b_error,c_error,changes,verdicts", [
     (4, 1, {}, ["met", "met", "met", "met"]), (4, 3, {}, ["met", "not met", "met", "met"]),
     (4, 3.5, {}, ["not met", "not met", "met", "met"]),
-    (4, 1, {"capture_seconds": 21, "photos": 4}, ["met", "met", "not met", "not met"]),
+    (4, 1, {"capture_seconds": 21, "photos": 5}, ["met", "met", "not met", "not met"]),
     (4, 1, {"capture_seconds": "", "photos": ""}, ["met", "met", "not enough data", "not enough data"]),
     (0, 0, {}, ["not applicable (B made no error)", "met", "met", "met"])])
 def test_targets(report, b_error, c_error, changes, verdicts):
@@ -120,7 +120,7 @@ def test_one_missing_pair_decides_nothing(report):
 
 
 def test_a_fourth_photo_breaks_the_rule_at_once(report):
-    assert report(attempt(photos=4))["targets"]["results"]["Never more than 3 photos"] == "not met"
+    assert report(attempt(photos=5))["targets"]["results"]["Never more than 4 photos"] == "not met"
 
 
 @pytest.mark.parametrize("changes", [

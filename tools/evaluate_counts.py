@@ -21,7 +21,7 @@ STATUSES = ("ok", "failed", "incomplete")
 BANDS = {"10-20": (10, 20), "25-40": (25, 40), "50-80": (50, 80), "80+": (81, math.inf)}  # 80 itself belongs to 50-80
 OTHER = "other"  # a room between the bands, such as 22 or 45 people: in the general numbers, and in no band
 PAIRS_IN_EACH_BAND = 10
-LOWER_MAE, MAX_MAPE, MAX_CAPTURE_SECONDS, MAX_PHOTOS = 0.25, 0.05, 20, 3
+LOWER_MAE, MAX_MAPE, MAX_CAPTURE_SECONDS, MAX_PHOTOS = 0.25, 0.05, 20, 4
 
 
 # ---- One row per room: the front photo against the median of three ----
@@ -211,7 +211,7 @@ def _targets(rooms, scans, pair):
         "MAE at least 25% lower than B, same rooms": improved,
         "MAPE up to 5%": verdict(accuracy, lambda: accuracy["mape"] <= MAX_MAPE),
         "Capture usually up to 20 seconds (median)": verdict(known_capture, lambda: median(capture) <= MAX_CAPTURE_SECONDS),
-        "Never more than 3 photos": "not met" if too_many else verdict(known_photos, lambda: max(photos) <= MAX_PHOTOS)}}
+        f"Never more than {MAX_PHOTOS} photos": "not met" if too_many else verdict(known_photos, lambda: max(photos) <= MAX_PHOTOS)}}
 
 
 def evaluate_attempts(attempts):

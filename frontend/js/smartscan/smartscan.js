@@ -507,7 +507,7 @@ const SmartScan = (() => {
     if (LIVE.includes(state) ? !photos.length || grabbing : state !== 'recovery') return;
     if (!go('review')) return;
     run += 1;
-    replacing = null;  // no new one was taken, so the old one stays
+    if (replacing) { guide?.putBack(); replacing.known = true; replacing = null; }  // no new one was taken, so the old one stays
     stopCamera();
     keepTime();
     drawReview();
@@ -587,7 +587,8 @@ const SmartScan = (() => {
   function takeAgain(photo) {
     if (state !== 'review') return;
     replacing = photo;
-    forgetView(photo);  // the same place is right for it now
+    if (photo.known) guide?.setAside(photos.filter(one => one.known).indexOf(photo));  // the same place is right for it now
+    photo.known = false;
     startCamera();
   }
 

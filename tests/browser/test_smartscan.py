@@ -617,6 +617,22 @@ def test_the_whole_class_is_said_again_for_other_photos(phone, change):
     assert key(page, "Send 2 photos").is_disabled()
 
 
+def test_a_photo_that_was_not_taken_again_still_guards_its_view(phone):
+    """Otherwise two photos from one place would look like two views that agree."""
+    page = phone()
+    scan_and_review(page)
+    key(page, "Take again").click()
+    in_state(page, "overview", "holding")
+    review(page)
+    key(page, "Add a photo").click()
+    in_state(page, "overview", "holding")
+    page.wait_for_timeout(1200)
+    page.locator(f"{SCAN} .ss-actions button").first.click()
+    page.wait_for_selector(f"{SCAN} .ss-cue p:has-text('This is the same view')")
+    page.wait_for_timeout(2500)
+    assert page.inner_text(f"{SCAN} .ss-taken b") == "1/3"
+
+
 def test_a_photo_stays_until_the_new_one_is_taken(phone):
     page = phone()
     begin(page)

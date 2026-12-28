@@ -29,11 +29,11 @@ const createScanGuide = (() => {
   const EDGES = ['left', 'right', 'top', 'bottom'], SIGNS = [...EDGES, 'close'];
 
   return function createScanGuide({mirrored = false, now = () => performance.now()} = {}) {
-    let mode, taken, confirmed, accepted, forced, strip, sides, time, frame, startedAt, viewsSince;
+    let mode, taken, aside, confirmed, accepted, forced, strip, sides, time, frame, startedAt, viewsSince;
     let motion, good, grabbing, retryAt, signs, peopleAt, cue, cues, key;
 
     function reset() {
-      mode = 'overview'; taken = []; sides = {};
+      mode = 'overview'; taken = []; aside = null; sides = {};
       strip = {left: 'unchecked', center: 'unchecked', right: 'unchecked'};
       time = null; cues = {};
       resume();
@@ -159,6 +159,7 @@ const createScanGuide = (() => {
       dropConfirmed();  // the next photo is another view, so it is another question
       againStep();
       grabbing = null; good = null; viewsSince = time;
+      aside = null;
       return true;
     }
 
@@ -172,6 +173,18 @@ const createScanGuide = (() => {
       againStep();
       viewsSince = time;
       return true;
+    }
+
+    // A photo that is being taken again: its own view is allowed now. The next photo takes its place, or it comes back as it was.
+    function setAside(index) {
+      const photo = taken[index];
+      if (!forget(index)) return false;
+      aside = {photo, index};
+      return true;
+    }
+    function putBack() {
+      if (aside) taken.splice(aside.index, 0, aside.photo);
+      aside = null;
     }
 
     // --- People: only the edges, very near people and people behind others, never how many there are ---
@@ -312,6 +325,6 @@ const createScanGuide = (() => {
     }
 
     reset();
-    return {see, confirmWhole, setMode, confirmSide, reset, interrupted, forget, canKeepDetail, took, missed};
+    return {see, confirmWhole, setMode, confirmSide, reset, interrupted, forget, setAside, putBack, canKeepDetail, took, missed};
   };
 })();

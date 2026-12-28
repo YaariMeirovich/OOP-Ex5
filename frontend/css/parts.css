@@ -39,6 +39,49 @@
 
 /* ---- Practice: one question ---- */
 .pr-body, .cp { display: grid; gap: 18px; }
+/* The two parts of the practice zone. The chosen one is filled. */
+.pr-parts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; margin-bottom: 22px; padding: 6px; border-radius: calc(var(--p-round) + 6px); background: var(--p-soft); }
+.pr-part { display: grid; align-content: center; gap: 2px; min-height: 64px; padding: 10px 18px; border: 0; border-radius: var(--p-round); background: none; color: inherit; font: inherit; text-align: start; transition: background .14s; }
+.pr-part strong { font-size: 18px; line-height: 1.25; }
+.pr-part span { font-size: 15px; line-height: 1.35; }
+.pr-part:hover { background: var(--p-page); }
+.pr-part[aria-pressed="true"] { background: var(--p-main); color: var(--p-on-main); }
+
+/* ---- Practice: the chat with the AI ---- */
+.pr-chat { display: grid; gap: 14px; min-width: 0; }
+.pr-chat.hidden { display: none; }
+.pr-chat .course-empty { padding: 0; }
+.chat-log { position: relative; display: grid; align-content: start; gap: 14px; max-height: clamp(280px, calc(100vh - 440px), 640px); padding: 4px; overflow-y: auto; overscroll-behavior: contain; }
+.chat-line { display: flex; min-width: 0; }
+.chat-line.by-me { justify-content: flex-end; }
+.chat-words { display: grid; gap: 12px; min-width: 0; max-width: min(100%, 68ch); padding: 14px 18px; border-radius: 18px; border-end-start-radius: 4px; background: var(--p-soft); font-size: 17px; line-height: 1.6; }
+.by-me > .chat-words { max-width: min(85%, 60ch); border-radius: 18px; border-end-end-radius: 4px; background: var(--p-main); color: var(--p-on-main); }
+.chat-words p { margin: 0; color: inherit; white-space: pre-wrap; overflow-wrap: anywhere; }
+.chat-words pre { max-width: 100%; margin: 0; padding: 14px 16px; overflow: auto; border-radius: var(--p-round); background: #0b2430; color: #eef4f7; font: 15px/1.55 Consolas, "Cascadia Mono", Menlo, "DejaVu Sans Mono", monospace; text-align: left; white-space: pre; tab-size: 4; }
+.chat-words code { padding: 1px 6px; border-radius: 6px; background: var(--p-page); font: .92em Consolas, "Cascadia Mono", Menlo, "DejaVu Sans Mono", monospace; unicode-bidi: isolate; }
+.is-thinking > .chat-words { display: flex; align-items: center; gap: 12px; }
+.chat-dots { display: inline-flex; gap: 5px; }
+.chat-dots i { width: 8px; height: 8px; border-radius: 50%; background: var(--p-main); animation: chat-dot 1.2s infinite ease-in-out; }
+.chat-dots i:nth-child(2) { animation-delay: .16s; }
+.chat-dots i:nth-child(3) { animation-delay: .32s; }
+@keyframes chat-dot { 0%, 70%, 100% { opacity: .3; } 35% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .chat-dots i { animation: none; } }
+.chat-welcome { display: grid; gap: 8px; padding: 6px 4px 8px; }
+.chat-welcome h3 { font: 400 26px/1.28 var(--p-title); }
+.chat-welcome .chat-ideas { margin-top: 10px; }
+.chat-ideas { display: flex; flex-wrap: wrap; gap: 8px; }
+.chat-idea { min-height: 46px; padding: 9px 18px; border: 0; border-radius: 23px; background: var(--p-good); color: var(--p-good-ink); font: inherit; font-weight: 600; text-align: start; overflow-wrap: anywhere; }
+.chat-idea:hover { box-shadow: inset 0 0 0 2px currentColor; }
+.chat-form { display: flex; align-items: flex-end; gap: 10px; }
+.chat-form textarea.field-control { flex: 1; min-width: 0; min-height: 52px; max-height: 180px; margin: 0; padding-block: 12px; resize: none; overflow-y: auto; }
+.chat-form .btn { flex: none; min-height: 52px; }
+/* On a phone the page itself scrolls, and the field stays above the bar at the bottom. */
+@media (max-width: 1023px) {
+  .chat-log { max-height: none; overflow: visible; }
+  .chat-line { scroll-margin-top: 84px; }
+  .chat-form { position: sticky; bottom: 0; z-index: 5; margin-inline: -8px; padding: 10px 8px; background: var(--p-page); }
+  .studio .chat-form { bottom: calc(64px + env(safe-area-inset-bottom)); background: var(--porcelain); }
+}
 .pr-empty { display: grid; justify-items: start; gap: 16px; max-width: 60ch; font-size: 17px; }
 .pr-empty .course-empty { padding: 0; }
 .pr-new { display: flex; align-items: flex-end; flex-wrap: wrap; gap: 12px 16px; padding: 18px 22px 22px; border-radius: var(--p-round); background: var(--p-soft); }
@@ -301,7 +344,11 @@ html:not(.studio) {
 }
 
 @media (max-width: 640px) {
-  .pr-card h3 { font-size: 22px; }
+  .pr-card h3, .chat-welcome h3 { font-size: 22px; }
+  .pr-part { padding: 10px 12px; }
+  .pr-part strong { font-size: 16px; }
+  .pr-part span { font-size: 14px; }
+  .chat-words { padding: 12px 15px; }
   .pr-actions .btn, .pr-answer .btn[type="submit"], .pr-photo .btn, .cp-upload .btn, .cp-state .btn { width: 100%; }
   .cp-upload, .cp-edit, .pr-new { padding: 18px 16px; }
   .cp-part li { grid-template-columns: minmax(0, 1fr); }

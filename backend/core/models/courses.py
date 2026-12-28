@@ -22,6 +22,7 @@ class Course(Base):
     invites = children("CourseInvite", "course")
     link = relationship("CourseLink", back_populates="course", uselist=False, cascade="all, delete-orphan")
     practice_questions = children("PracticeQuestion", "course")
+    tutor_messages = children("TutorMessage", "course")
     page = relationship("CoursePage", back_populates="course", uselist=False, cascade="all, delete-orphan")
 
 

@@ -2,6 +2,7 @@
 
 Nothing here invents an answer. Without a key, or when Google fails, callers get a GeminiError.
 """
+import logging
 import os
 import threading
 import time
@@ -10,6 +11,7 @@ import httpx
 
 from backend.core.config import services_allowed
 
+log = logging.getLogger("smartclass.ai")
 API = "https://generativelanguage.googleapis.com"
 DEFAULT_MODEL = "gemini-3.5-flash"
 # Used automatically when the main model is overloaded or rate-limited.
@@ -88,23 +90,31 @@ def _call(model_name: str, body: dict, timeout: float) -> str:
     return text
 
 
-def generate(parts: list, json_mode: bool = False, timeout: float = 90, config: dict | None = None) -> str:
+def generate(parts: list, json_mode: bool = False, timeout: float = 90, config: dict | None = None,
+             system: str = "", history: list | None = None, tries: int = 2) -> str:
     """Call Gemini and return the text. Raises GeminiError with Google's own message.
 
     Busy errors (429/5xx) and timeouts are retried once after a short pause, then the fallback model
     is tried, so a short "high demand" spike does not fail the whole request. Blocking: never call
-    it on the event loop."""
+    it on the event loop.
+
+    A chat also gives its rules in system and the earlier messages in history, and with tries=1 the fallback model
+    takes over at once."""
     if not ready():
         raise GeminiError("Gemini API key is not configured. Add GEMINI_API_KEY to the server's environment variables")
     config = dict(config or {})
     if json_mode:
         config["responseMimeType"] = "application/json"
-    body = {"contents": [{"parts": parts}]}
+    body = {"contents": [*(history or []), {"role": "user", "parts": parts}]}
+    if system:
+        body["systemInstruction"] = {"parts": [{"text": system}]}
     if config:
         body["generationConfig"] = config
     last_error = None
     for index, name in enumerate(dict.fromkeys([model(), fallback_model()])):
-        for attempt in range(2):
+        if index:
+            log.warning("The main Gemini model did not answer (status %s), asking the backup model", last_error.status)
+        for attempt in range(tries):
             try:
                 return _call(name, body, timeout)
             except GeminiError as exc:
@@ -116,7 +126,7 @@ def generate(parts: list, json_mode: bool = False, timeout: float = 90, config: 
                     continue
                 if exc.status not in RETRYABLE_STATUS:
                     raise
-                if attempt == 0:
+                if attempt + 1 < tries:
                     time.sleep(2 + 2 * index)
     raise last_error
 

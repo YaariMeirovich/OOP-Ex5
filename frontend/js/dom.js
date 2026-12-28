@@ -56,6 +56,15 @@ function userText(tag, className, text) {
   return node;
 }
 
+// Code is always read from the left, and scrolls inside its own box.
+function codeBlock(text) {
+  const pre = makeNode('pre', '', text);
+  pre.dir = 'ltr';
+  pre.tabIndex = 0;
+  pre.setAttribute('data-no-translate', '');
+  return pre;
+}
+
 function numberText(tag, className, text) {
   const node = makeNode(tag, className, text);
   node.dir = 'ltr';

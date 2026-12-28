@@ -1,23 +1,58 @@
-/* The practice area of a course, for students: one question at a time, and each kind of question has its own way to answer it.
+/* The practice zone of a course, for students. It has two parts, and the student chooses between them at the top:
+   ready questions (here), and a chat with the AI (practice-chat.js).
+   Questions come one at a time, and each kind of question has its own way to answer it.
    A kind is one class below, like the classes of the server (core/models/practice.py). The rest of the file treats them all the same. */
 const PRACTICE_DRAFTS = 'smartclass-practice';
 (function () {
   const box = byId('practice'), body = makeNode('div', 'pr-body');
   const heading = makeNode('h2', '', 'Practice zone'), add = makeButton('btn btn-quiet btn-sm hidden', 'New questions', () => { creating = !creating; draw(); });
+  const newChat = makeButton('btn btn-quiet btn-sm hidden', 'New chat', () => chat.startAgain());
   const top = makeNode('div', 'panel-top');
   heading.id = 'practice-heading';
-  top.append(heading, add);
-  box.append(top, body);
+  top.append(heading, add, newChat);
 
   const RESULTS = {right: '✓ Right', partly: 'Partly right', wrong: 'Not yet'};
   let data = null, course = null, current = null, creating = false, busy = false, again = null;
   const drafts = new Map(), pictures = new Map();  // answers that were typed or chosen, and not sent
   let owner = null;                                // whose answers these are
+
+  /* ---- The two parts ---- */
+  const chatDraft = () => `chat ${course}`;
+  const chat = new PracticeChat({get: () => drafts.get(chatDraft()) || '', set: text => { drafts.set(chatDraft(), text); keepDrafts(); }}, showParts);
+  const PARTS = {questions: ['Practice questions', 'Choose a topic and answer'], chat: ['Chat with the AI', 'Ask anything that is not clear']};
+  const choice = makeNode('div', 'pr-parts');
+  choice.setAttribute('role', 'group');
+  choice.setAttribute('aria-label', 'Ways to practice');
+  choice.append(...Object.entries(PARTS).map(([name, [title, about]]) => {
+    const button = makeButton('pr-part', '', () => openPart(name));
+    button.dataset.part = name;
+    button.append(makeNode('strong', '', title), makeNode('span', '', about));
+    return button;
+  }));
+  let part = 'questions';
+  box.append(top, choice, body, chat.node);
+  function openPart(name) {
+    part = name;
+    showParts();
+    if (part === 'chat' && data) chat.open(course, data);
+  }
+  function showParts() {
+    const asking = part === 'chat';
+    choice.querySelectorAll('button').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.part === part)));
+    body.classList.toggle('hidden', asking);
+    chat.node.classList.toggle('hidden', !asking);
+    add.classList.toggle('hidden', asking || !data?.can_create || !data.sources.length);
+    newChat.classList.toggle('hidden', !asking || !chat.started);
+  }
+  showParts();
+
   // Typed answers survive a reload of this tab, like the question in discussion.js.
   function openDrafts() {
     if (owner === currentUser.email) return;
     owner = currentUser.email;
     course = null;
+    part = 'questions';
+    chat.forget();
     drafts.clear(); pictures.clear();
     try {
       const saved = JSON.parse(sessionStorage.getItem(PRACTICE_DRAFTS));
@@ -34,7 +69,7 @@ const PRACTICE_DRAFTS = 'smartclass-practice';
   async function load() {
     if (!currentCourseId || currentUser?.role !== 'student') return;
     openDrafts();
-    if (course !== currentCourseId) { course = currentCourseId; data = null; current = null; creating = false; again = null; body.replaceChildren(); }
+    if (course !== currentCourseId) { course = currentCourseId; data = null; current = null; creating = false; again = null; body.replaceChildren(); chat.forget(); }
     const wanted = course;
     try {
       const fresh = await api(path());
@@ -42,6 +77,7 @@ const PRACTICE_DRAFTS = 'smartclass-practice';
       const changed = JSON.stringify(fresh) !== JSON.stringify(data);
       data = fresh;
       if (changed) draw();
+      if (part === 'chat') await chat.open(course, data);
     } catch (error) { if (!data && wanted === currentCourseId) body.replaceChildren(makeNode('p', 'course-empty', 'Could not load the questions.')); }
   }
 
@@ -49,7 +85,7 @@ const PRACTICE_DRAFTS = 'smartclass-practice';
   function draw() {
     if (!data) return;
     const list = data.questions;
-    add.classList.toggle('hidden', !data.can_create || !data.sources.length);
+    showParts();
     add.setAttribute('aria-expanded', String(creating));
     if (!list.some(question => question.id === current)) {
       const started = list.find(question => drafts.get(question.id)?.trim());
@@ -348,14 +384,6 @@ const PRACTICE_DRAFTS = 'smartclass-practice';
     return bar;
   }
 
-  function codeBlock(text) {
-    const pre = makeNode('pre', '', text);
-    pre.dir = 'ltr';
-    pre.tabIndex = 0;
-    pre.setAttribute('data-no-translate', '');
-    return pre;
-  }
-
   /* ---- After the answer ---- */
   function result(question) {
     const {answer} = question, node = makeNode('div', `pr-result ${answer.result || ''}`);
@@ -385,10 +413,13 @@ const PRACTICE_DRAFTS = 'smartclass-practice';
   // After class: "Practice these topics" beside the slides I marked (unclear.js) opens the practice and writes the questions.
   document.addEventListener('sc:practice-stuck', async ({detail}) => {
     setSessionTab('practice');
+    openPart('questions');
     await load();
     const box = body.querySelector('.pr-stuck');
     if (box?.querySelector('.btn-ink')) practiceStuck(box, detail.sessionId);
   });
+  // After signing out nothing of this student stays in the page.
+  document.addEventListener('sc:leave', () => { if (!currentUser) { course = data = null; body.replaceChildren(); chat.forget(); } });
   document.addEventListener('sc:course', load);
   document.addEventListener('sc:tab', ({detail}) => { if (detail.name === 'practice') load(); });
   document.addEventListener('sc:course-tab', ({detail}) => { if (detail.name === 'practice' && data) load(); });

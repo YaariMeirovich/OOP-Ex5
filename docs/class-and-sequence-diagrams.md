@@ -269,6 +269,14 @@ classDiagram
         +str feedback
         +datetime updated_at
     }
+    class TutorMessage {
+        +int id
+        +str course_id
+        +str student_email
+        +bool by_ai
+        +str text
+        +datetime created_at
+    }
     class PracticeQuestion {
         +int id
         +str course_id
@@ -354,6 +362,7 @@ classDiagram
     Course "1" *-- "*" CourseInvite : invites
     Course "1" *-- "0..1" CourseLink : link
     Course "1" *-- "*" PracticeQuestion : practice_questions
+    Course "1" *-- "*" TutorMessage : tutor_messages
     Course "1" *-- "0..1" CoursePage : page
     Session "1" *-- "*" AttendanceRecord : attendance_records
     Session "1" *-- "*" Poll : polls
@@ -415,6 +424,7 @@ A filled diamond means "belongs to and is deleted with". A plain arrow is an opt
 | Home, late, no phone | `exceptions.call_number`, `exceptions.receipt`, `exceptions.lecturer_view` |
 | What was not understood | `unclear.mark_slide`, `unclear.picture`, `unclear.write_report` |
 | Practice | `PracticeQuestion.of_kind`, `practice.stuck_slides`, `practice.practice`, `practice.shown`, `practice.sources`, `practice.question_view` |
+| Chat with the AI | `tutor.background_of`, `tutor.ask_gemini`, `tutor.view` |
 | Course page | `page.sections_from`, `page.with_kinds`, `page.page_view` |
 | Photo estimate | `count.prepare`, `count.ask_gemini`, `count.summarize` |
 | Live | `live.snapshot`, `hub.publish`, `hub.kick` |

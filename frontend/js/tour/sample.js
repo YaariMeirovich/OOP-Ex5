@@ -33,6 +33,7 @@ window.SCSample = (() => {
       poll: 'We put in A and then B. What does pop return?', options: ['A', 'B'],
       homework: 'Build a stack', task: 'Write a stack with push, pop and peek.',
       practice: 'We put in 5 and then 7. What is on top?', choices: ['5', '7'],
+      tutor: 'This is a sample course. In your own course the AI answers here.',
       summary: 'A stack works like a pile of plates.\n\n- push puts an item on top.\n- pop takes out the last item that went in.',
       lecturer: 'Sample Lecturer', student: 'Student', notes: ['Why does C leave first, and not A?', 'What stays inside after pop?'],
       unclear: {overview: 'Most of the class followed. The order of taking out needs one more example.', topic: 'The order of taking items out', why: 'Some expected the first item in to leave first.', idea: 'Take plates off a real pile, one by one.'}
@@ -46,6 +47,7 @@ window.SCSample = (() => {
       poll: 'הכנסנו את A ואחר כך את B. מה מחזירה הפעולה pop?', options: ['A', 'B'],
       homework: 'בונים מחסנית', task: 'כתבו מחסנית עם הפעולות push, pop ו־peek.',
       practice: 'הכנסנו 5 ואחר כך 7. מה נמצא למעלה?', choices: ['5', '7'],
+      tutor: 'זה קורס לדוגמה. בקורס שלכם ה-AI יענה כאן.',
       summary: 'מחסנית עובדת כמו ערימת צלחות.\n\n- הפעולה push מניחה פריט למעלה.\n- הפעולה pop מוציאה את הפריט שנכנס אחרון.',
       lecturer: 'מרצה לדוגמה', student: 'סטודנט', notes: ['למה C יוצא ראשון ולא A?', 'מה נשאר בפנים אחרי pop?'],
       unclear: {overview: 'רוב הכיתה הבינה. כדאי להראות עוד דוגמה אחת לסדר ההוצאה.', topic: 'סדר ההוצאה מהמחסנית', why: 'חלק חשבו שהפריט הראשון שנכנס הוא גם הראשון שיוצא.', idea: 'להוריד צלחות מערימה אמיתית, אחת אחרי השנייה.'}
@@ -55,6 +57,7 @@ window.SCSample = (() => {
   const ago = minutes => new Date(Date.now() - minutes * 60000).toISOString();
   const day = days => { const date = new Date(Date.now() + days * 86400000); return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`; };
   const started = ago(12), marks = new Map(), questions = [], answers = new Map();
+  let chat = {messages: [{by_ai: false, text: TEXT.question}, {by_ai: true, text: TEXT.answer}], can_ask: true};
   let live = true, checkedIn = false, slide = 1, vote = null;
   // The side of the lecturer: whether today's lecture has begun, who came, who voted, and the three steps of the attendance.
   const CLASS = 20, LOST = {1: 1, 2: 5, 3: 3};  // how many students marked every slide
@@ -135,6 +138,9 @@ window.SCSample = (() => {
     [`GET /api/courses/${COURSE}/sessions`, () => [lecture(LECTURE), lecture(EARLIER)]],
     [`GET /api/courses/${COURSE}/assignments`, () => [homework()]],
     [`GET /api/courses/${COURSE}/practice`, practice],
+    [`GET /api/courses/${COURSE}/practice/chat`, () => chat],
+    [`POST /api/courses/${COURSE}/practice/chat`, ({text}) => { chat = {...chat, messages: [...chat.messages, {by_ai: false, text}, {by_ai: true, text: TEXT.tutor}]}; return chat; }],
+    [`DELETE /api/courses/${COURSE}/practice/chat`, () => { chat = {...chat, messages: []}; return chat; }],
     [`GET /api/courses/${COURSE}/page`, () => ({can_ask_ai: false, sections: [], published: false, file_name: null, by_ai: false, updated_at: null})],
     ['POST /api/notifications/read-course', () => ({ok: true, updated: 0})],
     ['GET /api/sessions/(\\d+)/status', (_, id) => status(Number(id))],

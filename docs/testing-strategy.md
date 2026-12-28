@@ -42,6 +42,7 @@ python manage.py load-test
 | Home, late, no phone | Wrong numbers, decisions, comparison with the headcount, corrections after the approval, both Excel files | [test_exceptions.py](../tests/test_exceptions.py), [browser](../tests/browser/test_connected.py) |
 | What was not understood | Marks and notes without names, order, the report, bad AI answers | [test_unclear.py](../tests/test_unclear.py), [browser](../tests/browser/test_course_tools.py) |
 | Practice | Each kind of answer, private questions, solutions that wait, slides that were not shown | [test_practice.py](../tests/test_practice.py), [browser](../tests/browser/test_course_tools.py) |
+| Chat with the AI | What Gemini receives, private messages, limits, a failure, the backup model, another student on the same computer | [test_tutor.py](../tests/test_tutor.py), [browser](../tests/browser/test_practice_chat.py) |
 | Course page | With and without a key, a scanned PDF, publishing, permissions | [test_course_page.py](../tests/test_course_page.py), [browser](../tests/browser/test_course_tools.py) |
 | Look | Switch between the three looks while the server runs, data stays | [test_theme.py](../tests/test_theme.py), `test_look_switches_while_the_lecture_runs` |
 | Public site | Start on Railway, email services, daily limits, invite codes, sign-up | [test_hosting.py](../tests/test_hosting.py) |
@@ -138,6 +139,7 @@ The scores did not simply rise, because every round looked at other pages. The d
 | Check | Result |
 |---|---|
 | Unit and API tests | 719 passed on 27 December on Linux with Python 3.14. 616 of them are from before the admin portal, and none was weakened. The one test that needs LibreOffice runs only where it is installed |
+| Chat with the AI | 28 December, on Linux with Python 3.13: 729 of 729 API tests, and 202 of 202 browser tests in the light look |
 | Browser tests | 27 December: 198 of 198 passed in the light and the future look, and 197 of 198 in the classic look. `test_after_class_the_desk_opens_at_its_top` sometimes ends a few pixels from the top of the page. It fails now and then in the version before the admin portal too, and we did not repair it yet |
 | Admin portal with a real code on the live site | **Not done yet.** The mail service in the tests is simulated, and all the people are invented. The [checklist](admin-guide.md#check-by-hand-after-a-deployment) is for the first real sign-in |
 | Private routes checked for permissions | Found automatically, so a new route cannot be forgotten |

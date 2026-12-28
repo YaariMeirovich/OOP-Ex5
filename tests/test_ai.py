@@ -126,3 +126,13 @@ def test_files_api_failure_states(google):
         ai.upload_file(io.BytesIO(b"v"), 1, "video/mp4", "x")
     with pytest.raises(ai.GeminiError, match="could not process"):
         ai.wait_until_active({"state": "FAILED"})
+
+
+def test_a_chat_moves_to_the_backup_model_at_once(google):
+    google.replies = [httpx.ReadTimeout("slow"), answer("ok")]
+    past = [{"role": "user", "parts": [{"text": "hi"}]}, {"role": "model", "parts": [{"text": "hello"}]}]
+    assert ai.generate([{"text": "why?"}], system="Be kind", history=past, tries=1) == "ok"
+    assert models_called(google) == [ai.DEFAULT_MODEL, ai.DEFAULT_FALLBACK_MODEL] and google.sleeps == []
+    sent = json.loads(google.calls[1].content)
+    assert sent["contents"] == [*past, {"role": "user", "parts": [{"text": "why?"}]}]
+    assert sent["systemInstruction"] == {"parts": [{"text": "Be kind"}]}

@@ -97,6 +97,17 @@ Object.assign((window.SC_HE = window.SC_HE || {}), {
   'This question is answered in writing': 'על השאלה הזאת עונים בכתב',
   'This needs a Gemini key on the server': 'צריך להגדיר מפתח Gemini בשרת', 'Gemini did not answer. Try again in a minute': 'Gemini לא ענה. נסו שוב בעוד דקה',
   'Gemini did not return a usable answer. Try again': 'Gemini לא החזיר תשובה שאפשר להשתמש בה. נסו שוב',
+  // ---- practice: the chat with the AI
+  'Ways to practice': 'דרכים להתאמן', 'Choose a topic and answer': 'בוחרים נושא ועונים', 'Chat with the AI': "צ'אט עם ה-AI", 'Ask anything that is not clear': 'שואלים מה שלא ברור',
+  'New chat': "צ'אט חדש", 'The chat with the AI': "הצ'אט עם ה-AI", 'Could not load the chat.': "לא הצלחנו לטעון את הצ'אט.", 'You': 'אתם', 'AI': 'AI',
+  'What is not clear?': 'מה לא ברור?', 'Write a question in your own words, or start with one of these:': 'כתבו שאלה במילים שלכם, או התחילו מאחת מאלה:',
+  'What are the main ideas of the last lecture?': 'מה הרעיונות המרכזיים בהרצאה האחרונה?', 'Ask me a short question to check that I understand': 'שאלו אותי שאלה קצרה כדי לבדוק שהבנתי',
+  'Can you explain it more simply?': 'אפשר הסבר פשוט יותר?', 'Can you give an example?': 'אפשר דוגמה?', 'Ask me a question about it': 'שאלו אותי שאלה על זה',
+  'Write a question…': 'כתבו שאלה…', 'Your question to the AI': 'השאלה שלכם ל-AI',
+  'The AI knows the slides of this course, and it can be wrong. The chat is private: your lecturer does not see it.': "ה-AI מכיר את המצגות של הקורס, ולפעמים הוא טועה. הצ'אט פרטי: המרצה לא רואה אותו.",
+  'The chat is not available right now. Try again later.': "הצ'אט לא זמין כרגע. נסו שוב מאוחר יותר.",
+  'Start a new chat? The messages here will be deleted.': "להתחיל צ'אט חדש? ההודעות שכאן יימחקו.",
+  "You reached today's limit of questions in the chat. Try again tomorrow": "הגעתם למספר השאלות היומי בצ'אט. נסו שוב מחר",
   // ---- the page of the course
   'Course page': 'דף הקורס', 'Could not load the course page.': 'לא הצלחנו לטעון את דף הקורס.', '↓ Syllabus': '↓ סילבוס', 'Replace the syllabus': 'החלפת הסילבוס',
   'The course page will appear here after the lecturer publishes it.': 'דף הקורס יופיע כאן אחרי שהמרצה יפרסם אותו.', 'Syllabus file': 'קובץ הסילבוס', 'Syllabus text': 'הטקסט של הסילבוס',
@@ -199,6 +210,7 @@ Object.assign((window.SC_HE = window.SC_HE || {}), {
   [/^of the class did not understand \((\d+) of (\d+)\)$/, 'מהכיתה לא הבינו ($1 מתוך $2)'],
   [/^(\d+) questions?$/, (all, n) => (n === '1' ? 'שאלה אחת' : `${n} שאלות`)],
   [/^Question (\d+)$/, 'שאלה $1'],
+  [/^Can you explain slide (\d+) of “(.+)”\?$/, (m, n, title) => `אפשר הסבר על שקופית ${n} בהרצאה "${SC_I18N.t(title)}"?`],
   [/^Comments \((\d+)\)$/, 'תגובות ($1)'],
   [/^Edit (.+)$/, 'עריכה: $1'],
   [/^The approved list has this student as (.+)\. Add them again with that reason$/, 'הסטודנט כבר מופיע ברשימה שאושרה, עם סיבה אחרת']

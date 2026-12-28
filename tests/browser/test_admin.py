@@ -221,6 +221,8 @@ def test_the_administrator_who_also_teaches(site, visit):
     page.click("#workspace")
     expect(page.locator("#badge-role")).to_have_text("lecturer")
     expect(page.locator(".course-card")).to_have_count(1)
+    if page.is_visible("#account-button"):  # the light look keeps it in the card of the account
+        page.click("#account-button")
     page.click("#admin-link")
     page.wait_for_url("**/admin")
     expect(page.locator("h1")).to_contain_text("Welcome")

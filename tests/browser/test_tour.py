@@ -178,7 +178,7 @@ def test_a_lecturer_can_try_everything(people, traffic):
 def test_only_the_lit_part_can_be_used(people):
     page = people(STUDENT, tour=True)
     frame = begin(page)
-    for selector in ("#logout-btn", "#btn-enroll", "#help-btn", "#notification-button"):
+    for selector in ("#logout-btn" if frame.is_visible("#logout-btn") else "#account-button", "#btn-enroll", "#help-btn", "#notification-button"):
         box = frame.locator(selector).bounding_box()
         page.mouse.click(box["x"] + box["width"] / 2, box["y"] + box["height"] / 2)
     at_stop(frame, 1)

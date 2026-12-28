@@ -183,7 +183,7 @@ Object.assign((window.SC_HE = window.SC_HE || {}), {
   'You move the slides for the whole class, and see how many are lost.': 'אתם מעבירים שקופית לכל הכיתה, ורואים כמה לא הבינו.',
   'Ask the class a question, and the answers come in here.': 'שואלים את הכיתה שאלה, והתשובות מגיעות לכאן.',
   'Here you see what was not understood. The summary and attendance are in the tabs.': 'כאן רואים מה לא היה מובן. הסיכום והנוכחות נמצאים בלשוניות.',
-  'Help': 'עזרה', 'Quick tour': 'סיור קצר', 'Nice to have you here': 'טוב שבאתם', 'In one minute we show you how to check in, follow the slides and ask.': 'בדקה אחת נראה לכם איך להירשם, לעקוב אחרי המצגת ולשאול.',
+  'Your account': 'החשבון שלכם', 'Help': 'עזרה', 'Quick tour': 'סיור קצר', 'Nice to have you here': 'טוב שבאתם', 'In one minute we show you how to check in, follow the slides and ask.': 'בדקה אחת נראה לכם איך להירשם, לעקוב אחרי המצגת ולשאול.',
   'Skip': 'דילוג', 'Start quick tour': 'התחלת הסיור', 'Replay the tour': 'להתחיל שוב את הסיור', 'The quick tour shows the main things on a sample course. It takes about a minute.': 'הסיור מראה את הדברים העיקריים בקורס לדוגמה, ונמשך בערך דקה.',
   'Check in first, and then the tour is open.': 'קודם נרשמים לנוכחות, ואז אפשר לפתוח את הסיור.', 'Sample course': 'קורס לדוגמה', 'Just for trying. Nothing is saved or sent.': 'רק לניסיון. שום דבר לא נשמר ולא נשלח.', 'Leave the tour': 'יציאה מהסיור',
   'Opening the sample course…': 'פותחים את הקורס לדוגמה…', 'The tour did not open. Try again from Help.': 'הסיור לא נפתח. נסו שוב דרך ״עזרה״.', '✓ That is all. The tour is always under Help.': '✓ זה הכול. הסיור תמיד מחכה ב״עזרה״.',

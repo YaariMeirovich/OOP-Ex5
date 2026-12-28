@@ -60,7 +60,7 @@ In a large lecture the lecturer does not know who is lost, and students leave wi
 
 ## What it does
 
-1. **Attendance** – students scan a QR code that changes every 10 seconds, or type its 8 digits. The lecturer counts the room, or takes up to three photos from different sides and gets an estimate of **how many** people are there. Then the lecturer approves and downloads Excel or CSV. A student at home, late or without a phone is a decision of the lecturer.
+1. **Attendance** – students scan a QR code that changes every 10 seconds, or type its 8 digits. The lecturer counts the room, or takes up to three photos from different sides and gets an estimate of **how many** people are there. [SmartScan](docs/smartscan.md) is a guided camera that helps to take these photos. Then the lecturer approves and downloads Excel or CSV. A student at home, late or without a phone is a decision of the lecturer.
 2. **Slides on every screen** – phones follow the lecturer's slide, and only the lecturer moves the slides during class. A student can open the slide on the whole screen, and the lecturer can replace the file. After class the slides stay in the course and everybody moves freely. **New lecture** always opens in preparation, with its slides and polls, and only the lecturer sees it. When the lecturer starts it, it opens by itself on the screens of the students who are in the app.
 3. **"I'm lost"** – one press marks the slide, and a note can say what was not clear. The lecturer sees the number and the notes, without names. After class the student finds the marked slides again, and the practice starts from them.
 4. **Questions and polls** – questions belong to a slide, and "Me too" replaces asking again. A question can be voted on twice, before and after a talk with a classmate. A student sees the results only after voting. A poll that was prepared before class opens with one press.
@@ -154,7 +154,7 @@ The repository runs on Railway from its `Dockerfile`, with a volume at `/data`. 
 | Folder | Content |
 |---|---|
 | `backend/` | The server, one package for each area: `core`, `accounts`, `admin`, `courses`, `classroom`, `homework`, `learning`, `services` |
-| `frontend/` | The pages, `css/`, `js/` with the Hebrew texts in `js/i18n/`, and two small libraries in `vendor/` |
+| `frontend/` | The pages, `css/`, `js/` with the Hebrew texts in `js/i18n/`, and the libraries in `vendor/` |
 | `institution/` | Your lists of people, with examples |
 | `examples/` | The demo course and a small deck to upload, in English and in Hebrew |
 | `tools/` | The demo, the load test and the start of the container |
@@ -184,7 +184,7 @@ The results, the bugs we found and the demo script are in the [Testing Strategy]
 - **The QR does not prove presence.** A code works for up to 20 seconds, so it limits sharing. That is why the lecturer counts the room.
 - **"Names are not shown" is not full anonymity.** In a very small class the lecturer can guess who marked a slide.
 - **The app does not measure learning.** Numbers describe answers, not knowledge.
-- **Photo counts are an estimate**, and we never measured how accurate Gemini is.
+- **Photo counts are an estimate**, and we never measured how accurate Gemini is, with or without SmartScan. SmartScan was not tried on a real phone or in a real class yet.
 - Gemini was tried once on the live site ([what we saw](docs/testing-strategy.md#one-trial-with-the-real-gemini)). That is not a measure of accuracy. Email and Zoom were not tested with the real services, and no real class has used the app yet.
 
 [All known limits](docs/testing-strategy.md#known-limits)
@@ -194,6 +194,7 @@ The results, the bugs we found and the demo script are in the [Testing Strategy]
 | | |
 |---|---|
 | [Running it](docs/running.md) | Phones, looks, settings, Docker, Railway |
+| [SmartScan](docs/smartscan.md) | The guided camera for the photo estimate: how it works, privacy, short guide in Hebrew, turning it off. [The model](docs/smartscan-model.md), [how to measure it](docs/smartscan-evaluation.md) |
 | [Admin portal guide](docs/admin-guide.md) | Short guide in Hebrew, settings, who can sign in, turning it on safely |
 | [SoW](docs/statement-of-work.md) | Goal, scope and milestones |
 | [Technical Tools Report](docs/technical-tools-report.md) | Tools we tried and what we chose |

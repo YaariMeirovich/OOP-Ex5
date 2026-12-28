@@ -52,7 +52,9 @@ In this project we made [one small trial](testing-strategy.md#one-trial-with-the
 
 **Do three angles help?** This is a hypothesis. Another angle can show people who were hidden, but two bad angles can also pull the median away from a good photo. Each photo must show the whole room, so the numbers are compared and never added together.
 
-`tools/evaluate_counts.py` is ready to check the hypothesis: write the manual count and the three estimates of the same moment in a CSV with the header `manual,front,left,right`, and it compares the front photo with the median of three. Its built-in example uses invented numbers and only shows the calculation.
+`tools/evaluate_counts.py` is ready to check the hypothesis: write the manual count and the three estimates of the same moment in a CSV with the header `manual,front,left,right`, and it compares the front photo with the median of three. Its built-in example uses invented numbers and only shows the calculation. A second format compares an ordinary photo, three photos and the [smart scan](smartscan-evaluation.md).
+
+**Finding people on the phone itself.** The smart scan uses ONNX Runtime Web and YOLOX-Nano, only to guide the framing. We rejected MediaPipe because it sends usage metrics to Google. Sizes, licences and limits: [smartscan-model.md](smartscan-model.md).
 
 ## 5. Sign-in
 - **PyJWT** signs the session cookie. A table of open sessions lets the server end one before it expires, which a JWT alone cannot do.

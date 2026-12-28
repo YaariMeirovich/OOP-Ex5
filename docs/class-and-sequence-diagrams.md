@@ -416,7 +416,8 @@ A filled diamond means "belongs to and is deleted with". A plain arrow is an opt
 | What was not understood | `unclear.mark_slide`, `unclear.picture`, `unclear.write_report` |
 | Practice | `PracticeQuestion.of_kind`, `practice.stuck_slides`, `practice.practice`, `practice.shown`, `practice.sources`, `practice.question_view` |
 | Course page | `page.sections_from`, `page.with_kinds`, `page.page_view` |
-| Photo estimate | `count.prepare`, `count.ask_gemini`, `count.summarize` |
+| Photo estimate | `pictures.from_upload`, `count.ask_gemini`, `count.summarize` |
+| SmartScan (in the browser) | `ScanMeasure.stats`, `ScanMeasure.shift`, `createScanGuide().see`, `createScanCamera().still`, `createPersonDetector().detect`, `SmartScan.open` |
 | Live | `live.snapshot`, `hub.publish`, `hub.kick` |
 | Polls | `discussion.poll_view`, `discussion.student_safe`, `Poll.start_second_vote`, `Session.require_no_vote` |
 | Homework | `review.review_once`, `assignments.student_view`, `assignments.set_grade`, `overview.assignment_progress` |
@@ -584,6 +585,42 @@ sequenceDiagram
     L->>A: Download Excel or CSV
     A-->>L: All course students, Present or Absent
 ```
+
+### SmartScan
+Everything until **Send** happens on the device.
+
+```mermaid
+sequenceDiagram
+    actor L as Lecturer
+    participant W as smartscan.js
+    participant K as camera.js
+    participant U as guide.js and measure.js
+    participant P as detector.js
+    participant C as count.py
+
+    L->>W: Smart scan, Start camera
+    W->>K: Open the rear camera
+    loop A few times in a second
+        W->>U: Small grey picture, and where people are
+        P-->>W: Places of people, never a count
+        U-->>W: One instruction
+        W-->>L: For example "Hold steady"
+    end
+    L->>W: The whole class is in view
+    loop Up to 3 different views
+        U-->>W: Take a photo now
+        W->>K: One full picture
+        W-->>L: Take one small step to the side
+    end
+    W->>K: Turn the camera off
+    W-->>L: Look at the photos
+    L->>W: Choose, confirm the consent, Send
+    W->>C: POST photos, the same request as before
+    C-->>W: Counts, median and range (never a sum)
+    W-->>L: The estimate. The headcount is still typed by the lecturer
+```
+
+**States of the window:** `intro` → `permission` → `warming` → `overview` ⇄ `holding` → `captured` → `review` → `submitting` → `result`. `inspection` is the closer look. `recovery` is a problem with a way on. Every state can end in `cancelled`, which turns the camera off. A step that is not in the table `NEXT` is ignored, so a late answer or a second tap changes nothing.
 
 ### Attendance from home
 ```mermaid

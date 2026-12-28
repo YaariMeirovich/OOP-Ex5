@@ -22,6 +22,7 @@ let roomPhotos = null;          // the three guided steps (room-photos.js)
 let roomPhotosSession = null;   // the lecture their photos belong to
 let photoStep = 0;              // the step the camera dialog was opened for
 let estimateRunning = false;
+let scanRound = null;           // the attendance round in which the smart scan was opened
 
 function updateQrDisplay(codeText, qrText = codeText) {
   if (!codeText || byId('live-qr-text').textContent === codeDigits(codeText)) return;
@@ -222,6 +223,8 @@ async function loadLecturerLiveState() {
     }
     renderAttendanceCrosscheck(state);
     renderPhotoEstimate(state.photo);
+    updateScanEntry();
+    closeOldScan(state);
     SCExceptions.drawLecturer(state);
     ['live-checkin-count', 'verify-checkins'].forEach(name => { byId(name).textContent = state.checked_in_count; });
     byId('live-checkin-label').textContent = state.checked_in_count === 1 ? 'student checked in' : 'students checked in';
@@ -528,8 +531,12 @@ function updateEstimateButton() {
   byId('photo-estimate-button').disabled = estimateRunning || serverFeatures.gemini === false || !roomPhotos || !roomPhotos.chosen().length || !byId('photo-consent').checked;
 }
 
-async function estimateFromPhotos() {
-  if (estimateRunning || !roomPhotos.chosen().length || !byId('photo-consent').checked) return;
+function estimateFromPhotos() {
+  if (!estimateRunning && roomPhotos.chosen().length && byId('photo-consent').checked) sendRoomPhotos();
+}
+
+// The one request with photos of the room, for the button of the page and for the smart scan.
+async function sendRoomPhotos({signal} = {}) {
   const id = currentSessionId, message = byId('photo-message');
   const body = new FormData();
   roomPhotos.chosen().forEach(photo => body.append('files', photo.file));
@@ -537,14 +544,46 @@ async function estimateFromPhotos() {
   estimateRunning = true;
   roomPhotos.lock(true);
   message.textContent = '';
-  const {ok, data} = await requestWithProgress({url: `/api/sessions/${id}/photos`, body, holder: byId('class-photo-progress'),
+  const answer = await requestWithProgress({signal, url: `/api/sessions/${id}/photos`, body, holder: byId('class-photo-progress'),
     expectedSeconds: 8, uploadLabel: 'Uploading photos', aiLabel: 'Gemini is estimating', doneLabel: 'Estimate ready'});
+  const {ok, data} = answer;
   estimateRunning = false;
   roomPhotos.lock(false);
-  if (id !== currentSessionId) return;
+  if (id !== currentSessionId) return answer;
   if (ok) roomPhotos.showCounts(data.counts);
   else if (data.code !== 'RESTARTED') message.textContent = 'Your own headcount above still works.';  // the reason is under the bar
-  await loadLecturerLiveState();
+  loadLecturerLiveState();
+  return answer;
+}
+
+/* ---- Smart scan (js/smartscan): a guided camera for the same photos and the same request ---- */
+function updateScanEntry() {
+  byId('smartscan-entry').classList.toggle('hidden', serverFeatures.smartscan !== true);
+  byId('smartscan-open').disabled = serverFeatures.gemini === false;
+}
+
+function openSmartScan(opener) {
+  if (currentUser?.role !== 'lecturer' || !currentSessionIsActive || serverFeatures.smartscan !== true) return;
+  scanRound = lastAttendanceState?.attendance_round;
+  SmartScan.open({opener,
+    canSend: () => serverFeatures.gemini !== false,
+    checkedIn: () => lastAttendanceState?.checked_in_count ?? null,
+    handoff: showPhoneQrLarge,
+    byHand: recountRoom,
+    async send(files, {signal}) {
+      if (estimateRunning) return {ok: false, status: 0, data: {code: 'BUSY', detail: 'Other photos are being counted now. Wait a moment and try again.'}};
+      roomPhotos.fill(files);
+      byId('photo-consent').checked = true;  // the lecturer has just agreed to the same sentence in the scan
+      return sendRoomPhotos({signal});
+    }});
+}
+
+// The photos of a scan belong to one round of one lecture. While they are being sent the server's answer says what happened.
+function closeOldScan(state) {
+  if (!SmartScan.isOpen() || SmartScan.sending()) return;
+  if (state.is_active && !state.attendance_approved && state.attendance_round === scanRound) return;
+  SmartScan.close('attendance changed');
+  showToast('The attendance changed, so the scan was closed.', true);
 }
 
 // The photos show the same people from different angles, so the numbers are compared and never added.
@@ -561,9 +600,7 @@ function renderPhotoEstimate(photo) {
   byId('photo-range').textContent = `${photo.min}-${photo.max}`;
   byId('photo-numbers').classList.toggle('hidden', single);
   box.classList.toggle('disagree', photo.disagree === true);
-  byId('photo-verdict').textContent = photo.disagree ? '⚠ The photos disagree. Count by hand.'
-    : single ? 'One photo only, so there is nothing to compare it with. Count by hand to check it.'
-      : 'The photos are close to each other. They can still miss people, so count by hand.';
+  byId('photo-verdict').textContent = photoVerdict(photo);
 }
 
 // A number the photos do not support is only questioned, never refused.

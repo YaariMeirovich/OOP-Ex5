@@ -172,7 +172,7 @@ function createProgress(holder) {
 
 function requestWithProgress({url, method = 'POST', body = null, holder, expectedSeconds = 30,
                               uploadLabel = 'Uploading', aiLabel = 'Gemini is working', doneLabel = 'Done',
-                              uploadOnly = false}) {
+                              uploadOnly = false, signal = null}) {
   const bar = createProgress(holder);
   const hasUpload = body instanceof FormData && [...body.values()].some(v => v instanceof File);
   const uploadShare = hasUpload ? (uploadOnly ? 35 : 30) : 0;
@@ -218,6 +218,8 @@ function requestWithProgress({url, method = 'POST', body = null, holder, expecte
     };
     xhr.onerror = () => finish(false, 0, {detail: 'Network error — check your connection and try again'});
     xhr.ontimeout = () => finish(false, 0, {detail: 'The server took too long to answer. Try again'});
+    xhr.onabort = () => finish(false, 0, {detail: 'Cancelled'});
+    signal?.addEventListener('abort', () => xhr.abort(), {once: true});
     xhr.send(body);
     if (!hasUpload && !uploadOnly) startAiEstimate();
   });

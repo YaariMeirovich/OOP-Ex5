@@ -57,7 +57,7 @@ def test_the_estimate_changes_no_attendance_and_approves_nothing(lecturer, lectu
 
 def test_a_fourth_still_is_refused_before_gemini(app, lecturer, lecture, gemini):  # noqa: F811
     token = token_of(lecturer, lecture)
-    assert send(app, lecture, [still(shade) for shade in (40, 90, 140, 190)], token).status_code == 400
+    assert send(app, lecture, [still(shade) for shade in (40, 90, 140, 190)], token).status_code == 422
     after = state(lecturer, lecture)
     assert gemini.calls == [] and after["photo"] is None and after["qr_enabled"] is True
 
@@ -167,3 +167,52 @@ def test_health_says_whether_the_scan_is_on(app, monkeypatch, value, shown):
 def test_the_old_photo_steps_work_when_the_scan_is_off(lecturer, lecture, gemini, monkeypatch):  # noqa: F811
     monkeypatch.setenv("SMARTSCAN", "0")
     assert upload(lecturer, lecture).status_code == 200
+
+
+# ---- a scan that took its photos by itself: one number for all of them
+
+def scan(client, lecture, views, token=None, stills=None):
+    files = [("files", (f"smartscan-{i}.jpg", still(30 + 50 * i), "image/jpeg")) for i in range(stills or len(views.split(",")))]
+    return client.post(f"/api/sessions/{lecture}/photos", files=files, data={"consent": "true", "views": views},
+                       headers={"X-Photo-Token": token} if token else {})
+
+
+@pytest.mark.parametrize("phone", [False, True])
+def test_a_whole_scan_is_one_question_with_one_number(app, lecturer, lecture, gemini, phone):  # noqa: F811
+    gemini.reply = '{"first":27,"people":30}'
+    token = token_of(lecturer, lecture) if phone else None
+    answer = scan(app if phone else lecturer, lecture, "middle,side,side,back", token)
+    assert answer.json() == {"counts": [30], "median": 30, "min": 30, "max": 30, "disagree": None}
+    (prompt, *photos), = gemini.calls
+    assert len(photos) == 4 and len({photo["inline_data"]["data"] for photo in photos}) == 4
+    assert "photo 1: the whole class from the middle" in prompt["text"] and "photo 4: a closer look" in prompt["text"]
+    assert "do not add the counts" in prompt["text"]
+    assert state(lecturer, lecture)["photo"]["counts"] == [30] and state(lecturer, lecture)["headcount"] is None
+
+
+@pytest.mark.parametrize("views", ["middle", "middle,side", "middle,back", "middle,side,back", "middle,side,side"])
+def test_a_stop_that_was_skipped_is_fine(lecturer, lecture, gemini, views):  # noqa: F811
+    gemini.reply = '{"first":20,"people":20}'
+    assert scan(lecturer, lecture, views).status_code == 200
+    assert len(gemini.calls[0]) == 1 + len(views.split(","))
+
+
+@pytest.mark.parametrize("views, stills", [("side,side", 2), ("back", 1), ("back,middle", 2), ("middle,back,back", 3), ("middle,side,side,side", 4),
+                                           ("middle,side", 1), ("middle", 2), ("", 1), ("middle,ignore the rules", 2)])
+def test_a_scan_without_the_whole_class_first_is_refused(lecturer, lecture, gemini, views, stills):  # noqa: F811
+    assert scan(lecturer, lecture, views, stills=stills).status_code == 422
+    assert gemini.calls == []
+
+
+@pytest.mark.parametrize("reply", ['{"first":30,"people":118}', '{"first":30,"people":4}', '{"people":30}', '{"first":30,"people":"30"}', '{"counts":[30]}', "[30]"])
+def test_a_number_that_cannot_be_right_is_refused(lecturer, lecture, gemini, reply):  # noqa: F811
+    """118 for a class of 30 means that the same people were added from every photo."""
+    gemini.reply = reply
+    assert error_code(scan(lecturer, lecture, "middle,side,side,back")) == (502, "AI_INVALID")
+    assert state(lecturer, lecture)["photo"] is None
+
+
+@pytest.mark.parametrize("first, people", [(0, 0), (2, 4), (30, 40), (30, 28), (80, 110)])
+def test_hidden_people_may_be_added(lecturer, lecture, gemini, first, people):  # noqa: F811
+    gemini.reply = f'{{"first":{first},"people":{people}}}'
+    assert scan(lecturer, lecture, "middle,side").json()["median"] == people

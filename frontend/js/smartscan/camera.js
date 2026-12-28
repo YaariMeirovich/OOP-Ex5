@@ -1,11 +1,11 @@
-/* The live camera of the smart scan: opening it, its real zoom steps, and one full still picture.
+/* The live camera of the smart scan: opening it, moving closer with its own zoom, and one full still picture.
    It never records and it never asks for the microphone. */
 function createScanCamera(video, {ended = () => {}} = {}) {
   const MAX_BYTES = 12 * 1024 * 1024;  // the limit of the server for one photo
-  const ZOOMS = [1, 1.5, 2], ERRORS = {NotAllowedError: 'blocked', SecurityError: 'blocked', NotFoundError: 'missing',
+  const CLOSER = 2, LEAST = 1.4, ERRORS = {NotAllowedError: 'blocked', SecurityError: 'blocked', NotFoundError: 'missing',
     OverconstrainedError: 'missing', NotReadableError: 'busy', AbortError: 'busy'};
   let stream = null, track = null, run = 0;
-  let zooms = [], base = null, step = 0, queue = Promise.resolve();
+  let base = null, closest = null, step = 0;  // base = the widest view, closest = the zoom for the back rows or null
   const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
   const problem = code => Object.assign(new Error(code), {code});
   const settings = () => track?.getSettings?.() || {};
@@ -22,20 +22,16 @@ function createScanCamera(video, {ended = () => {}} = {}) {
     return false;
   }
 
-  async function readZooms() {
-    zooms = []; base = null; step = 0;
+  async function readZoom() {
+    base = closest = null; step = 0;
     const {zoom} = track.getCapabilities?.() || {}, now = settings().zoom;
     if (!zoom || !(zoom.max > zoom.min) || !Number.isFinite(now)) return;
     step = zoom.step || 0;
     base = now;
     if (now > zoom.min + step / 2 && await applyZoom(zoom.min)) base = zoom.min;  // counting needs the widest view
     if (!track) return;
-    const exact = value => (step ? zoom.min + Math.round((value - zoom.min) / step) * step : value);
-    ZOOMS.forEach(times => {
-      const value = times === 1 ? base : Number(exact(base * times).toFixed(4));
-      if (value >= zoom.min && value <= zoom.max && zooms.every(other => value - other.value > Math.max(step / 2, 0.01))) zooms.push({label: times, value});
-    });
-    if (zooms.length < 2) zooms = [];
+    const wanted = Math.min(zoom.max, base * CLOSER), value = step ? zoom.min + Math.floor((wanted - zoom.min) / step + 1e-6) * step : wanted;
+    if (value >= base * LEAST) closest = Number(value.toFixed(4));  // less than that shows nothing new
   }
 
   const camera = {
@@ -59,7 +55,7 @@ function createScanCamera(video, {ended = () => {}} = {}) {
       for (let i = 0; i < 100 && mine === run && !video.videoWidth; i++) await wait(50);
       if (mine !== run) throw problem('stopped');
       if (!video.videoWidth) { camera.stop(); throw problem('failed'); }
-      await readZooms().catch(() => { zooms = []; });
+      await readZoom().catch(() => { closest = null; });
       if (mine !== run) throw problem('stopped');
     },
 
@@ -67,7 +63,7 @@ function createScanCamera(video, {ended = () => {}} = {}) {
       run += 1;
       stream?.getTracks().forEach(one => one.stop());
       stream = track = null;
-      zooms = []; base = null;
+      base = closest = null;
       video.srcObject = null;
     },
 
@@ -76,17 +72,14 @@ function createScanCamera(video, {ended = () => {}} = {}) {
       const {facingMode} = settings();
       return facingMode ? facingMode === 'user' : Boolean(track) && !matchMedia('(pointer: coarse)').matches;
     },
-    get zooms() { return zooms; },
-    get level() { return base === null ? null : settings().zoom; },
+    get canZoom() { return closest !== null; },
     get zoomed() { return base !== null && settings().zoom > base + Math.max(step / 2, 0.01); },
 
-    // One change at a time, in the order of the presses.
-    zoomTo(value) {
-      if (!zooms.some(zoom => zoom.value === value)) return Promise.resolve(false);
-      const mine = run;
-      const done = queue.then(() => mine === run && applyZoom(value)).catch(() => false);
-      queue = done;
-      return done;
+    // Closer to the back rows. After a zoom that did not work the camera is not asked again: the person walks closer instead.
+    async zoomIn() {
+      const mine = run, worked = closest !== null && await applyZoom(closest);
+      if (mine === run && !worked) closest = null;
+      return worked;
     },
 
     // The whole picture of the camera in its own size, exactly what the screen shows. null when judge(canvas) refuses it.

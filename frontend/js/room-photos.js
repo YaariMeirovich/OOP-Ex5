@@ -5,7 +5,7 @@ const PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp'], MAX_PHOTO_BYTES =
 
 // takePhoto(step) is optional: without it the file button also offers the phone's camera.
 function createPhotoSteps(list, {takePhoto = null, changed, problem}) {
-  let photos = [null, null, null], locked = false;  // each: {file, url, count, scanned}
+  let photos = [null, null, null], locked = false;  // each: {file, url, count}
   const button = (className, text, action) => { const b = makeNode('button', className, text); b.type = 'button'; b.disabled = locked; b.onclick = action; return b; };
   const forgetCounts = () => photos.forEach(photo => { if (photo) photo.count = null; });  // they belonged to the previous set
 
@@ -24,21 +24,14 @@ function createPhotoSteps(list, {takePhoto = null, changed, problem}) {
     },
     remove(index) { URL.revokeObjectURL(photos[index].url); photos[index] = null; forgetCounts(); render(); },
     clear() { steps.chosen().forEach(photo => URL.revokeObjectURL(photo.url)); photos = [null, null, null]; render(); },
-    // The photos of a smart scan take the place of everything that was chosen before.
-    fill(files) {
-      steps.clear();
-      photos = photos.map((none, i) => (files[i] ? {file: files[i], url: URL.createObjectURL(files[i]), count: null, scanned: true} : null));
-      render();
-    },
     lock(value) { locked = value; render(); },
     showCounts(counts) { steps.chosen().forEach((photo, i) => { photo.count = counts[i]; }); render(); }
   };
 
   function render() {
-    const scanned = photos.some(photo => photo?.scanned);  // photos of a smart scan have no known side, so all are only numbered
     list.replaceChildren(...PHOTO_STEPS.map((name, index) => {
       const photo = photos[index], item = makeNode('li', `photo-step${photo ? ' filled' : ''}`);
-      const title = makeNode('strong', '', scanned ? `Photo ${index + 1}` : name);
+      const title = makeNode('strong', '', name);
       const picture = photo ? makeNode('img') : makeNode('span', 'photo-step-number', String(index + 1));
       if (photo) { picture.src = photo.url; picture.alt = ''; }
       const text = makeNode('div', 'photo-step-text');
@@ -66,11 +59,12 @@ function createPhotoSteps(list, {takePhoto = null, changed, problem}) {
 }
 
 // Only numbers: the server does not know from which side a photo was taken.
-const photoCountsText = counts => counts.map((n, i) => `Photo ${i + 1}: ${n}`).join(' · ');
+// One number is one photo, or a whole smart scan.
+const photoCountsText = counts => (counts.length === 1 ? `Estimate: ${counts[0]}` : counts.map((n, i) => `Photo ${i + 1}: ${n}`).join(' · '));
 
 // The numbers are compared and never added. photo: {counts, median, min, max, disagree}
 function photoVerdict(photo) {
   return photo.disagree ? '⚠ The photos disagree. Count by hand.'
-    : photo.counts.length === 1 ? 'One photo only, so there is nothing to compare it with. Count by hand to check it.'
+    : photo.counts.length === 1 ? 'This is one estimate, so there is nothing to compare it with. Count by hand to check it.'
       : 'The photos are close to each other. They can still miss people, so count by hand.';
 }

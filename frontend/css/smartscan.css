@@ -54,24 +54,26 @@ html.ss-open #app-toast { top: calc(66px + env(safe-area-inset-top)); bottom: au
 .ss-round { flex: none; width: 44px; height: 44px; min-height: 44px; padding: 0; border-radius: 50%; background: #ffffff24; color: #fff; }
 .ss-round[aria-pressed="true"] { background: #fff; color: #0b2e3a; }
 .ss-icon { display: grid; }
-.ss-taken { display: flex; align-items: center; gap: 9px; font-size: 16px; font-variant-numeric: tabular-nums; }
-.ss-slots { display: flex; gap: 5px; }
-.ss-slots i { width: 34px; height: 26px; border-radius: 5px; background: #ffffff2e center / cover; }
+.ss-taken { display: flex; gap: 5px; }
+.ss-taken i { width: 34px; height: 26px; border-radius: 5px; background: #ffffff2e center / cover; }
 
 /* ---- Camera ---- */
 .ss-camera { flex: 1; display: none; flex-direction: column; min-height: 0; }
-#smartscan:is([data-state="permission"], [data-state="warming"], [data-state="overview"], [data-state="holding"], [data-state="captured"], [data-state="inspection"]) .ss-camera { display: flex; }
+#smartscan:is([data-state="permission"], [data-state="warming"], [data-state="scanning"], [data-state="captured"]) .ss-camera { display: flex; }
 /* `contain`: everything that will be in the photo is on the screen */
 .ss-stage { flex: 1 1 0; position: relative; min-height: 0; min-width: 0; background: #000; }
 .ss-stage video { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: contain; }
 .is-mirrored .ss-stage video { transform: scaleX(-1); }
-#smartscan[data-state="captured"] .ss-stage { box-shadow: inset 0 0 0 5px var(--ss-good); }
+/* The frame says at a glance how it goes: white = looking for the picture, orange = something to fix, green = taking it. The bar fills until the photo. */
+.ss-frame { position: absolute; inset: 0; border: 5px solid #ffffff59; pointer-events: none; transition: border-color .2s; }
+.ss-frame[data-kind="fix"] { border-color: #ffb27a; }
+.ss-frame[data-kind="good"] { border-color: #5fe0b7; }
+.ss-frame i { position: absolute; inset: auto 0 0; height: 9px; background: #5fe0b7; transform: scaleX(0); transition: transform .25s linear; }
 .ss-panel { flex: none; display: grid; align-content: start; justify-items: center; gap: 10px; padding: 12px 14px 14px; }
 .ss-panel > * { max-width: 560px; }
 .ss-cue { display: flex; align-items: center; justify-content: center; gap: 12px; min-height: 52px; text-align: center; }
 .ss-cue p { font-size: 20px; font-weight: 600; line-height: 1.25; text-wrap: balance; }
 .ss-cue[data-kind="good"] p { color: #9df0d6; }
-.ss-cue[data-kind="ask"] p { color: #ffd0a8; }
 /* The arrow is drawn to the right and turned. It never follows the direction of the language: left is the left of the room. */
 .ss-arrow { flex: none; width: 46px; height: 46px; border-radius: 50%; background: #fff; color: #0b2e3a; place-items: center; }
 .ss-arrow svg { width: 30px; height: 30px; }
@@ -81,22 +83,20 @@ html.ss-open #app-toast { top: calc(66px + env(safe-area-inset-top)); bottom: au
 [data-direction="down"] > .ss-arrow, [data-direction="bottom"] > .ss-arrow { transform: rotate(90deg); }
 .ss-note { color: #cbd9de; font-size: 14px; text-align: center; }
 .ss-note:empty { display: none; }
-#smartscan .ss-tag { padding: 4px 14px; border-radius: 8px; background: #ffd0a8; color: #4a2106; font-size: 15px; font-weight: 600; }
+/* The class from above, with the place of the phone: done, now, and what is still to come */
+.ss-where { display: flex; align-items: center; justify-content: center; gap: 14px; }
+.ss-map { flex: none; width: 104px; }
+.ss-map svg { display: block; width: 100%; fill: #ffffff52; }
+.ss-map [data-now="done"] { fill: #5fe0b7; }
+.ss-map [data-now="now"] { fill: #fff; animation: ss-here 1.4s ease-in-out infinite; }
+.ss-map [data-now="skipped"] { fill: #ffffff24; }
+@keyframes ss-here { 50% { opacity: .45; } }
+.ss-step { max-width: 200px; color: #e4edf0; font-size: 15px; line-height: 1.3; }
 .ss-actions { display: flex; flex-wrap: wrap; gap: 8px; width: 100%; }
 .ss-actions .ss-btn { flex: 1 1 28%; padding-inline: 8px; }
 /* two or three in one row, so the picture keeps its size */
 .ss-actions .ss-main { flex-basis: 100%; min-height: 54px; font-size: 17px; }
 .ss-camera .ss-quiet { background: #ffffff24; color: #fff; }
-.ss-strip { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; width: 100%; }
-.ss-side { flex-direction: column; gap: 1px; min-height: 50px; padding: 4px 6px; background: #ffffff1a; color: #fff; }
-.ss-side b { font-size: 15px; }
-.ss-side span { font-size: 13px; font-weight: 400; color: #d5e0e4; }
-.ss-side[data-seen="observed"] { background: #0e7c74; }
-.ss-side[data-seen="observed"] span { color: #fff; }
-.ss-side[data-seen="uncertain"] { background: #7a4a1e; }
-.ss-zooms { display: flex; justify-content: center; gap: 6px; }
-.ss-zoom { min-height: 44px; min-width: 58px; padding: 4px 10px; border-radius: 22px; background: #ffffff24; color: #fff; }
-.ss-zoom[aria-pressed="true"] { background: #fff; color: #0b2e3a; }
 
 /* On its side, and on a computer: the picture beside the buttons */
 @media (min-aspect-ratio: 1/1) {
@@ -110,9 +110,9 @@ html.ss-open #app-toast { top: calc(66px + env(safe-area-inset-top)); bottom: au
   .ss-cue p { font-size: 16px; }
   .ss-arrow { width: 36px; height: 36px; }
   .ss-arrow svg { width: 24px; height: 24px; }
-  #smartscan .ss-tag { padding: 1px 12px; font-size: 14px; }
+  .ss-map { width: 76px; }
+  .ss-step { font-size: 14px; }
   .ss-camera .ss-btn, .ss-camera .ss-actions .ss-main { min-height: 44px; padding: 4px 8px; font-size: 15px; }
-  .ss-camera .ss-side { padding: 1px 4px; }
 }
 @media (max-width: 380px) and (max-height: 700px) {
   .ss-panel { gap: 8px; padding: 8px 10px 10px; }
@@ -123,7 +123,7 @@ html.ss-open #app-toast { top: calc(66px + env(safe-area-inset-top)); bottom: au
 .ss-sheet { flex: 1; display: none; min-height: 0; overflow-y: auto; background: var(--ss-page); color: var(--ss-ink); }
 #smartscan:is([data-state="intro"], [data-state="review"], [data-state="submitting"], [data-state="result"], [data-state="recovery"]) .ss-sheet { display: flex; }
 #smartscan:is([data-state="intro"], [data-state="submitting"], [data-state="result"]) .ss-taken { display: none; }
-#smartscan:not([data-state="permission"], [data-state="warming"], [data-state="overview"], [data-state="holding"], [data-state="captured"], [data-state="inspection"]) .ss-voice { display: none; }
+#smartscan:not([data-state="permission"], [data-state="warming"], [data-state="scanning"], [data-state="captured"]) .ss-voice { display: none; }
 .ss-page { display: grid; align-content: start; gap: 16px; width: min(100%, 720px); margin: auto; padding: 24px 20px 28px; }
 .ss-page h3 { color: var(--ss-ink); font: 400 28px/1.2 var(--ss-title); text-wrap: balance; }
 .ss-page h4 { color: var(--ss-ink); font-family: inherit; font-size: 16px; font-weight: 600; }
@@ -142,13 +142,6 @@ html.ss-open #app-toast { top: calc(66px + env(safe-area-inset-top)); bottom: au
 .ss-photos li { display: grid; align-content: start; gap: 8px; min-width: 0; }
 .ss-picture { width: 100%; padding: 0; overflow: hidden; background: var(--ss-soft); }
 .ss-picture img { display: block; width: 100%; height: auto; max-height: 38vh; object-fit: contain; }
-.ss-check { display: flex; align-items: center; gap: 12px; min-height: 44px; margin: 0; color: var(--ss-ink); font-size: 16px; font-weight: 400; cursor: pointer; }
-.ss-photos .ss-check { font-weight: 600; }
-.ss-check input { flex: none; width: 24px; height: 24px; min-height: 0; margin: 0; accent-color: var(--ss-main); }
-.ss-details { display: grid; gap: 10px; padding-top: 6px; }
-.ss-detail-list { display: flex; flex-wrap: wrap; gap: 8px; }
-.ss-detail-list .ss-picture { width: 104px; }
-.ss-detail-list img { height: 74px; object-fit: cover; }
 .ss-number { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 12px; }
 .ss-number strong { font: 400 72px/1 var(--ss-title); }
 .ss-number span { font-size: 18px; }
@@ -175,4 +168,4 @@ html.ss-open #app-toast { top: calc(66px + env(safe-area-inset-top)); bottom: au
   .ss-photos li { padding-bottom: 14px; border-bottom: 2px solid var(--ss-soft); }
 }
 @media (max-width: 560px) and (max-height: 700px) { .ss-page { gap: 12px; padding-block: 16px 20px; } .ss-page h3 { font-size: 24px; } .ss-page .ss-lead { font-size: 16px; } }
-@media (prefers-reduced-motion: reduce) { .ss-wheel { animation: none; border-color: var(--ss-main); } #smartscan * { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .ss-wheel { animation: none; border-color: var(--ss-main); } .ss-map [data-now="now"] { animation: none; } #smartscan * { transition: none; } }

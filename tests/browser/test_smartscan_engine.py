@@ -94,16 +94,16 @@ const centred = walk => ({room: true, walk, turn: -Math.atan(walk / 6.5)}), HERE
 
 const FULL = {x: 400, y: 300, wide: 1600};          // the whole class in this story
 const box = (x, y, w, h, score = .8) => ({x, y, w, h, score});
-const CLASS = [box(.2, .4, .08, .2), box(.45, .4, .08, .2), box(.7, .45, .08, .2)];
+const CLASS = [box(.2, .4, .08, .15), box(.45, .4, .08, .15), box(.7, .45, .08, .15)];
 const CUT = {left: box(0, .4, .08, .2), right: box(.93, .4, .07, .2), top: box(.4, 0, .1, .2), bottom: box(.4, .9, .1, .1)};
 
 // One lecturer with a phone, four frames a second. `view` and `people` may be functions of the share of the time that has passed.
 class Scan {
-  constructor(options) { this.guide = createScanGuide(options); this.time = 1000; this.tick = 1; this.shots = []; this.views = []; this.auto = true; }
+  constructor(options) { Object.assign(this, {guide: createScanGuide(options), time: 1000, tick: 1, shots: [], views: [], taken: [], auto: true, detecting: true, zoomable: true}); }
   frame(view = FULL, people = null, zoomed = false) {
-    const seen = this.last = this.guide.see({time: this.time, ...(view.room ? depth : picture)({...view, tick: ++this.tick}), people, zoomed});
+    const seen = this.last = this.guide.see({time: this.time, ...(view.room ? depth : picture)({...view, tick: ++this.tick}), people, zoomed, detecting: this.detecting, zoomable: this.zoomable});
     this.views.push({time: this.time, ...seen});
-    if (seen.capture) { this.shots.push({view, time: this.time}); if (this.auto) this.guide.took(); }
+    if (seen.capture) { this.shots.push({view, time: this.time}); if (this.auto) this.taken.push(this.guide.took()); }
     this.time += 250;
     return seen;
   }
@@ -112,11 +112,16 @@ class Scan {
     for (let i = 0; i < frames; i++) this.frame(typeof view === 'function' ? view(i / frames) : view, typeof people === 'function' ? people(i) : people, zoomed);
     return this.views.slice(from);
   }
-  confirm(force) { return this.guide.confirmWhole(force); }
+  // The way of the lecturer: the middle, one step to the left, two to the right, and the back rows through the zoom.
+  sides() {
+    this.watch(3500, HERE, CLASS);
+    this.watch(1000, share => centred(-1.2 * share), CLASS); this.watch(3000, centred(-1.2), CLASS);
+    this.watch(1500, share => centred(-1.2 + 2.4 * share), CLASS); this.watch(3000, centred(1.2), CLASS);
+  }
+  walk() { this.sides(); this.watch(7000, {...FULL, wide: 800}, CLASS, true); }
 }
 // The cues in the order they appeared, without repeats.
 const cues = views => views.map(view => view.cue && view.cue.code + (view.cue.direction ? ':' + view.cue.direction : '')).filter((code, i, all) => code && code !== all[i - 1]);
-const changes = views => views.filter((view, i) => i && view.cue?.code !== views[i - 1].cue?.code).length;
 """
 
 
@@ -217,52 +222,47 @@ def test_looking_at_a_full_photo_is_cheap(run):
                [1920, 1080, 0, 3, False]) < 100
 
 
-# --- guide.js: when a photo is taken ---
+# --- guide.js: the four stops ---
 
-def test_nothing_before_the_lecturer_confirms_then_one_photo(run):
-    before, answer, shots, wait, view = run("""const scan = new Scan(); scan.watch(8000, FULL, CLASS);
-      const before = [scan.shots.length, cues(scan.views)], answer = scan.confirm(), at = scan.time; scan.watch(3000, FULL, CLASS);
-      return [before, answer, scan.shots.length, scan.shots[0]?.time - at, scan.last]""")
-    assert before == [0, ["confirm"]] and answer["ok"]
-    assert shots == 1 and 600 <= wait <= 1500
-    assert not view["confirmed"] and view["stable"] and view["taken"] == 1 and view["quality"] == {"ok": True, "problem": None}
+STOPS = ["middle", "left", "right", "back"]
+
+
+def test_the_whole_scan_without_one_press(run):
+    """The middle, a step to each side, and the back rows with the zoom of the camera."""
+    stops, plan, places, said, seconds, end = run("""const scan = new Scan(); scan.walk(); return [scan.taken.map(photo => photo.stop), scan.last.plan, scan.shots.map(shot => shot.view.walk ?? 0), cues(scan.views), (scan.time - 1000) / 1000, scan.last]""")
+    assert stops == STOPS and plan == dict.fromkeys(STOPS, "done")
+    assert places == [0, -1.2, 1.2, 0]  # each photo at the place it belongs to, and never on the way
+    assert list(dict.fromkeys(code for code in said if code not in ("hold", "steady", "slower", "look"))) == ["step:left", "step:right", "aim_back"]
+    assert end["done"] and end["stop"] is None and end["cue"] is None and end["taken"] == 4
+    assert seconds < 25
+
+
+def test_the_first_photo_waits_for_a_still_moment(run):
+    first, progress = run("""const scan = new Scan(); scan.watch(4000, HERE, CLASS); const shot = scan.views.findIndex(view => view.capture);
+      return [scan.shots[0].time - 1000, scan.views.slice(0, shot + 1).map(view => view.progress)]""")
+    assert 1800 <= first <= 3500
+    assert progress[0] == 0 and progress[-1] == 1 and progress == sorted(progress)  # the bar on the screen only fills
 
 
 @pytest.mark.parametrize("view, cue", [({"blur": 2}, "focus"), ({"light": .1}, "more_light"), ({"glare": .5}, "less_light"), ({"wall": True}, "texture")])
 def test_a_bad_picture_is_not_taken_and_is_explained(run, view, cue):
-    bad, said, good = run("""const scan = new Scan(); scan.watch(1500); scan.confirm();
-      const seen = scan.watch(5000, {...FULL, ...value}); const bad = scan.shots.length;
-      scan.watch(1500); if (!scan.last.confirmed) scan.confirm(); scan.watch(2500); return [bad, cues(seen), scan.shots.length]""", view)
-    assert bad == 0 and cue in said and good == 1
+    bad, said, silent, good = run("""const scan = new Scan(); const seen = scan.watch(30000, {...FULL, ...value}, CLASS), bad = scan.shots.length;
+      const silent = seen.filter((view, i) => i > 3 && !view.cue).length; scan.watch(4000, FULL, CLASS); return [bad, cues(seen), silent, scan.shots.length]""", view)
+    assert bad == 0 and said[-1] == cue and silent == 0 and good == 1  # it is said for as long as it is true
 
 
 def test_rapid_movement(run):
-    shots, said = run("""const scan = new Scan(); scan.watch(1500); scan.confirm();
-      scan.watch(4000, share => ({y: 400, wide: 1000, x: 700 + 600 * Math.sin(share * 25)})); return [scan.shots.length, cues(scan.views)]""")
+    shots, said = run("""const scan = new Scan(); scan.watch(6000, share => ({y: 400, wide: 1000, x: 700 + 600 * Math.sin(share * 40)}), CLASS); return [scan.shots.length, cues(scan.views)]""")
     assert shots == 0 and "slower" in said
 
 
 def test_a_slow_pan_is_not_a_still_moment(run):
-    assert run("""const scan = new Scan(); scan.watch(1500);
-      return scan.watch(6000, share => ({y: 400, wide: 1000, x: 100 + 600 * share})).slice(3).filter(view => view.stable).length""") == 0
+    assert run("""const scan = new Scan(); scan.watch(8000, share => ({y: 400, wide: 1000, x: 100 + 800 * share}), CLASS); return scan.shots.length""") == 0
 
 
 def test_the_camera_gets_time_to_focus(run):
-    shots = run("""const scan = new Scan(); scan.watch(1500); scan.confirm(); const at = scan.time;
-      for (const blur of [3, 2, 1.5, 0, 3, 1.5, 0]) scan.frame({...FULL, blur});
-      const early = scan.shots.length; scan.watch(2000); return [early, scan.shots.length]""")
-    assert shots == [0, 1]
-
-
-def test_every_photo_needs_its_own_confirmation(run):
-    """A step to the side is a new view, but nobody has said yet that it still shows the whole class."""
-    still, codes, waiting, asked, answer, shots = run("""const scan = new Scan(); scan.watch(1500, HERE); scan.confirm(); scan.watch(4000, HERE);
-      const still = scan.shots.length, codes = cues(scan.views);
-      scan.watch(1000, share => centred(1.2 * share)); const seen = scan.watch(4000, centred(1.2)), waiting = scan.shots.length;
-      const answer = scan.confirm(); scan.watch(2000, centred(1.2)); return [still, codes, waiting, cues(seen), answer, scan.shots.length]""")
-    assert still == 1 and codes[-2:] == ["hold", "step"]
-    assert waiting == 1 and asked[-1] == "confirm"
-    assert answer["ok"] and shots == 2
+    assert run("""const scan = new Scan(); for (const blur of [3, 3, 3, 3, 3, 2, 1.5, 0, 3, 1.5, 0, 0]) scan.frame({...FULL, blur}, CLASS);
+      const early = scan.shots.length; scan.watch(2500, FULL, CLASS); return [early, scan.shots.length]""") == [0, 1]
 
 
 @pytest.mark.parametrize("view, same", [
@@ -271,273 +271,169 @@ def test_every_photo_needs_its_own_confirmation(run):
 @pytest.mark.parametrize("h", [120, 284])
 def test_turning_in_place_is_the_same_view_and_walking_is_a_new_one(run, view, same, h):
     """A drawn room with rows from 3 to 10 m: a pan of 5 to 17% of the picture (more in the tall one), or a walk that keeps the class in the middle."""
-    answer, shots = run(f"""const h = {h}, first = {{...HERE, h}}, second = {{...HERE, ...{view}, h}}, scan = new Scan(); scan.watch(1500, first); scan.confirm(); scan.watch(2000, first);
-      scan.watch(2000, second); const answer = scan.confirm(); scan.watch(2000, second); return [answer, scan.shots.length]""")
-    assert (answer["ok"], answer["reason"], shots) == ((False, "same", 1) if same else (True, None, 2))
+    shots, cue = run(f"""const h = {h}, first = {{...HERE, h}}, second = {{...HERE, ...{view}, h}}, scan = new Scan(); scan.watch(3500, first, CLASS);
+      scan.watch(6000, second, CLASS); return [scan.shots.length, scan.last.cue]""")
+    assert shots == (1 if same else 2)
+    assert cue == {"code": "step", "direction": "left" if same else "right"}
 
 
-def test_a_confirmation_on_a_smeared_frame_of_the_same_view_gives_no_second_photo(run):
-    assert run("""const scan = new Scan(); scan.watch(1500, HERE); scan.confirm(); scan.watch(2000, HERE);
-      scan.watch(250, {wall: true}); const ok = scan.confirm().ok; scan.watch(4000, HERE); return [ok, scan.shots.length, scan.last.confirmed]""") == [True, 1, False]
+def test_the_right_side_is_not_the_middle_again(run):
+    """From the left the lecturer walks back past the middle. Stopping there gives no photo."""
+    assert run("""const scan = new Scan(); scan.watch(3500, HERE, CLASS); scan.watch(4000, centred(-1.2), CLASS); scan.watch(6000, centred(.02), CLASS);
+      const there = scan.shots.length; scan.watch(4000, centred(1.2), CLASS); return [there, scan.shots.length, scan.last.stop]""") == [2, 3, "back"]
 
 
-def test_three_photos_are_the_most_and_forgetting_one_frees_its_place(run):
-    assert run("""const scan = new Scan(), stay = walk => { scan.watch(1500, centred(walk)); const {reason} = scan.confirm(); scan.watch(2000, centred(walk)); return [reason, scan.last.taken, scan.last.done]; };
-      return [stay(0), stay(1.2), stay(.02), stay(-1.2), scan.guide.forget(7), scan.guide.forget(1), stay(0), stay(1.2)]""") == [
-        [None, 1, None], [None, 2, None], ["same", 2, None], [None, 3, "full"], False, True, ["same", 2, None], [None, 3, "full"]]
+@pytest.mark.parametrize("h", [90, 120, 284])
+@pytest.mark.parametrize("ms", [750, 1500, 3000])
+def test_the_wrong_side_gives_no_photo(run, h, ms):
+    """Near rows move more than far ones, so the guide knows on which side of the first photo the phone is. A long tall picture may be lost on a fast walk."""
+    right_first, further_left = run("""const [h, ms] = value, at = walk => ({...centred(walk), h}), go = (scan, from, to) => { scan.watch(ms, share => at(from + (to - from) * share), CLASS); scan.watch(5000, at(to), CLASS); };
+      const one = new Scan(); one.watch(3500, at(0), CLASS); go(one, 0, 1.2); const two = new Scan(); two.watch(3500, at(0), CLASS); go(two, 0, -.9); go(two, -.9, -1.8);
+      return [one.shots.length, two.shots.length]""", [h, ms])
+    assert further_left == 2 or (h == 284 and ms < 3000)
+    assert right_first == 1 or (h == 284 and ms < 3000)
 
 
-def test_one_photo_and_nothing_new_is_enough(run):
-    taken, first = run("""const scan = new Scan(); scan.watch(1500); scan.confirm(); scan.watch(14000);
-      return [scan.shots.length, scan.views.find(view => view.done).time - scan.shots[0].time]""")
-    assert taken == 1 and 9000 <= first <= 12500
+def test_a_front_camera_knows_its_sides(run):
+    assert run("""return [-1.2, 1.2].map(walk => { const scan = new Scan({mirrored: true}); scan.watch(3500, HERE, CLASS); scan.watch(1000, share => centred(walk * share), CLASS); scan.watch(4000, centred(walk), CLASS); return scan.shots.length; })""") == [1, 2]
+
+
+def test_a_side_that_does_not_work_out_is_skipped(run):
+    plan, seconds, done = run("""const scan = new Scan(); scan.watch(3500, HERE, CLASS); const from = scan.time; scan.zoomable = false; scan.watch(70000, HERE, CLASS);
+      return [scan.last.plan, (scan.views.find(view => view.done).time - from) / 1000, scan.last.done]""")
+    assert plan == {"middle": "done", "left": "skipped", "right": "skipped", "back": "skipped"} and done
+    assert 55 < seconds < 65
+
+
+def test_skipping_by_hand(run):
+    assert run("""const scan = new Scan(), out = [scan.guide.skip()]; scan.watch(500, HERE, CLASS); out.push(scan.guide.skip()); scan.watch(3000, HERE, CLASS);
+      out.push(scan.guide.skip(), scan.frame(HERE, CLASS).stop, scan.guide.skip(), scan.guide.skip(), scan.guide.skip(), scan.frame(HERE, CLASS).done); return out""") == [
+        False, False, True, "right", True, True, False, True]  # the middle cannot be left out
 
 
 def test_a_failed_photo_is_tried_again(run):
-    assert run("""const scan = new Scan(); scan.auto = false; scan.watch(1500); scan.confirm(); scan.watch(2000);
-      const once = scan.shots.length; scan.guide.missed(); scan.watch(3000);
-      return [once, scan.shots.length, scan.last.taken, scan.guide.took(), scan.guide.took(), scan.frame().taken]""") == [1, 2, 0, True, False, 1]
+    assert run("""const scan = new Scan(); scan.auto = false; scan.watch(3000, HERE, CLASS);
+      const once = scan.shots.length; scan.guide.missed(); scan.watch(4000, HERE, CLASS);
+      return [once, scan.shots.length, scan.last.taken, scan.guide.took(), scan.guide.took(), scan.frame().taken]""") == [1, 2, 0, {"stop": "middle", "cut": []}, None, 1]
 
 
 def test_the_number_of_people_does_not_choose_the_photo(run):
-    few, many, none = run("""const crowd = Array.from({length: 40}, (_, i) => box(.05 + i % 10 * .09, .2 + (i / 10 | 0) * .15, .06, .1));
-      return [CLASS, crowd, null].map(people => { const scan = new Scan(); scan.watch(1500, HERE, people); scan.confirm();
-        scan.watch(2500, HERE, people); scan.watch(2500, centred(1.2), people); scan.confirm(); scan.watch(2500, centred(1.2), people);
+    few, many = run("""const crowd = Array.from({length: 40}, (_, i) => box(.05 + i % 10 * .09, .2 + (i / 10 | 0) * .15, .06, .1));
+      return [CLASS, crowd].map(people => { const scan = new Scan(); scan.watch(4000, HERE, people); scan.watch(4000, centred(-1.2), people);
         return scan.shots.map(shot => [shot.time, shot.view.walk ?? 0]); })""")
-    assert few == many == none and len(few) == 2
+    assert few == many and len(few) == 2
 
 
-# --- guide.js: only the whole class ---
+# --- guide.js: the back rows ---
 
-PARTS = """const parts = [{x: 0, y: 400, wide: 800}, {x: 800, y: 400, wide: 800}, {x: 1600, y: 400, wide: 800}, {x: 900, y: 700, wide: 300}];
-"""
-
-
-@pytest.mark.parametrize("people", ["null", "CLASS", "[CUT.left, ...CLASS]", "[CUT.right, ...CLASS]", "[]"])
-def test_parts_of_the_class_are_never_taken(run, people):
-    assert run(PARTS + f"""const scan = new Scan(), people = {people}; for (const part of parts) scan.watch(4000, part, people);
-      return scan.shots.length""") == 0
-
-
-def test_a_confirmation_does_not_follow_the_camera_to_a_part_of_the_class(run):
-    """The bug that must never come back: three parts and a close-up sent as three photos of the whole class."""
-    shots, confirmed = run(PARTS + """const scan = new Scan(); scan.watch(1500); scan.confirm();
-      for (const part of parts) scan.watch(4000, part);
-      scan.guide.reset(); const wide = {x: 700, y: 400, wide: 1000}; scan.watch(1500, wide); scan.confirm();
-      for (const [from, to] of [[700, 100], [100, 1300]]) { scan.watch(5000, share => ({...wide, x: from + (to - from) * share})); scan.watch(3000, {...wide, x: to}); }
-      return [scan.shots.map(shot => shot.view), scan.last.confirmed]""")
-    assert shots == [] and not confirmed
+def test_the_zoom_waits_for_the_last_rows(run):
+    """The camera moves closer by itself, and then the lecturer gets time to point it."""
+    wanted, wide, first, cue = run("""const scan = new Scan(); scan.sides(); const wanted = scan.last.closer; scan.watch(5000, centred(1.2), CLASS);
+      const wide = scan.shots.length, from = scan.time; scan.watch(6000, {...FULL, wide: 800}, CLASS, true);
+      return [wanted, wide, scan.shots[3]?.time - from, cues(scan.views.filter(view => view.stop === 'back'))]""")
+    assert wanted and wide == 3  # nothing is taken before the camera moved
+    assert 2500 <= first <= 5000 and "aim_back" in cue
 
 
-@pytest.mark.parametrize("moved, kept", [(.02, True), (.04, True), (-.04, True), (.08, False), (.12, False), (-.17, False), (.22, False), (.4, False)])
-def test_how_far_a_confirmation_reaches(run, moved, kept):
-    assert run("""const wide = 1000, at = x => ({x, y: 400, wide}), scan = new Scan(); scan.watch(1500, at(700)); scan.confirm();
-      scan.watch(750, share => at(700 + value * wide * share)); scan.watch(3000, at(700 + value * wide));
-      return scan.shots.length""", moved) == int(kept)
+def test_without_zoom_the_lecturer_walks_closer(run):
+    same, shots, said, closer = run("""const scan = new Scan(); scan.zoomable = false; scan.sides(); const closer = scan.last.closer; scan.watch(5000, centred(1.2), CLASS);
+      const same = scan.shots.length; scan.watch(6000, {...HERE, ahead: 2.5}, CLASS); return [same, scan.shots.length, cues(scan.views), closer]""")
+    assert same == 3 and shots == 4 and "walk_back" in said and "aim_back" not in said and not closer
 
 
-@pytest.mark.parametrize("edge", ["left", "right", "top", "bottom"])
-def test_parts_with_people_cut_at_the_edge_are_refused(run, edge):
-    answers, shots = run(PARTS + """const scan = new Scan(), answers = [];
-      for (const part of parts) { scan.watch(3000, part, [...CLASS, CUT[value]]); answers.push(scan.confirm()); scan.watch(3000, part, [...CLASS, CUT[value]]); }
-      return [answers, scan.shots.length]""", edge)
-    assert shots == 0
-    assert all(not answer["ok"] and [side for side, cut in answer["clipped"].items() if cut] == [edge] for answer in answers)
+def test_a_zoom_that_fails_asks_to_walk(run):
+    assert run("""const scan = new Scan(); scan.sides(); scan.watch(1000, centred(1.2), CLASS); const before = scan.last.cue.code; scan.zoomable = false; scan.watch(3000, centred(1.2), CLASS);
+      return [before, scan.last.cue.code]""") == ["aim_back", "walk_back"]
 
 
-def test_one_overview_and_two_inspections_give_one_photo(run):
-    assert run(PARTS + """const scan = new Scan(); scan.watch(1500); scan.confirm(); scan.watch(2500);
-      for (const zoomed of [false, true]) {
-        scan.guide.setMode('inspection'); for (const part of parts) scan.watch(3000, part, CLASS, zoomed);
-        const refused = scan.confirm(true); if (refused.ok) return 'confirmed a detail';
-        scan.guide.setMode('overview'); scan.watch(3000); if (scan.confirm().reason !== 'same') return 'the same view again';
-      }
-      return scan.shots.length""") == 1
+def test_near_back_rows_need_no_closer_look(run):
+    assert run("""const near = [box(.2, .2, .1, .3), box(.6, .25, .1, .3)], scan = new Scan(); scan.watch(3500, HERE, near); scan.watch(4000, centred(-1.2), near); scan.watch(4000, centred(1.2), near);
+      return [scan.shots.length, scan.last.plan.back, scan.last.done]""") == [3, "skipped", True]
 
 
-def test_coming_back_restores_the_confirmation_only_for_the_same_view(run):
-    assert run("""const other = {x: 100, y: 0, wide: 1000}, scan = new Scan(), out = []; scan.watch(1500); scan.confirm(); scan.watch(500);
-      scan.watch(3000, other); out.push(scan.last.confirmed, scan.shots.length); scan.frame(); out.push(scan.last.confirmed); scan.watch(2000); out.push(scan.shots.length);
-      scan.guide.reset(); scan.watch(1500); scan.confirm(); scan.guide.setMode('inspection'); scan.watch(2000); scan.guide.setMode('overview'); scan.watch(3000, other);
-      out.push(scan.last.confirmed, scan.shots.length); scan.confirm(); scan.watch(2500, other); out.push(scan.shots.length); return out""") == [False, 0, True, 1, False, 1, 2]
-
-
-def test_a_zoomed_picture_is_never_the_overview(run):
-    shots, answer, said, after = run("""const scan = new Scan(); scan.watch(1500); scan.confirm(); const seen = scan.watch(4000, FULL, CLASS, true);
-      const shots = scan.shots.length, answer = scan.confirm(true); scan.watch(2500); return [shots, answer.ok, cues(seen), scan.shots.length]""")
-    assert shots == 0 and not answer and said == ["return_wide"] and after == 1
-
-
-def test_a_close_up_needs_the_authority_of_the_lecturer(run):
-    assert run("""const near = [box(.2, .2, .6, .7)], scan = new Scan(); scan.watch(4000, FULL, near); const said = cues(scan.views);
-      const first = scan.confirm(); scan.watch(2500, FULL, near); const before = scan.shots.length, second = scan.confirm(true); scan.watch(2500, FULL, near);
-      const late = new Scan(); late.auto = true; late.watch(1500); late.confirm(); late.watch(500, FULL, near); late.watch(250, {...FULL, blur: 3}, near); late.watch(4000, FULL, near);
-      return [said.includes('fit'), first.ok, before, second.ok, scan.shots.length, late.shots.length]""") == [True, False, 0, True, 1, 0]
-
-
-def test_turning_the_phone_suspends_the_confirmation(run):
-    assert run("""const scan = new Scan(), tall = {x: 700, y: 200, wide: 700, h: 284}; scan.watch(1500); scan.confirm(); scan.watch(250);
-      scan.watch(3000, tall); const out = [scan.last.confirmed, scan.shots.length]; scan.watch(3000); return [...out, scan.shots.length]""") == [False, 0, 1]
-
-
-def test_an_interruption_keeps_the_photos_and_asks_again(run):
-    assert run("""const scan = new Scan(); scan.watch(1500, HERE); scan.confirm(); scan.watch(2500, HERE); scan.guide.interrupted(); scan.time += 60000;
-      const first = scan.frame(HERE); scan.watch(3000, HERE); const out = [first.done, scan.last.confirmed, scan.last.taken, scan.confirm().reason];
-      scan.watch(2500, centred(1.2)); scan.confirm(); scan.watch(2500, centred(1.2)); out.push(scan.shots.length);
-      scan.guide.reset(); out.push(scan.frame().taken); return out""") == [None, False, 1, "same", 2, 0]
-
-
-# --- guide.js: what it says ---
+# --- guide.js: people at the edges ---
 
 @pytest.mark.parametrize("edge, cue", [("left", "pan:left"), ("right", "pan:right"), ("top", "tilt:up"), ("bottom", "tilt:down")])
 def test_people_cut_at_one_edge(run, edge, cue):
-    said, mirrored, clipped = run("""const say = options => { const scan = new Scan(options); scan.watch(5000, FULL, [...CLASS, CUT[value]]); return scan; };
-      return [cues(say().views), cues(say({mirrored: true}).views), say({mirrored: true}).last.clipped]""", edge)
-    flipped = {"pan:left": "pan:right", "pan:right": "pan:left"}
-    assert said[-1] == cue and mirrored[-1] == flipped.get(cue, cue)
-    assert clipped[{"left": "right", "right": "left"}.get(edge, edge)] and sum(clipped.values()) == 1
+    shots, said, clipped, then = run("""const scan = new Scan(); scan.watch(6000, HERE, [...CLASS, CUT[value]]);
+      const seen = [scan.shots.length, cues(scan.views), scan.last.clipped]; scan.watch(4000, HERE, CLASS); return [...seen, scan.taken]""", edge)
+    assert shots == 0 and said[-1] == cue and [side for side, cut in clipped.items() if cut] == [edge]
+    assert then == [{"stop": "middle", "cut": []}]
 
 
-def test_both_sides_cut_means_go_back(run):
-    together, swing = run("""const both = new Scan(); both.watch(4000, FULL, [CUT.left, CUT.right]);
-      const swing = new Scan(); swing.watch(3500, FULL, [CUT.left]); swing.watch(3500, FULL, [CUT.right]);
-      return [cues(both.views), cues(swing.views)]""")
-    assert together[-1] == "fit" and swing[-1] == "fit"
+def test_a_front_camera_turns_the_words_and_not_the_picture(run):
+    assert run("""const scan = new Scan({mirrored: true}); scan.watch(4000, HERE, [...CLASS, CUT.left]); return [scan.last.cue, scan.last.clipped.right]""") == [
+        {"code": "pan", "direction": "right"}, True]
+
+
+@pytest.mark.parametrize("people", ["() => [...CLASS, CUT.left, CUT.right]", "i => [...CLASS, i % 16 < 8 ? CUT.left : CUT.right]", "() => [box(.1, .1, .7, .8)]"])
+def test_a_class_that_does_not_fit_asks_to_step_back(run, people):
+    shots, said = run(f"const scan = new Scan(); scan.watch(9000, HERE, {people}); return [scan.shots.length, cues(scan.views)]")
+    assert shots == 0 and said[-1] == "fit"
+
+
+def test_no_room_to_step_back_gives_a_photo_that_says_so(run):
+    first, taken = run("const scan = new Scan(); scan.watch(18000, HERE, [...CLASS, CUT.left, CUT.right]); return [scan.shots[0].time - 1000, scan.taken]")
+    assert 12000 <= first <= 16000 and taken == [{"stop": "middle", "cut": ["left", "right"]}]
+
+
+def test_a_cut_side_photo_is_not_worth_it(run):
+    """Only the first photo has to exist. A cut one from the side is left out."""
+    assert run("""const scan = new Scan(); scan.watch(4000, HERE, CLASS); scan.watch(30000, centred(-1.2), [...CLASS, CUT.right]); return [scan.shots.length, scan.last.plan.left]""") == [1, "skipped"]
 
 
 def test_the_first_row_behind_its_desks_is_not_cut(run):
-    assert run("""const scan = new Scan(); scan.watch(4000, FULL, [box(.3, .6, .2, .4), ...CLASS]); return [scan.last.clipped.bottom, cues(scan.views)]""") == [False, ["confirm"]]
+    assert run("const scan = new Scan(); scan.watch(4000, HERE, [...CLASS, box(.3, .6, .2, .4)]); return scan.shots.length") == 1
+
+
+def test_nobody_in_the_picture_waits_and_then_goes_on(run):
+    """The model misses distant people, so an empty answer may only delay the scan."""
+    at, said = run("const scan = new Scan(); scan.watch(12000, HERE, []); return [scan.shots[0].time - 1000, cues(scan.views.slice(0, 20))]")
+    assert 8000 <= at <= 9500 and said[-1] == "look"
+
+
+def test_a_device_without_the_detector_does_not_wait(run):
+    assert run("const scan = new Scan(); scan.detecting = false; scan.watch(4000, HERE); return scan.shots.length") == 1
+
+
+def test_a_detector_that_never_answers_only_delays(run):
+    assert run("const scan = new Scan(); scan.watch(6000, HERE); const early = scan.shots.length; scan.watch(5000, HERE); return [early, scan.shots.length]") == [0, 1]
 
 
 def test_detections_that_come_and_go_do_not_flicker(run):
-    """Seen in every second detection: never a sign. Once it is a sign, a missed detection does not remove it."""
-    calm, after = run("""const calm = new Scan(); calm.watch(12000, FULL, i => i % 2 ? [CUT.left] : CLASS);
-      const cut = new Scan(); cut.watch(3000, FULL, [CUT.left]); const seen = cut.watch(3000, FULL, i => i % 2 ? [CUT.left] : CLASS);
-      return [cues(calm.views), [changes(seen), cues(seen)]]""")
-    assert calm == ["confirm"] and after == [0, ["pan:left"]]
+    assert run("const scan = new Scan(); scan.watch(4000, HERE, i => i % 3 ? CLASS : [...CLASS, CUT.left]); return [scan.shots.length, cues(scan.views).includes('pan:left')]") == [1, False]
 
 
-def test_every_cue_can_be_read(run):
-    """Whatever happens in front of the camera, a cue about a problem stays for a second or more."""
-    shortest = run("""const scan = new Scan(); let seed = 5; const random = () => (seed = seed * 16807 % 2147483647) / 2147483647;
-      scan.watch(40000, () => ({...FULL, x: 400 + 200 * random(), blur: random() < .3 ? 2 : 0, light: random() < .2 ? .1 : 1}), () => random() < .5 ? null : [CLASS[0], CUT.left, CUT.top].filter(() => random() < .7));
-      let shortest = 1e9, from = scan.views[0];
-      for (const view of scan.views) if (view.cue?.code !== from.cue?.code || view.cue?.direction !== from.cue?.direction) {
-        if (from.cue && !['confirm', 'hold', 'step'].includes(from.cue.code)) shortest = Math.min(shortest, view.time - from.time);
-        from = view;
-      }
-      return shortest""")
-    assert 1000 <= shortest < 1e9
+# --- guide.js: trouble on the way ---
+
+def test_an_interruption_keeps_the_photos_and_the_plan(run):
+    assert run("""const scan = new Scan(); scan.watch(4000, HERE, CLASS); scan.guide.interrupted(); const seen = scan.frame(HERE, CLASS); scan.watch(5000, HERE, CLASS);
+      return [seen.taken, seen.stop, scan.shots.length, scan.last.cue.code]""") == [1, "left", 1, "step"]
 
 
-def test_no_detections_say_nothing_about_the_room(run):
-    empty, basic = run("""return [[], null].map(people => { const scan = new Scan(); scan.watch(4000, FULL, people); const said = cues(scan.views);
-      const answer = scan.confirm(); scan.watch(2500, FULL, people); return [said, answer.ok, scan.shots.length]; })""")
-    assert empty == basic == [["confirm"], True, 1]
+def test_turning_the_phone_starts_the_moment_again(run):
+    assert run("""const scan = new Scan(); scan.watch(1500, HERE, CLASS); scan.watch(1000, {...HERE, h: 284}, CLASS); const early = scan.shots.length; scan.watch(3000, {...HERE, h: 284}, CLASS);
+      return [early, scan.shots.length]""") == [0, 1]
 
 
-def test_old_detections_expire(run):
-    assert run("""const scan = new Scan(); scan.watch(2000, FULL, [CUT.left]); const before = scan.last.clipped.left; scan.watch(4000); return [before, scan.last.clipped.left]""") == [True, False]
+def test_a_long_pause_of_the_page_is_not_a_long_wait_of_the_lecturer(run):
+    assert run("""const scan = new Scan(); scan.watch(4000, HERE, CLASS); scan.time += 60000; scan.watch(3000, HERE, CLASS); return scan.last.stop""") == "left"
 
 
-def test_tips_are_said_once_and_block_nothing(run):
-    """The back rows: for everybody, once, after a photo, also without a detector. Another angle: when people hide each other."""
-    before, codes, basic, shots = run("""const pile = [0, 1, 2, 3].map(i => box(.4 + i * .01, .5, .1, .2)), tell = people => {
-        const scan = new Scan(); scan.watch(20000, HERE, people); const before = cues(scan.views); scan.confirm(); scan.watch(9500, HERE, people);
-        scan.watch(1500, centred(1.2), people); scan.confirm(); scan.watch(9500, centred(1.2), people); return [before, cues(scan.views), scan.shots.length]; };
-      const crowded = tell(pile), basic = tell(null); return [crowded[0], crowded[1], basic[1], [crowded[2], basic[2]]]""")
-    assert before == ["other_angle", "confirm"]
-    assert codes.count("zoom_back_rows") == basic.count("zoom_back_rows") == 1 and codes.count("other_angle") == 1 and "other_angle" not in basic
-    assert shots == [2, 2]
+def test_there_is_always_something_on_the_screen(run):
+    """The lecturer sees all the time what the scan waits for, and every instruction stays long enough to be read."""
+    silent, shortest = run("""const scan = new Scan(); scan.watch(5000, HERE, [...CLASS, CUT.left]); scan.watch(3000, {...HERE, light: .1}, CLASS); scan.walk();
+      const live = scan.views.slice(5).filter(view => view.stop); let shortest = 1e9, from = 0;
+      live.forEach((view, i) => { const same = i && JSON.stringify(view.cue) === JSON.stringify(live[i - 1].cue); if (!same) { if (i && !['hold', 'look', 'steady'].includes(live[i - 1].cue?.code) && live[i - 1].stop === view.stop) shortest = Math.min(shortest, view.time - from); from = view.time; } });
+      return [live.filter((view, i) => !view.cue && live[i - 1]?.stop === view.stop).length, shortest]""")
+    assert silent == 0 and shortest >= 1500
 
-
-def test_boxes_of_a_zoomed_picture_do_not_refuse_the_wide_one(run):
-    assert run("""const zoom = new Scan(); zoom.watch(1500); zoom.watch(3000, FULL, [CUT.left], true); zoom.frame(FULL, null); const first = zoom.confirm().ok;
-      const mode = new Scan(); mode.guide.setMode('inspection'); mode.watch(3000, FULL, [CUT.left]); mode.guide.setMode('overview'); mode.frame(); return [first, mode.confirm().ok, mode.last.clipped.left]""") == [True, True, False]
-
-
-def test_insisting_twice_on_one_view_is_enough(run):
-    """False boxes that jump from edge to edge used to block every photo, however often the lecturer pressed."""
-    presses, shots, after = run("""const scan = new Scan(), names = Object.keys(CUT), people = () => [CUT[names[(scan.time / 1500 | 0) % 4]]]; scan.watch(3000, FULL, people);
-      let presses = 0; while (!scan.shots.length && presses < 10) { presses++; scan.confirm(true); scan.watch(3000, FULL, people); }
-      scan.watch(1500, {x: 100, y: 0, wide: 1000}, [CUT.left]); return [presses, scan.shots.length, scan.confirm().reason]""")
-    assert presses <= 2 and shots == 1
-    assert after == "clipped"  # the next view is asked about again
-
-
-def test_only_the_signs_that_were_shown_are_accepted(run):
-    assert run("""const out = []; for (const mirrored of [false, true]) {
-        const scan = new Scan({mirrored}), people = [CUT.left, CUT.top], left = mirrored ? 'right' : 'left'; scan.watch(3000, FULL, people);
-        scan.guide.confirmWhole(true, [left]); scan.watch(3000, FULL, people); out.push(scan.shots.length);
-        scan.guide.reset(); scan.watch(3000, FULL, people); scan.guide.confirmWhole(true, [left, 'top']); scan.watch(3000, FULL, people); out.push(scan.shots.length);
-      } return out""") == [0, 1, 0, 1]
-
-
-def test_what_was_accepted_is_forgotten_with_the_framing(run):
-    assert run("""const other = {x: 100, y: 0, wide: 1000}, scan = new Scan(), people = [CUT.left]; scan.watch(1500, FULL, people); scan.confirm(true); scan.watch(250, FULL, people);
-      scan.watch(2500, other, people); return [scan.confirm().reason, scan.shots.length]""") == ["clipped", 0]
-
-
-def test_a_failed_photo_keeps_the_confirmation(run):
-    assert run("""const scan = new Scan(), people = [CUT.left]; scan.auto = false; scan.watch(1500, FULL, people); scan.confirm(true); scan.watch(1500, FULL, people);
-      scan.guide.missed(); const kept = scan.frame(FULL, people).confirmed; scan.watch(3000, FULL, people); return [kept, scan.shots.length]""") == [True, 2]
-
-
-@pytest.mark.parametrize("trouble", [
-    "[{...FULL, light: .1}, null]", "[{...FULL, glare: .5}, null]", "[{...FULL, blur: 3}, null]", "[{wall: true}, null]",
-    "[FULL, [CUT.left]]", "[FULL, [CUT.top]]", "[FULL, [CUT.left, CUT.right]]", "[FULL, [box(0, 0, 1, 1)]]", "[FULL, [CUT.left, CUT.top], true]",
-    "[{...FULL, blur: 3}, [CUT.left, CUT.bottom]]"])
-def test_a_minute_of_trouble_does_not_lock_the_lecturer(run, trouble):
-    codes, longest, blocked, answer, shots = run(f"""const [view, people, zoomed] = {trouble}, scan = new Scan(); scan.watch(60000, view, people, zoomed);
-      let longest = 0, from = scan.views[0];
-      for (const seen of scan.views) {{ if (seen.cue?.code !== from.cue?.code) from = seen; if (seen.cue && seen.cue.code !== 'confirm') longest = Math.max(longest, seen.time - from.time); }}
-      const codes = cues(scan.views), blocked = scan.shots.length; scan.watch(1500, FULL, people); const answer = scan.confirm(true); scan.watch(3500, FULL, people);
-      return [codes, longest, blocked, answer.ok, scan.shots.length]""")
-    assert longest <= 6500 and blocked == 0 and answer and shots == 1
-    assert "confirm" in codes or "true" in trouble  # while zoomed there is nothing to confirm
-
-
-def test_a_cut_edge_after_the_confirmation_leads_back_to_the_question(run):
-    codes, shots, refused, accepted, after, later = run("""const people = [CUT.left], scan = new Scan(); scan.watch(1500); scan.confirm(); scan.watch(250, {...FULL, blur: 2}, people);
-      scan.watch(1000, {...FULL, blur: 2}, people); scan.watch(12000, FULL, people); const shots = scan.shots.length, codes = cues(scan.views), refused = scan.confirm().ok, accepted = scan.confirm(true).ok;
-      const seen = scan.watch(6000, FULL, people); return [codes, shots, refused, accepted, scan.shots.length, cues(seen)]""")
-    assert shots == 0 and "pan:left" in codes and codes[-1] == "confirm"
-    assert not refused and accepted and after == 1 and "pan:left" not in later
-
-
-# --- guide.js: inspection ---
-
-SWEEP = """const wide = 800, at = x => ({x, y: 400, wide}), go = (scan, from, to, ms) => scan.watch(ms, share => at(from + (to - from) * share), CLASS);
-"""
-
-
-def test_a_slow_sweep_marks_what_was_seen(run):
-    start, left, both, mirrored, shots, detail = run(SWEEP + """const sweep = options => { const scan = new Scan(options), out = []; scan.guide.setMode('inspection');
-        scan.watch(1500, at(800)); out.push(scan.last.strip); go(scan, 800, 400, 4000); out.push(scan.last.strip); go(scan, 400, 1300, 8000); out.push(scan.last.strip);
-        scan.watch(1000, at(1300)); out.push(scan.shots.length, scan.guide.canKeepDetail()); return out; };
-      const plain = sweep(), mirrored = sweep({mirrored: true}); return [plain[0], plain[1], plain[2], mirrored[1], plain[3], plain[4]]""")
-    assert start == {"left": "unchecked", "center": "observed", "right": "unchecked"}
-    assert left == {"left": "observed", "center": "observed", "right": "unchecked"}
-    assert set(both.values()) == {"observed"}
-    assert mirrored == {"left": "unchecked", "center": "observed", "right": "observed"}
-    assert shots == 0 and detail
-
-
-def test_a_jump_makes_the_strip_uncertain_until_a_person_confirms(run):
-    lost, confirmed, wrong = run(SWEEP + """const scan = new Scan(); scan.guide.setMode('inspection'); scan.watch(1500, at(800)); go(scan, 800, 400, 4000);
-      scan.guide.confirmSide('center'); scan.watch(1500, at(1600)); const lost = scan.last.strip; scan.guide.confirmSide('left'); scan.watch(500, at(0));
-      return [lost, scan.last.strip, scan.guide.confirmSide('back')]""")
-    assert lost["left"] == "uncertain" and lost["center"] == "observed" and lost["right"] == "unchecked"
-    assert confirmed["left"] == "observed" and wrong is False
-
-
-# --- memory ---
 
 def test_the_memory_does_not_grow(page, run):
     """A long scan holds a few reduced pictures, never the frames it was given."""
     alive = run("""const real = ScanMeasure.reduce, made = []; let kept = 0;
       const scan = new Scan(), refs = []; ScanMeasure.reduce = (grey, w, h) => { const small = real(grey, w, h); if (small !== grey) refs.push(new WeakRef(small)), made.push(new WeakRef(grey)); return small; };
-      scan.watch(1500); scan.confirm(); for (const walk of [0, 1.2, -1.2]) { scan.watch(1500, centred(walk)); scan.confirm(); scan.watch(2000, centred(walk)); } if (scan.last.taken !== 3) return 0; scan.watch(20000); ScanMeasure.reduce = real; scan.views = [];
+      scan.walk(); if (scan.last.taken !== 4) return 0; scan.guide.reset(); scan.walk(); scan.watch(20000); ScanMeasure.reduce = real; scan.views = [];
       window.held = {scan, refs, made}; return refs.length""")
     assert alive > 80
     session = page.context.new_cdp_session(page)
@@ -545,4 +441,4 @@ def test_the_memory_does_not_grow(page, run):
     session.send("HeapProfiler.collectGarbage")
     small, frames = run("return [held.refs, held.made].map(all => all.filter(ref => ref.deref()).length)")
     session.detach()
-    assert small <= 6 and frames <= 1
+    assert small <= 7 and frames <= 1

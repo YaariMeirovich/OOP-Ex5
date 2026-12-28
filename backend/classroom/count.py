@@ -2,6 +2,7 @@
 
 The estimate is advice for the lecturer. It never changes the headcount or an attendance record.
 """
+import itertools
 import json
 import logging
 import math
@@ -22,6 +23,8 @@ from backend.services import ai, pictures
 router = APIRouter(tags=["photo estimate"])
 log = logging.getLogger("smartclass.count")
 MAX_PEOPLE = 1000
+# Which request the saved estimate of a lecture came from, in the order the requests arrived. One process serves every lecture.
+request_numbers, saved_request = itertools.count(1), {}
 
 
 def summarize(counts: list[int]) -> dict:
@@ -98,10 +101,10 @@ def change_round(session_id: int, change):
     hub.publish(session_id)
 
 
-def estimate(session_id: int, files: list[UploadFile], attendance_round: int) -> dict:
+def estimate(session_id: int, files: list[UploadFile], attendance_round: int, number: int) -> dict:
     """Runs in a worker thread. No database transaction is open while Gemini works.
 
-    attendance_round is the one that was open when the upload began: a restart since then makes the photos old."""
+    attendance_round is the one that the photos show: a restart since then makes them old. number says which request is newer."""
     def require_same_round(lecture):
         if lecture.attendance_round != attendance_round:
             refuse(409, "RESTARTED", "Check-in was reopened during the count. Take new photos after it closes")
@@ -114,6 +117,9 @@ def estimate(session_id: int, files: list[UploadFile], attendance_round: int) ->
         require_same_round(lecture)
         if lecture.attendance_open:  # opened again while Gemini was working
             refuse(409, "RESTARTED", "Check-in was reopened during the count. Take new photos after it closes")
+        if saved_request.get(session_id, 0) > number:  # a slow or cancelled request must not cover the answer of a later one
+            refuse(409, "REPLACED", "Newer photos were sent, so this count was dropped")
+        saved_request[session_id] = number
         lecture.photo_counts, lecture.photo_counted_at = counts, models.utcnow()
 
     photos = [pictures.from_upload(file) for file in files]
@@ -127,6 +133,7 @@ def estimate(session_id: int, files: list[UploadFile], attendance_round: int) ->
 async def count_photos(session_id: int, request: Request):
     # The form is read here and not by FastAPI, so a stranger is refused before any upload is processed.
     lecturer, attendance_round = await run_in_threadpool(authorize, request, session_id)
+    number = next(request_numbers)
     form = await uploads.read_form(request, 3 * pictures.MAX_BYTES, 3, "Photos are too large")
     try:
         files = uploads.form_files(form, "files")
@@ -134,10 +141,13 @@ async def count_photos(session_id: int, request: Request):
                 "Choose one to three photos of the same room")
         if form.get("consent") != "true":
             refuse(422, "CONSENT_REQUIRED", "Confirm that the people in the room agreed to the photo")
+        # The lecturer's page says in which round the photos were taken. A phone does not know, and its link ends with the round.
+        if form.get("round", str(attendance_round)) != str(attendance_round):
+            refuse(409, "RESTARTED", "Check-in was reopened during the count. Take new photos after it closes")
         if not ai.ready():
             refuse(503, "AI_NOT_CONFIGURED",
                    "Photo estimates need a Gemini key on the server. Count the people yourself instead")
         sandbox.take_ai_call(lecturer)
-        return await run_in_threadpool(estimate, session_id, files, attendance_round)
+        return await run_in_threadpool(estimate, session_id, files, attendance_round, number)
     finally:
         await form.close()  # deletes the temporary copies

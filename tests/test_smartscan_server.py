@@ -107,6 +107,35 @@ def test_an_answer_for_the_phone_after_a_restart_is_dropped(app, lecturer, lectu
     assert after["photo"] is None and after["qr_enabled"] is True
 
 
+def test_a_late_answer_does_not_cover_a_newer_one(lecturer, lecture, monkeypatch, gemini):  # noqa: F811
+    """The first request was cancelled on the page, but it had already reached the server."""
+    first_is_in, second_is_saved = threading.Event(), threading.Event()
+
+    def ask(photos):
+        if len(photos) == 1:
+            first_is_in.set()
+            assert second_is_saved.wait(20)
+            return [11]
+        return [30, 30]
+    monkeypatch.setattr(count, "ask_gemini", ask)
+    with ThreadPoolExecutor(1) as pool:
+        first = pool.submit(send, lecturer, lecture, [still(90)])
+        assert first_is_in.wait(20)
+        assert send(lecturer, lecture, [still(90), still(150)]).status_code == 200
+        second_is_saved.set()
+        assert error_code(first.result(30)) == (409, "REPLACED")
+    assert state(lecturer, lecture)["photo"]["counts"] == [30, 30]
+
+
+def test_photos_that_the_page_kept_from_an_old_round_are_refused(lecturer, lecture, gemini):  # noqa: F811
+    lecturer.post(f"/api/sessions/{lecture}/reset-attendance", json={})
+    files = [("files", ("smartscan-1.jpg", still(90), "image/jpeg"))]
+    url = f"/api/sessions/{lecture}/photos"
+    assert error_code(lecturer.post(url, files=files, data={"consent": "true", "round": "1"})) == (409, "RESTARTED")
+    assert gemini.calls == [] and state(lecturer, lecture)["qr_enabled"] is True
+    assert lecturer.post(url, files=files, data={"consent": "true", "round": "2"}).status_code in (200, 502)
+
+
 def test_two_sends_at_once_never_mix(app, lecturer, lecture, monkeypatch, gemini):  # noqa: F811
     """The laptop and the phone together: two whole estimates, and the saved one is one of them."""
     both = threading.Barrier(2, timeout=20)
@@ -120,9 +149,10 @@ def test_two_sends_at_once_never_mix(app, lecturer, lecture, monkeypatch, gemini
         one = pool.submit(send, lecturer, lecture, [still(90)])
         three = pool.submit(send, app, lecture, [still(40), still(120), still(200)], token)
         answers = [one.result(30), three.result(30)]
-    assert [answer.status_code for answer in answers] == [200, 200]
-    assert [answer.json()["counts"] for answer in answers] == [[10], [31, 28, 30]]
-    assert state(lecturer, lecture)["photo"]["counts"] in ([10], [31, 28, 30])
+    done = [answer.json()["counts"] for answer in answers if answer.status_code == 200]
+    assert done and all(counts in ([10], [31, 28, 30]) for counts in done)
+    assert all(error_code(answer) == (409, "REPLACED") for answer in answers if answer.status_code != 200)
+    assert state(lecturer, lecture)["photo"]["counts"] in done
 
 
 @pytest.mark.parametrize("value,shown", [(None, True), ("", True), ("1", True), ("0", False)])

@@ -1,0 +1,178 @@
+/* The smart scan: its button on the two pages, and its full window. Shared by all three looks: each look gives its colours
+   in the first two rules, and every colour has a value of its own in case the look does not have it. */
+#smartscan, .ss-entry {
+  --ss-page: var(--sheet, #223040); --ss-soft: var(--tint, #2c3d52); --ss-ink: var(--ink, #f3f6f9); --ss-quiet: var(--ink-2, #dde4ec);
+  --ss-main: var(--marker, #6fdcec); --ss-on-main: var(--marker-ink, #062a30); --ss-warn: var(--amber-tint, #3a3320); --ss-warn-ink: var(--amber-ink, #ffc65c);
+  --ss-good: var(--live, #66d39a); --ss-round: 12px; --ss-title: var(--serif, Georgia, serif);
+}
+:root.studio :is(#smartscan, .ss-entry) {
+  --ss-page: var(--paper, #fff); --ss-soft: var(--mist-2, #eef1fe); --ss-ink: var(--ink, #0b2e3a); --ss-quiet: var(--soft, #46626d);
+  --ss-main: var(--ultra, #2b3fd6); --ss-on-main: #fff; --ss-warn: var(--apricot-2, #ffe9d8); --ss-warn-ink: var(--apricot-ink, #8a3d0c);
+  --ss-good: var(--foam, #bde7db); --ss-title: var(--head, Georgia, serif);
+}
+
+/* ---- The button on the page ---- */
+.ss-entry { display: grid; gap: 8px; margin: 14px 0 18px; padding: 16px; border-radius: var(--ss-round); background: var(--ss-soft); }
+.ss-entry.hidden { display: none; }
+.phone-page { width: min(100%, 560px); margin: 0 auto; padding: 14px 18px max(28px, env(safe-area-inset-bottom)); }
+.phone-page header { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 18px; font-weight: 600; }
+.phone-page .lang-toggle { min-width: 44px; min-height: 44px; padding: 4px 14px; border: 0; border-radius: 10px; background: #7f9aa52e; color: inherit; font: inherit; font-weight: 600; }
+.phone-page .lang-icon { display: none; }
+.phone-page h1 { margin-bottom: 8px; font-size: 28px; }
+#phone-send { width: 100%; }
+.phone-page .photo-notice { margin-top: 14px; }
+#phone-message:not(:empty) { margin-top: 14px; }
+.ss-entry .ss-btn { width: 100%; min-height: 58px; font-size: 18px; }
+.ss-entry p { margin: 0; color: var(--ss-ink); font-size: 15px; text-align: center; }
+
+.ss-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-width: 44px; min-height: 48px; margin: 0; padding: 6px 18px; border: 0; border-radius: var(--ss-round);
+  background: var(--ss-soft); color: var(--ss-ink); font: inherit; font-size: 16px; font-weight: 600; line-height: 1.2; text-align: center; cursor: pointer; touch-action: manipulation;
+}
+.ss-btn[hidden] { display: none; }
+.ss-btn svg { flex: none; width: 24px; height: 24px; }
+.ss-btn.ss-main { background: var(--ss-main); color: var(--ss-on-main); }
+.ss-btn:hover { filter: brightness(.94); }
+.ss-btn:disabled { background: #8a9aa133; color: inherit; opacity: .62; filter: none; cursor: not-allowed; }
+
+/* ---- The window. The camera part is dark in every look, because only the picture matters there ---- */
+html.ss-open { overflow: hidden; }
+html.ss-open #app-toast { top: calc(66px + env(safe-area-inset-top)); bottom: auto; }  /* never over the buttons of the scan */
+#smartscan {
+  position: fixed; inset: 0; z-index: 9500; display: flex; flex-direction: column; height: 100vh; height: 100dvh; overflow: hidden;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  background: #071d26; color: #fff; font-size: 16px; line-height: 1.4; overscroll-behavior: contain; -webkit-text-size-adjust: 100%;
+}
+#smartscan:focus, #smartscan h3:focus { outline: 0; }
+#smartscan :focus-visible:not(h3) { outline: 3px solid #fff; outline-offset: 2px; box-shadow: 0 0 0 7px #0b2e3a; }
+#smartscan :is([hidden], .ss-btn[hidden]) { display: none; }
+#smartscan :is(h2, h3, h4, p, ul, ol, dl, dd) { margin: 0; padding: 0; letter-spacing: 0; }
+#smartscan .ss-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+.ss-top { flex: none; display: flex; align-items: center; gap: 10px; min-height: 56px; padding: 6px 10px; }
+.ss-top h2 { flex: 1; min-width: 0; color: #fff; font-family: inherit; font-size: 17px; font-weight: 600; line-height: 1.2; }
+.ss-round { flex: none; width: 44px; height: 44px; min-height: 44px; padding: 0; border-radius: 50%; background: #ffffff24; color: #fff; }
+.ss-round[aria-pressed="true"] { background: #fff; color: #0b2e3a; }
+.ss-icon { display: grid; }
+.ss-taken { display: flex; align-items: center; gap: 9px; font-size: 16px; font-variant-numeric: tabular-nums; }
+.ss-slots { display: flex; gap: 5px; }
+.ss-slots i { width: 34px; height: 26px; border-radius: 5px; background: #ffffff2e center / cover; }
+
+/* ---- Camera ---- */
+.ss-camera { flex: 1; display: none; flex-direction: column; min-height: 0; }
+#smartscan:is([data-state="permission"], [data-state="warming"], [data-state="overview"], [data-state="holding"], [data-state="captured"], [data-state="inspection"]) .ss-camera { display: flex; }
+/* `contain`: everything that will be in the photo is on the screen */
+.ss-stage { flex: 1 1 0; position: relative; min-height: 0; min-width: 0; background: #000; }
+.ss-stage video { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: contain; }
+.is-mirrored .ss-stage video { transform: scaleX(-1); }
+#smartscan[data-state="captured"] .ss-stage { box-shadow: inset 0 0 0 5px var(--ss-good); }
+.ss-panel { flex: none; display: grid; align-content: start; justify-items: center; gap: 10px; padding: 12px 14px 14px; }
+.ss-panel > * { max-width: 560px; }
+.ss-cue { display: flex; align-items: center; justify-content: center; gap: 12px; min-height: 52px; text-align: center; }
+.ss-cue p { font-size: 20px; font-weight: 600; line-height: 1.25; text-wrap: balance; }
+.ss-cue[data-kind="good"] p { color: #9df0d6; }
+.ss-cue[data-kind="ask"] p { color: #ffd0a8; }
+/* The arrow is drawn to the right and turned. It never follows the direction of the language: left is the left of the room. */
+.ss-arrow { flex: none; width: 46px; height: 46px; border-radius: 50%; background: #fff; color: #0b2e3a; place-items: center; }
+.ss-arrow svg { width: 30px; height: 30px; }
+[data-direction="left"] > .ss-arrow { order: 0; transform: rotate(180deg); }
+[data-direction="right"] > .ss-arrow { order: 0; }
+[data-direction="up"] > .ss-arrow, [data-direction="top"] > .ss-arrow { transform: rotate(-90deg); }
+[data-direction="down"] > .ss-arrow, [data-direction="bottom"] > .ss-arrow { transform: rotate(90deg); }
+.ss-note { color: #cbd9de; font-size: 14px; text-align: center; }
+.ss-note:empty { display: none; }
+#smartscan .ss-tag { padding: 4px 14px; border-radius: 8px; background: #ffd0a8; color: #4a2106; font-size: 15px; font-weight: 600; }
+.ss-actions { display: flex; flex-wrap: wrap; gap: 8px; width: 100%; }
+.ss-actions .ss-btn { flex: 1 1 28%; padding-inline: 8px; }
+/* two or three in one row, so the picture keeps its size */
+.ss-actions .ss-main { flex-basis: 100%; min-height: 54px; font-size: 17px; }
+.ss-camera .ss-quiet { background: #ffffff24; color: #fff; }
+.ss-strip { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; width: 100%; }
+.ss-side { flex-direction: column; gap: 1px; min-height: 50px; padding: 4px 6px; background: #ffffff1a; color: #fff; }
+.ss-side b { font-size: 15px; }
+.ss-side span { font-size: 13px; font-weight: 400; color: #d5e0e4; }
+.ss-side[data-seen="observed"] { background: #0e7c74; }
+.ss-side[data-seen="observed"] span { color: #fff; }
+.ss-side[data-seen="uncertain"] { background: #7a4a1e; }
+.ss-zooms { display: flex; justify-content: center; gap: 6px; }
+.ss-zoom { min-height: 44px; min-width: 58px; padding: 4px 10px; border-radius: 22px; background: #ffffff24; color: #fff; }
+.ss-zoom[aria-pressed="true"] { background: #fff; color: #0b2e3a; }
+
+/* On its side, and on a computer: the picture beside the buttons */
+@media (min-aspect-ratio: 1/1) {
+  .ss-camera { flex-direction: row; }
+  .ss-panel { width: clamp(260px, 32vw, 360px); max-height: 100%; overflow-y: auto; align-content: center; }
+}
+@media (max-height: 480px) {
+  .ss-top { min-height: 48px; padding-block: 2px; }
+  .ss-panel { gap: 7px; padding: 6px 10px 8px; align-content: safe center; }
+  .ss-cue { min-height: 40px; gap: 8px; }
+  .ss-cue p { font-size: 16px; }
+  .ss-arrow { width: 36px; height: 36px; }
+  .ss-arrow svg { width: 24px; height: 24px; }
+  #smartscan .ss-tag { padding: 1px 12px; font-size: 14px; }
+  .ss-camera .ss-btn, .ss-camera .ss-actions .ss-main { min-height: 44px; padding: 4px 8px; font-size: 15px; }
+  .ss-camera .ss-side { padding: 1px 4px; }
+}
+@media (max-width: 380px) and (max-height: 700px) {
+  .ss-panel { gap: 8px; padding: 8px 10px 10px; }
+  .ss-cue p { font-size: 18px; }
+}
+
+/* ---- The pages of the window ---- */
+.ss-sheet { flex: 1; display: none; min-height: 0; overflow-y: auto; background: var(--ss-page); color: var(--ss-ink); }
+#smartscan:is([data-state="intro"], [data-state="review"], [data-state="submitting"], [data-state="result"], [data-state="recovery"]) .ss-sheet { display: flex; }
+#smartscan:is([data-state="intro"], [data-state="submitting"], [data-state="result"]) .ss-taken { display: none; }
+#smartscan:not([data-state="permission"], [data-state="warming"], [data-state="overview"], [data-state="holding"], [data-state="captured"], [data-state="inspection"]) .ss-voice { display: none; }
+.ss-page { display: grid; align-content: start; gap: 16px; width: min(100%, 720px); margin: auto; padding: 24px 20px 28px; }
+.ss-page h3 { color: var(--ss-ink); font: 400 28px/1.2 var(--ss-title); text-wrap: balance; }
+.ss-page h4 { color: var(--ss-ink); font-family: inherit; font-size: 16px; font-weight: 600; }
+.ss-page .ss-lead { font-size: 18px; }
+.ss-page .ss-soft { color: var(--ss-quiet); font-size: 15px; }
+.ss-page .ss-strong { font-weight: 600; }
+#smartscan .ss-page .ss-warn { padding: 12px 16px; border-radius: var(--ss-round); background: var(--ss-warn); color: var(--ss-warn-ink); font-weight: 600; }
+#smartscan .ss-facts { display: grid; gap: 10px; padding: 16px 18px; border-radius: var(--ss-round); background: var(--ss-soft); list-style: none; }
+.ss-facts li { display: flex; gap: 10px; }
+.ss-facts li::before { content: ""; flex: none; width: 8px; height: 8px; margin-top: 7px; border-radius: 50%; background: var(--ss-main); }
+.ss-row { display: flex; flex-wrap: wrap; gap: 10px; }
+.ss-row .ss-main { min-height: 54px; padding-inline: 28px; font-size: 17px; }
+.ss-row .ss-small { min-height: 44px; padding-inline: 14px; font-size: 15px; }
+#smartscan .ss-photos { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr)); gap: 18px 14px; list-style: none; }
+#smartscan .ss-photos:empty { display: none; }
+.ss-photos li { display: grid; align-content: start; gap: 8px; min-width: 0; }
+.ss-picture { width: 100%; padding: 0; overflow: hidden; background: var(--ss-soft); }
+.ss-picture img { display: block; width: 100%; height: auto; max-height: 38vh; object-fit: contain; }
+.ss-check { display: flex; align-items: center; gap: 12px; min-height: 44px; margin: 0; color: var(--ss-ink); font-size: 16px; font-weight: 400; cursor: pointer; }
+.ss-photos .ss-check { font-weight: 600; }
+.ss-check input { flex: none; width: 24px; height: 24px; min-height: 0; margin: 0; accent-color: var(--ss-main); }
+.ss-details { display: grid; gap: 10px; padding-top: 6px; }
+.ss-detail-list { display: flex; flex-wrap: wrap; gap: 8px; }
+.ss-detail-list .ss-picture { width: 104px; }
+.ss-detail-list img { height: 74px; object-fit: cover; }
+.ss-number { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 12px; }
+.ss-number strong { font: 400 72px/1 var(--ss-title); }
+.ss-number span { font-size: 18px; }
+#smartscan .ss-numbers { display: flex; flex-wrap: wrap; gap: 8px 36px; }
+.ss-numbers dt { color: var(--ss-quiet); font-size: 15px; }
+.ss-numbers dd { font-size: 24px; font-weight: 600; text-align: start; }
+.ss-wheel { width: 46px; height: 46px; border: 5px solid var(--ss-soft); border-top-color: var(--ss-main); border-radius: 50%; animation: ss-turn 1s linear infinite; }
+@keyframes ss-turn { to { transform: rotate(360deg); } }
+.ss-large { position: absolute; inset: 0; z-index: 2; display: grid; place-items: center; padding: 8px; background: #03141bf2; }
+.ss-large img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+.ss-large .ss-round { position: absolute; top: calc(8px + env(safe-area-inset-top)); inset-inline-start: 10px; background: #0b2e3a; }
+#smartscan[data-state="review"] .ss-page { width: min(100%, 1040px); }
+@media (max-height: 420px) {
+  .ss-page { gap: 9px; padding-block: 12px 14px; }
+  .ss-page h3 { font-size: 23px; }
+  .ss-page .ss-lead { font-size: 16px; }
+  #smartscan .ss-facts { gap: 4px; padding: 10px 16px; font-size: 15px; }
+  .ss-picture img { max-height: 52vh; }
+}
+@media (max-width: 560px) {
+  .ss-page { margin-block: 0 auto; }
+  .ss-page > .ss-row .ss-btn { flex: 1 1 calc(50% - 5px); }
+  .ss-page > .ss-row .ss-main { flex-basis: 100%; }
+  .ss-photos li { padding-bottom: 14px; border-bottom: 2px solid var(--ss-soft); }
+}
+@media (max-width: 560px) and (max-height: 700px) { .ss-page { gap: 12px; padding-block: 16px 20px; } .ss-page h3 { font-size: 24px; } .ss-page .ss-lead { font-size: 16px; } }
+@media (prefers-reduced-motion: reduce) { .ss-wheel { animation: none; border-color: var(--ss-main); } #smartscan * { transition: none; } }

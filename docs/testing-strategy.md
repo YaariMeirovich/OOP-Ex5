@@ -7,9 +7,9 @@
 | API | Every feature with a real temporary database: permissions, errors, parallel requests, saved data | `pytest` + FastAPI `TestClient` |
 | Permissions | All routes of the app, found automatically | `tests/test_permissions.py` |
 | Live | WebSocket: who may connect, what each screen receives, reconnect, slow phones | `tests/test_live.py`, `tests/test_hub.py` |
-| Browser | The real page in Chromium: English, Hebrew, desktop, phone size, QR read from the screen | `tests/browser` (Playwright, zxing-cpp) |
+| Browser | The real page in Chromium: English, Hebrew, desktop, phone size, QR read from the screen, SmartScan with a drawn classroom as the camera | `tests/browser` (Playwright, zxing-cpp) |
 | Load | 100 students in one lecture over real HTTP and WebSocket | `tools/load_test.py` |
-| Manual | Real phones, projector and the demo script | Checklist below |
+| Manual | Real phones, projector and the demo script | Checklist below, and [the one of SmartScan](smartscan.md#check-on-a-real-phone) |
 
 Tests use a temporary data folder. A blocked network makes a test fail if it tries to call Gemini or Zoom, and email is replaced by a simulated server. **A green test of email, Gemini or Zoom therefore says that our side works, not that the real service was tried.** One PPTX test uses the real LibreOffice. It is skipped on a computer without it. The browser tests run three times, once in each look (`TEST_THEME=light`, `future` or `classic`).
 
@@ -28,7 +28,11 @@ python manage.py load-test
 | Permissions | Every private route as signed-out, as an outsider with a pending request, and as a lecturer of another course | [test_permissions.py](../tests/test_permissions.py) |
 | Attendance | QR time, duplicates, late scan, headcount, mismatch, restart, Excel and CSV | [test_attendance.py](../tests/test_attendance.py) |
 | Photos | Never added together, consent, metadata removed, phone link, bad AI answers | [test_count.py](../tests/test_count.py) |
-| Count comparison tool | One photo against the median of three | [test_evaluate_counts.py](../tests/test_evaluate_counts.py) |
+| SmartScan: measuring and guiding | Dark, blurred and plain pictures, movement, the confirmation of the whole class, the same view twice, zoom, sides. Drawn pictures, no camera | [browser](../tests/browser/test_smartscan_engine.py) |
+| SmartScan: detector | The real model in Chromium, no request to another site, a failed download, an old browser, a slow device | [browser](../tests/browser/test_smartscan_detector.py) |
+| SmartScan: the window | From the button to the estimate on both pages, no camera, no HTTPS, no connection, Back, many taps, every way out, Hebrew, switched off | [browser](../tests/browser/test_smartscan.py) |
+| SmartScan: server | Three photos are one question and never a sum, no change in the attendance, an old link, the wrong person, two sends at once, the off switch | [test_smartscan_server.py](../tests/test_smartscan_server.py) |
+| Count comparison tool | One photo against the median of three. One photo, three photos and SmartScan in the same rooms: failures, unverified rooms, targets | [test_evaluate_counts.py](../tests/test_evaluate_counts.py) |
 | Live lecture | Slides, reconnect, projector privacy | [test_live.py](../tests/test_live.py) |
 | Live engine | Many changes at once, frozen phone, failed read | [test_hub.py](../tests/test_hub.py) |
 | Questions, polls | Slide of a question, "Got it", "Me too", two rounds, results only after a vote | [test_discussion.py](../tests/test_discussion.py) |
@@ -143,6 +147,8 @@ The scores did not simply rise, because every round looked at other pages. The d
 |---|---|
 | Unit and API tests | 719 passed on 27 December on Linux with Python 3.14. 616 of them are from before the admin portal, and none was weakened. The one test that needs LibreOffice runs only where it is installed |
 | Chat with the AI | 28 December, on Linux with Python 3.13: 729 of 729 API tests, and 202 of 202 browser tests in the light look |
+| Smart scan | 28 December, Linux, Python 3.13, together with the newest `main`: 783 of 783 API tests and 432 of 432 browser tests in the light look, and the load test passes. In the round before that merge: future 414 passed and 6 skipped, classic 413 passed, 6 skipped and 1 failed (`test_little_motion_and_a_window_that_changes`, a test of the tour that then passed 6 of 6 times alone). `test_scanner_in_the_page_reads_the_board` failed once in the light look. It is older than the scan: alone it failed 2 of 18 times here and 2 of 18 times on `main`. No real phone, real class or real Gemini was used |
+| Smart scan: finding people | Chromium on a shared computer with 4 processors: 7.5 MB to download the first time, ready in 0.7 to 0.9 seconds, then 79 ms for one picture (median). Not measured on a phone |
 | Topics, new questions and hints | 28 December, on Linux with Python 3.13: 736 of 736 API tests, and 212 of 212 browser tests in the light look |
 | Browser tests | 27 December: 198 of 198 passed in the light and the future look, and 197 of 198 in the classic look. `test_after_class_the_desk_opens_at_its_top` sometimes ends a few pixels from the top of the page. It fails now and then in the version before the admin portal too, and we did not repair it yet |
 | Admin portal with a real code on the live site | **Not done yet.** The mail service in the tests is simulated, and all the people are invented. The [checklist](admin-guide.md#check-by-hand-after-a-deployment) is for the first real sign-in |
@@ -188,6 +194,8 @@ The slide the class is on now
 ```
 Correct answer: the third.
 
+**If there is one more minute,** with a key and HTTPS that you tried before: [SmartScan in 60 seconds](smartscan.md#demo-in-60-seconds), after **Close check-in**. If the camera is blocked, choose a prepared photo file. If Gemini is slow, type the headcount and go on.
+
 **Alone:** `python manage.py demo --with-students` and the [steps in the README](../README.md#try-it-now).
 **Show only with a key that you tried before:** Gemini and Zoom.
 
@@ -196,7 +204,8 @@ Correct answer: the third.
 - **The QR does not prove presence.** A code works for up to 20 seconds, so it limits sharing. A student in the room can still send it to a friend quickly. That is why the lecturer counts the room.
 - **The comparison is about numbers, not names.** One check-in for an absent friend and one present student who did not scan cancel each other. The app says so and suggests calling a few names.
 - **Attendance from home is declared, not verified.** The number that the lecturer says in the call can be forwarded.
-- **Photo counts are an estimate.** Six photos are not a measure of accuracy, and that several angles help is only a hypothesis. `tools/evaluate_counts.py` can check it later on real paired counts.
+- **Photo counts are an estimate.** Six photos are not a measure of accuracy, and that several angles help is only a hypothesis. `tools/evaluate_counts.py` can check it later on real paired counts, by [this plan](smartscan-evaluation.md).
+- **SmartScan was tested only in Chromium with a drawn classroom.** A real camera, focus, light, a warm phone, Safari and a real class [were not checked](smartscan.md#check-on-a-real-phone). It cannot know that the whole class is in the picture, and we do not know if it makes the estimate better.
 - **In a very small class** the lecturer can guess who marked a slide, although no name is shown.
 - **Somebody who knows your email can block your sign-in for a few minutes** by asking for codes and typing wrong ones. The code itself has 8 digits and stops after 5 tries. People who are already signed in are not affected.
 - **Homework:** late versions are accepted and marked late, and of the older versions only the last approved one is kept.

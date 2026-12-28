@@ -13,6 +13,7 @@ $env:DEMO = "1"; $env:PUBLIC_URL = "http://192.168.1.20:8000"   # the laptop's o
 
 - `PUBLIC_URL` is the address inside the QR. Without it the QR uses the address the lecturer opened.
 - Over plain HTTP the **in-page camera does not open**, because browsers allow it only on HTTPS. The **phone's own camera app** works without HTTPS: it opens the link in the QR. Typing the code works too.
+- [SmartScan](smartscan.md) needs the camera inside the page, so on a phone it needs **HTTPS**. Without it, choosing photo files still works. [Three ways to try it on a phone](smartscan.md#trying-it-on-your-own-computer).
 - With HTTPS (a hosting service or a reverse proxy) set `PUBLIC_URL=https://your-address`. The proxy must also pass WebSockets.
 - In demo mode anybody who can open the page can sign in as anybody. Use it only with invented accounts on a network you trust.
 
@@ -64,6 +65,7 @@ Sign in as `admin@example.com` on the ordinary sign-in page. The people are the 
 |---|---|---|---|
 | Email codes | Shown on the login page | `JWT_SECRET`, `BREVO_API_KEY` or `RESEND_API_KEY` with `EMAIL_FROM`, or `SMTP_*`; HTTPS, and no `DEMO` | **No.** Tests replace all three |
 | Gemini (photo estimate, video summary, homework review) | Off. The app says so and offers the manual way | `GEMINI_API_KEY` | Photo estimate: [one small trial](testing-strategy.md#one-trial-with-the-real-gemini). Homework and video: **not in this project**, Ex2 used them with real files. Tests use prepared answers |
+| SmartScan | Off, because it needs Gemini | `GEMINI_API_KEY` of a [paid project](smartscan.md#what-happens-at-google), HTTPS on a phone | **No.** Not on a real phone and not in a real class. Tests use a drawn classroom |
 | Zoom link and transcript | Off. The button is hidden | Server-to-server app, `ZOOM_*`, a public HTTPS address | **No.** Tests use a simulated Zoom |
 | PowerPoint slides | PDF always works. PPTX needs LibreOffice | LibreOffice (included in the Docker image) | **Yes, one real file**, in a test on Linux with LibreOffice. We did not try a conversion inside the Docker image |
 
@@ -86,7 +88,7 @@ student@example.com,Noa Student,CRS-101,Introduction to Computer Science,student
 - One row for each person in each course. UTF-8, exactly this header.
 - One bad row cancels the whole import. Importing again merges and does not remove anybody.
 - A person has one role, and a course has one lecturer.
-- Git ignores every `*.csv` except the two demo files in `examples/`, so a real roster is not committed by mistake.
+- Git ignores every `*.csv` except the two demo files and the empty `*.example.csv` templates in `examples/`, so a real roster is not committed by mistake.
 
 ## Environment variables
 
@@ -109,6 +111,7 @@ student@example.com,Noa Student,CRS-101,Introduction to Computer Science,student
 | `SMARTCLASS_DATA_DIR` | Folder for the database, slides and homework files, with a `demo` and a `real` subfolder. Default `data` |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM` | Email with STARTTLS. Port 587 by default |
 | `GEMINI_API_KEY`, `GEMINI_MODEL`, `GEMINI_FALLBACK_MODEL` | Optional AI. Google may charge for it |
+| `SMARTSCAN` | `0` = hide [SmartScan](smartscan.md), the guided camera for the photo estimate. The ordinary photo steps stay. Empty = on. SmartScan also needs `GEMINI_API_KEY` |
 | `ZOOM_ACCOUNT_ID`, `ZOOM_CLIENT_ID`, `ZOOM_CLIENT_SECRET`, `ZOOM_HOST`, `ZOOM_WEBHOOK_SECRET` | Optional Zoom. Webhook address: `<PUBLIC_URL>/api/zoom/webhook` |
 | `SOFFICE` | Path to LibreOffice if it is not on the PATH |
 

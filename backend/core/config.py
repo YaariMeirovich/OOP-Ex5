@@ -39,6 +39,11 @@ def managed_access() -> bool:
     return os.getenv("ADMIN_MANAGED_ACCESS", "").strip() == "1"
 
 
+def smart_scan() -> bool:
+    """SMARTSCAN=0 hides the guided camera scan. The ordinary photo steps and the count by hand stay."""
+    return os.getenv("SMARTSCAN", "").strip() != "0"
+
+
 def check_hosting():
     """A public site must not show sign-in codes, and must not lose its data at the next deployment."""
     if not on_railway():

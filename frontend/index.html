@@ -13,6 +13,7 @@
   <link rel="stylesheet" href="/static/css/parts.css?v=13" />
   <link rel="stylesheet" href="/static/css/tour.css?v=13" />
   <link rel="stylesheet" href="/static/css/motion.css?v=13" />
+  <link rel="stylesheet" href="/static/css/smartscan.css?v=13" />
   <link rel="stylesheet" href="/static/css/area-help.css?v=13" />
   <link rel="stylesheet" href="/theme.css?v=13" />
   <script>/* The light look is drawn from nothing (css/studio), so the older rules step aside. The other looks build on them. */
@@ -341,9 +342,13 @@ Documentation: 15%"></textarea><span class="hint needs-ai">The AI suggests feedb
               <div class="sc-correct-row"><input class="field-control" id="manual-people-count" type="number" inputmode="numeric" min="0" max="1000" step="1" /><button class="btn btn-ink btn-lg" type="submit">Save headcount</button></div>
             </form>
             <p id="class-photo-message" class="sc-feedback" aria-live="polite"></p>
-            <details id="photo-estimate" class="photo-estimate">
+            <details id="photo-estimate" class="photo-estimate" ontoggle="updateScanEntry()">
               <summary><span>Count with a photo</span> <small>Gemini counts from up to three angles</small></summary>
               <p class="sc-hint no-ai-only photo-off">This starts to work when the site has a Gemini key. Until then, count by hand.</p>
+              <div id="smartscan-entry" class="ss-entry hidden">
+                <button id="smartscan-open" class="ss-btn ss-main" type="button" onclick="openSmartScan(this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3"/><circle cx="12" cy="12" r="3.5"/></svg><span>Smart scan</span></button>
+                <p>The camera guides you and takes the photos by itself.</p>
+              </div>
               <p class="sc-hint">Take the whole room from the front, the left and the right. Another angle can show people who were hidden. One photo is enough.</p>
               <ol id="room-photos" class="photo-steps"></ol>
               <input class="sr-file" type="file" id="class-photo-camera" accept="image/jpeg,image/png,image/webp" capture="environment" tabindex="-1" aria-hidden="true" onchange="roomPhotos.set(photoStep, this.files[0]); this.value = ''" />
@@ -356,7 +361,7 @@ Documentation: 15%"></textarea><span class="hint needs-ai">The AI suggests feedb
                 <dl id="photo-numbers"><div><dt>Range</dt><dd id="photo-range" dir="ltr">—</dd></div><div><dt>Median</dt><dd id="photo-median">—</dd></div></dl>
                 <strong id="photo-verdict"></strong>
               </div>
-              <p class="sc-hint photo-notice">Estimates can be wrong. No face recognition. Photos are sent to Gemini and not stored.</p>
+              <p class="sc-hint photo-notice">Estimates can be wrong. No face recognition. Photos are sent to Gemini, and SmartClass does not store them.</p>
               <div class="phone-route">
                 <button type="button" class="qr-zoom-btn" onclick="showPhoneQrLarge()" title="Show larger" aria-label="Show the phone QR code larger"><img id="mobile-photo-qr" alt="QR link to phone photo uploader"/></button>
                 <div><strong>Taking them with your phone?</strong><p>Scan this code to open the upload page on the phone.</p>
@@ -587,6 +592,7 @@ Documentation: 15%"></textarea><span class="hint needs-ai">The AI suggests feedb
 <script src="/static/js/i18n/i18n.js?v=13"></script>
 <script src="/static/js/dom.js?v=13"></script>
 <script src="/static/js/i18n/i18n-attendance.js?v=13"></script>
+<script src="/static/js/i18n/i18n-smartscan.js?v=13"></script>
 <script src="/static/js/i18n/i18n-live.js?v=13"></script>
 <script src="/static/js/i18n/i18n-homework.js?v=13"></script>
 <script src="/static/js/i18n/i18n-parts.js?v=13"></script>
@@ -594,6 +600,12 @@ Documentation: 15%"></textarea><span class="hint needs-ai">The AI suggests feedb
 <script src="/static/vendor/html5-qrcode.min.js"></script>
 <script src="/static/vendor/qrcode.js"></script>
 <script src="/static/js/dialogs.js?v=13"></script>
+<!-- Before app.js, so that Back closes an open scan and does not change the page under it -->
+<script src="/static/js/smartscan/measure.js?v=13"></script>
+<script src="/static/js/smartscan/guide.js?v=13"></script>
+<script src="/static/js/smartscan/detector.js?v=13"></script>
+<script src="/static/js/smartscan/camera.js?v=13"></script>
+<script src="/static/js/smartscan/smartscan.js?v=13"></script>
 <script src="/static/js/app.js?v=13"></script>
 <script src="/static/js/courses.js?v=13"></script>
 <script src="/static/js/course-link.js?v=13"></script>

@@ -111,7 +111,7 @@ def health():
     """Which optional services are configured. Never returns a key."""
     return {"ok": True, "demo": auth.demo(), "email": mail.ready(), "invites": bool(invites.accounts()),
             "signup": auth.open_signup(),
-            "gemini": ai.ready(), "zoom": media.zoom_ready(), "version": PAGE_VERSION}
+            "gemini": ai.ready(), "smartscan": config.smart_scan(), "zoom": media.zoom_ready(), "version": PAGE_VERSION}
 
 
 @app.get("/tour", include_in_schema=False)

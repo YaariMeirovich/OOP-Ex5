@@ -7,6 +7,7 @@
   <title>SmartClass Live | Room photos</title>
   <link class="old-look" rel="stylesheet" href="/static/css/style.css?v=13" />
   <link class="old-look" rel="stylesheet" href="/static/css/attendance.css?v=13" />
+  <link rel="stylesheet" href="/static/css/smartscan.css?v=13" />
   <link rel="stylesheet" href="/theme.css?v=13" />
   <script>/* The light look is drawn from nothing (css/studio), so the older rules step aside. The other looks build on them. */
     if (getComputedStyle(document.documentElement).getPropertyValue('--look').trim() === 'studio') {
@@ -23,21 +24,32 @@
       <h1>Photos of the room</h1>
       <p>The same room from up to three angles. One photo is enough. The estimate appears on the lecturer's screen.</p>
       <div id="phone-form">
+        <div id="smartscan-entry" class="ss-entry hidden">
+          <button id="smartscan-open" class="ss-btn ss-main" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3"/><circle cx="12" cy="12" r="3.5"/></svg><span>Smart scan</span></button>
+          <p id="smartscan-note">The camera guides you and takes the photos by itself.</p>
+        </div>
         <ol id="phone-photos" class="photo-steps"></ol>
         <label class="photo-consent"><input type="checkbox" id="phone-consent" /> <span>The class was told about the photo and agreed to it.</span></label>
         <button id="phone-send" class="btn btn-ink btn-lg" type="button" disabled>Estimate the number of people</button>
       </div>
       <div id="phone-message" aria-live="polite"></div>
-      <p class="sc-hint photo-notice">Estimates can be wrong. No face recognition. Photos are sent to Gemini and not stored.</p>
+      <p class="sc-hint photo-notice">Estimates can be wrong. No face recognition. Photos are sent to Gemini, and SmartClass does not store them.</p>
     </section>
   </main>
 <script src="/static/js/i18n/i18n.js?v=13"></script>
 <script src="/static/js/dom.js?v=13"></script>
 <script src="/static/js/i18n/i18n-attendance.js?v=13"></script>
+<script src="/static/js/i18n/i18n-smartscan.js?v=13"></script>
 <script src="/static/js/room-photos.js?v=13"></script>
+<script src="/static/js/smartscan/measure.js?v=13"></script>
+<script src="/static/js/smartscan/guide.js?v=13"></script>
+<script src="/static/js/smartscan/detector.js?v=13"></script>
+<script src="/static/js/smartscan/camera.js?v=13"></script>
+<script src="/static/js/smartscan/smartscan.js?v=13"></script>
 <script>
   const get = id => document.getElementById(id);
   const link = new URLSearchParams(location.hash.slice(1)), session = link.get('s'), token = link.get('t');
+  const ANSWER_MS = 6 * 60 * 1000;  // the same patience as the lecturer page
   let sending = false;
 
   function say(title, text, ok) {
@@ -46,7 +58,7 @@
     strong.textContent = title; p.textContent = text;
     box.append(strong, p);
     get('phone-message').replaceChildren(box);
-    box.scrollIntoView({behavior: 'smooth', block: 'nearest'});
+    if (!SmartScan.isOpen()) box.scrollIntoView({behavior: 'smooth', block: 'nearest'});  // nothing moves under the scan
   }
 
   function update() { get('phone-send').disabled = sending || !steps || !steps.chosen().length || !get('phone-consent').checked; }
@@ -56,28 +68,61 @@
   steps.clear();
   get('phone-consent').onchange = update;
 
-  get('phone-send').onclick = async () => {
-    const button = get('phone-send'), form = new FormData();
+  // The one request with photos, for the button of this page and for the smart scan.
+  async function sendPhotos({signal} = {}) {
+    if (sending) return {ok: false, status: 0, data: {code: 'BUSY', detail: 'Other photos are being counted now. Wait a moment and try again.'}};
+    const button = get('phone-send'), form = new FormData(), stop = new AbortController();
+    const late = setTimeout(() => stop.abort('late'), ANSWER_MS), cancel = () => stop.abort('cancelled');
+    if (signal) signal.addEventListener('abort', cancel, {once: true});
     steps.chosen().forEach(photo => form.append('files', photo.file));
     form.append('consent', 'true');
     sending = true; steps.lock(true);
     button.textContent = 'Sending and counting…';
     get('phone-message').replaceChildren();
+    let answer;
     try {
-      const response = await fetch(`/api/sessions/${encodeURIComponent(session)}/photos`, {method: 'POST', body: form, headers: {'X-Photo-Token': token}});
-      const data = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(typeof data.detail === 'string' ? data.detail : (data.detail && data.detail.message) || 'Please check the photos and try again.');
-      steps.showCounts(data.counts);
-      if (data.disagree) say('Sent. The photos disagree', 'Count by hand.');
-      else say('✓ Sent to the lecturer', 'The estimate is on the lecturer\'s screen.', true);
+      const response = await fetch(`/api/sessions/${encodeURIComponent(session)}/photos`, {method: 'POST', body: form, headers: {'X-Photo-Token': token}, signal: stop.signal});
+      const data = await response.json().catch(() => ({})), {detail} = data;
+      if (!response.ok) data.detail = typeof detail === 'string' ? detail : (detail && detail.message) || 'Please check the photos and try again.';
+      answer = {ok: response.ok, status: response.status, data: {...data, code: detail && detail.code}};
     } catch (error) {
-      if (error instanceof TypeError) say('No connection to SmartClass', 'Check your internet connection and try again.');
-      else say('The photos were not counted', error.message);
+      answer = {ok: false, status: 0, data: stop.signal.reason === 'late' ? {code: 'TIMEOUT', detail: 'The server took too long to answer. Try again'}
+        : {code: 'OFFLINE', detail: 'Check your internet connection and try again.'}};
     }
+    clearTimeout(late);
+    if (signal) signal.removeEventListener('abort', cancel);
     sending = false;
     button.textContent = 'Estimate the number of people';
     steps.lock(false);
-  };
+    if (answer.ok) steps.showCounts(answer.data.counts);
+    if (stop.signal.reason !== 'cancelled') sayAnswer(answer);
+    return answer;
+  }
+
+  function sayAnswer({ok, data}) {
+    if (ok && data.disagree) say('Sent. The photos disagree', 'Count by hand.');
+    else if (ok) say('✓ Sent to the lecturer', 'The estimate is on the lecturer\'s screen.', true);
+    else say(data.code === 'OFFLINE' ? 'No connection to SmartClass' : 'The photos were not counted', data.detail);
+  }
+  get('phone-send').onclick = () => sendPhotos();
+
+  /* ---- Smart scan (js/smartscan): a guided camera for the same photos and the same request ---- */
+  let gemini = true;
+  get('smartscan-open').onclick = event => SmartScan.open({phone: true, opener: event.currentTarget, canSend: () => gemini,
+    byHand: () => say('Count by hand', "Type the number on the lecturer's screen.", true),
+    async send(files, options) {
+      if (sending) return sendPhotos(options);  // it answers that other photos are being counted
+      steps.fill(files); get('phone-consent').checked = true; update();
+      const answer = await sendPhotos(options);
+      if (!answer.ok) { steps.clear(); get('phone-consent').checked = false; update(); }  // the scan has its own copies for another try
+      return answer;
+    }});
+  fetch('/api/health').then(answer => answer.json()).then(health => {
+    gemini = health.gemini !== false;
+    get('smartscan-entry').classList.toggle('hidden', health.smartscan !== true);
+    get('smartscan-open').disabled = !gemini;
+    if (!gemini) get('smartscan-note').textContent = 'This starts to work when the site has a Gemini key. Until then, count by hand.';
+  }).catch(() => {});  // without an answer the photo steps are still here
 
   if (!/^\d+$/.test(session || '') || !token) {
     get('phone-form').classList.add('hidden');

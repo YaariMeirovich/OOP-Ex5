@@ -100,9 +100,20 @@ flowchart LR
 
 **Other cases:**
 - More check-ins than people → restart, count again, or approve with the difference recorded.
-- Optional photos → an estimate per photo. The lecturer still types the number.
+- Optional photos → an estimate per photo. The lecturer still types the number. A guided camera can take them (UC-2a).
 - A student came late or has no working phone → the lecturer adds the student with that reason (UC-12).
 - "Reopen check-ins" → the old count is removed, and the lecturer counts again.
+
+### UC-2a: Take the photos with SmartScan
+**Actors:** lecturer, Gemini. **Before:** the institution allows it, the class was told and agreed, the site has a Gemini key.
+
+1. After closing check-in the lecturer opens **Smart scan**, on the phone or on the computer, and allows the camera.
+2. The page says one thing at a time: hold steady, more light, fit the whole class.
+3. The lecturer confirms that the whole class is in view. The page takes a sharp photo, and up to two more after a step to the side and a new confirmation each time.
+4. The lecturer looks at the photos, leaves out what is not good, confirms the consent and presses **Send**.
+5. The page shows the median and the range. The lecturer types the headcount.
+
+**Other cases:** somebody may be cut at the edge → the page asks, and the lecturer decides. The back rows are small → **Look closer**, only for looking. Camera blocked, no HTTPS or no camera → the reason, and photo files. No connection → the photos stay and can be sent again. No answer from Gemini → count by hand, as always.
 
 ### UC-3: Check in
 **Actor:** student
@@ -232,6 +243,7 @@ flowchart TB
     subgraph Client["Browser: frontend/"]
         HOME["Course pages: app.js, courses.js, course-link.js, lecture.js, sign-in.js, notifications.js, homework.js, summary.js, course-page.js"]
         CHECK["Attendance: scanner.js, attendance.js, room-photos.js, exceptions.js"]
+        SCAN["SmartScan: smartscan/ camera.js, measure.js, detector.js, guide.js, smartscan.js"]
         LIVEJS["Live lecture: live.js, discussion.js"]
         PREP["Before class: drafts.js"]
         TOUR["Quick tour: tour/welcome.js, and sample.js, stops.js and guide.js inside its frame"]
@@ -273,6 +285,7 @@ flowchart TB
     ZOOM[Zoom API]
 
     Client -->|HTTPS| Server
+    SCAN -->|"1 to 3 photos"| CHECK
     HUB <-->|WebSocket| LIVEJS
     HUB <-->|WebSocket| PROJ
     ATT & DISC & LIVE & UNCLEAR & SUM --> HUB
@@ -324,4 +337,5 @@ flowchart TB
 | **backend/homework/review.py, backend/homework/comparison.py** | The AI review with its retries, and the comparison for the lecturer |
 | **backend/learning/summaries.py, backend/classroom/media.py** | Recording summaries. Slide images, key sentences, Zoom |
 | **backend/services/ai.py** | All calls to Gemini, with retries and a backup model |
+| **frontend/js/smartscan/** | [SmartScan](smartscan.md): the guided camera for the photo estimate. Everything before **Send** happens on the device |
 | **frontend/** | The Ex2 page, now split into files by topic, plus the projector window and the phone photo page |

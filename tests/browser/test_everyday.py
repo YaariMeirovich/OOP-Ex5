@@ -8,7 +8,7 @@ import pytest
 from PIL import Image
 from playwright.sync_api import expect
 
-from .conftest import COURSE, agree, make_pdf, open_checkin, open_lecture
+from .conftest import COURSE, agree, make_pdf, open_checkin, open_lecture, sideways
 
 STUDENT = "student@example.com"
 
@@ -100,7 +100,15 @@ def test_what_i_did_not_understand_waits_for_me_after_class(people, api, classro
     student.wait_for_function("SCLive.view().slide === 2")
     student.evaluate("id => openCourseView(id)", COURSE)
     student.click("#course-tabs [data-go=practice]")
-    expect(student.locator(".pr-stuck .stuck-lecture[open]")).to_contain_text("Why the top?")
+    topic = student.locator(".pr-stuck .topic")
+    expect(topic).to_contain_text("Why the top?")
+    # The student says that it is clear by now, and may take it back.
+    topic.locator(".pr-clear").click()
+    expect(student.locator(".pr-stuck h3")).to_have_text("✓ הבנתם את כל הנושאים שסימנתם" if hebrew else "✓ You understood every topic you marked")
+    student.click(".topic-done summary")
+    student.click(".topic-done .topic button:has-text('%s')" % ("עוד לא הבנתי" if hebrew else "Not clear yet"))
+    expect(student.locator(".topic-list > .topic .pr-clear")).to_be_visible()
+    assert sideways(student) <= 0
     lecturer = classroom.lecturer
     open_lecture(lecturer, classroom.id)
     assert lecturer.is_hidden("#my-marks")

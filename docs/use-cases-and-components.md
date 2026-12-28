@@ -180,9 +180,9 @@ flowchart LR
 ### UC-10: Practise
 **Actors:** student, Gemini (optional)
 
-1. The student opens **Practice**, in the course or in the bar of a lecture, and answers the questions of the course.
-2. The student asks for new questions: from which lectures or assignments, and of which kind.
-3. The answer fits the question: choose, a code window, or text with a photo of the notebook or a screenshot.
+1. The student opens **Practice** in the page of the course. The topics that were not clear come first: practise one, or mark it as understood.
+2. The student asks for new questions: from which lectures or assignments, and of which kind. The page shows that they are being written, and marks them when they come.
+3. The answer fits the question: choose, a code window, or text with a photo of the notebook or a screenshot. Whoever is stuck asks for a hint, up to three times.
 4. The page says right, partly or wrong, explains, and links to the slide.
 5. For anything else the student opens **Chat with the AI**, writes a question or presses a ready one, and continues with more questions.
 
@@ -247,6 +247,7 @@ flowchart TB
         LIVEJS["Live lecture: live.js, discussion.js"]
         PREP["Before class: drafts.js"]
         TOUR["Quick tour: tour/welcome.js, and sample.js, stops.js and guide.js inside its frame"]
+        AREAS["Help of every area: help/areas.js, help/area-help.js"]
         LOOP["After class: after-class.js, unclear.js, stuck.js, practice.js, practice-chat.js"]
         PROJ["Projector: projector.js"]
         ADMINJS["Admin portal: admin.html, js/admin/"]

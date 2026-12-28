@@ -99,6 +99,7 @@ document.addEventListener('keydown', event => {
 });
 function closeWindows() {
   if (answerSure) return answerSure(false);  // only the question that stands on top
+  SCAreaHelp.close();
   closeCourseMenu();
   closeAsk();
   closeJoinCourseDialog();

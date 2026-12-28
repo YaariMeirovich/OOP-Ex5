@@ -124,7 +124,7 @@ def test_everything_can_be_tried(people, traffic):
     frame.click(NEXT)
     at_stop(frame, 6)
     expect(frame.locator("#practice .pr-card")).to_be_visible()
-    frame.click("#tab-work")
+    frame.click("#course-tabs [data-go=work]")
     expect(frame.locator("#assignments-list .course-assignment-tile")).to_be_visible()
     # Back works from every stop, and the lecture is live again.
     for number in range(5, 0, -1):

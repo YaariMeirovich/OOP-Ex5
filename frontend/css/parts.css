@@ -34,8 +34,6 @@
 .cl-actions { display: flex; flex-wrap: wrap; gap: 10px; }
 .cl-actions .field-control { flex: 1 1 260px; min-width: 0; width: auto; margin: 0; text-overflow: ellipsis; }
 
-/* ---- Practice and assignments inside a lecture: the card is already there ---- */
-.session-extra-card > :is(#practice, #course-assignments) { margin: 0; padding: 0; border: 0; background: none; box-shadow: none; }
 
 /* ---- Practice: one question ---- */
 .pr-body, .cp { display: grid; gap: 18px; }
@@ -93,7 +91,10 @@
 .pr-step.right { background: var(--p-good); color: var(--p-good-ink); }
 .pr-step:is(.partly, .wrong) { background: var(--p-wait); color: var(--p-wait-ink); }
 .pr-step[aria-current] { background: var(--p-main); color: var(--p-on-main); }
+.pr-step.is-new { position: relative; box-shadow: inset 0 0 0 2px var(--p-main); }
+.pr-step.is-new::after { content: ""; position: absolute; top: 0; inset-inline-end: 0; width: 12px; height: 12px; border: 2px solid var(--p-page); border-radius: 50%; background: var(--p-main); }
 .pr-card, .pr-answer, .pr-result { display: grid; gap: 14px; min-width: 0; }
+.pr-card { padding: 24px; border-radius: var(--p-round); background: var(--p-page); box-shadow: 0 0 0 1px var(--p-line); }
 .pr-from { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 14px; color: var(--p-quiet); font-size: 15px; }
 .pr-card h3 { font: 400 26px/1.28 var(--p-title); white-space: pre-wrap; overflow-wrap: anywhere; }
 .pr-card h3:focus, .pr-result:focus { outline: 0; }
@@ -138,15 +139,46 @@
 .pr-missing { color: var(--p-bad-ink); font-weight: 600; }
 
 /* ---- The slides I marked: after class, and at the top of the practice ---- */
-.my-marks:not(.hidden), .pr-stuck { display: grid; justify-items: start; gap: 14px; }
-.pr-stuck { padding: 20px 22px 22px; border-radius: var(--p-round); background: var(--p-wait); }
-.pr-stuck h3, .my-marks h2 { font: 400 22px/1.25 var(--p-title); }
+.my-marks:not(.hidden) { display: grid; justify-items: start; gap: 14px; }
+.my-marks h2 { font: 400 22px/1.25 var(--p-title); }
+.pr-stuck, .pr-questions { display: grid; gap: 16px; min-width: 0; }
+.pr-stuck { margin-bottom: 14px; }
+.pr-stuck.all-clear { padding: 16px 20px; border-radius: var(--p-round); background: var(--p-good); color: var(--p-good-ink); }
+.pr-stuck h3, .pr-head h3 { font: 400 24px/1.25 var(--p-title); }
+.pr-stuck.all-clear h3 { font-size: 20px; }
+.pr-stuck h3:focus { outline: 0; }
+.pr-count { margin-top: 2px; color: var(--p-quiet); font-size: 16px; }
+.topic-list { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.topic { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 14px 24px; padding: 18px 20px; border-radius: var(--p-round); border-inline-start: 6px solid var(--p-wait); background: var(--p-page); color: var(--p-ink); box-shadow: 0 0 0 1px var(--p-line); }
+.topic-done .topic { border-inline-start-color: var(--p-good); }
+.topic-words { display: grid; flex: 1 1 280px; gap: 4px; min-width: 0; }
+.topic-words h4 { margin: 0; font-size: 18px; overflow-wrap: anywhere; }
+.topic-note { margin: 0; color: var(--p-quiet); overflow-wrap: anywhere; }
+.topic-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.topic-done > summary { width: fit-content; min-height: 44px; padding: 10px 0; font-weight: 600; cursor: pointer; }
+.pr-clear.btn { background: var(--p-good); color: var(--p-good-ink); }
+.pr-clear.btn:hover { box-shadow: inset 0 0 0 2px currentColor; background: var(--p-good); }
+.pr-hints { display: grid; justify-items: start; gap: 10px; }
+.pr-ask-hint.btn { background: var(--p-wait); color: var(--p-wait-ink); white-space: normal; }
+.pr-ask-hint.btn:hover { background: var(--p-wait); box-shadow: inset 0 0 0 2px currentColor; }
+.pr-ask-hint::before { content: ""; width: 20px; height: 20px; background: currentColor; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 18h6M10 21.500h4M8.500 14.500A6.500 6.500 0 1 1 15.500 14.500c-.7.6-1 1.200-1 2v1.500h-5V16.500c0-.8-.3-1.400-1-2z'/%3E%3C/svg%3E") center / contain no-repeat; }
+.pr-hint { width: 100%; padding: 14px 18px; border-radius: var(--p-round); background: var(--p-wait); color: var(--p-ink); }
+.pr-hint:focus { outline: 0; }
+.pr-hint strong { color: var(--p-wait-ink); }
+.pr-hint p { margin: 2px 0 0; max-width: 70ch; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 17px; }
+.pr-head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px 20px; }
+.pr-new > h4 { flex: 1 0 100%; margin: 0; font-size: 18px; }
+.pr-writing, .pr-arrived { display: flex; align-items: center; flex-wrap: wrap; gap: 12px 18px; padding: 16px 20px; border-radius: var(--p-round); }
+.pr-writing { background: var(--p-soft); box-shadow: inset 0 0 0 2px var(--p-main); }
+.pr-writing > div { flex: 1 1 200px; }
+.pr-writing strong, .pr-arrived strong { font-size: 18px; }
+.pr-writing p { margin: 2px 0 0; }
+.pr-writing.failed { background: var(--p-bad); box-shadow: none; color: var(--p-bad-ink); }
+.pr-arrived { justify-content: space-between; background: var(--p-good); color: var(--p-good-ink); }
 .stuck-list { display: grid; gap: 8px; width: 100%; margin: 0; padding: 0; list-style: none; }
 .stuck-slide { display: flex; flex-wrap: wrap; gap: 2px 14px; width: 100%; min-height: 48px; padding: 12px 18px; border: 0; border-radius: var(--p-round); background: var(--p-page); color: var(--p-ink); font: inherit; text-align: start; overflow-wrap: anywhere; }
 .my-marks { padding: 18px 24px; }
 html:not(.studio) .my-marks { margin-top: 18px; }
-.stuck-lecture { width: 100%; }
-.stuck-lecture summary { width: fit-content; min-height: 44px; padding: 10px 0; font-weight: 600; cursor: pointer; }
 .my-marks .stuck-slide { background: var(--p-soft); }
 .stuck-slide:hover { box-shadow: inset 0 0 0 2px var(--p-main); }
 .stuck-note { margin: 6px 18px 4px; color: var(--p-quiet); overflow-wrap: anywhere; }
@@ -346,6 +378,10 @@ html:not(.studio) {
 @media (max-width: 640px) {
   .pr-card h3, .chat-welcome h3 { font-size: 22px; }
   .pr-part { padding: 10px 12px; }
+  .pr-card { padding: 18px 16px; }
+  .topic { padding: 16px; }
+  .topic-actions, .pr-head .btn, .pr-arrived .btn, .pr-writing .btn { width: 100%; }
+  .topic-actions .btn { flex: 1; }
   .pr-part strong { font-size: 16px; }
   .pr-part span { font-size: 14px; }
   .chat-words { padding: 12px 15px; }

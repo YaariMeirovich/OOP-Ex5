@@ -75,7 +75,6 @@ html:has(.ls-vote-bar:not(.hidden)) #app-toast { bottom: 92px; }
 .session-tabs button:focus-visible { outline-offset: -4px; }
 #tab-unclear { --sign: var(--i-lost); } #tab-attendance { --sign: var(--i-qr); }
 #tab-forum { --sign: var(--i-question); } #tab-polls { --sign: var(--i-poll); } #tab-summary { --sign: var(--i-summary); }
-#tab-practice { --sign: var(--i-practice); } #tab-work { --sign: var(--i-work); }
 .tab-badge { position: absolute; top: 5px; inset-inline-start: calc(50% + 6px); }
 
 .ax-card > summary::after { content: ""; flex: none; width: 24px; height: 24px; margin-inline-start: auto; background: var(--ultra); mask: var(--i-down) center / contain; }

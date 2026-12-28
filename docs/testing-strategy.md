@@ -38,6 +38,7 @@ python manage.py load-test
 | Questions, polls | Slide of a question, "Got it", "Me too", two rounds, results only after a vote | [test_discussion.py](../tests/test_discussion.py) |
 | Lecture in preparation | Hidden from students, start, a poll that waits, changes, deleting | [test_drafts.py](../tests/test_drafts.py), [browser](../tests/browser/test_drafts.py) |
 | Quick tour | Every stop in both languages and at several window sizes, for a student and for a lecturer, trying, Back, leaving in four ways, another person, no request to the server | [test_tour.py](../tests/test_tour.py), [browser](../tests/browser/test_tour.py) |
+| Help of every area | Every **?** for a student and for a lecturer, computer and phone, the whole example, no request to the server, Escape and Back, Hebrew for every text | [browser](../tests/browser/test_area_help.py) |
 | Bar on top | The account card, small covers in the list of courses, nothing overlaps at nine widths, both languages, lecturer and student | [browser](../tests/browser/test_top_bar.py) |
 | Slides, Zoom | Real PDF, bad files, signature, repeated event. A real PPTX when LibreOffice is installed | [test_media.py](../tests/test_media.py), [test_pptx_real.py](../tests/test_pptx_real.py) |
 | Summaries | Job stages, limits, the lecturer's text is not overwritten | [test_summaries.py](../tests/test_summaries.py) |
@@ -47,6 +48,7 @@ python manage.py load-test
 | Home, late, no phone | Wrong numbers, decisions, comparison with the headcount, corrections after the approval, both Excel files | [test_exceptions.py](../tests/test_exceptions.py), [browser](../tests/browser/test_connected.py) |
 | What was not understood | Marks and notes without names, order, the report, bad AI answers | [test_unclear.py](../tests/test_unclear.py), [browser](../tests/browser/test_course_tools.py) |
 | Practice | Each kind of answer, private questions, solutions that wait, slides that were not shown | [test_practice.py](../tests/test_practice.py), [browser](../tests/browser/test_course_tools.py) |
+| Topics, new questions and hints | Marking a topic as understood and back, what the page says while questions are written, a failure, hints step by step | [test_practice.py](../tests/test_practice.py), [browser](../tests/browser/test_practice_topics.py) |
 | Chat with the AI | What Gemini receives, private messages, limits, a failure, the backup model, another student on the same computer | [test_tutor.py](../tests/test_tutor.py), [browser](../tests/browser/test_practice_chat.py) |
 | Course page | With and without a key, a scanned PDF, publishing, permissions | [test_course_page.py](../tests/test_course_page.py), [browser](../tests/browser/test_course_tools.py) |
 | Look | Switch between the three looks while the server runs, data stays | [test_theme.py](../tests/test_theme.py), `test_look_switches_while_the_lecture_runs` |
@@ -145,6 +147,7 @@ The scores did not simply rise, because every round looked at other pages. The d
 |---|---|
 | Unit and API tests | 719 passed on 27 December on Linux with Python 3.14. 616 of them are from before the admin portal, and none was weakened. The one test that needs LibreOffice runs only where it is installed |
 | Chat with the AI | 28 December, on Linux with Python 3.13: 729 of 729 API tests, and 202 of 202 browser tests in the light look |
+| Topics, new questions and hints | 28 December, on Linux with Python 3.13: 736 of 736 API tests, and 212 of 212 browser tests in the light look |
 | Browser tests | 27 December: 198 of 198 passed in the light and the future look, and 197 of 198 in the classic look. `test_after_class_the_desk_opens_at_its_top` sometimes ends a few pixels from the top of the page. It fails now and then in the version before the admin portal too, and we did not repair it yet |
 | Admin portal with a real code on the live site | **Not done yet.** The mail service in the tests is simulated, and all the people are invented. The [checklist](admin-guide.md#check-by-hand-after-a-deployment) is for the first real sign-in |
 | Private routes checked for permissions | Found automatically, so a new route cannot be forgotten |

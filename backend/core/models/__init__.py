@@ -7,11 +7,11 @@ from backend.core.models.courses import Course, StudentCourse, JoinRequest, Cour
 from backend.core.models.drafts import LectureDraft, DraftPoll
 from backend.core.models.homework import Assignment, Submission
 from backend.core.models.institutions import Institution, ManagedAccount, AdminSession, AdminAction
-from backend.core.models.learning import SlideFlag, UnclearReport, CoursePage
+from backend.core.models.learning import SlideFlag, UnderstoodSlide, UnclearReport, CoursePage
 from backend.core.models.lectures import Session, AttendanceRecord, ClassList, AttendanceException
 from backend.core.models.polls import Poll, PollVote, PollComment
 from backend.core.models.practice import (PracticeQuestion, ChoiceQuestion, CodeQuestion, TextQuestion, MathQuestion,
-                                          PracticeAnswer, TutorMessage)
+                                          PracticeAnswer, PracticeHint, TutorMessage)
 from backend.core.models.questions import ForumPost, ForumReply, QuestionSupport
 
 __all__ = ["Base", "utcnow",
@@ -20,8 +20,8 @@ __all__ = ["Base", "utcnow",
            "Course", "StudentCourse", "JoinRequest", "CourseInvite", "CourseLink", "Notification",
            "LectureDraft", "DraftPoll",
            "Assignment", "Submission",
-           "SlideFlag", "UnclearReport", "CoursePage",
-           "PracticeQuestion", "ChoiceQuestion", "CodeQuestion", "TextQuestion", "MathQuestion", "PracticeAnswer", "TutorMessage",
+           "SlideFlag", "UnderstoodSlide", "UnclearReport", "CoursePage",
+           "PracticeQuestion", "ChoiceQuestion", "CodeQuestion", "TextQuestion", "MathQuestion", "PracticeAnswer", "PracticeHint", "TutorMessage",
            "Session", "AttendanceRecord", "ClassList", "AttendanceException",
            "Poll", "PollVote", "PollComment",
            "ForumPost", "ForumReply", "QuestionSupport"]

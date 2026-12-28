@@ -247,7 +247,7 @@ async function refreshCurrentView(manual = false) {
     ]);
     else if (atSession) await Promise.all([
       refreshSessionStatus(), loadSessionForum(), loadSessionPolls(),
-      currentUser.role === 'lecturer' ? loadLecturerLiveState() : activeSessionTab() === 'work' ? loadAssignmentsForCourse() : null
+      currentUser.role === 'lecturer' ? loadLecturerLiveState() : null
     ]);
     else if (!byId('assignment-view-section').classList.contains('hidden')) {
       if (!(await verifyCurrentAssignmentExists())) return;

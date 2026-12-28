@@ -294,7 +294,7 @@ window.SCLive = (() => {
     }
     const head = makeNode('div', 'ls-head');
     const actions = makeNode('div', 'ls-actions');
-    head.append(makeNode('h2', '', 'Slides'), actions);
+    head.append(makeNode('h2', '', 'Slides'), ...(slides && staff() ? [SCAreaHelp.button('slides')] : []), actions);
     if (slides && staff()) actions.append(replaceButton());
     made.zoom = makeNode('span', 'ls-zoom');
     actions.appendChild(made.zoom);
@@ -313,7 +313,7 @@ window.SCLive = (() => {
       made.next = iconButton('btn btn-quiet', 'next', 'Next', () => step(1), true);
       // During class only the lecturer moves the slides.
       if (live && !staff()) { made.back = made.next = null; nav.append(made.position); } else nav.append(made.back, made.position, made.next);
-      if (!staff()) nav.append(fullButton(main));
+      if (!staff()) nav.append(fullButton(main), SCAreaHelp.button('slides'));  // a student has no title above the slide
       // The lecturer moves the slides all the time, so on a laptop the buttons stand above the slide, always in sight.
       main.append(...(live && staff() ? [nav, board] : [board, nav]));
       if (live && !staff()) main.append(voteStrip());

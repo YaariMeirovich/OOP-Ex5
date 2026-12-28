@@ -49,7 +49,7 @@ def test_only_the_lecturer_moves_the_slides(people, api, server, classroom):
     student = people(STUDENTS[0], phone=True)
     open_lecture(student, classroom.id)
     student.wait_for_function("SCLive.view().slide === 3")
-    assert student.locator(".ls-nav button:not(.ls-full)").count() == 0 and "3" in student.inner_text(".ls-position")
+    assert student.locator(".ls-nav button:not(.ls-full, .area-help)").count() == 0 and "3" in student.inner_text(".ls-position")
     student.keyboard.press("ArrowLeft")
     student.evaluate("SCLive.show(1)")
     student.wait_for_timeout(300)

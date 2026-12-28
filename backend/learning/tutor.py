@@ -23,8 +23,8 @@ QUESTIONS_PER_DAY = 60           # for one person
 MAX_KEPT, REMEMBERED = 100, 10   # messages: that stay on the page, and that Gemini reads again with a new question
 MAX_HOMEWORK, MAX_SLIDES = 6_000, 30_000
 MAX_ANSWER = 8_000
-SECONDS, BACKUP_SECONDS = 15, 30   # how long the main model may take, and then the backup
-QUICK = {"thinkingConfig": {"thinkingLevel": "low"}}  # a chat needs a quick answer more than a long thought
+SECONDS, BACKUP_SECONDS = 12, 30   # how long the main model may take, and then the backup
+QUICK = {"thinkingConfig": {"thinkingLevel": "minimal"}}  # what Google advises for a chat
 
 RULES = """You are a patient tutor in the practice zone of a university course. A student writes to you in a chat.
 - Answer in the language of the student's last message. In Hebrew, address the student in the plural (כתבו, נסו), never by gender, and call a slide שקופית.

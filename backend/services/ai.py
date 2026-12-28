@@ -82,7 +82,7 @@ def _call(model_name: str, body: dict, timeout: float) -> str:
         if not candidates:
             raise GeminiError(f"Gemini returned no answer ({(data.get('promptFeedback') or {}).get('blockReason', 'no answer')})")
         parts = (candidates[0].get("content") or {}).get("parts") or []
-        text = "\n".join(p["text"] for p in parts if p.get("text") and not p.get("thought")).strip()
+        text = "".join(p["text"] for p in parts if p.get("text") and not p.get("thought")).strip()
     except (ValueError, AttributeError, TypeError):
         raise GeminiError("Gemini returned an unreadable answer") from None
     if not text:

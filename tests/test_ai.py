@@ -149,3 +149,8 @@ def test_the_backup_model_may_take_longer(google):
     google.replies = [httpx.ReadTimeout("slow"), answer("ok")]
     ai.generate([], tries=1, timeout=15, backup_timeout=30)
     assert [call.extensions["timeout"]["read"] for call in google.calls] == [15, 30]
+
+
+def test_an_answer_in_pieces_is_joined_as_it_is(google):
+    google.replies = [httpx.Response(200, json={"candidates": [{"content": {"parts": [{"text": "a sta"}, {"text": "ck"}]}}]})]
+    assert ai.generate([]) == "a stack"

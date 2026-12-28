@@ -81,7 +81,7 @@ window.SCSample = (() => {
   const practice = () => {
     const chosen = answers.get(1);
     return {questions: [{id: 1, kind: 'choice', question: TEXT.practice, options: TEXT.choices, source: TEXT.lecture, session_id: LECTURE, slide: 2, by_ai: false, mine: false, solution: null,
-      answer: chosen === undefined ? null : {text: null, choice: chosen, result: chosen === 1 ? 'right' : 'wrong', feedback: null}, correct_option: chosen === 1 ? 1 : null}], sources: [], stuck: [], can_create: false, can_ask_ai: false};
+      answer: chosen === undefined ? null : {text: null, choice: chosen, result: chosen === 1 ? 'right' : 'wrong', feedback: null}, correct_option: chosen === 1 ? 1 : null, hints: []}], sources: [], stuck: [], understood: [], can_create: false, can_ask_ai: false};
   };
   const mine = () => [...marks].map(([number, note]) => ({slide: number, title: TEXT.slides[number - 1][0], note}));
 

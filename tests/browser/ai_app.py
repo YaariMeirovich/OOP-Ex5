@@ -1,4 +1,4 @@
-"""The real server with a stand-in for Google, for test_practice_chat.py. The first model is always busy, so its backup answers."""
+"""The real server with a stand-in for Google, for test_practice_chat.py and test_practice_topics.py. The first model is always busy, so its backup answers."""
 import json
 import os
 from pathlib import Path
@@ -10,6 +10,9 @@ from backend.services import ai
 
 __all__ = ["app"]
 FOLDER = Path(os.environ["SMARTCLASS_DATA_DIR"])
+HINT = "נסו לחשוב איזה פריט נמצא למעלה."
+QUESTIONS = {"questions": [{"kind": "choice", "question": f"New question {number}", "options": ["yes", "no"], "correct_option": 0,
+                            "solution": "Because", "lecture": 1, "slide": 2} for number in (1, 2, 3)]}
 ANSWER = """המחסנית `stack` עובדת כמו ערימת צלחות: **האחרון שנכנס יוצא ראשון**.
 
 ```python
@@ -41,7 +44,9 @@ class Google:
             if not (FOLDER / "slow.txt").exists():
                 break
             ai.time.sleep(0.1)
-        return httpx.Response(200, json={"candidates": [{"content": {"parts": [{"text": ANSWER}]}}]}, request=request)
+        asked = json["contents"][-1]["parts"][0]["text"]
+        text = dump(QUESTIONS) if "practice questions for a university" in asked else HINT if "asks for a hint" in asked else ANSWER
+        return httpx.Response(200, json={"candidates": [{"content": {"parts": [{"text": text}]}}]}, request=request)
 
 
 dump = json.dumps

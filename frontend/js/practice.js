@@ -4,15 +4,15 @@
    A kind is one class below, like the classes of the server (core/models/practice.py). The rest of the file treats them all the same. */
 const PRACTICE_DRAFTS = 'smartclass-practice';
 (function () {
-  const box = byId('practice'), body = makeNode('div', 'pr-body');
-  const heading = makeNode('h2', '', 'Practice zone'), add = makeButton('btn btn-quiet btn-sm hidden', 'New questions', () => { creating = !creating; draw(); });
+  const box = byId('practice'), body = makeNode('div', 'pr-body'), heading = makeNode('h2', '', 'Practice zone');
   const newChat = makeButton('btn btn-quiet btn-sm hidden', 'New chat', () => chat.startAgain());
   const top = makeNode('div', 'panel-top');
   heading.id = 'practice-heading';
-  top.append(heading, add, newChat);
+  top.append(heading, newChat);
 
   const RESULTS = {right: '✓ Right', partly: 'Partly right', wrong: 'Not yet'};
   let data = null, course = null, current = null, creating = false, busy = false, again = null;
+  let writing = null, arrived = new Set(), allTopics = false;  // what the AI writes now, the questions that just came, and whether every topic is shown
   const drafts = new Map(), pictures = new Map();  // answers that were typed or chosen, and not sent
   let owner = null;                                // whose answers these are
 
@@ -41,7 +41,6 @@ const PRACTICE_DRAFTS = 'smartclass-practice';
     choice.querySelectorAll('button').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.part === part)));
     body.classList.toggle('hidden', asking);
     chat.node.classList.toggle('hidden', !asking);
-    add.classList.toggle('hidden', asking || !data?.can_create || !data.sources.length);
     newChat.classList.toggle('hidden', !asking || !chat.started);
   }
   showParts();
@@ -69,7 +68,7 @@ const PRACTICE_DRAFTS = 'smartclass-practice';
   async function load() {
     if (!currentCourseId || currentUser?.role !== 'student') return;
     openDrafts();
-    if (course !== currentCourseId) { course = currentCourseId; data = null; current = null; creating = false; again = null; body.replaceChildren(); chat.forget(); }
+    if (course !== currentCourseId) { course = currentCourseId; data = null; current = null; creating = false; again = null; writing = null; arrived = new Set(); allTopics = false; body.replaceChildren(); chat.forget(); }
     const wanted = course;
     try {
       const fresh = await api(path());
@@ -86,61 +85,162 @@ const PRACTICE_DRAFTS = 'smartclass-practice';
     if (!data) return;
     const list = data.questions;
     showParts();
-    add.setAttribute('aria-expanded', String(creating));
     if (!list.some(question => question.id === current)) {
       const started = list.find(question => drafts.get(question.id)?.trim());
       current = (started || list.find(question => !solved(question)) || list[0])?.id ?? null;
       if (started?.answer) again = current;
     }
-    const parts = [];
-    if (creating) parts.push(newForm());
-    else if (data.stuck.length) parts.push(stuckBox());
-    if (!list.length && !creating) parts.push(...(data.stuck.length && data.can_create ? [] : [empty()]));
-    else if (list.length) parts.push(steps(list), card(list.find(question => question.id === current)));
-    body.replaceChildren(...parts);
+    const field = document.activeElement?.closest?.('.pr-answer textarea'), at = field && [field.selectionStart, field.selectionEnd];
+    const parts = topics();
+    const questions = makeNode('section', 'pr-questions');
+    questions.append(questionsHead(list));
+    if (creating) questions.append(newForm());
+    if (writing) questions.append(writingNote());
+    if (list.length) questions.append(...arrivedNote(list), steps(list), card(list.find(question => question.id === current)));
+    else if (!creating && !writing) questions.append(empty());
+    body.replaceChildren(...parts, questions);
+    // New questions can come while somebody writes an answer: the cursor stays where it was.
+    const same = field && body.querySelector('.pr-answer textarea');
+    if (same && same.value === field.value) { same.focus({preventScroll: true}); same.setSelectionRange(...at); }
+  }
+
+  function questionsHead(list) {
+    const head = makeNode('div', 'pr-head'), done = list.filter(solved).length, words = makeNode('div');
+    words.append(makeNode('h3', '', 'Practice questions'));
+    if (list.length) words.append(makeNode('p', 'pr-count', `Solved ${done} of ${list.length}`));
+    head.append(words);
+    // The button stands right above the place where the form opens, and it shows that the form is open.
+    if (data.can_create && data.sources.length && list.length) {
+      const add = makeButton(`btn pr-add ${creating ? 'btn-quiet' : 'btn-ink'}`, creating ? 'Close' : 'New questions', () => openForm(!creating));
+      add.setAttribute('aria-expanded', String(creating));
+      add.disabled = Boolean(writing);
+      head.append(add);
+    }
+    return head;
+  }
+  function openForm(open) {
+    creating = open;
+    draw();
+    if (!open) return focusIfLost(body.querySelector('.pr-add'));
+    body.querySelector('.pr-new').scrollIntoView({block: 'nearest', behavior: 'instant'});
+    byId('practice-source').focus({preventScroll: true});
   }
 
   function empty() {
     const note = makeNode('div', 'pr-empty');
     if (data.can_create && data.sources.length) {
       note.append(makeNode('p', '', 'The AI writes practice questions for you, from the slides and the assignments of this course.'),
-        makeButton('btn btn-ink', 'Write questions for me', () => { creating = true; draw(); }));
+        makeButton('btn btn-ink', 'Write questions for me', () => openForm(true)));
     } else note.append(makeNode('p', 'course-empty', data.can_create ? 'After the lecturer publishes slides or an assignment, you can create practice questions here.'
       : 'Practice questions are written by AI, which is not available right now.'));
     return note;
   }
 
   /* ---- Where I got stuck ---- */
-  function stuckBox() {
-    const box = makeNode('section', 'pr-stuck'), count = data.stuck.reduce((sum, lecture) => sum + lecture.slides.length, 0);
-    box.append(makeNode('h3', '', 'Topics you marked as not understood'));
-    // The newest lecture is open, and the ones before it open with a press on their name.
-    data.stuck.forEach(({session_id, title, slides}, index) => {
-      const lecture = makeNode('details', 'stuck-lecture');
-      lecture.open = index === 0;
-      lecture.append((/^Lecture #\d+$/.test(title) ? makeNode : userText)('summary', '', title), stuckTopics(slides.map(slide => ({...slide, session_id}))));
-      box.append(lecture);
-    });
-    if (data.can_create) box.append(makeButton('btn btn-ink', count === 1 ? 'Practice this topic' : 'Practice these topics', () => practiceStuck(box)));
-    return box;
+  // One card for each slide that I marked: practice it, or say that it is clear by now. What I understood waits closed below.
+  const slidesOf = lectures => lectures.flatMap(({slides, ...lecture}) => slides.map(slide => ({...slide, session_id: lecture.session_id, lecture: lecture.title})));
+  const FIRST = 3;
+  function topics() {
+    const open = slidesOf(data.stuck), clear = slidesOf(data.understood);
+    if (!open.length && !clear.length) return [];
+    const box = makeNode('section', `pr-stuck${open.length ? '' : ' all-clear'}`), head = makeNode('div');
+    head.append(makeNode('h3', '', open.length ? 'What I still do not understand' : '✓ You understood every topic you marked'));
+    if (clear.length && open.length) head.append(makeNode('p', 'pr-count', `Understood ${clear.length} of ${open.length + clear.length}`));
+    box.append(head);
+    if (open.length) {
+      const list = makeNode('ul', 'topic-list');
+      list.append(...(allTopics ? open : open.slice(0, FIRST)).map(topic => topicCard(topic, false)));
+      box.append(list);
+      if (open.length > FIRST && !allTopics) box.append(makeButton('btn btn-quiet', `Show ${open.length - FIRST} more`, () => { allTopics = true; draw(); }));
+    }
+    if (clear.length) {
+      const done = makeNode('details', 'topic-done'), list = makeNode('ul', 'topic-list');
+      done.open = showClear;
+      done.addEventListener('toggle', () => { showClear = done.open; });
+      list.append(...clear.map(topic => topicCard(topic, true)));
+      done.append(makeNode('summary', '', `Topics I understood (${clear.length})`), list);
+      box.append(done);
+    }
+    return [box];
   }
-  // Questions only from the slides I marked: of one lecture, or of all of them.
-  async function practiceStuck(box, sessionId = null) {
-    const button = box.querySelector('.btn-ink'), before = button.textContent;
-    const made = work(box, () => api(path(), {method: 'POST', json: {source: 'stuck', source_id: sessionId, kind: 'any', count: 3}}));
-    button.textContent = 'The AI is writing…';
-    if (!receive(await made)) button.textContent = before;
+  let showClear = false;
+  function topicCard(topic, clear) {
+    const {slide, title, note, lecture, session_id} = topic, item = makeNode('li', 'topic'), words = makeNode('div', 'topic-words'), from = makeNode('p', 'pr-from');
+    words.append(title ? userText('h4', '', title) : makeNode('h4', '', `Slide ${slide}`));
+    from.append((/^Lecture #\d+$/.test(lecture) ? makeNode : userText)('span', '', lecture), slideLink(session_id, slide));
+    words.append(from);
+    if (note && !clear) words.append(userText('p', 'topic-note', note));
+    const actions = makeNode('div', 'topic-actions');
+    if (clear) actions.append(makeButton('btn btn-quiet btn-sm', 'Not clear yet', () => mark(item, topic, false)));
+    else {
+      if (data.can_create) {
+        const practice = makeButton('btn btn-ink', 'Practice this slide', () => write({source: 'stuck', source_id: session_id, slide}));
+        practice.disabled = Boolean(writing);
+        actions.append(practice);
+      }
+      actions.append(understoodButton(item, topic));
+    }
+    item.append(words, actions);
+    return item;
   }
-  // New questions arrived: the first of them comes to the screen.
-  function receive(fresh) {
-    if (!fresh) return false;
-    const before = new Set(data?.questions.map(question => question.id));
+  const understoodButton = (node, topic) => makeButton('btn pr-clear', '✓ I understand it', () => mark(node, topic, true));
+  async function mark(node, {session_id, slide}, understood) {
+    const fresh = await work(node, () => api(`${path()}/topics`, {method: 'PUT', json: {session_id, slide, understood}}));
+    if (!fresh) return;
     data = fresh;
-    creating = false;
-    current = data.questions.find(question => !before.has(question.id))?.id ?? current;
     draw();
-    focusIfLost(body.querySelector('.pr-card h3'));
-    return true;
+    showToast(understood ? '✓ Marked as understood' : 'The topic is back in the list');
+    focusIfLost(body.querySelector('.pr-stuck h3'));
+  }
+  const slideLink = (session, slide) => makeButton('link-btn', `Slide ${slide}`, async () => {
+    try { await openLecture(session); SCLive.show(slide); } catch (error) { showToast(error.message, true); }
+  });
+
+  /* ---- The AI writes new questions ---- */
+  // It takes a while, so the page says what happens now, what came, and what went wrong. Meanwhile the other questions can be answered.
+  async function write(wanted) {
+    if (writing && !writing.problem) return;
+    const from = course, job = writing = {wanted};
+    creating = false;
+    draw();
+    body.querySelector('.pr-writing').scrollIntoView({block: 'nearest', behavior: 'instant'});
+    let fresh = null;
+    try { fresh = await api(path(), {method: 'POST', json: {kind: 'any', count: 3, ...wanted}}); } catch (error) { job.problem = error.message; }
+    if (from !== course || writing !== job || !data) return;  // another course, or another person
+    if (fresh) {
+      const before = new Set(data.questions.map(question => question.id)), answering = drafts.get(current)?.trim() || pictures.has(current);
+      writing = null;
+      data = fresh;
+      arrived = new Set(data.questions.filter(question => !before.has(question.id)).map(question => question.id));
+      if (!answering) { current = [...arrived][0] ?? current; again = null; }
+    }
+    draw();
+    if (!body.checkVisibility()) showToast(fresh ? '✓ New questions are ready' : job.problem, !fresh);
+    else if (fresh) { body.querySelector('.pr-arrived')?.scrollIntoView({block: 'nearest', behavior: 'instant'}); focusIfLost(body.querySelector('.pr-card h3')); }
+  }
+  function writingNote() {
+    const note = makeNode('div', `pr-writing${writing.problem ? ' failed' : ''}`), words = makeNode('div');
+    note.setAttribute('role', writing.problem ? 'alert' : 'status');
+    if (writing.problem) {
+      words.append(makeNode('strong', '', 'The new questions were not written'), makeNode('p', '', writing.problem));
+      note.append(words, makeButton('btn btn-ink', 'Try again', () => write(writing.wanted)));
+      return note;
+    }
+    const dots = makeNode('span', 'chat-dots');
+    dots.setAttribute('aria-hidden', 'true');
+    dots.append(makeNode('i'), makeNode('i'), makeNode('i'));
+    words.append(makeNode('strong', '', 'The AI is writing 3 new questions'), makeNode('p', '', 'It can take up to a minute. They will appear here.'));
+    note.append(dots, words);
+    return note;
+  }
+  function arrivedNote(list) {
+    const waiting = list.filter(question => arrived.has(question.id) && !question.answer);
+    if (!waiting.length) return [];
+    const note = makeNode('div', 'pr-arrived');
+    note.setAttribute('role', 'status');
+    note.append(makeNode('strong', '', waiting.length === 1 ? '✓ A new question is ready' : `✓ ${waiting.length} new questions are ready`));
+    if (!arrived.has(current)) note.append(makeButton('btn btn-ink btn-sm', 'Go to the new questions', () => { current = waiting[0].id; again = null; draw(); body.querySelector('.pr-card h3').focus(); }));
+    return [note];
   }
 
   /* ---- New questions ---- */
@@ -156,16 +256,13 @@ const PRACTICE_DRAFTS = 'smartclass-practice';
     const option = (value, text, own) => { const node = own ? userText('option', '', text) : makeNode('option', '', text); node.value = value; return node; };
     const [from, source] = field('From', 'practice-source', [option('course:', 'The whole course'), ...data.sources.map(item => option(`${item.kind}:${item.id}`, item.title, true))]);
     const [type, kind] = field('Type', 'practice-kind', [option('any', 'Mixed'), ...Object.entries(KINDS).map(([value, {name}]) => option(value, name))]);
-    const make = makeNode('button', 'btn btn-ink', busy ? 'The AI is writing…' : 'Write 3 questions');
+    const make = makeNode('button', 'btn btn-ink', 'Write 3 questions');
     make.type = 'submit';
-    make.disabled = busy;
-    form.append(from, type, make, makeButton('link-btn', 'Cancel', () => { creating = false; draw(); }));
-    form.addEventListener('submit', async event => {
+    form.append(makeNode('h4', '', 'What should the new questions be about?'), from, type, make);
+    form.addEventListener('submit', event => {
       event.preventDefault();
       const [where, id] = source.value.split(':');
-      make.textContent = 'The AI is writing…';
-      const fresh = await work(form, () => api(path(), {method: 'POST', json: {source: where, source_id: id ? Number(id) : null, kind: kind.value, count: 3}}));
-      if (!receive(fresh)) make.textContent = 'Write 3 questions';
+      write({source: where, source_id: id ? Number(id) : null, kind: kind.value});
     });
     return form;
   }
@@ -191,8 +288,9 @@ const PRACTICE_DRAFTS = 'smartclass-practice';
     const bar = makeNode('nav', 'pr-steps');
     bar.setAttribute('aria-label', 'Practice questions');
     list.forEach((question, index) => {
-      const button = makeButton(`pr-step ${question.answer?.result || ''}`, String(index + 1), () => { current = question.id; again = null; draw(); });
-      button.setAttribute('aria-label', `Question ${index + 1}`);
+      const right = solved(question), fresh = arrived.has(question.id) && !question.answer;
+      const button = makeButton(`pr-step ${question.answer?.result || ''}${fresh ? ' is-new' : ''}`, right ? '✓' : String(index + 1), () => { current = question.id; again = null; draw(); });
+      button.setAttribute('aria-label', `Question ${index + 1}${right ? ', solved' : question.answer?.result ? ', not solved yet' : fresh ? ', new' : ''}`);
       if (question.id === current) button.setAttribute('aria-current', 'true');
       bar.append(button);
     });
@@ -208,13 +306,12 @@ const PRACTICE_DRAFTS = 'smartclass-practice';
     const node = makeNode('article', 'pr-card'), from = makeNode('p', 'pr-from');
     from.append(makeNode('span', '', KINDS[question.kind].name));
     if (question.source) from.append(userText('span', '', question.source));
-    if (question.slide && question.session_id) from.append(makeButton('link-btn', `Slide ${question.slide}`, async () => {
-      try { await openLecture(question.session_id); SCLive.show(question.slide); } catch (error) { showToast(error.message, true); }
-    }));
+    if (question.slide && question.session_id) from.append(slideLink(question.session_id, question.slide));
     const title = userText('h3', '', question.question);
     title.tabIndex = -1;
     node.append(from, title);
     const done = Boolean(question.answer) && again !== question.id;
+    if (!done) node.append(...hintBox(question));
     node.append(done ? result(question) : KINDS[question.kind].form(question));
     if (question.by_ai) node.append(makeNode('p', 'sc-hint', 'Written by AI. If something looks wrong, ask your lecturer.'));
     return node;
@@ -228,6 +325,37 @@ const PRACTICE_DRAFTS = 'smartclass-practice';
     pictures.delete(fresh.id);
     draw();
     focusIfLost(body.querySelector('.pr-result'));
+    if (fresh.slide && solved(fresh)) load().then(() => focusIfLost(body.querySelector('.pr-result')));  // its topic is understood now
+  }
+  /* ---- A hint for whoever is stuck ---- */
+  const MAX_HINTS = 3, hinting = new Set();
+  function hintBox(question) {
+    const {id, hints} = question, waits = hinting.has(id);
+    if (!hints.length && !data.can_create) return [];
+    const box = makeNode('div', 'pr-hints');
+    hints.forEach((text, index) => {
+      const hint = makeNode('div', 'pr-hint');
+      hint.append(makeNode('strong', '', `Hint ${index + 1}`), userText('p', '', text));
+      box.append(hint);
+    });
+    if (data.can_create && hints.length < MAX_HINTS) {
+      const ask = makeButton('btn pr-ask-hint', waits ? 'The AI is thinking of a hint…' : hints.length ? 'Another hint' : 'I am stuck, give me a hint', () => askHint(question));
+      ask.disabled = waits;
+      box.append(ask);
+    }
+    return [box];
+  }
+  async function askHint({id}) {
+    const from = course;
+    hinting.add(id);
+    draw();
+    let fresh = null;
+    try { fresh = await api(`/api/practice/${id}/hint`, {method: 'POST', json: {text: drafts.get(id) || ''}}); } catch (error) { showToast(error.message, true); }
+    hinting.delete(id);
+    if (from !== course || !data) return;
+    if (fresh) data.questions = data.questions.map(question => (question.id === id ? {...question, hints: fresh.hints} : question));
+    draw();
+    if (id === current && fresh) focusIfLost(body.querySelector('.pr-hint:last-of-type'));
   }
   const send = (node, question, where, options) => work(node, () => api(`/api/practice/${question.id}/${where}`, {method: 'POST', ...options})).then(show);
 
@@ -405,6 +533,9 @@ const PRACTICE_DRAFTS = 'smartclass-practice';
         if (!question.solution) actions.append(makeButton('btn btn-quiet', 'Show the solution', () => send(node, question, 'solution', {})));
       } else if (!left.length) node.append(makeNode('p', 'pr-ask', 'You solved all the questions.'));
     }
+    // The topic of this question is still in my list: I can say here that it is clear.
+    const topic = answer.result && slidesOf(data.stuck).find(({session_id, slide}) => session_id === question.session_id && slide === question.slide);
+    if (topic) actions.append(understoodButton(node, topic));
     if (question.mine) actions.append(makeButton('btn btn-quiet row-remove', 'Remove', () => remove(question, node)));
     node.append(actions);
     return node;
@@ -412,15 +543,14 @@ const PRACTICE_DRAFTS = 'smartclass-practice';
 
   // After class: "Practice these topics" beside the slides I marked (unclear.js) opens the practice and writes the questions.
   document.addEventListener('sc:practice-stuck', async ({detail}) => {
-    setSessionTab('practice');
     openPart('questions');
+    await openCourseView(currentCourseId, currentCourseTitle, currentCourseDescription);
+    showCourseTab('practice');
     await load();
-    const box = body.querySelector('.pr-stuck');
-    if (box?.querySelector('.btn-ink')) practiceStuck(box, detail.sessionId);
+    if (data?.can_create && data.stuck.some(lecture => lecture.session_id === detail.sessionId)) write({source: 'stuck', source_id: detail.sessionId});
   });
   // After signing out nothing of this student stays in the page.
   document.addEventListener('sc:leave', () => { if (!currentUser) { course = data = null; body.replaceChildren(); chat.forget(); } });
   document.addEventListener('sc:course', load);
-  document.addEventListener('sc:tab', ({detail}) => { if (detail.name === 'practice') load(); });
   document.addEventListener('sc:course-tab', ({detail}) => { if (detail.name === 'practice' && data) load(); });
 }());

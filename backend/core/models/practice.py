@@ -28,6 +28,7 @@ class PracticeQuestion(Base):
 
     course = relationship("Course", back_populates="practice_questions")
     answers = children("PracticeAnswer", "question_row")
+    hints = children("PracticeHint", "question_row")
     __mapper_args__ = {"polymorphic_on": kind}
 
     prompt_hint = ""        # how the kind is described to Gemini
@@ -107,6 +108,17 @@ class PracticeAnswer(Base):
     updated_at = Column(DateTime, nullable=False, default=utcnow)
 
     question_row = relationship("PracticeQuestion", back_populates="answers")
+
+
+class PracticeHint(Base):
+    """One hint that a student asked for. The next one of the same question goes a step further."""
+    __tablename__ = "practice_hints"
+    id = Column(Integer, primary_key=True)
+    question_id = Column(Integer, ForeignKey("practice_questions.id"), nullable=False, index=True)
+    student_email = Column(String(254), nullable=False)
+    text = Column(Text, nullable=False)
+
+    question_row = relationship("PracticeQuestion", back_populates="hints")
 
 
 class TutorMessage(Base):

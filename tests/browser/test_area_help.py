@@ -57,7 +57,7 @@ def test_every_part_of_a_lecture_explains_itself(people, api, classroom, phone):
             page.click(f"#tab-{tab}")
             read(page, tab)
     api(lecturer, "POST", f"/api/sessions/{classroom.id}/close", {"approve_mismatch": True})
-    for page, tabs in ((student, "summary forum polls practice work"), (lecturer, "unclear summary forum polls attendance")):
+    for page, tabs in ((student, "summary forum polls"), (lecturer, "unclear summary forum polls attendance")):
         expect(page.locator("#tab-summary")).to_be_visible()
         for tab in tabs.split():
             page.click(f"#tab-{tab}")

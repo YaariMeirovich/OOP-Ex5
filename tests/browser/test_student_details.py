@@ -333,7 +333,6 @@ def test_empty_places_say_what_will_come(people, api, server, classroom, student
     open_lecture(page, classroom.id)
     reads("#ai-summary-text", "#tab-summary")
     reads("#session-polls-list", "#tab-polls")
-    reads("#practice .course-empty", "#tab-practice")
     if not student:  # the buttons that the sentences name are on the page
         for button in ("#btn-create-poll", "#btn-create-assignment", "#summary-editor-box button[onclick^=save]"):
             name = page.locator(button).text_content().strip("＋ ")
@@ -353,7 +352,7 @@ def test_empty_places_say_what_will_come(people, api, server, classroom, student
 def test_practice_without_slides_says_when_it_opens(people, api):
     """With the AI connected, a student can ask for questions as soon as the course has something to read."""
     page = people("student@example.com", hebrew=True)
-    page.route("**/practice", lambda route: route.fulfill(json={"questions": [], "sources": [], "stuck": [], "can_create": True}))
+    page.route("**/practice", lambda route: route.fulfill(json={"questions": [], "sources": [], "stuck": [], "understood": [], "can_create": True}))
     page.evaluate("id => openCourseView(id)", COURSE)
     page.click('#course-tabs [data-go="practice"]')
     expect(page.locator("#practice .course-empty")).to_have_text("אחרי שהמרצה יפרסם מצגת או מטלה, תוכלו ליצור כאן שאלות תרגול.")

@@ -269,6 +269,12 @@ classDiagram
         +str feedback
         +datetime updated_at
     }
+    class PracticeHint {
+        +int id
+        +int question_id
+        +str student_email
+        +str text
+    }
     class TutorMessage {
         +int id
         +str course_id
@@ -302,6 +308,13 @@ classDiagram
     class CodeQuestion
     class TextQuestion
     class MathQuestion
+    class UnderstoodSlide {
+        +int id
+        +int session_id
+        +str student_email
+        +int slide
+        +bool understood
+    }
     class SlideFlag {
         +int id
         +int session_id
@@ -368,6 +381,7 @@ classDiagram
     Session "1" *-- "*" Poll : polls
     Session "1" *-- "*" ForumPost : forum_posts
     Session "1" *-- "*" SlideFlag : flags
+    Session "1" *-- "*" UnderstoodSlide : understood
     Session "1" *-- "0..1" UnclearReport : unclear_report
     Session "1" *-- "0..1" ClassList : class_list
     Session "1" *-- "*" AttendanceException : exceptions
@@ -377,6 +391,7 @@ classDiagram
     Poll "1" *-- "*" PollComment : comments
     Assignment "1" *-- "*" Submission : submissions
     PracticeQuestion "1" *-- "*" PracticeAnswer : answers
+    PracticeQuestion "1" *-- "*" PracticeHint : hints
     PracticeQuestion <|-- ChoiceQuestion
     PracticeQuestion <|-- CodeQuestion
     PracticeQuestion <|-- TextQuestion
@@ -405,6 +420,7 @@ A filled diamond means "belongs to and is deleted with". A plain arrow is an opt
 | `AttendanceRecord` | lecture, student | One check-in, even with two quick scans |
 | `PollVote` | poll, round, student, option | The first and second vote are separate |
 | `SlideFlag` | lecture, student, slide | "I'm lost" counts once, and the note can change |
+| `UnderstoodSlide` | lecture, student, slide | The last word of a student about a marked slide |
 | `PracticeAnswer` | question, student | The last answer of a student |
 | `CoursePage`, `UnclearReport` | course, lecture | One page for a course, and one report for a lecture |
 | `CourseInvite` | course, email | An email waits once for its first sign-in |
@@ -423,7 +439,7 @@ A filled diamond means "belongs to and is deleted with". A plain arrow is an opt
 | QR and attendance | `RotatingCode.at`, `RotatingCode.accepts`, `RoomCheck.status`, `Session.approve_attendance` |
 | Home, late, no phone | `exceptions.call_number`, `exceptions.receipt`, `exceptions.lecturer_view` |
 | What was not understood | `unclear.mark_slide`, `unclear.picture`, `unclear.write_report` |
-| Practice | `PracticeQuestion.of_kind`, `practice.stuck_slides`, `practice.practice`, `practice.shown`, `practice.sources`, `practice.question_view` |
+| Practice | `PracticeQuestion.of_kind`, `practice.stuck_slides`, `practice.mark_topic`, `practice.practice`, `practice.shown`, `practice.sources`, `practice.question_view` |
 | Chat with the AI | `tutor.background_of`, `tutor.ask_gemini`, `tutor.view` |
 | Course page | `page.sections_from`, `page.with_kinds`, `page.page_view` |
 | Photo estimate | `count.prepare`, `count.ask_gemini`, `count.summarize` |
@@ -713,6 +729,11 @@ sequenceDiagram
     G-->>P: Questions with solutions
     P->>DB: Private for this student
     P-->>S: Questions without solutions
+    opt Stuck
+        S->>P: Ask for a hint
+        P->>G: The question, its solution, and what the student wrote
+        G-->>P: One step in the right direction
+    end
     S->>P: Answer: choice, code, text or a picture
     alt Choice
         P->>P: Compare with the correct option

@@ -189,3 +189,51 @@ def test_a_question_is_read_as_the_class_of_its_kind(ready, db):
 
 def test_an_unknown_kind_is_refused(ready, student, gemini):
     assert student.post(HERE, json={"kind": "song"}).status_code == 422 and gemini.sent == []
+
+
+def topics(body):
+    return [[slide["slide"] for lecture in body[name] for slide in lecture["slides"]] for name in ("stuck", "understood")]
+
+
+def test_a_student_says_what_is_clear_by_now(ready, student, student2, lecturer, gemini, db):
+    db.query(models.SlideFlag).delete()
+    db.commit()
+    for slide in (2, 3):
+        mark(db, slide)
+    mark(db, 2, STUDENT2)
+    say = lambda client, slide, understood: client.put(f"{HERE}/topics", json={"session_id": 1, "slide": slide, "understood": understood})  # noqa: E731
+    assert topics(say(student, 2, True).json()) == [[3], [2]] and topics(student2.get(HERE).json()) == [[2], []]
+    assert topics(say(student, 2, False).json()) == [[2, 3], []]
+    assert say(student, 1, True).status_code == say(student2, 3, True).status_code == 404 and say(lecturer, 2, True).status_code == 403
+    before = lecturer.get("/api/sessions/1/unclear").json()["slides"]
+    # Questions about one topic only. A right answer closes it, also after "not clear yet", and the student may open it again.
+    gemini.reply = {"questions": [new(slide=2)]}
+    made = student.post(HERE, json={"source": "stuck", "source_id": 1, "slide": 2, "count": 1})
+    texts = json.loads(gemini.sent[0][0]["text"].split("MATERIAL:\n")[1])
+    assert [slide["slide"] for item in texts for slide in item["slides"]] == [2]
+    student.post(f"/api/practice/{made.json()['questions'][0]['id']}/answer", json={"option": 1})
+    assert topics(student.get(HERE).json()) == [[3], [2]]
+    assert topics(say(student, 2, False).json()) == [[2, 3], []]
+    say(student, 2, True)
+    assert student.post(HERE, json={"source": "stuck", "source_id": 1, "slide": 2, "count": 1}).status_code == 409
+    assert lecturer.get("/api/sessions/1/unclear").json()["slides"] == before  # the numbers of the lecturer stay
+
+
+def test_hints_go_step_by_step_without_the_solution(ready, student, student2, gemini):
+    questions = by_kind(student)
+    path = f"/api/practice/{questions['choice']['id']}/hint"
+    assert questions["choice"]["hints"] == []
+    for number in range(1, 4):
+        gemini.reply = f"Hint {number}"
+        seen = student.post(path, json={"text": "Noa Student: maybe the top?"}).json()
+        assert len(seen["hints"]) == number and seen["solution"] is None and seen["correct_option"] is None
+    assert student.post(path, json={}).status_code == 409 and len(gemini.sent) == 3
+    first, last = (gemini.sent[index][0]["text"] for index in (0, 2))
+    assert "Never write the answer" in first and "maybe the top?" in first and "Noa" not in first
+    assert "Hint 1" in last and "Hint 2" in last and "Hint 1" not in first
+    assert len(by_kind(student)["choice"]["hints"]) == 3 and by_kind(student2)["choice"]["hints"] == []
+
+
+def test_a_hint_needs_the_ai(ready, student, outsider):
+    path = f"/api/practice/{by_kind(student)['text']['id']}/hint"
+    assert student.post(path, json={}).json()["detail"]["code"] == "AI_NOT_CONFIGURED" and outsider.post(path, json={}).status_code == 403

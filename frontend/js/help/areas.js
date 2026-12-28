@@ -29,10 +29,10 @@ const AREA_HELP = (() => {
       example: [{parts: [['tile', 'Arrays and lists', 'Last week', 'Missed', 'wait']], press: 'Open the lecture'},
         {parts: [['tile', 'Arrays and lists', 'Slides, summary, questions and polls', 'Finished', 'good'], ['note', 'Everything is here, and you can catch up at your own pace.']]}]},
     practice: {title: 'Practice zone', about: 'A place to practice for yourself. It does not count for the grade.',
-      can: [['Practice questions', 'The AI writes them from the slides and the assignments of the course, and checks your answer.'], ['New questions', 'Choose a topic and a kind of question, and get 3 more.'],
-        ['Topics you marked', 'What you marked “I’m lost” in a lecture waits here for practice.'], ['Chat with the AI', 'Ask in your own words about anything that is not clear.']],
+      can: [['Practice questions', 'The AI writes them from the slides and the assignments of the course, and checks your answer. Stuck? Ask for a hint.'], ['New questions', 'Choose a topic and a kind of question. The page tells you when 3 new ones are ready.'],
+        ['What I still do not understand', 'What you marked “I’m lost” in a lecture waits here. Practice it, or press “✓ I understand it” when it is clear.'], ['Chat with the AI', 'Ask in your own words about anything that is not clear.']],
       example: [{parts: [['options', 'We put in 5 and then 7. What is on top?', ['5', '7'], 1]]},
-        {parts: [['options', 'We put in 5 and then 7. What is on top?', ['5', '7'], 1], ['note', '7 went in last, so it is on top. A question you solved gets a green number.']]}]},
+        {parts: [['options', 'We put in 5 and then 7. What is on top?', ['5', '7'], 1], ['note', '7 went in last, so it is on top. A question you solved gets a green ✓.']]}]},
     work: {title: 'Assignments', about: 'The homework of the course: what to do, until when, and what grade you got.',
       can: [['Read an assignment', 'Press it to see the instructions and the file.'], ['Hand it in', 'Add a file, a photo of your notebook or a screenshot.'],
         ['See the grade', 'It appears here with the feedback, after the lecturer approves it.']],
@@ -68,7 +68,7 @@ const AREA_HELP = (() => {
         ['Vote again', 'Sometimes you talk with a classmate and vote a second time.']],
       example: [{parts: [['options', poll.question, poll.options]]}, {parts: [['bars', poll.question, poll.options, [30, 70]], ['note', 'This is how the results look after you vote.']]}]},
     summary: {title: 'Lecture summary', about: 'The main points of the lecture, after the lecturer publishes them.',
-      can: [['Read what was taught', 'Good before an exam, or when you missed a lecture.'], ['Go on from here', 'Questions, polls and practice are in the tabs beside it.']],
+      can: [['Read what was taught', 'Good before an exam, or when you missed a lecture.'], ['Go on from here', 'Questions and polls are in the tabs beside it. Practice is in the page of the course.']],
       example: [{parts: [['words', 'Summary: Stacks', 'A stack works like a pile of plates: the last item in is the first one out.']]}]}
   };
 

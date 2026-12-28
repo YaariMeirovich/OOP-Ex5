@@ -10,7 +10,7 @@ Object.assign((window.SC_HE = window.SC_HE || {}), {
   'The code works. An empty stack is not checked. Suggested grade: 90.': 'הקוד עובד. חסרה בדיקה של מחסנית ריקה. ציון מוצע: 90.', 'Approve the grade': 'אישור הציון',
   'Now the student sees the grade. You can also write a different one.': 'עכשיו הסטודנט רואה את הציון. אפשר גם לתת ציון אחר מזה שהוצע.',
   'We put in 5 and then 7. What is on top?': 'הכנסנו למחסנית 5 ואחר כך 7. מה נמצא למעלה?', 'We put in A and then B. What does pop return?': 'הכנסנו את A ואחר כך את B. מה מחזירה הפעולה pop?',
-  '7 went in last, so it is on top. A question you solved gets a green number.': 'המספר 7 נכנס אחרון, ולכן הוא למעלה. שאלה שפתרתם נכון מסומנת במספר ירוק.',
+  '7 went in last, so it is on top. A question you solved gets a green ✓.': 'המספר 7 נכנס אחרון, ולכן הוא למעלה. שאלה שפתרתם נכון מסומנת ב-✓ ירוק.',
   'Homework': 'מטלות בית', 'Every two weeks': 'פעם בשבועיים', 'Exam': 'מבחן', 'At the end of the semester': 'בסוף הסמסטר',
   'Omer': 'עומר', 'Noa': 'נועה', 'noa@example.com': 'noa@example.com', 'When is a stack better than a list?': 'מתי מחסנית עדיפה על רשימה?', 'When you always need the last item first, like Undo.': 'כשתמיד צריך קודם את הפריט האחרון, כמו בביטול פעולה.',
   'Summary: Stacks': 'סיכום: מחסנית', 'A stack works like a pile of plates: the last item in is the first one out.': 'מחסנית עובדת כמו ערימת צלחות: הפריט שנכנס אחרון יוצא ראשון.',
@@ -33,8 +33,8 @@ Object.assign((window.SC_HE = window.SC_HE || {}), {
   'Go on preparing': 'המשך הכנה', 'A lecture you began to prepare waits here.': 'הרצאה שהתחלתם להכין מחכה לכם כאן.', 'See what was not understood, the summary and the attendance.': 'רואים מה לא הובן, את הסיכום ואת הנוכחות.',
   'Attendance (Excel)': 'נוכחות (Excel)', 'One file with the attendance of all the lectures.': 'קובץ אחד עם הנוכחות בכל ההרצאות.', 'Now it is open for the students, and they check in.': 'עכשיו היא פתוחה אצל הסטודנטים, והם נרשמים לנוכחות.',
   // ---- practice
-  'A place to practice for yourself. It does not count for the grade.': 'כאן מתרגלים לבד ובקצב שלכם. התרגול לא נחשב לציון.', 'The AI writes them from the slides and the assignments of the course, and checks your answer.': 'ה-AI כותב אותן מהמצגות ומהמטלות של הקורס, ובודק את התשובה שלכם.',
-  'Choose a topic and a kind of question, and get 3 more.': 'בוחרים נושא וסוג שאלה, ומקבלים עוד 3 שאלות.', 'Topics you marked': 'נושאים שסימנתם', 'What you marked “I’m lost” in a lecture waits here for practice.': 'מה שסימנתם "לא הבנתי" בהרצאה מחכה כאן לתרגול.',
+  'A place to practice for yourself. It does not count for the grade.': 'כאן מתרגלים לבד ובקצב שלכם. התרגול לא נחשב לציון.', 'The AI writes them from the slides and the assignments of the course, and checks your answer. Stuck? Ask for a hint.': 'ה-AI כותב אותן מהמצגות ומהמטלות של הקורס, ובודק את התשובה שלכם. נתקעתם? אפשר לבקש רמז.',
+  'Choose a topic and a kind of question. The page tells you when 3 new ones are ready.': 'בוחרים נושא וסוג שאלה. כש-3 השאלות החדשות מוכנות, מופיעה על כך הודעה.', 'What you marked “I’m lost” in a lecture waits here. Practice it, or press “✓ I understand it” when it is clear.': 'מה שסימנתם "לא הבנתי" בהרצאה מחכה כאן. אפשר לתרגל אותו, או ללחוץ "✓ הבנתי" כשהוא ברור.',
   'Ask in your own words about anything that is not clear.': 'שואלים במילים שלכם על כל מה שלא ברור.',
   // ---- assignments
   'The homework of the course: what to do, until when, and what grade you got.': 'המטלות של הקורס: מה צריך לעשות, עד מתי, ואיזה ציון קיבלתם.', 'Read an assignment': 'קריאת מטלה', 'Press it to see the instructions and the file.': 'לוחצים עליה ורואים את ההנחיות ואת הקובץ.',
@@ -93,7 +93,7 @@ Object.assign((window.SC_HE = window.SC_HE || {}), {
   'Open a prepared poll': 'סקר שהכנתם מראש', 'What you wrote before class waits here.': 'סקרים שכתבתם לפני ההרצאה מחכים כאן.', 'After it, nobody can vote.': 'אחרי הסגירה כבר אי אפשר להצביע.', 'Vote twice': 'הצבעה כפולה', 'Vote, talk with a classmate, vote again, and see what changed.': 'מצביעים, מדברים עם מי שליד, מצביעים שוב ורואים מה השתנה.',
   'The class is split.': 'הכיתה חלוקה בדעתה.', 'After they talked, most of the class got it.': 'אחרי הדיון רוב הכיתה הבינה.',
   // ---- after class
-  'The main points of the lecture, after the lecturer publishes them.': 'עיקרי ההרצאה, אחרי שהמרצה מפרסם אותם.', 'Read what was taught': 'קריאת מה שנלמד', 'Good before an exam, or when you missed a lecture.': 'מתאים לפני מבחן, או אם נעדרתם מההרצאה.', 'Go on from here': 'ממשיכים מכאן', 'Questions, polls and practice are in the tabs beside it.': 'השאלות, הסקרים והאימונים נמצאים בלשוניות ליד.',
+  'The main points of the lecture, after the lecturer publishes them.': 'עיקרי ההרצאה, אחרי שהמרצה מפרסם אותם.', 'Read what was taught': 'קריאת מה שנלמד', 'Good before an exam, or when you missed a lecture.': 'מתאים לפני מבחן, או אם נעדרתם מההרצאה.', 'Go on from here': 'ממשיכים מכאן', 'Questions and polls are in the tabs beside it. Practice is in the page of the course.': 'השאלות והסקרים נמצאים בלשוניות ליד, והאימונים בדף של הקורס.',
   'What was hard for the class, so you know what to explain again.': 'מה היה קשה לכיתה, כדי שתדעו מה כדאי להסביר שוב.', 'See the topics': 'הנושאים', 'The AI groups the notes and the questions into topics.': 'ה-AI מסדר את ההערות והשאלות לפי נושאים.',
   'See how many': 'כמה לא הבינו', 'Beside every topic stands its percent of the class.': 'ליד כל נושא כתוב כמה אחוזים מהכיתה לא הבינו אותו.', 'Open the slide': 'מעבר לשקופית', 'Straight to the slide that was hard.': 'ישר לשקופית שהייתה קשה.',
   'The order of taking items out': 'סדר ההוצאה מהמחסנית', 'An idea for next time': 'רעיון להרצאה הבאה', 'Take plates off a real pile, one by one.': 'להוריד צלחות מערימה אמיתית, אחת אחרי השנייה.',

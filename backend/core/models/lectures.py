@@ -43,6 +43,7 @@ class Session(Base):
     polls = children("Poll", "session")
     forum_posts = children("ForumPost", "session")
     flags = children("SlideFlag", "session")
+    understood = children("UnderstoodSlide", "session")
     unclear_report = relationship("UnclearReport", back_populates="session", uselist=False, cascade="all, delete-orphan")
     class_list = relationship("ClassList", back_populates="session", uselist=False, cascade="all, delete-orphan")
     exceptions = children("AttendanceException", "session")

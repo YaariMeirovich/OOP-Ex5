@@ -40,9 +40,9 @@ window.SCStops = (() => {
     {title: 'Polls', text: 'Choose an answer, and then you see what the class thinks.',
       open: () => { set({slide: 2}); return inLecture('polls'); },
       targets: ['#session-polls-list .poll-card', '#session-polls-list .pv-options', '#session-polls-list .sc-poll-option']},
-    {title: 'After class', text: 'The slides stay here, and practice and homework are beside them.',
-      open: async () => { set({live: false, checkedIn: true}); await openLecture(LECTURE); setSessionTab('practice'); SCLive.show(1); },
-      targets: ['.session-tabs']}
+    {title: 'After class', text: 'Slides, practice and homework stay in the page of the course.',
+      open: async () => { set({live: false, checkedIn: true}); await openCourseView(COURSE); showCourseTab('practice'); },
+      targets: ['#course-tabs']}
   ];
 
   const ready = () => set({live: false, begun: false, came: 0, votes: 0, slide: 1, counted: null, approved: false, checkIn: true});

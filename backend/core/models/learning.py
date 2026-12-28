@@ -19,6 +19,20 @@ class SlideFlag(Base):
     session = relationship("Session", back_populates="flags")
 
 
+class UnderstoodSlide(Base):
+    """What a student says about a slide that they marked: now I understand it, or it is still not clear.
+    Without a row, a right answer to a practice question about the slide decides. The lecturer's numbers do not change."""
+    __tablename__ = "understood_slides"
+    __table_args__ = (UniqueConstraint("session_id", "student_email", "slide"),)
+    id = Column(Integer, primary_key=True)
+    session_id = Column(Integer, ForeignKey("sessions.id"), nullable=False)
+    student_email = Column(String(254), nullable=False)
+    slide = Column(Integer, nullable=False)
+    understood = Column(Boolean, nullable=False)
+
+    session = relationship("Session", back_populates="understood")
+
+
 class UnclearReport(Base):
     """What Gemini wrote about the flags, notes and questions of one lecture. The numbers are never taken from it."""
     __tablename__ = "unclear_reports"

@@ -34,7 +34,6 @@ async function openCourseView(courseId, title, description = '') {
   byId('course-code').classList.toggle('hidden', !isLecturer);
   document.querySelector('#course-tabs [data-go="students"]').classList.toggle('hidden', !isLecturer);
   document.querySelector('#course-tabs [data-go="practice"]').classList.toggle('hidden', isLecturer);
-  showCourseParts(false);
   if (tabOfCourse !== courseId) showCourseTab('lectures');
   tabOfCourse = courseId;
   showLiveLecture(null);
@@ -45,13 +44,6 @@ async function openCourseView(courseId, title, description = '') {
   await markCourseNotificationsRead(courseId);
 }
 
-// A student finds the practice and the assignments of the course also in the bar of a lecture.
-function showCourseParts(inLecture) {
-  for (const [id, name] of [['practice', 'practice'], ['course-assignments', 'work']]) {
-    const place = document.querySelector(inLecture ? `.session-extras-grid [data-panel="${name}"]` : `.course-place[data-place="${name}"]`);
-    if (byId(id).parentElement !== place) place.append(byId(id));
-  }
-}
 // Empties the lists when another course comes to the screen.
 function prepareCourseLists(courseId) {
   if (byId('assignments-list').dataset.courseId === courseId) return;

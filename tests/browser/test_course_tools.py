@@ -139,7 +139,7 @@ def test_a_math_answer_takes_signs_text_and_a_picture(people, questions):
     assert PICTURE in sent[0] and "3≤".encode() in sent[0]
 
 
-def test_practice_and_assignments_come_after_class_and_only_for_students(people, api, classroom, questions):
+def test_practice_and_assignments_are_in_the_course_and_practice_only_for_students(people, api, classroom, questions):
     phone = people("student@example.com", phone=True)
     open_lecture(phone, classroom.id)
     assert not phone.is_visible("#live-stage")  # no slides: no slide area and no "I'm lost"
@@ -147,19 +147,16 @@ def test_practice_and_assignments_come_after_class_and_only_for_students(people,
     assert phone.locator(".session-tabs button:visible").evaluate_all("all => all.map(tab => tab.dataset.tab)") == ["forum", "polls"]
     api(classroom.lecturer, "POST", f"/api/sessions/{classroom.id}/close", {"approve_mismatch": True})
     phone.wait_for_selector("#tab-summary:not(.hidden)")
-    phone.click("#tab-practice")
-    phone.click("#practice .pr-option:has-text('The top')")
-    phone.wait_for_selector("#practice .pr-result.right")
-    phone.click("#tab-work")
-    phone.wait_for_selector("#course-assignments h2")
-    phone.wait_for_selector("#assignments-list > *")
-    assert sideways(phone) <= 0
+    assert phone.locator(".session-tabs button:visible").evaluate_all("all => all.map(tab => tab.dataset.tab)") == ["summary", "forum", "polls"]
     phone.click("#session-header .crumb")
     phone.click("#course-tabs [data-go=practice]")
-    phone.wait_for_selector("#practice .pr-card")
+    phone.click("#practice .pr-option:has-text('The top')")
+    phone.wait_for_selector("#practice .pr-result.right")
+    phone.click("#course-tabs [data-go=work]")
+    phone.wait_for_selector("#assignments-list > *")
+    assert sideways(phone) <= 0
     lecturer = classroom.lecturer
     open_lecture(lecturer, classroom.id)
-    assert not lecturer.is_visible("#tab-practice")
     lecturer.click("#session-header .crumb")
     lecturer.wait_for_selector("#course-tabs [data-go=work]")
     assert not lecturer.is_visible("#course-tabs [data-go=practice]")

@@ -84,7 +84,6 @@ function openSessionView(sessionId, isActive) {
   setLectureTitle(null);
   byId('btn-rename-lecture').classList.toggle('hidden', currentUser.role !== 'lecturer');
   byId('session-course-name').textContent = currentCourseTitle || '';
-  if (currentUser.role === 'student') { prepareCourseLists(currentCourseId); showCourseParts(true); }
   const tabs = SESSION_TABS[currentUser.role][isActive ? 'live' : 'after'];
   showSessionTabs(tabs);
   // When the lecture ends, whoever is writing a question stays there.
@@ -224,10 +223,10 @@ async function refreshSessionStatus() {
   }
 }
 
-// What this person can open now, the first one first. Practice and assignments wait until class is over.
+// What this person can open now, the first one first. Practice and assignments are in the page of the course.
 const SESSION_TABS = {
   lecturer: {live: ['attendance', 'forum', 'polls'], after: ['unclear', 'summary', 'forum', 'polls', 'attendance']},
-  student: {live: ['forum', 'polls'], after: ['summary', 'forum', 'polls', 'practice', 'work']}
+  student: {live: ['forum', 'polls'], after: ['summary', 'forum', 'polls']}
 };
 function showSessionTabs(names) {
   const bar = document.querySelector('.session-tabs');
@@ -250,7 +249,6 @@ function setSessionTab(name) {
     panel.setAttribute('aria-labelledby', `tab-${panel.dataset.panel}`);
   });
   updateTabBadges();
-  if (name === 'work') loadAssignmentsForCourse();
   announcePage('sc:tab', {name});
 }
 // Arrow keys move between the lecture tabs; in Hebrew the visual order is mirrored.

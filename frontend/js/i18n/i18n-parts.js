@@ -97,6 +97,14 @@ Object.assign((window.SC_HE = window.SC_HE || {}), {
   'This question is answered in writing': 'על השאלה הזאת עונים בכתב',
   'This needs a Gemini key on the server': 'צריך להגדיר מפתח Gemini בשרת', 'Gemini did not answer. Try again in a minute': 'Gemini לא ענה. נסו שוב בעוד דקה',
   'Gemini did not return a usable answer. Try again': 'Gemini לא החזיר תשובה שאפשר להשתמש בה. נסו שוב',
+  'I am stuck, give me a hint': 'נתקעתי, אפשר רמז?', 'Another hint': 'עוד רמז', 'The AI is thinking of a hint…': 'ה-AI חושב על רמז…',
+  'You already have all the hints for this question': 'כבר קיבלתם את כל הרמזים לשאלה הזאת', "You reached today's limit of hints. Try again tomorrow": 'הגעתם למספר הרמזים היומי. נסו שוב מחר',
+  'What I still do not understand': 'מה עוד לא הבנתי', '✓ You understood every topic you marked': '✓ הבנתם את כל הנושאים שסימנתם',
+  '✓ I understand it': '✓ הבנתי', 'Not clear yet': 'עוד לא הבנתי', '✓ Marked as understood': '✓ הנושא סומן כמובן', 'The topic is back in the list': 'הנושא חזר לרשימה',
+  'You did not mark this slide': 'לא סימנתם את השקופית הזאת', 'What should the new questions be about?': 'על מה יהיו השאלות החדשות?',
+  'The AI is writing 3 new questions': 'ה-AI כותב 3 שאלות חדשות', 'It can take up to a minute. They will appear here.': 'זה יכול לקחת עד דקה. השאלות יופיעו כאן.',
+  'The new questions were not written': 'השאלות החדשות לא נכתבו', '✓ New questions are ready': '✓ השאלות החדשות מוכנות', '✓ A new question is ready': '✓ שאלה חדשה מוכנה',
+  'Go to the new questions': 'לשאלות החדשות', 'Practice this slide': 'תרגול',
   // ---- practice: the chat with the AI
   'Ways to practice': 'דרכים להתאמן', 'Choose a topic and answer': 'בוחרים נושא ועונים', 'Chat with the AI': "צ'אט עם ה-AI", 'Ask anything that is not clear': 'שואלים מה שלא ברור',
   'New chat': "צ'אט חדש", 'The chat with the AI': "הצ'אט עם ה-AI", 'Could not load the chat.': "לא הצלחנו לטעון את הצ'אט.", 'You': 'אתם', 'AI': 'AI',
@@ -141,7 +149,7 @@ Object.assign((window.SC_HE = window.SC_HE || {}), {
   "Text-token overlap is a limited lexical indicator, not proof of copying or plagiarism. Interpret manually alongside the assignment brief.": "חפיפת מילים היא סימן חלקי בלבד, לא הוכחה להעתקה. בדקו ידנית מול הנחיות המטלה.",
   "This submission changed: a new version, AI review or grade. Check it before you save": "ההגשה השתנתה: גרסה חדשה, משוב AI או ציון. בדקו אותה לפני השמירה",
   // ---- the slides I marked
-  'What I did not understand': 'מה לא הבנתי', 'Topics you marked as not understood': 'הנושאים שסימנתם "לא הבנתי"',
+  'What I did not understand': 'מה לא הבנתי',
   'Practice this topic': 'תרגלו את הנושא הזה', 'Practice these topics': 'תרגלו את הנושאים האלה',
   'You have already practiced the topics you marked': 'כבר תרגלתם את הנושאים שסימנתם',
   'Write an answer first': 'כתבו תשובה קודם', 'You see the results after you vote': 'התוצאות יוצגו אחרי שתצביעו',
@@ -190,7 +198,7 @@ Object.assign((window.SC_HE = window.SC_HE || {}), {
   'Back': 'חזרה', 'Finish': 'סיום', 'Your lecture': 'ההרצאה שלכם', 'Press your course to enter today’s lecture.': 'לוחצים על הקורס ונכנסים להרצאה של היום.',
   'In class you scan the code on the board. Here one press is enough.': 'בכיתה סורקים את הקוד שעל הלוח. כאן מספיקה לחיצה אחת.', 'The slides': 'המצגת', 'When the lecturer changes slides, your screen shows the same slide.': 'כשהמרצה עובר לשקף אחר, גם אצלכם מופיע אותו שקף.',
   'Something is not clear?': 'משהו לא ברור?', 'Press “I’m lost” and only the lecturer knows, or ask a question.': 'לוחצים ״לא הבנתי״ ורק המרצה יודע, או שואלים שאלה.', 'Choose an answer, and then you see what the class thinks.': 'בוחרים תשובה, ואז רואים מה הכיתה חושבת.',
-  'After class': 'אחרי ההרצאה', 'The slides stay here, and practice and homework are beside them.': 'המצגת נשארת כאן, ולידה תרגול ומטלות.'
+  'After class': 'אחרי ההרצאה', 'Slides, practice and homework stay in the page of the course.': 'המצגות, האימונים והמטלות נשארים בדף של הקורס.'
 });
 (window.SC_HE_PATTERNS = window.SC_HE_PATTERNS || []).push(
   [/^You are in the course (.+)$/, (m, title) => `נכנסתם לקורס ${title}`],
@@ -210,6 +218,13 @@ Object.assign((window.SC_HE = window.SC_HE || {}), {
   [/^of the class did not understand \((\d+) of (\d+)\)$/, 'מהכיתה לא הבינו ($1 מתוך $2)'],
   [/^(\d+) questions?$/, (all, n) => (n === '1' ? 'שאלה אחת' : `${n} שאלות`)],
   [/^Question (\d+)$/, 'שאלה $1'],
+  [/^Question (\d+), (solved|not solved yet|new)$/, (m, n, state) => `שאלה ${n}, ${{solved: 'נפתרה', 'not solved yet': 'עוד לא נפתרה', new: 'חדשה'}[state]}`],
+  [/^Hint (\d+)$/, 'רמז $1'],
+  [/^Solved (\d+) of (\d+)$/, 'פתרתם $1 מתוך $2'],
+  [/^Understood (\d+) of (\d+)$/, 'הבנתם $1 מתוך $2'],
+  [/^Topics I understood \((\d+)\)$/, 'נושאים שהבנתי ($1)'],
+  [/^Show (\d+) more$/, (m, n) => (n === '1' ? 'עוד נושא אחד' : `עוד ${n} נושאים`)],
+  [/^✓ (\d+) new questions are ready$/, '✓ $1 שאלות חדשות מוכנות'],
   [/^Can you explain slide (\d+) of “(.+)”\?$/, (m, n, title) => `אפשר הסבר על שקופית ${n} בהרצאה "${SC_I18N.t(title)}"?`],
   [/^Comments \((\d+)\)$/, 'תגובות ($1)'],
   [/^Edit (.+)$/, 'עריכה: $1'],

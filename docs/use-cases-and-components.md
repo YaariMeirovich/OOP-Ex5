@@ -235,6 +235,7 @@ flowchart TB
         LIVEJS["Live lecture: live.js, discussion.js"]
         PREP["Before class: drafts.js"]
         TOUR["Quick tour: tour/welcome.js, and sample.js, stops.js and guide.js inside its frame"]
+        AREAS["Help of every area: help/areas.js, help/area-help.js"]
         LOOP["After class: after-class.js, unclear.js, stuck.js, practice.js, practice-chat.js"]
         PROJ["Projector: projector.js"]
         ADMINJS["Admin portal: admin.html, js/admin/"]

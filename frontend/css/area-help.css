@@ -1,0 +1,55 @@
+/* The "?" beside the title of every area, and the window that it opens (js/help). One file for all three looks:
+   the colours come from the look of the page, through the names in parts.css. */
+.area-help { display: inline-grid; place-items: center; flex: none; width: 44px; height: 44px; margin-inline: 12px 0; padding: 0; border: 0; border-radius: 50%; background: var(--p-page); color: var(--p-main); box-shadow: 0 1px 5px #0b2e3a40; font: 700 22px/1 var(--text, var(--sans)); vertical-align: middle; cursor: pointer; transition: background .14s, color .14s; }
+:root:not(.studio) .area-help { background: var(--p-soft); }
+:root .area-help:hover { background: var(--p-main); color: var(--p-on-main); }
+.area-help:focus-visible { border-radius: 50%; }
+/* The "?" stands right after the words of the title, with the same space under both. In a row of its own the title decides nothing. */
+:root :is(h1, h2, h3):has(+ .area-help) { display: inline-block; vertical-align: middle; }  /* weak, so that a title the page hides stays hidden */
+:root:root .ac-band:not(#session-attendance-summary) > h3:has(+ .area-help) { display: inline-block; }
+:root:root :is(h1, h2, h3):has(+ .area-help), #courses-heading:has(+ .area-help) { margin-block: 0 14px; }
+.area-help { margin-block: 0 14px; }
+:root:root :is(.panel-top, .panel-head, .ls-head, .ac-band, .page-head-main) > :is(h1, h2, h3):has(+ .area-help) { flex: 0 1 auto; align-self: center; margin-block: 0; }
+:is(.panel-top, .panel-head, .ls-head, .ls-nav, .ac-band, .page-head-main, .title-row) > .area-help { margin-block: 0; }
+:is(.panel-top, .panel-head, .ls-head) > .area-help { margin-inline: 0 auto; }
+.ls-nav > .area-help { margin-inline: 0; }
+.ls-main:is(:fullscreen, .is-full) .area-help { display: none; }  /* the window would open behind the slide */
+.page-head-main:has(> .area-help) > .crumb { display: flex; width: max-content; }  /* the way back keeps its own line above the title */
+/* The attendance after class is a grid of whole rows. During class its title is the one of the steps above it. */
+.studio .after-class #session-attendance-summary { grid-template-columns: auto 1fr; }
+.studio .after-class #session-attendance-summary > :not(h3, .area-help) { grid-column: 1 / -1; }
+#session-view-section:not(.after-class) #session-attendance-summary > .area-help { display: none; }
+:is(.checkin-card.is-done, .checkin-card:has(.checkin-card-msg.ok), .title-row.editing) > .area-help { display: none; }
+
+.join-dialog.ah-dialog { width: min(100%, 580px); max-height: calc(100dvh - 24px); overflow: auto; }
+.ah-dialog #area-help-about { margin-bottom: 20px; font-size: 18px; line-height: 1.5; }
+.ah-dialog h3 { margin: 0 0 10px; font: 600 16px/1.35 var(--text, var(--sans)); color: var(--p-quiet); }
+#area-help-can { display: grid; gap: 12px; margin: 0 0 24px; padding: 0; list-style: none; }
+#area-help-can li { display: grid; gap: 2px; padding-inline-start: 16px; border-inline-start: 4px solid var(--p-good); font-size: 16px; line-height: 1.5; }
+#area-help-can strong { font-size: 17px; }
+
+.ah-example { padding: 18px 20px 20px; border-radius: var(--p-round); background: var(--p-soft); }
+#area-help-example { display: grid; justify-items: start; gap: 12px; }
+#area-help-example > :not(.btn) { width: 100%; }
+.ah-dialog #area-help-example p { margin: 0; color: inherit; font-size: 16px; line-height: 1.5; }
+.ah-tile, .ah-words, .ah-options, .ah-code { padding: 14px 16px; border-radius: 10px; background: var(--p-page); }
+.ah-tile { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 14px; }
+.ah-tile-words, .ah-words { display: grid; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
+.ah-tile-words span, .ah-words b { color: var(--p-quiet); font-size: 15px; }
+.ah-chip { padding: 4px 12px; border-radius: 8px; background: var(--p-soft); font-weight: 600; font-size: 15px; }
+.ah-chip.good { background: var(--p-good); color: var(--p-good-ink); }
+.ah-chip.wait { background: var(--p-wait); color: var(--p-wait-ink); }
+.ah-slide { display: grid; gap: 6px; padding: 24px 22px; border-radius: 10px; background: #0b2e3a; color: #fff; }
+.ah-slide strong { font-size: 20px; }
+.ah-dialog #area-help-example .ah-code { font: 700 30px/1.2 var(--text, var(--sans)); text-align: center; letter-spacing: .06em; }
+.ah-options { display: grid; gap: 8px; }
+.ah-dialog #area-help-example .ah-option, .ah-bar { display: flex; align-items: center; width: 100%; min-height: 48px; padding: 8px 16px; border: 0; border-radius: 10px; background: var(--p-soft); color: inherit; font: inherit; text-align: start; }
+button.ah-option:hover { box-shadow: inset 0 0 0 3px var(--p-main); }
+.ah-dialog #area-help-example .ah-option.right { background: var(--p-good); color: var(--p-good-ink); font-weight: 600; }
+.ah-option.right::before { content: "✓"; margin-inline-end: 10px; }
+.ah-dialog #area-help-example .ah-option.wrong { background: var(--p-bad); color: var(--p-bad-ink); }
+.ah-option.wrong::before { content: "✕"; margin-inline-end: 10px; }
+.ah-bar { position: relative; justify-content: space-between; overflow: hidden; }
+.ah-bar::before { content: ""; position: absolute; inset-block: 0; inset-inline-start: 0; width: var(--part); background: var(--p-good); }
+.ah-bar > * { position: relative; }
+@media (max-width: 520px) { .area-help { margin-inline-start: 8px; } .ah-example { margin-inline: -4px; padding: 16px 14px; } }

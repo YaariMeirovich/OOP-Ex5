@@ -187,7 +187,7 @@ def test_a_syllabus_becomes_a_page_that_students_see_after_publishing(people, he
     lecturer.wait_for_selector(".cp-state.published")
     open_tab(student, "page")
     student.wait_for_selector(".cp-schedule li:has-text('Stacks and lists')")
-    assert student.locator("#course-page button").count() == 0 and sideways(student) <= 0
+    assert student.locator("#course-page button:not(.area-help)").count() == 0 and sideways(student) <= 0
 
 
 def test_students_join_by_email(people, api):

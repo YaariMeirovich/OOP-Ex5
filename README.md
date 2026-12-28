@@ -74,6 +74,8 @@ In a large lecture the lecturer does not know who is lost, and students leave wi
 
 A new student or lecturer is offered a **quick tour** of about a minute, each about their own side. It shows the real screens with a sample course that exists only in the page, and it is always under **Help**.
 
+Beside the title of every area stands a **?**. It says in a few lines what the place is and what can be done there, with a made-up example to try, such as an assignment that is handed in and graded. Students and lecturers each read about their own side.
+
 Everything works in **English and Hebrew** (right to left), on desktop and phone. Without a Gemini key everything except the AI parts works, and the page says what is missing.
 
 ## What is new compared with Ex2

@@ -31,7 +31,7 @@ def routes():
 
 # Valid bodies, so that a refusal comes from the permission check and not from validation.
 BODIES = {
-    "/practice/{question_id}/answer": {"option": 0}, "/self": {"right": True},
+    "/practice/{question_id}/answer": {"option": 0}, "/practice/chat": {"text": "x"}, "/self": {"right": True},
     "PUT /api/courses/{course_id}/page": {"sections": [{"title": "x", "items": [{"name": "x"}]}], "published": True},
     "PATCH /api/courses/": {"title": "x"}, "/students": {"emails": [STUDENT]}, "/join-requests": {"email": STUDENT, "approve": True}, "/join-link": {"token": "x"},
     "/sessions/start": {"course_id": COURSE}, "/qr-control": {"enabled": True}, "/headcount": {"people": 3},

@@ -2,7 +2,7 @@
 
 All kinds are in one table, and the column kind chooses the class when a row is read. To add a kind, write one more class
 here and its answer form in frontend/js/practice.js: the routes and the prompt to Gemini follow the classes."""
-from sqlalchemy import JSON, Boolean, Column, DateTime, ForeignKey, Integer, String, Text, UniqueConstraint
+from sqlalchemy import JSON, Boolean, Column, DateTime, ForeignKey, Index, Integer, String, Text, UniqueConstraint
 from sqlalchemy.orm import relationship
 
 from backend.core.models.base import Base, children, utcnow
@@ -107,3 +107,17 @@ class PracticeAnswer(Base):
     updated_at = Column(DateTime, nullable=False, default=utcnow)
 
     question_row = relationship("PracticeQuestion", back_populates="answers")
+
+
+class TutorMessage(Base):
+    """One message in the chat of a student with the AI. Shown to nobody else, and deleted when the student starts a new chat."""
+    __tablename__ = "tutor_messages"
+    __table_args__ = (Index("ix_tutor_messages_chat", "course_id", "student_email"),)
+    id = Column(Integer, primary_key=True)
+    course_id = Column(String(40), ForeignKey("courses.course_id"), nullable=False)
+    student_email = Column(String(254), nullable=False)
+    by_ai = Column(Boolean, nullable=False)
+    text = Column(Text, nullable=False)
+    created_at = Column(DateTime, nullable=False, default=utcnow)
+
+    course = relationship("Course", back_populates="tutor_messages")

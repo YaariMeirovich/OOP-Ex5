@@ -2,6 +2,7 @@
 
 Nothing here invents an answer. Without a key, or when Google fails, callers get a GeminiError.
 """
+import logging
 import os
 import threading
 import time
@@ -10,6 +11,7 @@ import httpx
 
 from backend.core.config import services_allowed
 
+log = logging.getLogger("smartclass.ai")
 API = "https://generativelanguage.googleapis.com"
 DEFAULT_MODEL = "gemini-3.5-flash"
 # Used automatically when the main model is overloaded or rate-limited.
@@ -80,7 +82,7 @@ def _call(model_name: str, body: dict, timeout: float) -> str:
         if not candidates:
             raise GeminiError(f"Gemini returned no answer ({(data.get('promptFeedback') or {}).get('blockReason', 'no answer')})")
         parts = (candidates[0].get("content") or {}).get("parts") or []
-        text = "\n".join(p["text"] for p in parts if p.get("text") and not p.get("thought")).strip()
+        text = "".join(p["text"] for p in parts if p.get("text") and not p.get("thought")).strip()
     except (ValueError, AttributeError, TypeError):
         raise GeminiError("Gemini returned an unreadable answer") from None
     if not text:
@@ -88,35 +90,60 @@ def _call(model_name: str, body: dict, timeout: float) -> str:
     return text
 
 
-def generate(parts: list, json_mode: bool = False, timeout: float = 90, config: dict | None = None) -> str:
+# Settings that some models refuse, and a word that their refusal contains. The answer matters more than the setting.
+OPTIONAL = {"mediaResolution": "resolution", "thinkingConfig": "thinking"}
+
+
+def _call_without_refused(model_name: str, body: dict, timeout: float) -> str:
+    """One try of one model. A setting that this model does not accept is dropped, and that is not counted as a try."""
+    while True:
+        try:
+            return _call(model_name, body, timeout)
+        except GeminiError as error:
+            config = body.get("generationConfig", {})
+            refused = [name for name, word in OPTIONAL.items() if name in config and word in str(error).lower()]
+            if error.status != 400 or not refused:
+                raise
+            config.pop(refused[0])
+
+
+def generate(parts: list, json_mode: bool = False, timeout: float = 90, config: dict | None = None,
+             system: str = "", history: list | None = None, tries: int = 2, backup_timeout: float | None = None,
+             quick: bool = False) -> str:
     """Call Gemini and return the text. Raises GeminiError with Google's own message.
 
     Busy errors (429/5xx) and timeouts are retried once after a short pause, then the fallback model
     is tried, so a short "high demand" spike does not fail the whole request. Blocking: never call
-    it on the event loop."""
+    it on the event loop.
+
+    A chat also gives its rules in system and the earlier messages in history, and with tries=1 the fallback model
+    takes over at once. backup_timeout is for the fallback model, when it may take longer than the main one.
+    With quick=True the two change places: the light model answers first, and the strong one is its backup."""
     if not ready():
         raise GeminiError("Gemini API key is not configured. Add GEMINI_API_KEY to the server's environment variables")
     config = dict(config or {})
     if json_mode:
         config["responseMimeType"] = "application/json"
-    body = {"contents": [{"parts": parts}]}
+    body = {"contents": [*(history or []), {"role": "user", "parts": parts}]}
+    if system:
+        body["systemInstruction"] = {"parts": [{"text": system}]}
     if config:
         body["generationConfig"] = config
+    models = [fallback_model(), model()] if quick else [model(), fallback_model()]
     last_error = None
-    for index, name in enumerate(dict.fromkeys([model(), fallback_model()])):
-        for attempt in range(2):
+    for index, name in enumerate(dict.fromkeys(models)):
+        if index:
+            log.warning("The first Gemini model did not answer (status %s), asking %s", last_error.status, name)
+        for attempt in range(tries):
             try:
-                return _call(name, body, timeout)
+                return _call_without_refused(name, body, (index and backup_timeout) or timeout)
             except GeminiError as exc:
                 last_error = exc
                 if exc.status == 404:
                     break  # model unavailable: go straight to the fallback model
-                if exc.status == 400 and "mediaResolution" in config and "resolution" in str(exc).lower():
-                    config.pop("mediaResolution")  # this model does not accept the option
-                    continue
                 if exc.status not in RETRYABLE_STATUS:
                     raise
-                if attempt == 0:
+                if attempt + 1 < tries:
                     time.sleep(2 + 2 * index)
     raise last_error
 

@@ -184,8 +184,9 @@ flowchart LR
 2. The student asks for new questions: from which lectures or assignments, and of which kind.
 3. The answer fits the question: choose, a code window, or text with a photo of the notebook or a screenshot.
 4. The page says right, partly or wrong, explains, and links to the slide.
+5. For anything else the student opens **Chat with the AI**, writes a question or presses a ready one, and continues with more questions.
 
-**Other cases:** no key → the ready questions work, a choice is checked, and an open answer is compared with the solution by the student.
+**Other cases:** no key → the ready questions work, a choice is checked, and an open answer is compared with the solution by the student. The chat says that it is not available. The first model does not answer → the backup model does. Both fail → the question stays in the field.
 
 ### UC-11: Make a course page
 **Actors:** lecturer, Gemini (optional)
@@ -246,7 +247,7 @@ flowchart TB
         LIVEJS["Live lecture: live.js, discussion.js"]
         PREP["Before class: drafts.js"]
         TOUR["Quick tour: tour/welcome.js, and sample.js, stops.js and guide.js inside its frame"]
-        LOOP["After class: after-class.js, unclear.js, stuck.js, practice.js"]
+        LOOP["After class: after-class.js, unclear.js, stuck.js, practice.js, practice-chat.js"]
         PROJ["Projector: projector.js"]
         ADMINJS["Admin portal: admin.html, js/admin/"]
         SHARED["Shared by all pages: dom.js, dialogs.js, i18n/, studio.js (light look)"]
@@ -266,7 +267,7 @@ flowchart TB
         DISC["discussion.py: questions, polls"]
         DRAFT["drafts.py: lectures in preparation"]
         UNCLEAR["unclear.py: marked slides, notes, topics"]
-        STUDY["practice.py: practice questions and answers"]
+        STUDY["practice.py, tutor.py: practice questions, and the chat with the AI"]
         PAGE["page.py: course page from a syllabus"]
         HW["assignments.py, overview.py, review.py, comparison.py, uploads.py: homework"]
         SUM["summaries.py: recordings"]
@@ -320,6 +321,7 @@ flowchart TB
 | **backend/services/pictures.py** | Checks a picture and removes its metadata before Gemini sees it |
 | **backend/classroom/unclear.py** | Slides that students marked as not clear, their notes, and the topics after class |
 | **backend/learning/practice.py** | Practice questions, checking, and the slides that the student marked. The kinds of questions are classes in backend/core/models/practice.py |
+| **backend/learning/tutor.py** | The chat of the practice zone: what Gemini knows about the course, and the private conversation of each student |
 | **backend/courses/page.py** | The course page, from the syllabus to publishing |
 | **backend/classroom/exceptions.py** | Students at home, late or without a phone. Every one is a decision of the lecturer |
 | **backend/core/models/** | The tables, and the rules of the state of a lecture and a poll |

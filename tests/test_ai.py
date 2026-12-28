@@ -126,3 +126,37 @@ def test_files_api_failure_states(google):
         ai.upload_file(io.BytesIO(b"v"), 1, "video/mp4", "x")
     with pytest.raises(ai.GeminiError, match="could not process"):
         ai.wait_until_active({"state": "FAILED"})
+
+
+def test_a_chat_moves_to_the_backup_model_at_once(google):
+    google.replies = [httpx.ReadTimeout("slow"), answer("ok")]
+    past = [{"role": "user", "parts": [{"text": "hi"}]}, {"role": "model", "parts": [{"text": "hello"}]}]
+    assert ai.generate([{"text": "why?"}], system="Be kind", history=past, tries=1) == "ok"
+    assert models_called(google) == [ai.DEFAULT_MODEL, ai.DEFAULT_FALLBACK_MODEL] and google.sleeps == []
+    sent = json.loads(google.calls[1].content)
+    assert sent["contents"] == [*past, {"role": "user", "parts": [{"text": "why?"}]}]
+    assert sent["systemInstruction"] == {"parts": [{"text": "Be kind"}]}
+
+
+def test_a_refused_setting_is_dropped_and_not_counted_as_a_try(google):
+    google.replies = [failure(400, "Thinking level is not supported for this model"), answer("ok")]
+    assert ai.generate([], config={"thinkingConfig": {"thinkingLevel": "low"}}, tries=1) == "ok"
+    assert models_called(google) == [ai.DEFAULT_MODEL] * 2
+    assert [json.loads(call.content)["generationConfig"] for call in google.calls] == [{"thinkingConfig": {"thinkingLevel": "low"}}, {}]
+
+
+def test_the_backup_model_may_take_longer(google):
+    google.replies = [httpx.ReadTimeout("slow"), answer("ok")]
+    ai.generate([], tries=1, timeout=15, backup_timeout=30)
+    assert [call.extensions["timeout"]["read"] for call in google.calls] == [15, 30]
+
+
+def test_an_answer_in_pieces_is_joined_as_it_is(google):
+    google.replies = [httpx.Response(200, json={"candidates": [{"content": {"parts": [{"text": "a sta"}, {"text": "ck"}]}}]})]
+    assert ai.generate([]) == "a stack"
+
+
+def test_a_quick_answer_comes_from_the_light_model_first(google):
+    google.replies = [failure(503), answer("ok")]
+    assert ai.generate([], tries=1, quick=True) == "ok"
+    assert models_called(google) == [ai.DEFAULT_FALLBACK_MODEL, ai.DEFAULT_MODEL]

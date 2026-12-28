@@ -1,7 +1,7 @@
 """The chat of the training zone: a student asks freely, and Gemini answers from the material of the course.
 
 Like the photo count, it has a main model and a backup model (services/ai.py). In a chat somebody is waiting, so each model
-gets one try, and the backup takes over at once.
+gets one try, the main one has little time, and then the backup takes over at once.
 A conversation belongs to one student in one course. Nobody else has a page or a route that shows it."""
 import json
 import logging
@@ -22,10 +22,12 @@ log = logging.getLogger("smartclass.tutor")
 QUESTIONS_PER_DAY = 60           # for one person
 MAX_KEPT, REMEMBERED = 100, 10   # messages: that stay on the page, and that Gemini reads again with a new question
 MAX_HOMEWORK, MAX_SLIDES = 6_000, 30_000
-MAX_ANSWER, SECONDS = 8_000, 35  # for each of the two models
+MAX_ANSWER = 8_000
+SECONDS, BACKUP_SECONDS = 15, 30   # how long the main model may take, and then the backup
+QUICK = {"thinkingConfig": {"thinkingLevel": "low"}}  # a chat needs a quick answer more than a long thought
 
 RULES = """You are a patient tutor in the practice zone of a university course. A student writes to you in a chat.
-- Answer in the language of the student's last message. In Hebrew, address the student in the plural (כתבו, נסו), never by gender.
+- Answer in the language of the student's last message. In Hebrew, address the student in the plural (כתבו, נסו), never by gender, and call a slide שקופית.
 - Start with the answer itself. Be short and clear: usually up to 120 words, with a small example when it helps. Explain more when asked.
 - Prefer the course material below, and name the lecture and slide that you used. When the material does not cover the question, say so in one
   sentence and answer from general knowledge. Never invent a slide.
@@ -67,7 +69,8 @@ def background_of(db, course: models.Course, user: models.User) -> str:
 
 def ask_gemini(background: str, history: list[dict], question: str) -> str:
     try:
-        return ai.generate([{"text": question}], system=background, history=history, timeout=SECONDS, tries=1)[:MAX_ANSWER]
+        return ai.generate([{"text": question}], system=background, history=history, config=QUICK, timeout=SECONDS,
+                           tries=1, backup_timeout=BACKUP_SECONDS)[:MAX_ANSWER]
     except ai.GeminiError as error:
         log.warning("Gemini failed in the chat: status %s", error.status)
         refuse(503, "AI_FAILED", "Gemini did not answer. Try again in a minute")

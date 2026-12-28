@@ -136,3 +136,16 @@ def test_a_chat_moves_to_the_backup_model_at_once(google):
     sent = json.loads(google.calls[1].content)
     assert sent["contents"] == [*past, {"role": "user", "parts": [{"text": "why?"}]}]
     assert sent["systemInstruction"] == {"parts": [{"text": "Be kind"}]}
+
+
+def test_a_refused_setting_is_dropped_and_not_counted_as_a_try(google):
+    google.replies = [failure(400, "Thinking level is not supported for this model"), answer("ok")]
+    assert ai.generate([], config={"thinkingConfig": {"thinkingLevel": "low"}}, tries=1) == "ok"
+    assert models_called(google) == [ai.DEFAULT_MODEL] * 2
+    assert [json.loads(call.content)["generationConfig"] for call in google.calls] == [{"thinkingConfig": {"thinkingLevel": "low"}}, {}]
+
+
+def test_the_backup_model_may_take_longer(google):
+    google.replies = [httpx.ReadTimeout("slow"), answer("ok")]
+    ai.generate([], tries=1, timeout=15, backup_timeout=30)
+    assert [call.extensions["timeout"]["read"] for call in google.calls] == [15, 30]

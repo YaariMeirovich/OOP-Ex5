@@ -425,6 +425,8 @@ def test_refresh_tells_the_truth(people, hebrew):
     page = people("lecturer@example.com", hebrew=hebrew)
     page.evaluate("showToast('🔔 ' + 'New class forum question')")
     page.wait_for_function("he => /[א-ת]/.test(document.querySelector('#app-toast').textContent) === he", arg=hebrew)
+    if page.is_visible("#account-button"):  # the light look keeps it in the card of the account
+        page.click("#account-button")
     page.click("#refresh-btn")
     page.wait_for_selector("#app-toast.show:not(.error)")
     page.route("**/api/**", lambda route: route.abort())

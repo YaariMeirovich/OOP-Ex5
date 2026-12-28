@@ -1,6 +1,6 @@
 /* The first page after signing in: the lecture that is live now, and the shelf of courses. */
 #dashboard-section { width: auto; margin: 0; padding: 0 var(--gap); }
-#dashboard-section .page-head { padding: 6px 0 20px; }
+#dashboard-section .page-head { padding: 22px 0 20px; }
 #dashboard-section .page-head h1 { font-size: 40px; }
 #dashboard-section .page-sub { display: none; }  /* the shelf below shows how many courses there are */
 #dashboard-section .page-actions { order: 2; }

@@ -256,8 +256,6 @@ html:has(.ls-vote-bar:not(.hidden)) #app-toast { bottom: 92px; }
   #session-view-section > * { grid-column: 2; }
   #session-view-section .lecture-head { position: sticky; top: 0; grid-column: 1 / -1; grid-row: 1; align-self: start; display: flex; align-items: center; flex-wrap: nowrap; height: var(--bar); margin: calc(-1 * var(--bar)) 396px 0 78px; background: none; pointer-events: none; }
   html[dir="rtl"] #session-view-section .lecture-head { margin: calc(-1 * var(--bar)) 78px 0 396px; }
-  #session-view-section[data-role="student"] .lecture-head { margin-right: 470px; }  /* a student has also Help in the bar */
-  html[dir="rtl"] #session-view-section[data-role="student"] .lecture-head { margin-right: 78px; margin-left: 470px; }
   #session-view-section .lecture-head :is(button, input, form) { pointer-events: auto; }
   #session-view-section .page-head-main { flex: 1; flex-wrap: nowrap; }
   #session-view-section .title-row { min-width: 0; }

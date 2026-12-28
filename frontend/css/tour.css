@@ -79,7 +79,6 @@
 @media (max-width: 1023px) { .topbar .help-btn > span:last-child { display: none; } }
 @media (max-width: 400px) { :root:not(.studio) .topbar { gap: 2px; padding-inline: 6px; } :root:not(.studio) .topbar :is(.topbar-right, .sync-controls, .topbar-account) { gap: 2px; } :root:not(.studio) .topbar :is(.notice-button, .refresh-btn, .logout-btn) { min-width: 0; padding-inline: 7px; } }
 @media (min-width: 521px) and (max-width: 800px) { .topbar:has(.help-btn:not(.hidden)) .badge-meta { display: none; } }
-@media (min-width: 521px) and (max-width: 760px) { .studio .topbar:has(.help-btn:not(.hidden)) #user-badge { display: none; } }
 
 /* A phone on its side is so low that the bar on top scrolls away with the page during the tour, to leave room for the card. */
 @media (max-height: 420px) { body.touring .topbar { position: static; } }

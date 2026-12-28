@@ -34,6 +34,7 @@ python manage.py load-test
 | Questions, polls | Slide of a question, "Got it", "Me too", two rounds, results only after a vote | [test_discussion.py](../tests/test_discussion.py) |
 | Lecture in preparation | Hidden from students, start, a poll that waits, changes, deleting | [test_drafts.py](../tests/test_drafts.py), [browser](../tests/browser/test_drafts.py) |
 | Quick tour | Every stop in both languages and at several window sizes, for a student and for a lecturer, trying, Back, leaving in four ways, another person, no request to the server | [test_tour.py](../tests/test_tour.py), [browser](../tests/browser/test_tour.py) |
+| Bar on top | The account card, small covers in the list of courses, nothing overlaps at nine widths, both languages, lecturer and student | [browser](../tests/browser/test_top_bar.py) |
 | Slides, Zoom | Real PDF, bad files, signature, repeated event. A real PPTX when LibreOffice is installed | [test_media.py](../tests/test_media.py), [test_pptx_real.py](../tests/test_pptx_real.py) |
 | Summaries | Job stages, limits, the lecturer's text is not overwritten | [test_summaries.py](../tests/test_summaries.py) |
 | Homework | Nothing visible before approval, revision, versions, limits, photos, names removed, comparison, who submitted | [test_assignments.py](../tests/test_assignments.py), [browser](../tests/browser/test_everyday.py) |

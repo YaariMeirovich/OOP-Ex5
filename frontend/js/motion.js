@@ -211,12 +211,17 @@ window.SCMotion = (() => {
     head.animate([{transform: from, transformOrigin: hinge}, {transform: 'perspective(1100px) rotateY(0)', transformOrigin: hinge}], {duration: 400, easing: OUT});
   }
 
-  /* ---- 7. The bell and the refresh key ---- */
+  /* ---- 7. The bell, the account and the refresh key ---- */
   function ring(button) {
     if (button.getAttribute('aria-expanded') !== 'true') return;
     const bell = button.querySelector('svg');
     bell.style.transformOrigin = '50% 12%';
     bell.animate([0, 15, -11, 6, -3, 0].map(turn => ({rotate: `${turn}deg`})), {duration: 440, easing: 'ease-out'});
+  }
+  // The card of the account is pulled out from under its key.
+  function unfold(button) {
+    if (button.getAttribute('aria-expanded') !== 'true') return;
+    byId('account-card').animate([{clipPath: 'inset(0 -60px 100% -60px)', translate: '0 -10px'}, {clipPath: 'inset(0 -60px -70px -60px)', translate: '0 0'}], {duration: 260, easing: OUT});
   }
   const turn = button => button.querySelector('span')?.animate([{rotate: '0deg'}, {rotate: '360deg'}], {duration: 450, easing: BOTH});
 
@@ -243,6 +248,7 @@ window.SCMotion = (() => {
     if (button.matches('.ls-pulse, button.sc-poll-option')) answerPress(button, point)?.();  // waits for the server
     else if (button.matches('.ls-nav .btn:not(.ls-full)')) { const forward = button.lastElementChild.matches('svg'); nudge(button, forward); turnSlide(forward); }
     else if (button.matches('#notification-button')) after = () => ring(button);
+    else if (button.matches('#account-button')) after = () => unfold(button);
     else if (button.matches('#refresh-btn')) turn(button);
     else if (target.closest('#courses-list .course-card') && !target.closest('.course-card-tools')) after = openBook;
   }

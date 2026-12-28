@@ -11,6 +11,8 @@ const ScanMeasure = (() => {
     texture: .1,                          // fewer cells with edges than this: a wall, not a class
     sharpness: .4,                        // how much of an edge is crossed in one pixel
     match: .55, margin: .08, detail: 2,   // shift: the lowest correlation, its lead over the next place, the least detail to match
+    still: {side: 1600, w: 320, h: 180, cell: 12, edge: 40, sharpness: .27,  // the full photo, looked at in the size the server uses
+      places: [[.2, .3], [.5, .3], [.8, .3], [.33, .55], [.67, .55]]},     // the middle and the upper rows
     reach: .5, minOverlap: .4             // shift: the furthest move that is searched, the least common part
   };
 
@@ -28,27 +30,31 @@ const ScanMeasure = (() => {
       if (value <= LIMITS.blackPixel) dark++; else if (value >= LIMITS.whitePixel) bright++;
     }
     const mean = sum / grey.length;
+    return {brightness: mean / 255, contrast: Math.sqrt(Math.max(0, squares / grey.length - mean * mean)) / 255,
+      dark: dark / grey.length, bright: bright / grey.length, ...edges(grey, w, h, LIMITS.cell, LIMITS.edge)};
+  }
+
+  function edges(grey, w, h, cell, least) {
     const across = {step: 0, spread: 0, cells: 0}, along = {step: 0, spread: 0, cells: 0};
     let cells = 0, textured = 0;
-    for (let y = 0; y + LIMITS.cell < h; y += LIMITS.cell) {
-      for (let x = 0; x + LIMITS.cell < w; x += LIMITS.cell) {
-        const a = edge(grey, y * w + x, 1, w, across), b = edge(grey, y * w + x, w, 1, along);
+    for (let y = 0; y + cell < h; y += cell) {
+      for (let x = 0; x + cell < w; x += cell) {
+        const a = edge(grey, y * w + x, 1, w, across, cell, least), b = edge(grey, y * w + x, w, 1, along, cell, least);
         cells++;
         if (a || b) textured++;
       }
     }
     // The two directions are measured apart: a hand that moves sideways smears only the upright edges.
     const usable = [across, along].filter(way => way.cells >= cells * .04).map(way => way.step / way.spread);
-    return {brightness: mean / 255, contrast: Math.sqrt(Math.max(0, squares / grey.length - mean * mean)) / 255,
-      dark: dark / grey.length, bright: bright / grey.length, texture: cells ? textured / cells : 0, sharpness: usable.length ? Math.min(...usable) : 0};
+    return {texture: cells ? textured / cells : 0, sharpness: usable.length ? Math.min(...usable) : 0};
   }
 
   // The steepest step in one cell next to its whole spread. A sharp edge is crossed in a pixel or two, a blurred one in many, in any scene.
-  function edge(grey, start, step, lineStep, total) {
+  function edge(grey, start, step, lineStep, total, cell, least) {
     let steepest = 0, spread = 0;
-    for (let line = 0; line < LIMITS.cell; line++) {
+    for (let line = 0; line < cell; line++) {
       let at = start + line * lineStep, before = grey[at], low = before, high = before;
-      for (let i = 0; i < LIMITS.cell; i++) {
+      for (let i = 0; i < cell; i++) {
         at += step;
         const value = grey[at], change = value > before ? value - before : before - value;
         if (change > steepest) steepest = change;
@@ -57,7 +63,7 @@ const ScanMeasure = (() => {
       }
       if (high - low > spread) spread = high - low;
     }
-    if (spread < LIMITS.edge) return false;
+    if (spread < least) return false;
     total.step += steepest; total.spread += spread; total.cells++;
     return true;
   }
@@ -68,6 +74,24 @@ const ScanMeasure = (() => {
     if (s.brightness > LIMITS.brightMean || s.bright > LIMITS.brightShare) return 'bright';
     if (s.texture < LIMITS.texture) return 'plain';
     return s.sharpness < LIMITS.sharpness ? 'blur' : null;
+  }
+
+  // A full photo can be blurred in a way that the small live picture does not show. A few parts of it are looked at, in the size that the server uses.
+  // Parts without edges say nothing, and a photo with only such parts passes: the live picture was already checked. `source` = anything a canvas can draw.
+  function stillIsSharp(source, width, height) {
+    const {side, w, h, cell, edge: least, sharpness, places} = LIMITS.still, scale = Math.min(1, side / Math.max(width, height));
+    const canvas = document.createElement('canvas'), pen = canvas.getContext('2d', {willReadFrequently: true});
+    canvas.width = w; canvas.height = h;
+    pen.imageSmoothingQuality = 'high';
+    const cw = Math.min(width, w / scale), ch = Math.min(height, h / scale), found = [];
+    for (const [x, y] of places) {
+      pen.drawImage(source, Math.max(0, Math.min(width - cw, x * width - cw / 2)), Math.max(0, Math.min(height - ch, y * height - ch / 2)), cw, ch, 0, 0, w, h);
+      const half = shrink(luma(pen.getImageData(0, 0, w, h).data, w, h), w, h);  // the mean of four pixels calms the noise of the sensor
+      const part = edges(half.data, half.w, half.h, cell, least);
+      if (part.texture >= LIMITS.texture) found.push(part.sharpness);
+    }
+    found.sort((a, b) => b - a);
+    return !found.length || found[found.length >> 1] >= sharpness;
   }
 
   // Half and quarter size, without the slow changes of light: only the shapes are compared. shift() and similarity() also take this in place of a picture.
@@ -166,5 +190,5 @@ const ScanMeasure = (() => {
     return Math.min(1, best);
   }
 
-  return {WIDTH: 160, LIMITS, luma, stats, problem, reduce, shift, similarity};
+  return {WIDTH: 160, LIMITS, luma, stats, problem, stillIsSharp, reduce, shift, similarity};
 })();

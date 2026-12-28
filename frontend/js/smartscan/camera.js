@@ -89,13 +89,14 @@ function createScanCamera(video, {ended = () => {}} = {}) {
       return done;
     },
 
-    // The whole picture of the camera in its own size, exactly what the screen shows.
-    async still() {
+    // The whole picture of the camera in its own size, exactly what the screen shows. null when judge(canvas) refuses it.
+    async still(judge = () => true) {
       const mine = run, canvas = document.createElement('canvas');
       canvas.width = video.videoWidth; canvas.height = video.videoHeight;
       if (!track || !canvas.width) throw problem('failed');
       try {
         canvas.getContext('2d').drawImage(video, 0, 0);
+        if (!judge(canvas)) return null;
         for (const quality of [0.92, 0.8, 0.6]) {
           const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', quality));
           if (mine !== run) throw problem('stopped');

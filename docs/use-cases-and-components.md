@@ -109,7 +109,7 @@ flowchart LR
 
 1. After closing check-in the lecturer opens **Smart scan**, on the phone or on the computer, and allows the camera.
 2. The page says one thing at a time: hold steady, more light, fit the whole class.
-3. The lecturer confirms that the whole class is in view. The page takes a sharp photo, and up to two more after small steps to the side.
+3. The lecturer confirms that the whole class is in view. The page takes a sharp photo, and up to two more after a step to the side and a new confirmation each time.
 4. The lecturer looks at the photos, leaves out what is not good, confirms the consent and presses **Send**.
 5. The page shows the median and the range. The lecturer types the headcount.
 

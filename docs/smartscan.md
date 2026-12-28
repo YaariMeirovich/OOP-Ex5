@@ -11,7 +11,7 @@ In Hebrew the button is called "סריקה חכמה". [מדריך קצר בעב�
 - **Every photo that can be sent shows the same whole class.** The photos are different views of the same people and not parts of a room.
 - **The numbers are never added.** Gemini counts each photo separately, and the page shows the median and the range.
 - **Only a person can say that the whole class is in the picture.** No photo is taken before the lecturer presses **The whole class is in view**. Moving clearly away, zooming or turning the phone suspends this, and the scan asks again when the view is not the same one.
-- **Nearly the same picture is not taken twice.** A second photo needs a small step to the side.
+- **The same view is not taken twice.** Turning the phone in place does not help. A second photo needs one full step to the side, and the lecturer confirms every photo again. This was tuned on drawn rooms, so in a real class it can be wrong in both directions.
 - **A photo is never chosen by the number of people in it.**
 - One photo is enough. The page then says that there is nothing to compare the number with.
 
@@ -29,7 +29,7 @@ In Hebrew the button is called "סריקה חכמה". [מדריך קצר בעב�
 1. The lecturer closes check-in and opens **Count with a photo**, then **Smart scan**. On a computer the first offer is **Use my phone**, with a QR code for the [phone page](running.md#use-real-phones). The phone page has the same button and needs no sign-in.
 2. The browser asks for the camera. The scan never asks for the microphone.
 3. One instruction at a time: hold steady, move a little to one side, more light, fit the whole class.
-4. The lecturer confirms the view. The scan takes a photo when the picture is steady and sharp, and then suggests a small step to the side.
+4. The lecturer confirms the view. The scan takes a photo when the picture is steady and sharp, and then suggests one full step to the side, and a new confirmation.
 5. After three photos, or when no new view comes for about nine seconds, the review opens and the camera turns off. Each photo can be made larger, left out, removed or taken again.
 6. Two boxes have to be ticked: every chosen photo shows the whole class, and the class was told about the photo and agreed.
 7. **Send.** The answer shows the median, the range and how many checked in. The lecturer types the headcount.
@@ -58,7 +58,7 @@ flowchart LR
 |---|---|
 | `camera.js` | Opens the rear camera, uses its real zoom steps, and takes one full picture as JPEG |
 | `measure.js` | Measures a small grey copy of the picture: light, contrast, sharpness, and how far the view moved |
-| `detector.js`, `detector-worker.js` | A small model that marks where people are, only to notice somebody at an edge or very small. Never a count. [About the model](smartscan-model.md) |
+| `detector.js`, `detector-worker.js` | A small model that marks where people are, only to notice somebody at an edge, very close, or behind others. It misses small and distant people. Never a count. [About the model](smartscan-model.md) |
 | `guide.js` | Decides what to say and when a photo may be taken. It has no camera and no clock of its own, so the tests can show it any situation |
 | `smartscan.js` | The window, the review and the one request |
 
@@ -171,7 +171,7 @@ Without any of these the scan says that the camera cannot open, and offers photo
 |---|---|---|
 | 0–10 | **Count with a photo**, **Smart scan**, **Start camera** | "The live picture stays on the phone. It takes photos of the whole class, never of parts" |
 | 10–20 | Move quickly, then cover the lens for a moment | "One instruction at a time: slower, more light" |
-| 20–35 | Press **The whole class is in view**, hold still, take one step to the side | "Only I can say that everybody is in the picture. It takes a photo when the picture is sharp" |
+| 20–35 | Press **The whole class is in view**, hold still, take one full step to the side, press again | "Only I can say that everybody is in the picture. It takes a photo when the picture is sharp" |
 | 35–45 | The review: leave one photo out, tick the two boxes, **Send** | "Nothing was sent until now" |
 | 45–60 | The estimate, or the waiting screen. Type the headcount | "The numbers are compared and never added. My own count decides" |
 

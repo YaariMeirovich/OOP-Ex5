@@ -176,10 +176,9 @@ def shoot(page, wanted=1):
     """Confirm the view and wait for so many photos. The class is seen from another place for each one."""
     for number in range(1, wanted + 1):
         if number > 1:
-            page.evaluate("n => cam.walk([0, .09, -.09][n - 1], [0, .5, -.5][n - 1])", number)
-        page.wait_for_timeout(500)
-        if page.locator(f"{SCAN} .ss-actions button").first.is_visible():
-            page.locator(f"{SCAN} .ss-actions button").first.click()
+            page.evaluate("n => cam.walk([0, .05, .08][n - 1], [0, 3, 6][n - 1])", number)
+        page.wait_for_timeout(1400 if number > 1 else 500)  # the step takes a second
+        page.locator(f"{SCAN} .ss-actions button").first.click()
         try:
             page.wait_for_function("n => document.querySelector('#smartscan .ss-taken b')?.textContent === `${n}/3`", arg=number, timeout=20_000)
         except Error as error:
@@ -241,13 +240,15 @@ def test_lecturer_from_the_button_to_the_estimate(board, api, classroom):
     assert page.locator(f"{SCAN} .ss-row .ss-main").is_disabled()
     for box in page.locator(f"{SCAN} .ss-photos input").all():
         box.check()
+    assert not boxes.nth(0).is_checked() and send.is_disabled()  # it was said about other photos
+    boxes.nth(0).check()
     send.click()
     in_state(page, "result")
     words = page.inner_text(f"{SCAN} .ss-page")
     assert "Photo 1: 31 · Photo 2: 28 · Photo 3: 30" in words and "28-31" in words and "Checked in" in words and "Scan: " in words and "Count: " in words
     assert page.inner_text(f"{SCAN} .ss-number strong") == "30"
     parts = page.gemini.parts()
-    assert [part[:2] for part in parts] == [("files", "image/jpeg")] * 3 + [("consent", None)]
+    assert [part[:2] for part in parts] == [("files", "image/jpeg")] * 3 + [("consent", None), ("round", None)]
     assert all(size > 20_000 for name, _, size in parts if name == "files")
     key(page, "Finish").click()
     page.wait_for_selector(SCAN, state="detached")
@@ -304,7 +305,7 @@ def test_details_are_only_for_looking(board):
     agree_to_send(page)
     key(page, "Send 1 photo").click()
     in_state(page, "result")
-    assert [part[0] for part in page.gemini.parts()] == ["files", "consent"]
+    assert [part[0] for part in page.gemini.parts()] == ["files", "consent", "round"]
 
 
 # ---- the camera
@@ -401,7 +402,7 @@ def test_background_and_resume_keep_the_photos(phone):
     page.wait_for_timeout(600)
     assert page.evaluate("[SmartScan.state, cam.opened]") == ["recovery", 1]  # it never opens by itself
     assert page.inner_text(f"{SCAN} h3") == "The scan is paused"
-    key(page, "Continue").click()
+    key(page, "Continue scanning").click()
     in_state(page, "overview", "holding")
     assert page.inner_text(f"{SCAN} .ss-taken b") == "1/3" and key(page, "The whole class is in view").is_visible()
 
@@ -481,6 +482,7 @@ def test_offline_then_one_more_try(phone):
     (refusal(403, "PHOTO_LINK_INVALID", "This photo link is no longer valid. Scan the new link"), "no longer valid", False),
     (refusal(409, "ENDED", "This lecture has ended"), "This lecture has ended", False),
     (refusal(409, "APPROVED", "Attendance is already approved"), "already approved", False),
+    (refusal(409, "REPLACED", "Newer photos were sent, so this count was dropped"), "this count was dropped", False),
     (refusal(409, "RESTARTED", "Check-in was reopened during the count. Take new photos after it closes"), "reopened during the count", False),
     ((429, {"detail": "The test accounts used all their AI for today. Try again tomorrow"}), "used all their AI", True),
     (refusal(503, "AI_FAILED", "Gemini could not count the photos. Try again, or count the people yourself"), "could not count", True),
@@ -589,6 +591,107 @@ def test_remove_retake_and_new_scan(phone):
     everything_off(page)
 
 
+def boxes_of(page):
+    return page.locator(f"{SCAN} .ss-page > .ss-check input")
+
+
+@pytest.mark.parametrize("change", ["included again", "one more photo"])
+def test_the_whole_class_is_said_again_for_other_photos(phone, change):
+    page = phone()
+    scan_and_review(page, 1 if change == "one more photo" else 2)
+    if change == "included again":
+        first = page.locator(f"{SCAN} .ss-photos input").first
+        first.uncheck()
+        assert not boxes_of(page).nth(0).is_checked()
+        boxes_of(page).nth(0).check()
+        first.check()
+    else:
+        key(page, "Add a photo").click()
+        in_state(page, "overview", "holding")
+        page.evaluate("cam.walk(.05, 3)")
+        page.wait_for_timeout(1500)
+        key(page, "The whole class is in view").click()
+        page.wait_for_function("document.querySelector('#smartscan .ss-taken b').textContent === '2/3'", timeout=20_000)
+        review(page)
+    assert not boxes_of(page).nth(0).is_checked() and boxes_of(page).nth(1).is_checked()
+    assert key(page, "Send 2 photos").is_disabled()
+
+
+def test_a_photo_stays_until_the_new_one_is_taken(phone):
+    page = phone()
+    begin(page)
+    shoot(page)
+    review(page)
+    old = page.locator(f"{SCAN} .ss-photos img").get_attribute("src")
+    key(page, "Take again").click()
+    in_state(page, "overview", "holding")
+    key(page, "Review").click()  # changed their mind
+    in_state(page, "review")
+    assert page.locator(f"{SCAN} .ss-photos img").get_attribute("src") == old
+    key(page, "Take again").click()
+    in_state(page, "overview", "holding")
+    shoot(page)
+    review(page)
+    assert page.locator(f"{SCAN} .ss-photos img").count() == 1 and page.locator(f"{SCAN} .ss-photos img").get_attribute("src") != old
+
+
+def test_a_blurred_photo_is_taken_again_and_then_marked(phone):
+    page = phone()
+    page.evaluate("() => { window.asked = 0; ScanMeasure.stillIsSharp = () => { asked += 1; return false; }; }")
+    begin(page)
+    key(page, "The whole class is in view").click()
+    page.wait_for_selector(f"{SCAN} .ss-cue p:has-text('Hold steady')")
+    assert page.inner_text(f"{SCAN} .ss-taken b") == "0/3"
+    page.wait_for_function("document.querySelector('#smartscan .ss-taken b').textContent === '1/3'", timeout=30_000)
+    assert page.evaluate("asked") == 4
+    review(page)
+    assert "may be a little blurred" in page.inner_text(f"{SCAN} .ss-photos")
+
+
+def test_the_same_view_twice_asks_for_a_step(phone):
+    page = phone()
+    begin(page)
+    shoot(page)
+    in_state(page, "overview", "holding")
+    key(page, "The whole class is in view").click()
+    page.wait_for_selector(f"{SCAN} .ss-cue p:has-text('This is the same view')")
+    assert key(page, "Review").is_visible() and page.inner_text(f"{SCAN} .ss-taken b") == "1/3"
+
+
+def test_the_question_leaves_with_the_person_at_the_edge(phone):
+    page = phone(detector=DETECTOR)
+    page.evaluate("person => { window.seenPeople = [person]; }", PERSON)
+    begin(page)
+    page.wait_for_selector(f"{SCAN} .ss-cue[data-direction=left]")
+    # A double press: the second half lands on the answer that took the place of the button.
+    page.evaluate("() => { const keys = document.querySelectorAll('#smartscan .ss-actions button'); keys[0].click(); keys[1].click(); }")
+    page.wait_for_timeout(300)
+    assert key(page, "Yes, that is the edge").is_visible() and page.evaluate("SmartScan.state") == "overview"
+    page.evaluate("window.seenPeople = []")
+    key(page, "The whole class is in view").wait_for()
+    assert key(page, "Yes, that is the edge").count() == 0 and key(page, "Look closer").is_visible()
+
+
+def test_a_failed_scan_leaves_the_ordinary_steps_empty(board, phone):
+    for page in (board(), phone()):
+        page.gemini.answers = [refusal(503, "AI_FAILED", "Gemini could not count the photos. Try again, or count the people yourself"), "offline", ANSWER]
+        lists, consent = ("#room-photos", "#photo-consent") if page.locator("#room-photos").count() else ("#phone-photos", "#phone-consent")
+        scan_and_review(page)
+        key(page, "Send 1 photo").click()
+        for _ in range(2):
+            in_state(page, "recovery")
+            page.wait_for_timeout(300)
+            assert page.locator(f"{lists} .filled").count() == 0 and not page.is_checked(consent)
+            assert page.locator(f"{lists} strong").first.inner_text() == "Front"
+            key(page, "Send again").click()
+            page.wait_for_timeout(700)
+        in_state(page, "result")
+        assert page.locator(f"{lists} .filled").count() == 1 and page.locator(f"{lists} strong").first.inner_text() == "Photo 1"
+        key(page, "Finish").click()
+        page.locator(f"{lists} .row-remove").click()
+        assert page.locator(f"{lists} strong").first.inner_text() == "Front"
+
+
 # ---- leaving
 
 @pytest.mark.parametrize("way", ["escape", "x", "hand", "back", "leave", "pagehide", "cancel"])
@@ -654,6 +757,52 @@ def test_a_new_round_closes_an_old_scan(board, api, classroom):
     page.wait_for_selector(SCAN, state="detached")
     page.wait_for_selector("#app-toast:has-text('The attendance changed')")
     everything_off(page)
+
+
+def test_photos_never_reach_another_round(board, api, classroom):
+    """No connection, and meanwhile the attendance starts again on another screen: the old photos cannot be sent."""
+    page = board()
+    round_now = api(page, "GET", f"/api/sessions/{classroom.id}/live-state")["attendance_round"]
+    page.gemini.answers = ["offline"]
+    scan_and_review(page)
+    key(page, "Send 1 photo").click()
+    in_state(page, "recovery")
+    assert f'name="round"\r\n\r\n{round_now}\r\n'.encode() in page.gemini.sent[0].post_data_buffer
+    link = page.get_attribute("#mobile-photo-link", "href")
+    api(classroom.lecturer, "POST", f"/api/sessions/{classroom.id}/reset-attendance", {"round": round_now})
+    page.wait_for_selector(SCAN, state="detached")
+    everything_off(page)
+    assert len(page.gemini.sent) == 1
+    page.wait_for_function("old => document.querySelector('#mobile-photo-link').href !== old", arg=link)  # the old link ended too
+
+
+def test_the_reason_stays_when_the_round_changed_during_the_count(board, api, classroom):
+    page = board()
+    waiting = []
+    page.gemini.answers = [waiting.append]
+    scan_and_review(page)
+    key(page, "Send 1 photo").click()
+    in_state(page, "submitting")
+    page.wait_for_timeout(200)
+    api(classroom.lecturer, "POST", f"/api/sessions/{classroom.id}/reset-attendance", {"round": 1})
+    page.wait_for_function("lastAttendanceState.attendance_round === 2")
+    waiting[0].fulfill(status=409, json={"detail": {"code": "RESTARTED", "message": "Check-in was reopened during the count. Take new photos after it closes"}})
+    in_state(page, "recovery")
+    page.wait_for_timeout(1500)
+    assert "reopened during the count" in page.inner_text(f"{SCAN} .ss-page") and key(page, "Send again").count() == 0
+
+
+def test_the_ordinary_photos_know_their_round(board, api, classroom):
+    page = board()
+    picture = {"name": "a.jpg", "mimeType": "image/jpeg", "buffer": b"x" * 100}
+    page.locator("#room-photos input").first.set_input_files(picture)
+    page.check("#photo-consent")
+    page.click("#photo-estimate-button")
+    page.wait_for_function("!estimateRunning && document.querySelector('#room-photos b')")
+    assert b'name="round"\r\n\r\n1\r\n' in page.gemini.sent[0].post_data_buffer
+    api(classroom.lecturer, "POST", f"/api/sessions/{classroom.id}/reset-attendance", {"round": 1})
+    page.wait_for_function("roomPhotos.chosen().length === 0")
+    assert not page.is_checked("#photo-consent")
 
 
 # ---- who sees the button

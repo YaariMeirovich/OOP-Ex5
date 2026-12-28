@@ -23,6 +23,7 @@ let roomPhotosSession = null;   // the lecture their photos belong to
 let photoStep = 0;              // the step the camera dialog was opened for
 let estimateRunning = false;
 let scanRound = null;           // the attendance round in which the smart scan was opened
+let photosRound = null;         // and the one in which the photos of the ordinary steps were chosen
 
 function updateQrDisplay(codeText, qrText = codeText) {
   if (!codeText || byId('live-qr-text').textContent === codeDigits(codeText)) return;
@@ -135,7 +136,6 @@ async function resetAttendanceFlow(round) {
     byId('manual-people-count').value = '';
     qrIsEnabled = true;
     updateQrToggleUI();
-    loadMobilePhotoUrl();  // approval ended the old phone link
     await refreshQrCode();
     await loadLecturerLiveState();
     showToast('✓ Check-ins reset. A new attendance round is now open for this lecture.');
@@ -210,12 +210,15 @@ function tickQrTimer() {
 async function loadLecturerLiveState() {
   if (!currentUser || currentUser.role !== 'lecturer' || !currentSessionId) return;
   const id = currentSessionId;
-  if (roomPhotosSession !== id) { clearRoomPhotos(); roomPhotosSession = id; byId('manual-people-count').value = ''; byId('class-photo-message').textContent = ''; }
+  if (roomPhotosSession !== id) { lastAttendanceState = null; clearRoomPhotos(); roomPhotosSession = id; byId('manual-people-count').value = ''; byId('class-photo-message').textContent = ''; }
   try {
     const state = await api(`/api/sessions/${id}/live-state`);
     if (id !== currentSessionId) return;
     const people = state.headcount ?? null;
+    const before = lastAttendanceState;
+    if (before && state.attendance_round < before.attendance_round) return;  // an answer that was late
     lastAttendanceState = state;
+    if (before && state.attendance_round !== before.attendance_round) startNewRound();
     if (typeof state.qr_enabled === 'boolean' && state.qr_enabled !== qrIsEnabled) {
       qrIsEnabled = state.qr_enabled;
       updateQrToggleUI();
@@ -527,20 +530,37 @@ function clearRoomPhotos() {
   roomPhotos.clear();
 }
 
+// The photos show the class of one round, and the phone link belongs to it too. Another round may have begun on another screen.
+function startNewRound() {
+  loadMobilePhotoUrl();
+  if (estimateRunning || !roomPhotos.chosen().length) return;  // the server answers for photos that are on their way
+  roomPhotos.clear();
+  byId('photo-consent').checked = false;
+  byId('photo-message').textContent = 'A new attendance round began, so the old photos were removed.';
+}
+
+function photosChanged() {
+  if (!roomPhotos?.chosen().length) photosRound = null;
+  else photosRound ??= lastAttendanceState?.attendance_round ?? null;
+  updateEstimateButton();
+}
+
 function updateEstimateButton() {
   byId('photo-estimate-button').disabled = estimateRunning || serverFeatures.gemini === false || !roomPhotos || !roomPhotos.chosen().length || !byId('photo-consent').checked;
 }
 
 function estimateFromPhotos() {
-  if (!estimateRunning && roomPhotos.chosen().length && byId('photo-consent').checked) sendRoomPhotos();
+  if (!estimateRunning && roomPhotos.chosen().length && byId('photo-consent').checked) sendRoomPhotos({round: photosRound});
 }
 
 // The one request with photos of the room, for the button of the page and for the smart scan.
-async function sendRoomPhotos({signal} = {}) {
+// round: the attendance round in which the photos were taken. The server refuses them in another one.
+async function sendRoomPhotos({signal, round}) {
   const id = currentSessionId, message = byId('photo-message');
   const body = new FormData();
   roomPhotos.chosen().forEach(photo => body.append('files', photo.file));
   body.append('consent', 'true');
+  if (round != null) body.append('round', round);
   estimateRunning = true;
   roomPhotos.lock(true);
   message.textContent = '';
@@ -558,13 +578,13 @@ async function sendRoomPhotos({signal} = {}) {
 
 /* ---- Smart scan (js/smartscan): a guided camera for the same photos and the same request ---- */
 function updateScanEntry() {
-  byId('smartscan-entry').classList.toggle('hidden', serverFeatures.smartscan !== true);
+  byId('smartscan-entry').classList.toggle('hidden', serverFeatures.smartscan !== true || !lastAttendanceState);
   byId('smartscan-open').disabled = serverFeatures.gemini === false;
 }
 
 function openSmartScan(opener) {
-  if (currentUser?.role !== 'lecturer' || !currentSessionIsActive || serverFeatures.smartscan !== true) return;
-  scanRound = lastAttendanceState?.attendance_round;
+  if (currentUser?.role !== 'lecturer' || !currentSessionIsActive || serverFeatures.smartscan !== true || !lastAttendanceState) return;
+  scanRound = lastAttendanceState.attendance_round;
   SmartScan.open({opener,
     canSend: () => serverFeatures.gemini !== false,
     checkedIn: () => lastAttendanceState?.checked_in_count ?? null,
@@ -572,15 +592,19 @@ function openSmartScan(opener) {
     byHand: recountRoom,
     async send(files, {signal}) {
       if (estimateRunning) return {ok: false, status: 0, data: {code: 'BUSY', detail: 'Other photos are being counted now. Wait a moment and try again.'}};
+      const id = currentSessionId, round = scanRound;
       roomPhotos.fill(files);
+      photosRound = round;  // also for a second try with the ordinary button
       byId('photo-consent').checked = true;  // the lecturer has just agreed to the same sentence in the scan
-      return sendRoomPhotos({signal});
+      const answer = await sendRoomPhotos({signal, round});
+      if (!answer.ok && id === currentSessionId) clearRoomPhotos();  // the scan has its own copies for another try
+      return answer;
     }});
 }
 
 // The photos of a scan belong to one round of one lecture. While they are being sent the server's answer says what happened.
 function closeOldScan(state) {
-  if (!SmartScan.isOpen() || SmartScan.sending()) return;
+  if (!SmartScan.isOpen() || SmartScan.sending() || SmartScan.refused()) return;
   if (state.is_active && !state.attendance_approved && state.attendance_round === scanRound) return;
   SmartScan.close('attendance changed');
   showToast('The attendance changed, so the scan was closed.', true);
@@ -637,7 +661,7 @@ document.addEventListener('sc:state', ({detail}) => {
 });
 
 document.addEventListener('DOMContentLoaded', () => {
-  roomPhotos = createPhotoSteps(byId('room-photos'), {takePhoto: takeClassPhoto, changed: updateEstimateButton,
+  roomPhotos = createPhotoSteps(byId('room-photos'), {takePhoto: takeClassPhoto, changed: photosChanged,
     problem: text => { byId('photo-message').textContent = text; }});
   roomPhotos.clear();
 });

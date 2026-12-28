@@ -111,8 +111,11 @@
   get('smartscan-open').onclick = event => SmartScan.open({phone: true, opener: event.currentTarget, canSend: () => gemini,
     byHand: () => say('Count by hand', "Type the number on the lecturer's screen.", true),
     async send(files, options) {
-      if (!sending) { steps.fill(files); get('phone-consent').checked = true; update(); }
-      return sendPhotos(options);
+      if (sending) return sendPhotos(options);  // it answers that other photos are being counted
+      steps.fill(files); get('phone-consent').checked = true; update();
+      const answer = await sendPhotos(options);
+      if (!answer.ok) { steps.clear(); get('phone-consent').checked = false; update(); }  // the scan has its own copies for another try
+      return answer;
     }});
   fetch('/api/health').then(answer => answer.json()).then(health => {
     gemini = health.gemini !== false;

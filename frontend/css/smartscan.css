@@ -83,7 +83,8 @@ html.ss-open #app-toast { top: calc(66px + env(safe-area-inset-top)); bottom: au
 .ss-note:empty { display: none; }
 #smartscan .ss-tag { padding: 4px 14px; border-radius: 8px; background: #ffd0a8; color: #4a2106; font-size: 15px; font-weight: 600; }
 .ss-actions { display: flex; flex-wrap: wrap; gap: 8px; width: 100%; }
-.ss-actions .ss-btn { flex: 1 1 calc(50% - 4px); }
+.ss-actions .ss-btn { flex: 1 1 28%; padding-inline: 8px; }
+/* two or three in one row, so the picture keeps its size */
 .ss-actions .ss-main { flex-basis: 100%; min-height: 54px; font-size: 17px; }
 .ss-camera .ss-quiet { background: #ffffff24; color: #fff; }
 .ss-strip { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; width: 100%; }

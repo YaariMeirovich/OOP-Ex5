@@ -54,6 +54,44 @@ function picture({x = 700, y = 420, wide = 1000, w = 160, h = 120, blur = 0, sme
   return {luma: ScanMeasure.luma(data, w, h), w, h};
 }
 
+// A drawn room with depth, in metres: eight rows of people from 3 to 10 m away, a back wall at 12 m, a lens of 65 degrees.
+// `turn` (radians) is a pan in place, `walk` a step to the side: near rows then move more than far ones, as in a real room.
+const seats = (() => {
+  let seed = 11; const random = (low, high) => { seed = seed * 16807 % 2147483647; return low + (high - low) * seed / 2147483647; }, things = [];
+  for (let i = 0; i < 16; i++) things.push({x: random(-9, 9), z: 12, y: random(.2, 1.6), w: random(.3, 1.4), h: random(.3, .9), grey: random(40, 235)});
+  for (let z = 10; z >= 3; z--) {
+    for (let x = -6 + random(0, .4); x < 6; x += random(.65, 1)) things.push({x, z, y: random(-.6, -.4), person: true, shirt: random(20, 235), skin: random(110, 215), hair: random(15, 90)});
+    things.push({x: 0, z: z - .3, y: -.95, w: 12.4, h: .08, grey: 60 + z * 10});
+  }
+  return things;
+})();
+function depth({turn = 0, walk = 0, ahead = 0, w = 160, h = 120, light = 1, noise = 3, blur = 0, tick = 1, shake = 0, fidget = 0} = {}) {
+  const canvas = document.createElement('canvas'), pen = canvas.getContext('2d', {willReadFrequently: true}), big = 4, W = w * big, H = h * big, f = .785 * Math.max(W, H * .9);
+  canvas.width = W; canvas.height = H; pen.fillStyle = 'rgb(165,165,165)'; pen.fillRect(0, 0, W, H);
+  let seed = tick * 7919 + 13; const random = () => (seed = seed * 16807 % 2147483647) / 2147483647 - .5;
+  const at = (x, y, z) => {
+    const X = x - walk, Z = z - ahead, far = X * Math.sin(turn) + Z * Math.cos(turn), k = f / far;
+    return {x: W / 2 + (X * Math.cos(turn) - Z * Math.sin(turn)) * k + shake * W, y: H * .4 - y * k, k: far > .5 ? k : 0};
+  };
+  const paint = grey => { const v = grey | 0; pen.fillStyle = `rgb(${v},${v},${v})`; };
+  for (const thing of seats) {
+    if (!thing.person) {
+      const a = at(thing.x - thing.w / 2, thing.y, thing.z), b = at(thing.x + thing.w / 2, thing.y, thing.z);
+      paint(thing.grey); pen.beginPath(); pen.moveTo(a.x, a.y - thing.h * a.k); pen.lineTo(b.x, b.y - thing.h * b.k); pen.lineTo(b.x, b.y); pen.lineTo(a.x, a.y); pen.fill(); continue;
+    }
+    const {x, y, k} = at(thing.x + fidget * random(), thing.y, thing.z);
+    paint(thing.shirt); pen.fillRect(x - .24 * k, y + .1 * k, .48 * k, .6 * k);
+    paint(thing.skin); pen.beginPath(); pen.arc(x, y, .12 * k, 0, 7); pen.fill();
+    paint(thing.hair); pen.beginPath(); pen.arc(x, y - .02 * k, .12 * k, 3.2, 6.2); pen.fill();
+  }
+  const small = document.createElement('canvas'), out = small.getContext('2d', {willReadFrequently: true});
+  small.width = w; small.height = h; out.imageSmoothingQuality = 'high'; if (blur) out.filter = `blur(${blur}px)`; out.drawImage(canvas, 0, 0, w, h);
+  const data = out.getImageData(0, 0, w, h).data;
+  for (let i = 0; i < data.length; i += 4) data[i] = data[i + 1] = data[i + 2] = data[i] * light + random() * 2 * noise;
+  return {luma: ScanMeasure.luma(data, w, h), w, h, canvas};
+}
+const centred = walk => ({room: true, walk, turn: -Math.atan(walk / 6.5)}), HERE = {room: true};
+
 const FULL = {x: 400, y: 300, wide: 1600};          // the whole class in this story
 const box = (x, y, w, h, score = .8) => ({x, y, w, h, score});
 const CLASS = [box(.2, .4, .08, .2), box(.45, .4, .08, .2), box(.7, .45, .08, .2)];
@@ -63,7 +101,7 @@ const CUT = {left: box(0, .4, .08, .2), right: box(.93, .4, .07, .2), top: box(.
 class Scan {
   constructor(options) { this.guide = createScanGuide(options); this.time = 1000; this.tick = 1; this.shots = []; this.views = []; this.auto = true; }
   frame(view = FULL, people = null, zoomed = false) {
-    const seen = this.last = this.guide.see({time: this.time, ...picture({...view, tick: ++this.tick}), people, zoomed});
+    const seen = this.last = this.guide.see({time: this.time, ...(view.room ? depth : picture)({...view, tick: ++this.tick}), people, zoomed});
     this.views.push({time: this.time, ...seen});
     if (seen.capture) { this.shots.push({view, time: this.time}); if (this.auto) this.guide.took(); }
     this.time += 250;
@@ -157,6 +195,28 @@ def test_one_frame_is_cheap(run):
     assert spent < 25
 
 
+STILL = """const [w, h, blur, noise, plain] = value, canvas = document.createElement('canvas'), pen = canvas.getContext('2d', {willReadFrequently: true});
+  canvas.width = w; canvas.height = h; const small = depth({w: 480, h: Math.round(480 * h / w)}).canvas;
+  if (plain) { pen.fillStyle = '#bbb'; pen.fillRect(0, 0, w, h); } else { if (blur) pen.filter = `blur(${blur}px)`; pen.drawImage(small, 0, 0, w, h); }
+  if (noise) { const data = pen.getImageData(0, 0, w, h); let seed = 17; const random = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+    for (let i = 0; i < data.data.length; i += 4) { const v = (random() + random() + random() - 1.5) * 2 * noise; for (const c of [0, 1, 2]) data.data[i + c] += v; } pen.putImageData(data, 0, 0); }
+"""
+
+
+@pytest.mark.parametrize("w, h, blur, noise, plain, sharp", [
+    (1280, 720, 0, 0, False, True), (1280, 960, 0, 6, False, True), (1920, 1080, 0, 6, False, True), (1080, 1920, 0, 3, False, True), (1920, 1080, 1.2, 3, False, True),
+    (1280, 720, 6, 0, False, False), (1280, 720, 6, 6, False, False), (1920, 1080, 10, 0, False, False), (1920, 1080, 10, 6, False, False), (1280, 960, 4, 3, False, False),
+    (1920, 1080, 0, 4, True, True)])
+def test_a_blurred_full_photo_is_refused(run, w, h, blur, noise, plain, sharp):
+    assert run(STILL + "return ScanMeasure.stillIsSharp(canvas, w, h)", [w, h, blur, noise, plain]) is sharp
+
+
+def test_looking_at_a_full_photo_is_cheap(run):
+    """The aim is about 30 ms. The limit is wide because the test computer is shared."""
+    assert run(STILL + "return Array.from({length: 9}, () => { const t = performance.now(); ScanMeasure.stillIsSharp(canvas, w, h); return performance.now() - t; }).sort((a, b) => a - b)[4]",
+               [1920, 1080, 0, 3, False]) < 100
+
+
 # --- guide.js: when a photo is taken ---
 
 def test_nothing_before_the_lecturer_confirms_then_one_photo(run):
@@ -165,7 +225,7 @@ def test_nothing_before_the_lecturer_confirms_then_one_photo(run):
       return [before, answer, scan.shots.length, scan.shots[0]?.time - at, scan.last]""")
     assert before == [0, ["confirm"]] and answer["ok"]
     assert shots == 1 and 600 <= wait <= 1500
-    assert view["confirmed"] and view["stable"] and view["taken"] == 1 and view["quality"] == {"ok": True, "problem": None}
+    assert not view["confirmed"] and view["stable"] and view["taken"] == 1 and view["quality"] == {"ok": True, "problem": None}
 
 
 @pytest.mark.parametrize("view, cue", [({"blur": 2}, "focus"), ({"light": .1}, "more_light"), ({"glare": .5}, "less_light"), ({"wall": True}, "texture")])
@@ -194,30 +254,43 @@ def test_the_camera_gets_time_to_focus(run):
     assert shots == [0, 1]
 
 
-def test_a_small_step_is_a_second_photo_and_the_same_view_is_not(run):
-    still, codes, shots, view = run("""const scan = new Scan(); scan.watch(1500); scan.confirm(); scan.watch(7000);
+def test_every_photo_needs_its_own_confirmation(run):
+    """A step to the side is a new view, but nobody has said yet that it still shows the whole class."""
+    still, codes, waiting, asked, answer, shots = run("""const scan = new Scan(); scan.watch(1500, HERE); scan.confirm(); scan.watch(4000, HERE);
       const still = scan.shots.length, codes = cues(scan.views);
-      scan.watch(1000, share => ({...FULL, x: 400 + 130 * share})); scan.watch(2500, {...FULL, x: 530});
-      return [still, codes, scan.shots.length, scan.last]""")
-    assert still == 1 and codes.count("step") == 1
-    assert shots == 2 and view["confirmed"] and view["done"] is None
+      scan.watch(1000, share => centred(1.2 * share)); const seen = scan.watch(4000, centred(1.2)), waiting = scan.shots.length;
+      const answer = scan.confirm(); scan.watch(2000, centred(1.2)); return [still, codes, waiting, cues(seen), answer, scan.shots.length]""")
+    assert still == 1 and codes[-2:] == ["hold", "step"]
+    assert waiting == 1 and asked[-1] == "confirm"
+    assert answer["ok"] and shots == 2
+
+
+@pytest.mark.parametrize("view, same", [
+    ("{}", True), ("{light: .75}", True), ("{shake: .015}", True), ("{fidget: .1}", True), ("{turn: .063}", True), ("{turn: -.13}", True), ("{turn: .21}", True), ("{turn: -.21}", True),
+    ("centred(1)", False), ("centred(-1)", False), ("centred(1.25)", False), ("centred(1.5)", False), ("centred(-1.5)", False)])
+@pytest.mark.parametrize("h", [120, 284])
+def test_turning_in_place_is_the_same_view_and_walking_is_a_new_one(run, view, same, h):
+    """A drawn room with rows from 3 to 10 m: a pan of 5 to 17% of the picture (more in the tall one), or a walk that keeps the class in the middle."""
+    answer, shots = run(f"""const h = {h}, first = {{...HERE, h}}, second = {{...HERE, ...{view}, h}}, scan = new Scan(); scan.watch(1500, first); scan.confirm(); scan.watch(2000, first);
+      scan.watch(2000, second); const answer = scan.confirm(); scan.watch(2000, second); return [answer, scan.shots.length]""")
+    assert (answer["ok"], answer["reason"], shots) == ((False, "same", 1) if same else (True, None, 2))
+
+
+def test_a_confirmation_on_a_smeared_frame_of_the_same_view_gives_no_second_photo(run):
+    assert run("""const scan = new Scan(); scan.watch(1500, HERE); scan.confirm(); scan.watch(2000, HERE);
+      scan.watch(250, {wall: true}); const ok = scan.confirm().ok; scan.watch(4000, HERE); return [ok, scan.shots.length, scan.last.confirmed]""") == [True, 1, False]
 
 
 def test_three_photos_are_the_most_and_forgetting_one_frees_its_place(run):
-    assert run("""const scan = new Scan(), stay = x => { scan.watch(750, {...FULL, x: x - 60}); scan.watch(2250, {...FULL, x}); };
-      scan.watch(1500); scan.confirm();
-      const out = [];
-      for (const x of [400, 520, 280, 640]) { stay(x); out.push([scan.shots.length, scan.last.done]); }
-      out.push(scan.guide.forget(7), scan.guide.forget(1));
-      stay(400); out.push([scan.shots.length, scan.last.taken]);
-      stay(520); out.push([scan.shots.length, scan.last.taken, scan.last.done]);
-      return out""") == [[1, None], [2, None], [3, "full"], [3, "full"], False, True, [3, 2], [4, 3, "full"]]
+    assert run("""const scan = new Scan(), stay = walk => { scan.watch(1500, centred(walk)); const {reason} = scan.confirm(); scan.watch(2000, centred(walk)); return [reason, scan.last.taken, scan.last.done]; };
+      return [stay(0), stay(1.2), stay(.02), stay(-1.2), scan.guide.forget(7), scan.guide.forget(1), stay(0), stay(1.2)]""") == [
+        [None, 1, None], [None, 2, None], ["same", 2, None], [None, 3, "full"], False, True, ["same", 2, None], [None, 3, "full"]]
 
 
 def test_one_photo_and_nothing_new_is_enough(run):
     taken, first = run("""const scan = new Scan(); scan.watch(1500); scan.confirm(); scan.watch(14000);
       return [scan.shots.length, scan.views.find(view => view.done).time - scan.shots[0].time]""")
-    assert taken == 1 and 9000 <= first <= 10000
+    assert taken == 1 and 9000 <= first <= 12500
 
 
 def test_a_failed_photo_is_tried_again(run):
@@ -228,8 +301,9 @@ def test_a_failed_photo_is_tried_again(run):
 
 def test_the_number_of_people_does_not_choose_the_photo(run):
     few, many, none = run("""const crowd = Array.from({length: 40}, (_, i) => box(.05 + i % 10 * .09, .2 + (i / 10 | 0) * .15, .06, .1));
-      return [CLASS, crowd, null].map(people => { const scan = new Scan(); scan.watch(1500, FULL, people); scan.confirm();
-        scan.watch(2500, FULL, people); scan.watch(2500, {...FULL, x: 530}, people); return scan.shots.map(shot => [shot.time, shot.view.x]); })""")
+      return [CLASS, crowd, null].map(people => { const scan = new Scan(); scan.watch(1500, HERE, people); scan.confirm();
+        scan.watch(2500, HERE, people); scan.watch(2500, centred(1.2), people); scan.confirm(); scan.watch(2500, centred(1.2), people);
+        return scan.shots.map(shot => [shot.time, shot.view.walk ?? 0]); })""")
     assert few == many == none and len(few) == 2
 
 
@@ -255,11 +329,11 @@ def test_a_confirmation_does_not_follow_the_camera_to_a_part_of_the_class(run):
     assert shots == [] and not confirmed
 
 
-@pytest.mark.parametrize("moved, kept", [(.05, True), (.15, True), (-.15, True), (.22, False), (-.22, False), (.4, False)])
+@pytest.mark.parametrize("moved, kept", [(.02, True), (.04, True), (-.04, True), (.08, False), (.12, False), (-.17, False), (.22, False), (.4, False)])
 def test_how_far_a_confirmation_reaches(run, moved, kept):
     assert run("""const wide = 1000, at = x => ({x, y: 400, wide}), scan = new Scan(); scan.watch(1500, at(700)); scan.confirm();
       scan.watch(750, share => at(700 + value * wide * share)); scan.watch(3000, at(700 + value * wide));
-      return [scan.last.confirmed, scan.shots.length === 1]""", moved) == [kept, kept]
+      return scan.shots.length""", moved) == int(kept)
 
 
 @pytest.mark.parametrize("edge", ["left", "right", "top", "bottom"])
@@ -276,16 +350,16 @@ def test_one_overview_and_two_inspections_give_one_photo(run):
       for (const zoomed of [false, true]) {
         scan.guide.setMode('inspection'); for (const part of parts) scan.watch(3000, part, CLASS, zoomed);
         const refused = scan.confirm(true); if (refused.ok) return 'confirmed a detail';
-        scan.guide.setMode('overview'); scan.watch(3000);
+        scan.guide.setMode('overview'); scan.watch(3000); if (scan.confirm().reason !== 'same') return 'the same view again';
       }
-      return [scan.shots.length, scan.last.confirmed]""") == [1, True]
+      return scan.shots.length""") == 1
 
 
 def test_coming_back_restores_the_confirmation_only_for_the_same_view(run):
-    assert run("""const other = {x: 100, y: 0, wide: 1000}, scan = new Scan(); scan.watch(1500); scan.confirm(); scan.watch(500);
-      const out = []; scan.watch(3000, other); out.push(scan.last.confirmed, scan.shots.length); scan.watch(3000); out.push(scan.last.confirmed, scan.shots.length);
-      scan.guide.setMode('inspection'); scan.watch(2000); scan.guide.setMode('overview'); scan.watch(3000, other); out.push(scan.last.confirmed);
-      scan.confirm(); scan.watch(2500, other); out.push(scan.last.confirmed, scan.shots.length); return out""") == [False, 0, True, 1, False, True, 2]
+    assert run("""const other = {x: 100, y: 0, wide: 1000}, scan = new Scan(), out = []; scan.watch(1500); scan.confirm(); scan.watch(500);
+      scan.watch(3000, other); out.push(scan.last.confirmed, scan.shots.length); scan.frame(); out.push(scan.last.confirmed); scan.watch(2000); out.push(scan.shots.length);
+      scan.guide.reset(); scan.watch(1500); scan.confirm(); scan.guide.setMode('inspection'); scan.watch(2000); scan.guide.setMode('overview'); scan.watch(3000, other);
+      out.push(scan.last.confirmed, scan.shots.length); scan.confirm(); scan.watch(2500, other); out.push(scan.shots.length); return out""") == [False, 0, True, 1, False, 1, 2]
 
 
 def test_a_zoomed_picture_is_never_the_overview(run):
@@ -303,14 +377,14 @@ def test_a_close_up_needs_the_authority_of_the_lecturer(run):
 
 def test_turning_the_phone_suspends_the_confirmation(run):
     assert run("""const scan = new Scan(), tall = {x: 700, y: 200, wide: 700, h: 284}; scan.watch(1500); scan.confirm(); scan.watch(250);
-      scan.watch(3000, tall); const out = [scan.last.confirmed, scan.shots.length]; scan.watch(3000); return [...out, scan.last.confirmed, scan.shots.length]""") == [False, 0, True, 1]
+      scan.watch(3000, tall); const out = [scan.last.confirmed, scan.shots.length]; scan.watch(3000); return [...out, scan.shots.length]""") == [False, 0, 1]
 
 
 def test_an_interruption_keeps_the_photos_and_asks_again(run):
-    assert run("""const scan = new Scan(); scan.watch(1500); scan.confirm(); scan.watch(2500); scan.guide.interrupted(); scan.time += 60000;
-      const first = scan.frame(); scan.watch(3000); const out = [first.done, scan.last.confirmed, scan.last.taken, scan.last.cue.code];
-      scan.confirm(); scan.watch(3000); out.push(scan.shots.length); scan.watch(2500, {...FULL, x: 530}); out.push(scan.shots.length);
-      scan.guide.reset(); out.push(scan.frame().taken); return out""") == [None, False, 1, "confirm", 1, 2, 0]
+    assert run("""const scan = new Scan(); scan.watch(1500, HERE); scan.confirm(); scan.watch(2500, HERE); scan.guide.interrupted(); scan.time += 60000;
+      const first = scan.frame(HERE); scan.watch(3000, HERE); const out = [first.done, scan.last.confirmed, scan.last.taken, scan.confirm().reason];
+      scan.watch(2500, centred(1.2)); scan.confirm(); scan.watch(2500, centred(1.2)); out.push(scan.shots.length);
+      scan.guide.reset(); out.push(scan.frame().taken); return out""") == [None, False, 1, "same", 2, 0]
 
 
 # --- guide.js: what it says ---
@@ -367,10 +441,46 @@ def test_old_detections_expire(run):
 
 
 def test_tips_are_said_once_and_block_nothing(run):
-    codes, shots = run("""const far = [0, 1, 2, 3].map(i => box(.2 + i * .1, .3, .03, .05)), pile = [0, 1, 2, 3].map(i => box(.4 + i * .01, .5, .1, .2));
-      const scan = new Scan(); scan.watch(30000, FULL, [...far, ...pile]); scan.confirm(); scan.watch(2500, FULL, [...far, ...pile]); scan.watch(8000, FULL, [...far, ...pile]);
-      return [cues(scan.views), scan.shots.length]""")
-    assert codes.count("zoom_back_rows") == 1 and codes.count("other_angle") == 1 and shots == 1
+    """The back rows: for everybody, once, after a photo, also without a detector. Another angle: when people hide each other."""
+    before, codes, basic, shots = run("""const pile = [0, 1, 2, 3].map(i => box(.4 + i * .01, .5, .1, .2)), tell = people => {
+        const scan = new Scan(); scan.watch(20000, HERE, people); const before = cues(scan.views); scan.confirm(); scan.watch(9500, HERE, people);
+        scan.watch(1500, centred(1.2), people); scan.confirm(); scan.watch(9500, centred(1.2), people); return [before, cues(scan.views), scan.shots.length]; };
+      const crowded = tell(pile), basic = tell(null); return [crowded[0], crowded[1], basic[1], [crowded[2], basic[2]]]""")
+    assert before == ["other_angle", "confirm"]
+    assert codes.count("zoom_back_rows") == basic.count("zoom_back_rows") == 1 and codes.count("other_angle") == 1 and "other_angle" not in basic
+    assert shots == [2, 2]
+
+
+def test_boxes_of_a_zoomed_picture_do_not_refuse_the_wide_one(run):
+    assert run("""const zoom = new Scan(); zoom.watch(1500); zoom.watch(3000, FULL, [CUT.left], true); zoom.frame(FULL, null); const first = zoom.confirm().ok;
+      const mode = new Scan(); mode.guide.setMode('inspection'); mode.watch(3000, FULL, [CUT.left]); mode.guide.setMode('overview'); mode.frame(); return [first, mode.confirm().ok, mode.last.clipped.left]""") == [True, True, False]
+
+
+def test_insisting_twice_on_one_view_is_enough(run):
+    """False boxes that jump from edge to edge used to block every photo, however often the lecturer pressed."""
+    presses, shots, after = run("""const scan = new Scan(), names = Object.keys(CUT), people = () => [CUT[names[(scan.time / 1500 | 0) % 4]]]; scan.watch(3000, FULL, people);
+      let presses = 0; while (!scan.shots.length && presses < 10) { presses++; scan.confirm(true); scan.watch(3000, FULL, people); }
+      scan.watch(1500, {x: 100, y: 0, wide: 1000}, [CUT.left]); return [presses, scan.shots.length, scan.confirm().reason]""")
+    assert presses <= 2 and shots == 1
+    assert after == "clipped"  # the next view is asked about again
+
+
+def test_only_the_signs_that_were_shown_are_accepted(run):
+    assert run("""const out = []; for (const mirrored of [false, true]) {
+        const scan = new Scan({mirrored}), people = [CUT.left, CUT.top], left = mirrored ? 'right' : 'left'; scan.watch(3000, FULL, people);
+        scan.guide.confirmWhole(true, [left]); scan.watch(3000, FULL, people); out.push(scan.shots.length);
+        scan.guide.reset(); scan.watch(3000, FULL, people); scan.guide.confirmWhole(true, [left, 'top']); scan.watch(3000, FULL, people); out.push(scan.shots.length);
+      } return out""") == [0, 1, 0, 1]
+
+
+def test_what_was_accepted_is_forgotten_with_the_framing(run):
+    assert run("""const other = {x: 100, y: 0, wide: 1000}, scan = new Scan(), people = [CUT.left]; scan.watch(1500, FULL, people); scan.confirm(true); scan.watch(250, FULL, people);
+      scan.watch(2500, other, people); return [scan.confirm().reason, scan.shots.length]""") == ["clipped", 0]
+
+
+def test_a_failed_photo_keeps_the_confirmation(run):
+    assert run("""const scan = new Scan(), people = [CUT.left]; scan.auto = false; scan.watch(1500, FULL, people); scan.confirm(true); scan.watch(1500, FULL, people);
+      scan.guide.missed(); const kept = scan.frame(FULL, people).confirmed; scan.watch(3000, FULL, people); return [kept, scan.shots.length]""") == [True, 2]
 
 
 @pytest.mark.parametrize("trouble", [
@@ -381,7 +491,7 @@ def test_a_minute_of_trouble_does_not_lock_the_lecturer(run, trouble):
     codes, longest, blocked, answer, shots = run(f"""const [view, people, zoomed] = {trouble}, scan = new Scan(); scan.watch(60000, view, people, zoomed);
       let longest = 0, from = scan.views[0];
       for (const seen of scan.views) {{ if (seen.cue?.code !== from.cue?.code) from = seen; if (seen.cue && seen.cue.code !== 'confirm') longest = Math.max(longest, seen.time - from.time); }}
-      const codes = cues(scan.views), blocked = scan.shots.length; scan.watch(500, FULL, people); const answer = scan.confirm(true); scan.watch(3500, FULL, people);
+      const codes = cues(scan.views), blocked = scan.shots.length; scan.watch(1500, FULL, people); const answer = scan.confirm(true); scan.watch(3500, FULL, people);
       return [codes, longest, blocked, answer.ok, scan.shots.length]""")
     assert longest <= 6500 and blocked == 0 and answer and shots == 1
     assert "confirm" in codes or "true" in trouble  # while zoomed there is nothing to confirm
@@ -427,7 +537,7 @@ def test_the_memory_does_not_grow(page, run):
     """A long scan holds a few reduced pictures, never the frames it was given."""
     alive = run("""const real = ScanMeasure.reduce, made = []; let kept = 0;
       const scan = new Scan(), refs = []; ScanMeasure.reduce = (grey, w, h) => { const small = real(grey, w, h); if (small !== grey) refs.push(new WeakRef(small)), made.push(new WeakRef(grey)); return small; };
-      scan.watch(1500); scan.confirm(); for (const x of [400, 520, 280]) scan.watch(2500, {...FULL, x}); scan.watch(20000); ScanMeasure.reduce = real; scan.views = [];
+      scan.watch(1500); scan.confirm(); for (const walk of [0, 1.2, -1.2]) { scan.watch(1500, centred(walk)); scan.confirm(); scan.watch(2000, centred(walk)); } if (scan.last.taken !== 3) return 0; scan.watch(20000); ScanMeasure.reduce = real; scan.views = [];
       window.held = {scan, refs, made}; return refs.length""")
     assert alive > 80
     session = page.context.new_cdp_session(page)

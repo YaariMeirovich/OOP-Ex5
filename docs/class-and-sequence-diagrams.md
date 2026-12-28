@@ -620,7 +620,7 @@ sequenceDiagram
     loop Up to 3 different views
         U-->>W: Take a photo now
         W->>K: One full picture
-        W-->>L: Take one small step to the side
+        W-->>L: Take one step to the side
     end
     W->>K: Turn the camera off
     W-->>L: Look at the photos

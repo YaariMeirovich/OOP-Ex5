@@ -5,8 +5,7 @@ const PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp'], MAX_PHOTO_BYTES =
 
 // takePhoto(step) is optional: without it the file button also offers the phone's camera.
 function createPhotoSteps(list, {takePhoto = null, changed, problem}) {
-  let photos = [null, null, null], locked = false;  // each: {file, url, count}
-  let scanned = false;  // photos of a smart scan have no known side, so they are only numbered
+  let photos = [null, null, null], locked = false;  // each: {file, url, count, scanned}
   const button = (className, text, action) => { const b = makeNode('button', className, text); b.type = 'button'; b.disabled = locked; b.onclick = action; return b; };
   const forgetCounts = () => photos.forEach(photo => { if (photo) photo.count = null; });  // they belonged to the previous set
 
@@ -24,12 +23,11 @@ function createPhotoSteps(list, {takePhoto = null, changed, problem}) {
       render();
     },
     remove(index) { URL.revokeObjectURL(photos[index].url); photos[index] = null; forgetCounts(); render(); },
-    clear() { steps.chosen().forEach(photo => URL.revokeObjectURL(photo.url)); photos = [null, null, null]; scanned = false; render(); },
+    clear() { steps.chosen().forEach(photo => URL.revokeObjectURL(photo.url)); photos = [null, null, null]; render(); },
     // The photos of a smart scan take the place of everything that was chosen before.
     fill(files) {
       steps.clear();
-      scanned = true;
-      photos = photos.map((none, i) => (files[i] ? {file: files[i], url: URL.createObjectURL(files[i]), count: null} : null));
+      photos = photos.map((none, i) => (files[i] ? {file: files[i], url: URL.createObjectURL(files[i]), count: null, scanned: true} : null));
       render();
     },
     lock(value) { locked = value; render(); },
@@ -37,6 +35,7 @@ function createPhotoSteps(list, {takePhoto = null, changed, problem}) {
   };
 
   function render() {
+    const scanned = photos.some(photo => photo?.scanned);  // photos of a smart scan have no known side, so all are only numbered
     list.replaceChildren(...PHOTO_STEPS.map((name, index) => {
       const photo = photos[index], item = makeNode('li', `photo-step${photo ? ' filled' : ''}`);
       const title = makeNode('strong', '', scanned ? `Photo ${index + 1}` : name);

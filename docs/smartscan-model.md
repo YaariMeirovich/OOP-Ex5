@@ -1,7 +1,9 @@
 # Smart scan: the person detector
 
-During a smart scan, a small model in the browser marks where people are in the camera picture. The guide uses the places for two things
-only: a person is cut at an edge of the picture, and the people look very small. **The boxes are never counted, never shown as a number and
+During a smart scan, a small model in the browser marks where people are in the camera picture. The guide uses the places for three things
+only: a person is cut at an edge of the picture, somebody is so near that this is not a view of the class, or people hide each other and
+another angle may help. It cannot notice that people are small or far away, because the model does not find them. The tip to look closer at the back rows is given to
+everybody, once, after a photo. **The boxes are never counted, never shown as a number and
 never sent anywhere.** The estimate still comes from the photos that the lecturer sends, and the lecturer's own headcount decides.
 Without the detector (old browser, failed download, slow device) the scan works, with less guidance.
 

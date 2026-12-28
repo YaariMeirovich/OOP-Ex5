@@ -1,4 +1,4 @@
-"""The chat of the practice zone in a real page. Google is replaced: the main model is busy, and the backup answers."""
+"""The chat of the practice zone in a real page. Google is replaced: the first model is busy, and its backup answers."""
 import json
 from pathlib import Path
 
@@ -47,7 +47,7 @@ def test_a_student_asks_and_the_backup_model_answers(people, server, phone):
     assert answer.locator("p").first.evaluate("p => getComputedStyle(p).direction") == "rtl"
     assert "`" not in answer.inner_text() and "**" not in answer.inner_text()
     assert page.input_value(".chat-form textarea") == "" and sideways(page) <= 0
-    assert [call["model"] for call in asked(server)] == ["gemini-3.5-flash", "gemini-3.5-flash-lite"]
+    assert [call["model"] for call in asked(server)] == ["gemini-3.5-flash-lite", "gemini-3.5-flash"]
     # A ready question continues the same chat, in the language of the page.
     page.click(".chat-idea:has-text('אפשר דוגמה?')")
     expect(page.locator(".by-ai:not(.is-thinking)")).to_have_count(2)

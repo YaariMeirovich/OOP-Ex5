@@ -45,7 +45,7 @@ def test_a_question_an_answer_and_what_gemini_knows(ready, student, gemini):
         (False, "Noa Student asks: what is a stack? noa@example.com"), (True, "A stack is like a pile of plates.")]
     question, options = gemini.sent[0]
     assert "Noa" not in question and "@" not in question
-    assert options["history"] == [] and options["tries"] == 1  # the backup takes over at once
+    assert options["history"] == [] and options["tries"] == 1 and options["quick"]  # the light model first, and its backup at once
     assert "What if the stack is empty?" in options["system"] and "never write their solution" in options["system"]
     ask(student, "And a queue?")
     history = gemini.sent[1][1]["history"]

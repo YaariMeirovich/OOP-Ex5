@@ -73,7 +73,7 @@ Marked slides, practice questions and the course page needed no new tool or serv
 
 For slides and Zoom transcripts we do not use AI. A small function picks the sentences whose words repeat most. It costs nothing, works offline and copies text instead of writing it. It does not understand charts or scanned pages.
 
-How many students did not understand a slide is counted by us. Gemini only groups their notes and questions into topics, writes practice questions, checks open answers, and reads the syllabus. It receives a PDF syllabus as a file, so a scanned one can be read too. The chat of the practice zone sends the slides and the last messages with each question. Somebody is waiting there, so each model gets one try and the backup takes over at once. Tests use prepared answers, and [one small trial](testing-strategy.md#one-trial-with-the-real-gemini) used the real service.
+How many students did not understand a slide is counted by us. Gemini only groups their notes and questions into topics, writes practice questions, checks open answers, and reads the syllabus. It receives a PDF syllabus as a file, so a scanned one can be read too. The chat of the practice zone sends the slides and the last messages with each question. Somebody is waiting there, and on the live site `gemini-3.5-flash` took about 9 to 13 seconds or more. So in the chat `gemini-3.5-flash-lite` answers first and `gemini-3.5-flash` is its backup, each with one try. Tests use prepared answers, and [one small trial](testing-strategy.md#one-trial-with-the-real-gemini) used the real service.
 
 ## 8. Not tried for real
 | Tool | State |

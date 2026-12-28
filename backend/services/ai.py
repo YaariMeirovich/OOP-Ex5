@@ -108,7 +108,8 @@ def _call_without_refused(model_name: str, body: dict, timeout: float) -> str:
 
 
 def generate(parts: list, json_mode: bool = False, timeout: float = 90, config: dict | None = None,
-             system: str = "", history: list | None = None, tries: int = 2, backup_timeout: float | None = None) -> str:
+             system: str = "", history: list | None = None, tries: int = 2, backup_timeout: float | None = None,
+             quick: bool = False) -> str:
     """Call Gemini and return the text. Raises GeminiError with Google's own message.
 
     Busy errors (429/5xx) and timeouts are retried once after a short pause, then the fallback model
@@ -116,7 +117,8 @@ def generate(parts: list, json_mode: bool = False, timeout: float = 90, config: 
     it on the event loop.
 
     A chat also gives its rules in system and the earlier messages in history, and with tries=1 the fallback model
-    takes over at once. backup_timeout is for the fallback model, when it may take longer than the main one."""
+    takes over at once. backup_timeout is for the fallback model, when it may take longer than the main one.
+    With quick=True the two change places: the light model answers first, and the strong one is its backup."""
     if not ready():
         raise GeminiError("Gemini API key is not configured. Add GEMINI_API_KEY to the server's environment variables")
     config = dict(config or {})
@@ -127,10 +129,11 @@ def generate(parts: list, json_mode: bool = False, timeout: float = 90, config: 
         body["systemInstruction"] = {"parts": [{"text": system}]}
     if config:
         body["generationConfig"] = config
+    models = [fallback_model(), model()] if quick else [model(), fallback_model()]
     last_error = None
-    for index, name in enumerate(dict.fromkeys([model(), fallback_model()])):
+    for index, name in enumerate(dict.fromkeys(models)):
         if index:
-            log.warning("The main Gemini model did not answer (status %s), asking the backup model", last_error.status)
+            log.warning("The first Gemini model did not answer (status %s), asking %s", last_error.status, name)
         for attempt in range(tries):
             try:
                 return _call_without_refused(name, body, (index and backup_timeout) or timeout)

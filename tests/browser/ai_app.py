@@ -1,4 +1,4 @@
-"""The real server with a stand-in for Google, for test_practice_chat.py. The main model is always busy, so the backup answers."""
+"""The real server with a stand-in for Google, for test_practice_chat.py. The first model is always busy, so its backup answers."""
 import json
 import os
 from pathlib import Path
@@ -35,7 +35,7 @@ class Google:
         with open(FOLDER / "asked.jsonl", "a", encoding="utf-8") as file:
             file.write(dump({"model": url.split("/")[-1].split(":")[0], **json}) + "\n")
         request = httpx.Request("POST", url)
-        if ai.fallback_model() not in url or (FOLDER / "down.txt").exists():
+        if ai.fallback_model() in url or (FOLDER / "down.txt").exists():
             return httpx.Response(503, json={"error": {"message": "busy"}}, request=request)
         for _ in range(100):
             if not (FOLDER / "slow.txt").exists():

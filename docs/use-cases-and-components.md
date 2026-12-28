@@ -175,7 +175,7 @@ flowchart LR
 4. The page says right, partly or wrong, explains, and links to the slide.
 5. For anything else the student opens **Chat with the AI**, writes a question or presses a ready one, and continues with more questions.
 
-**Other cases:** no key → the ready questions work, a choice is checked, and an open answer is compared with the solution by the student. The chat says that it is not available. The main model does not answer → the backup model does. Both fail → the question stays in the field.
+**Other cases:** no key → the ready questions work, a choice is checked, and an open answer is compared with the solution by the student. The chat says that it is not available. The first model does not answer → the backup model does. Both fail → the question stays in the field.
 
 ### UC-11: Make a course page
 **Actors:** lecturer, Gemini (optional)

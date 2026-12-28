@@ -154,3 +154,9 @@ def test_the_backup_model_may_take_longer(google):
 def test_an_answer_in_pieces_is_joined_as_it_is(google):
     google.replies = [httpx.Response(200, json={"candidates": [{"content": {"parts": [{"text": "a sta"}, {"text": "ck"}]}}]})]
     assert ai.generate([]) == "a stack"
+
+
+def test_a_quick_answer_comes_from_the_light_model_first(google):
+    google.replies = [failure(503), answer("ok")]
+    assert ai.generate([], tries=1, quick=True) == "ok"
+    assert models_called(google) == [ai.DEFAULT_FALLBACK_MODEL, ai.DEFAULT_MODEL]

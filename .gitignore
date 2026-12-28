@@ -10,6 +10,7 @@ venv/
 *.db*
 *.sqlite*
 *.csv
+!examples/*.example.csv
 !examples/demo.csv
 !examples/demo-he.csv
 !institution/*.example.csv

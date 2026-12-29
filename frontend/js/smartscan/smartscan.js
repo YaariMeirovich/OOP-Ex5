@@ -1,40 +1,43 @@
-/* Smart scan: a guided camera that picks up to three sharp photos of the WHOLE class, for the estimate the site already has.
-   Everything here is only a better way to take the same photos: the page gives `send`, the lecturer looks at the photos and
-   presses Send, and the lecturer's own headcount still decides. Nothing here writes a headcount or approves anything.
+/* Smart scan: the lecturer only points the camera. It takes the whole class from the middle and from a step to each side, moves closer to
+   the back rows, and shows all the time what is missing (guide.js decides). Then the lecturer looks at the photos and presses Send once.
+   The number is an estimate and the lecturer's own headcount decides: nothing here writes a headcount or approves anything.
    The live picture is analysed on this device (measure.js, guide.js, detector.js). */
 const SmartScan = (() => {
-  const MAX_DETAILS = 6, SAVED_MS = 1000, SPEAK_EVERY_MS = 3000, NO_PICTURE_MS = 8000, MAX_BLURRED = 3, ANSWER_AFTER_MS = 700;
+  const SAVED_MS = 1000, SPEAK_EVERY_MS = 3000, NO_PICTURE_MS = 8000, CAMERA_MS = 6000, MAX_BLURRED = 3, MAX_FAILED = 3;
   // What may follow each state. Every other step is ignored, so a second tap or a late answer cannot do anything.
   const NEXT = {
     idle: ['intro'],
     intro: ['permission', 'cancelled'],
     permission: ['warming', 'recovery', 'cancelled'],
-    warming: ['overview', 'recovery', 'cancelled'],
-    overview: ['holding', 'captured', 'inspection', 'review', 'recovery', 'cancelled'],
-    holding: ['overview', 'captured', 'inspection', 'review', 'recovery', 'cancelled'],
-    captured: ['overview', 'inspection', 'review', 'recovery', 'cancelled'],
-    inspection: ['overview', 'review', 'recovery', 'cancelled'],
+    warming: ['scanning', 'recovery', 'cancelled'],
+    scanning: ['captured', 'review', 'recovery', 'cancelled'],
+    captured: ['scanning', 'review', 'recovery', 'cancelled'],
     review: ['permission', 'submitting', 'cancelled'],
     submitting: ['result', 'recovery', 'cancelled'],
     result: ['permission', 'cancelled'],
     recovery: ['permission', 'submitting', 'review', 'cancelled'],
     cancelled: ['idle']
   };
-  const LIVE = ['overview', 'holding', 'captured', 'inspection'], CAMERA = ['permission', 'warming', ...LIVE];
+  const LIVE = ['scanning', 'captured'], CAMERA = ['permission', 'warming', ...LIVE];
 
   // One short instruction for each code of the guide. Left and right are those of the person who holds the camera.
   const CUES = {
-    steady: 'Hold steady', slower: 'Move more slowly', fit: 'Fit the whole class in view',
-    'pan left': 'Pan slightly left', 'pan right': 'Pan slightly right', 'tilt up': 'Tilt up slightly', 'tilt down': 'Tilt down slightly',
-    zoom_back_rows: 'Zoom in to check the back rows', return_wide: 'Return to a wide view for counting',
-    other_angle: 'Try another angle to see behind the front row', more_light: 'The picture is dark. Turn on more light',
-    less_light: 'The picture is too bright. Turn away from the window', focus: 'Wait until the picture is sharp',
-    texture: 'Point the camera at the class', confirm: 'Is the whole class in the picture?', hold: 'Good. Hold still',
-    step: 'Take one step to the side, with the whole class in view',
-    'step left': 'Take one step to the left, with the whole class in view', 'step right': 'Take one step to the right, with the whole class in view'
+    steady: 'Hold steady', slower: 'Move more slowly', fit: 'Not everyone fits. Step back a little',
+    'pan left': 'Turn slightly left. Someone is cut off there', 'pan right': 'Turn slightly right. Someone is cut off there',
+    'tilt up': 'Tilt up slightly. Someone is cut off there', 'tilt down': 'Tilt down slightly. Someone is cut off there',
+    more_light: 'The picture is dark. Turn on more light', less_light: 'The picture is too bright. Turn away from the window',
+    focus: 'Wait until the picture is sharp', texture: 'Point the camera at the class', look: 'Point the camera at the class',
+    rotate: 'Turn the phone back, the way it was in the first photo', hold: 'Good. Hold still, taking the photo',
+    'step left': 'Take one step to the left, and point at the whole class', 'step right': 'Take one step to the right, and point at the whole class',
+    far_right: 'Take two steps to the right, and point at the whole class',
+    aim_back: 'The camera moved closer. Point it at the last rows', walk_back: 'Walk a few steps closer and point at the last rows'
   };
-  const EDGES = {left: 'Someone may be cut off on the left', right: 'Someone may be cut off on the right',
-    top: 'Someone may be cut off at the top', bottom: 'Someone may be cut off at the bottom'};
+  const STEPS = {middle: 'the whole class from the middle', left: 'from the left', right: 'from the right', back: 'the back rows'};
+  const TITLES = {middle: 'The whole class', left: 'From the left', right: 'From the right', back: 'The back rows'};
+  const VIEWS = {middle: 'middle', left: 'side', right: 'side', back: 'back'};  // what the server is told about each photo
+  const MARKS = {left: 'Someone may be cut off on the left', right: 'Someone may be cut off on the right',
+    top: 'Someone may be cut off at the top', bottom: 'Someone may be cut off at the bottom',
+    close: 'Not everyone may be in the picture', dark: 'The picture is dark, so people may be missed', bright: 'The picture is too bright, so people may be missed'};
   // Why the scan stopped: title, text, and whether the camera can be tried again.
   const CAMERA_PROBLEMS = {
     paused: ['The scan is paused', 'The camera was turned off while you were away. Your photos are still here.', 'Continue scanning'],
@@ -49,10 +52,9 @@ const SmartScan = (() => {
 
   let state = 'idle', run = 0, options = {}, ui = null;
   let camera = null, guide = null, detector = null, analysis = null;
-  let photos = [], details = [];      // photos: {file, url, included, known, blurred} that may be sent (known = the guide has it). details: {file, url}, only for looking
-  let replacing = null, blurred = 0;  // the photo that is being taken again stays until there is a new one
-  let hint = null, askedAt = 0, early = false;       // hint: {words, until}, said before the instruction of the guide
-  let agreed = {}, view = null, refused = null, trouble = null, answer = null, watching = false;
+  let photos = [];                    // {file, url, stop, marks, blurred}, in the order of the stops
+  let blurred = 0, failed = 0, hint = null;  // hint: {words, until}, said before the instruction of the guide
+  let view = null, trouble = null, answer = null, watching = false;
   let scanStarted = 0, scanMs = 0, sendMs = 0, stopSending = null;
   let grabbing = false, detecting = false, zooming = false, people = null, failures = 0, lastPicture = 0;
   let loopTimer = 0, savedTimer = 0, watchTimer = 0, sayTimer = 0, said = '', saidAt = 0, toSay = '', note = '';
@@ -78,6 +80,13 @@ const SmartScan = (() => {
     return true;
   }
 
+  // The class from above: the last row on top, and the three places of the phone below. Left on the screen is left in the room, in every language.
+  const MAP = (() => {
+    const row = (y, seats, stop = '') => `<g ${stop && `data-stop="${stop}"`}>${seats.map(x => `<circle cx="${x}" cy="${y}" r="4"/>`).join('')}</g>`;
+    const phone = (x, stop) => `<g data-stop="${stop}"><rect x="${x - 6}" y="60" width="12" height="19" rx="3"/></g>`;
+    return `<svg viewBox="0 0 120 84">${row(8, [15, 33, 51, 69, 87, 105], 'back')}${row(24, [24, 42, 60, 78, 96])}${row(40, [33, 51, 69, 87])}${phone(22, 'left')}${phone(60, 'middle')}${phone(98, 'right')}</svg>`;
+  })();
+
   /* ---- The window ---- */
   function build() {
     const root = makeNode('div', 'ss'), video = makeNode('video'), live = makeNode('p', 'ss-sr');
@@ -93,51 +102,34 @@ const SmartScan = (() => {
     name.id = 'ss-name';
     close.setAttribute('aria-label', 'Close the scan');
     close.append(icon('<path d="M6 6l12 12M18 6 6 18"/>'));
-    const taken = makeNode('div', 'ss-taken'), number = numberText('b', '', '0/3'), slots = makeNode('span', 'ss-slots');
-    slots.setAttribute('aria-hidden', 'true');
-    slots.append(...[0, 1, 2].map(() => makeNode('i')));
+    const taken = makeNode('div', 'ss-taken');
     taken.setAttribute('role', 'img');
-    taken.append(slots, number);
+    taken.append(...Object.keys(STEPS).map(() => makeNode('i')));
     const voice = key('ss-round', '', switchVoice);
     voice.setAttribute('aria-label', 'Read the instructions aloud'); voice.setAttribute('aria-pressed', 'false'); voice.hidden = true;
     voice.append(icon('<path d="M4 10v4h4l5 4V6L8 10zM16.5 9a4 4 0 0 1 0 6M19 6.5a8 8 0 0 1 0 11"/>'));
     top.append(close, name, taken, voice);
 
     const cam = makeNode('div', 'ss-camera'), stage = makeNode('div', 'ss-stage'), panel = makeNode('div', 'ss-panel');
-    stage.append(video);
+    const frame = makeNode('div', 'ss-frame'), bar = makeNode('i');
+    frame.append(bar);
+    stage.append(video, frame);
     const cue = makeNode('div', 'ss-cue'), arrow = icon('<path d="M4 12h15M13 5.5 19.5 12 13 18.5"/>'), words = makeNode('p');
     arrow.classList.add('ss-arrow');
     cue.append(arrow, words);
-    const looking = makeNode('p', 'ss-tag', 'Not counted: only for looking'), small = makeNode('p', 'ss-note');
-    const strip = makeNode('div', 'ss-strip'), sides = {};
-    strip.dir = 'ltr';  // left on the screen is left in the room, in every language
-    strip.setAttribute('role', 'group'); strip.setAttribute('aria-label', 'Parts of the class you looked at');
-    Object.entries({left: 'Left', center: 'Center', right: 'Right'}).forEach(([side, text]) => {
-      sides[side] = key('ss-side', '', () => { guide?.confirmSide(side); looked[side] = true; paintStrip(); });
-      sides[side].append(makeNode('b', '', text), makeNode('span', '', 'Not checked'));
-      strip.append(sides[side]);
-    });
-    const zooms = makeNode('div', 'ss-zooms');
-    zooms.dir = 'ltr';
-    zooms.setAttribute('role', 'group'); zooms.setAttribute('aria-label', 'Zoom');
-    const keys = {
-      whole: key('ss-main', 'The whole class is in view', () => confirmWhole(false)),
-      edge: key('ss-main', 'Yes, that is the edge', () => { if (performance.now() - askedAt > ANSWER_AFTER_MS) confirmWhole(true); }),  // not the second half of the last press
-      adjust: key('ss-quiet', 'Keep adjusting', () => { refused = null; paint(); }),
-      review: key('ss-main', 'Review', openReview),
-      keep: key('ss-main', 'Keep this photo for looking only', keepDetail),
-      wide: key('ss-quiet', 'Back to the wide view', backToWide),
-      closer: key('ss-quiet', 'Look closer', lookCloser),
-      hand: key('ss-quiet', 'Count by hand', byHand)
-    };
+    const where = makeNode('div', 'ss-where'), map = makeNode('div', 'ss-map'), step = makeNode('p', 'ss-step'), small = makeNode('p', 'ss-note');
+    map.innerHTML = MAP;
+    map.setAttribute('aria-hidden', 'true');  // the line beside it says the same
+    where.append(map, step);
+    const keys = {skip: key('ss-quiet', 'Skip this step', () => { if (state === 'scanning' && !grabbing && guide.skip()) { hint = null; look(); } }), hand: key('ss-quiet', 'Count by hand', byHand)};
     const actions = makeNode('div', 'ss-actions');
     actions.append(...Object.values(keys));
-    panel.append(looking, cue, small, strip, zooms, actions);
+    panel.append(cue, where, small, actions);
     cam.append(stage, panel);
     const sheet = makeNode('div', 'ss-sheet'), page = makeNode('div', 'ss-page');
     sheet.append(page);
     root.append(top, cam, sheet, live);
-    return {root, video, live, close, taken, number, slots, voice, cam, stage, cue, arrow, words, looking, small, strip, sides, zooms, keys, sheet, page, large: null};
+    return {root, video, live, close, taken, voice, stage, frame, bar, cue, arrow, words, map, step, small, keys, sheet, page, large: null};
   }
 
   // A page inside the window: intro, review, sending, result, and what went wrong.
@@ -158,8 +150,8 @@ const SmartScan = (() => {
     if (state === 'cancelled') go('idle');
     options = {canSend: () => true, checkedIn: () => null, ...given};
     ui = build();
-    guide = null; view = refused = trouble = answer = replacing = null;
-    photos = []; details = []; agreed = {}; looked = {}; scanMs = sendMs = scanStarted = 0; said = toSay = note = '';
+    guide = null; view = trouble = answer = null;
+    photos = []; scanMs = sendMs = scanStarted = 0; said = toSay = note = '';
     go('intro');
     document.body.append(ui.root);
     document.documentElement.classList.add('ss-open');
@@ -175,12 +167,12 @@ const SmartScan = (() => {
 
   function showIntro() {
     const facts = makeNode('ul', 'ss-facts');
-    facts.append(...['The live picture stays on this device.', 'Only photos that you choose and send go to Gemini. SmartClass does not store them.',
+    facts.append(...['The live picture stays on this device.', 'The photos go to Gemini only after you press Send. SmartClass does not store them.',
       'No face recognition.', 'Sending the photos also closes check-in.'].map(line => makeNode('li', '', line)));
     const start = (className, words) => key(className, words, () => startCamera());
     const desk = options.handoff && !matchMedia('(pointer: coarse)').matches;
-    showPage('Photos of the whole class, with a little help',
-      text('Point the camera at the class. The scan says what to fix and takes up to three sharp photos.', 'ss-lead'), facts,
+    showPage('Point the camera, and the rest happens by itself',
+      text('Stand in the middle, where you see everyone. The screen says where to point, and the photos are taken without a button.', 'ss-lead'), facts,
       desk ? row(key('ss-main', 'Use my phone', handOff), start('ss-quiet', "Use this computer's camera")) : row(start('ss-main', 'Start camera')));
   }
 
@@ -197,9 +189,9 @@ const SmartScan = (() => {
     savedTimer = sayTimer = 0;
     silence();
     listen(false);
-    [...photos, ...details].forEach(({url: address}) => URL.revokeObjectURL(address));
+    photos.forEach(({url: address}) => URL.revokeObjectURL(address));
     if (analysis) analysis.canvas.width = analysis.canvas.height = 0;
-    photos = []; details = []; guide = detector = camera = analysis = view = answer = replacing = null; options = {}; ui = null;
+    photos = []; guide = detector = camera = analysis = view = answer = null; options = {}; ui = null;
     old.root.remove();
     document.documentElement.classList.remove('ss-open');
     document.querySelectorAll('[data-ss-inert]').forEach(node => { node.inert = false; delete node.dataset.ssInert; });
@@ -216,7 +208,8 @@ const SmartScan = (() => {
   async function startCamera() {
     if (!go('permission')) return;
     const mine = run += 1;
-    refused = null; view = null; hint = null; note = ''; blurred = 0; early = false;
+    view = view && {...view, cue: null, progress: 0};  // the same step goes on after a pause
+    hint = null; note = ''; blurred = failed = 0;
     people = null; failures = 0; grabbing = detecting = zooming = false;
     camera ||= createScanCamera(ui.video, {ended: () => lost('ended')});
     ui.root.focus({preventScroll: true});
@@ -228,14 +221,13 @@ const SmartScan = (() => {
     }
     if (mine !== run || !go('warming')) return;
     ui.root.classList.toggle('is-mirrored', camera.mirrored);
+    scanStarted = performance.now();
     if (guide) guide.interrupted();  // the photos that were taken stay, the views are new
-    else { guide = createScanGuide({mirrored: camera.mirrored}); scanStarted = performance.now(); }
-    guide.setMode('overview');
+    else guide = createScanGuide({mirrored: camera.mirrored});
     loadDetector(mine);
-    drawZooms();
     lastPicture = performance.now();
     watchTimer = setInterval(watch, 2000);
-    go('overview');
+    go('scanning');
     paint();
     nextPicture();
   }
@@ -243,7 +235,6 @@ const SmartScan = (() => {
   function stopCamera() {
     clearTimeout(loopTimer); clearTimeout(savedTimer); clearInterval(watchTimer);
     camera?.stop();
-    ui?.zooms.replaceChildren();
   }
 
   // The camera is gone: hidden page, unplugged, or never opened. It opens again only when the person asks.
@@ -280,13 +271,14 @@ const SmartScan = (() => {
     if (!LIVE.includes(state)) return;
     const started = performance.now(), {videoWidth, videoHeight} = ui.video;
     lastPicture = started;
-    if (!grabbing && state !== 'captured' && videoWidth) {
+    if (!grabbing && !zooming && videoWidth) {
       try {
         const w = ScanMeasure.WIDTH, h = Math.max(1, Math.round(w * videoHeight / videoWidth));
         analysis ||= document.createElement('canvas').getContext('2d', {willReadFrequently: true});
         if (analysis.canvas.width !== w || analysis.canvas.height !== h) Object.assign(analysis.canvas, {width: w, height: h});
         analysis.drawImage(ui.video, 0, 0, w, h);
-        const seen = guide.see({time: started, luma: ScanMeasure.luma(analysis.getImageData(0, 0, w, h).data, w, h), w, h, people, zoomed: camera.zoomed});
+        const seen = guide.see({time: started, luma: ScanMeasure.luma(analysis.getImageData(0, 0, w, h).data, w, h), w, h, people,
+          detecting: ['idle', 'loading', 'ready'].includes(detector?.state), zoomed: camera.zoomed, zoomable: camera.canZoom, paused: state === 'captured'});
         people = null;  // one answer of the detector belongs to one moment
         failures = 0;
         use(seen);
@@ -300,20 +292,30 @@ const SmartScan = (() => {
   }
 
   function use(seen) {
+    if (seen.stop !== view?.stop) blurred = 0;
     view = seen;
-    if (early) return confirmWhole(false);
-    // The question leaves with its reason. (There is no sign for "too close", so that one waits for an answer or for the photo.)
-    if (refused && (seen.mode === 'inspection' || seen.cue?.code === 'hold' || !refused.includes('close') && !refused.some(edge => seen.clipped[edge]))) refused = null;
-    if (seen.capture && state !== 'inspection') takePhoto();
-    else if (seen.done && state !== 'inspection' && photos.length) return openReview();
-    else if (state !== 'inspection') go(seen.cue?.code === 'hold' ? 'holding' : 'overview');
+    if (state === 'captured') return;  // the last photo is still on the screen
+    if (seen.done) return openReview();
+    if (seen.capture) takePhoto();
+    else if (seen.closer && !camera.zoomed) moveCloser();
     paint();
+  }
+
+  // A camera that never answers must not hold the scan.
+  const soon = work => Promise.race([work, new Promise((_, stop) => setTimeout(stop, CAMERA_MS, new Error('no answer from the camera')))]);
+
+  async function moveCloser() {
+    const mine = run;
+    zooming = true;
+    people = null;
+    await soon(camera.zoomIn()).catch(() => camera.giveUpZoom());
+    if (mine === run) zooming = false;
   }
 
   // Only to guide the framing. It never says how many people there are.
   async function findPeople() {
     if (detecting || zooming || detector?.state !== 'ready') { if (detector?.state === 'off') note = 'detector'; return; }
-    const mine = run, scene = () => `${state === 'inspection'} ${zooming} ${camera?.level}`, before = scene();
+    const mine = run, scene = () => `${zooming} ${camera?.zoomed}`, before = scene();
     detecting = true;
     try {
       const found = await detector.detect(await createImageBitmap(ui.video));
@@ -324,182 +326,84 @@ const SmartScan = (() => {
 
   const asFile = (blob, name) => new File([blob], name, {type: 'image/jpeg'});
 
-  const kept = () => photos.filter(photo => photo !== replacing);
   // The small pictures of the guide cannot show a slight blur, so the full one is looked at too. After a few tries the lecturer decides.
   function isSharp(canvas) {
     try { return ScanMeasure.stillIsSharp?.(canvas, canvas.width, canvas.height) !== false; } catch (error) { return true; }
   }
 
   async function takePhoto() {
-    if (grabbing || kept().length >= 3) return;
+    if (grabbing) return;
     const mine = run;
     grabbing = true;
     let file = null, sharp = true, blob = null;
     try {
-      blob = await camera.still(canvas => { sharp = isSharp(canvas); return sharp || blurred >= MAX_BLURRED; });
-      if (blob) file = asFile(blob, `class-${kept().length + 1}.jpg`);
+      blob = await soon(camera.still(canvas => { sharp = isSharp(canvas); return sharp || blurred >= MAX_BLURRED; }));
+      if (blob) file = asFile(blob, `class-${photos.length + 1}.jpg`);
     } catch (error) { console.warn('Smart scan could not take a photo:', error); }
     if (mine !== run) return;
     grabbing = false;
-    // The person may have moved on to "Look closer" while the picture was made: then it is not a photo of the confirmed view.
-    if (!file || !go('captured')) {
+    if (!file) {
       if (!sharp) { blurred += 1; hint = {words: CUES.steady, until: performance.now() + 1800}; }
+      else if ((failed += 1) >= MAX_FAILED) return lost('failed');
       guide.missed();
       return;
     }
-    if (replacing) drop(replacing);
-    photos.push({file, url: url(file), included: true, known: true, blurred: !sharp});
-    blurred = 0; hint = null; refused = null;
-    unsure();
-    guide.took();
+    const taken = guide.took();
+    if (!taken || !go('captured')) return;
+    photos.push({file, url: url(file), ...taken, blurred: !sharp});
+    blurred = failed = 0; hint = null;
     navigator.vibrate?.(60);
     paint();
-    savedTimer = setTimeout(() => { if (mine === run && state === 'captured') { if (photos.length >= 3) openReview(); else { go('overview'); paint(); } } }, SAVED_MS);
-  }
-
-  function confirmWhole(force) {
-    if (!['overview', 'holding'].includes(state)) return;
-    const reply = force ? guide.confirmWhole(true, refused) : guide.confirmWhole(false);
-    // Only a doubt about the people is asked about. A zoomed or a missing picture is no whole class, whatever is pressed.
-    refused = reply.reason === 'close' ? ['close'] : reply.reason === 'clipped' ? ['left', 'right', 'top', 'bottom'].filter(edge => reply.clipped?.[edge]) : null;
-    if (refused) askedAt = performance.now();
-    early = reply.reason === 'early';  // pressed before the first picture: it is asked again with it
-    hint = reply.reason === 'same' ? {words: 'This is the same view as a photo you have. Take one step to the side.', until: performance.now() + 5000} : null;
-    if (reply.ok && view) view = {...view, confirmed: true, cue: null};
-    paint();
-    focusShown();
-  }
-
-  /* ---- Looking closer: zoom and sides. These pictures are never counted. ---- */
-  let looked = {};
-  function lookCloser() {
-    if (grabbing || !go('inspection')) return;
-    refused = hint = people = null;
-    guide.setMode('inspection');
-    view = null;
-    paint();
-    focusShown();
-  }
-  async function backToWide() {
-    if (zooming || state !== 'inspection') return;
-    const mine = run;
-    if (camera.zoomed && !await setZoom(camera.zooms[0].value)) { if (mine === run) paint(); return; }
-    if (mine !== run || !go('overview')) return;
-    guide.setMode('overview');
-    view = people = null; note = note === 'zoom' ? '' : note;
-    paint();
-    focusShown();
-  }
-  async function setZoom(value) {
-    if (zooming) return false;
-    const mine = run;
-    zooming = true;
-    people = null;
-    const worked = await camera.zoomTo(value);
-    if (mine !== run) return false;
-    zooming = false;
-    note = worked ? (note === 'zoom' ? '' : note) : 'zoom';
-    paintZooms();
-    paint();
-    return worked;
-  }
-  async function keepDetail() {
-    if (grabbing || state !== 'inspection' || details.length >= MAX_DETAILS) return;
-    const mine = run;
-    grabbing = true;
-    let file = null;
-    try { file = asFile(await camera.still(), 'detail.jpg'); } catch (error) { console.warn('Smart scan could not keep a photo:', error); }
-    if (mine !== run) return;
-    grabbing = false;
-    if (file) { details.push({file, url: url(file)}); note = 'kept'; say('Kept for looking only'); }
-    paint();
-  }
-  function drawZooms() {
-    ui.zooms.replaceChildren(...camera.zooms.map(({label, value}) => {
-      const button = key('ss-zoom', `${label}×`, () => setZoom(value));
-      button.dataset.value = value;
-      button.setAttribute('aria-label', `Zoom ${label}`);
-      return button;
-    }));
-    paintZooms();
-  }
-  function paintZooms() {
-    const near = [...ui.zooms.children].sort((a, b) => Math.abs(a.dataset.value - camera.level) - Math.abs(b.dataset.value - camera.level))[0];
-    [...ui.zooms.children].forEach(button => button.setAttribute('aria-pressed', String(button === near)));
-  }
-  function paintStrip() {
-    const words = {unchecked: 'Not checked', observed: 'Checked', uncertain: 'Not sure'};
-    Object.entries(ui.sides).forEach(([side, button]) => {
-      const seen = looked[side] ? 'observed' : view?.strip?.[side] || button.dataset.seen || 'unchecked';
-      button.dataset.seen = seen;
-      write(button.lastChild, words[seen]);
-    });
+    savedTimer = setTimeout(() => { if (mine === run && state === 'captured' && go('scanning')) look(); }, SAVED_MS);  // the next step at once, and not the old words
   }
 
   /* ---- Drawing the camera screen. It only changes what is different, so the focus and the taps stay. ---- */
   function instruction() {
     if (state === 'permission') return ['Allow the camera when the browser asks', null];
     if (state === 'warming') return ['Opening the camera…', null];
-    if (state === 'captured') return [`✓ Photo ${kept().length} is ready`, null];
+    if (state === 'captured') return [`✓ Photo ${photos.length} is ready`, null];
+    if (zooming) return ['The camera is moving closer', null];
     if (hint && performance.now() < hint.until) return [hint.words, null];
-    if (refused?.includes('close')) return ['People are very close, so others may be hidden or missing', null];
-    if (refused) return refused.length === 1 ? [EDGES[refused[0]], refused[0]] : ['People may be cut off at more than one edge', null];
-    const cue = view?.cue;
-    if (cue) {
-      const directed = CUES[`${cue.code} ${cue.direction}`];  // an arrow is drawn only beside words that say the same side
-      if (directed) return [directed, cue.direction];
-      if (CUES[cue.code]) return [CUES[cue.code], null];
-    }
-    if (state === 'inspection') return ['Move slowly along the rows', null];
-    return [view?.confirmed ? 'Keep the whole class in view' : CUES.confirm, null];
+    const {cue, plan} = view || {};
+    if (!cue) return [CUES.look, null];
+    if (cue.code === 'step' && cue.direction === 'right' && plan.left === 'done') return [CUES.far_right, 'right'];  // from the left side to the right one
+    const directed = CUES[`${cue.code} ${cue.direction}`];  // an arrow is drawn only beside words that say the same side
+    return directed ? [directed, cue.direction] : [CUES[cue.code], null];
   }
 
   function paint() {
     if (!ui || !CAMERA.includes(state)) return;
-    const [words, direction] = instruction(), inspecting = state === 'inspection', live = LIVE.includes(state);
-    const asking = Boolean(refused) && live && !inspecting && state !== 'captured', doubt = ['confirm', 'pan', 'tilt', 'fit'].includes(view?.cue?.code);
-    const deciding = live && !inspecting && state !== 'captured' && (!view?.confirmed || doubt);
+    const [words, direction] = instruction(), stop = view?.stop || 'middle', code = view?.cue?.code;
+    const good = state === 'captured' || state === 'scanning' && !zooming && view?.progress > 0;
     write(ui.words, words);
     toggle(ui.arrow, Boolean(direction));
     if (direction) ui.cue.dataset.direction = direction; else delete ui.cue.dataset.direction;
-    ui.cue.dataset.kind = state === 'captured' || state === 'holding' ? 'good' : asking ? 'ask' : '';
-    toggle(ui.looking, inspecting);
-    toggle(ui.strip, inspecting);
-    toggle(ui.zooms, inspecting && camera.zooms.length > 0);
-    write(ui.small, note === 'zoom' ? 'The zoom did not change. The scan goes on.' : note === 'kept' && inspecting ? 'Kept for looking only'
-      : note === 'detector' ? 'Person detection is not available on this device. Picture quality guidance still works.' : '');
-    const {whole, edge, adjust, review, keep, wide, closer} = ui.keys;
-    toggle(whole, deciding && !asking);
-    toggle(edge, asking);
-    write(edge, asking && refused.includes('close') ? 'Yes, everyone is in view' : 'Yes, that is the edge');
-    toggle(adjust, asking);
-    toggle(review, live && !inspecting && !asking && photos.length > 0);
-    review.className = `ss-btn ${deciding ? 'ss-quiet' : 'ss-main'}`;
-    toggle(keep, inspecting);
-    keep.disabled = details.length >= MAX_DETAILS || guide?.canKeepDetail?.() === false;
-    toggle(wide, inspecting);
-    toggle(closer, live && !inspecting && !asking);
-    paintTaken();
-    paintStrip();
-    say(words);
-  }
-
-  function paintTaken() {
-    const now = kept();
-    write(ui.number, `${now.length}/3`);
-    ui.taken.setAttribute('aria-label', `Photos: ${now.length} of 3`);
-    [...ui.slots.children].forEach((slot, i) => {
-      const address = now[i]?.url || '';
+    ui.cue.dataset.kind = good ? 'good' : '';
+    ui.frame.dataset.kind = good ? 'good' : state === 'scanning' && ['pan', 'tilt', 'fit', 'more_light', 'less_light', 'focus', 'slower', 'rotate'].includes(code) ? 'fix' : '';
+    ui.bar.style.transform = `scaleX(${state === 'captured' ? 1 : good ? view.progress : 0})`;
+    paintMap(stop);
+    write(ui.small, note === 'detector' ? 'Person detection is not available on this device. Check by yourself that everyone is in the picture.' : '');
+    toggle(ui.keys.skip, state === 'scanning' && stop !== 'middle');
+    toggle(ui.keys.hand, !(state === 'scanning' && stop !== 'middle'));
+    [...ui.taken.children].forEach((slot, i) => {
+      const address = photos[i]?.url || '';
       if (slot.dataset.url === address) return;
       slot.dataset.url = address;
       slot.style.backgroundImage = address ? `url("${address}")` : '';
     });
+    ui.taken.setAttribute('aria-label', `Photos: ${photos.length} of 4`);
+    say(words);
   }
 
-  // The pressed button may be gone now: the focus moves to the first one that stands in its place.
-  function focusShown() {
-    if (document.activeElement && ui.root.contains(document.activeElement) && document.activeElement.checkVisibility?.()) return;
-    (Object.values(ui.keys).find(button => !button.hidden && !button.disabled) || ui.root).focus({preventScroll: true});
+  function paintMap(stop) {
+    const names = Object.keys(STEPS), plan = view?.plan || {};
+    // A photo that was just taken is done on the map at once, before the guide sees the next picture.
+    const done = name => photos.some(photo => photo.stop === name);
+    ui.map.querySelectorAll('[data-stop]').forEach(({dataset}) => {
+      const name = dataset.stop, now = done(name) ? 'done' : plan[name] === 'skipped' ? 'skipped' : name === stop && state !== 'captured' ? 'now' : 'todo';
+      if (dataset.now !== now) dataset.now = now;
+    });
+    if (state !== 'captured') write(ui.step, `Step ${names.indexOf(stop) + 1} of 4: ${STEPS[stop]}`);
   }
 
   /* ---- Looking at the photos before they are sent ---- */
@@ -507,19 +411,10 @@ const SmartScan = (() => {
     if (LIVE.includes(state) ? !photos.length || grabbing : state !== 'recovery') return;
     if (!go('review')) return;
     run += 1;
-    if (replacing) { guide?.putBack(); replacing.known = true; replacing = null; }  // no new one was taken, so the old one stays
+    clearTimeout(savedTimer);
     stopCamera();
     keepTime();
     drawReview();
-  }
-
-  function check(words, name, box, changed = () => {}) {
-    const label = makeNode('label', 'ss-check'), input = makeNode('input');
-    input.type = 'checkbox';
-    input.checked = Boolean(box[name]);
-    input.addEventListener('change', () => { box[name] = input.checked; changed(); updateSend(); });
-    label.append(input, makeNode('span', '', words));
-    return label;
   }
 
   function picture(photo, title) {
@@ -530,73 +425,36 @@ const SmartScan = (() => {
     return button;
   }
 
+  const hasBase = () => photos.some(({stop}) => stop === 'middle');
+  const mayBeSent = () => hasBase() && options.canSend();
+
   function drawReview() {
     const list = makeNode('ol', 'ss-photos');
-    list.append(...photos.map((photo, i) => {
-      const item = makeNode('li'), title = `Photo ${i + 1}`;
-      item.append(picture(photo, title), check(title, 'included', photo, unsure), photo.blurred ? text('This photo may be a little blurred', 'ss-warn') : '',
-        row(key('ss-quiet ss-small', 'Take again', () => takeAgain(photo)), key('ss-quiet ss-small', 'Remove', () => { drop(photo); drawReview(); })));
+    list.append(...photos.map(photo => {
+      const item = makeNode('li'), title = TITLES[photo.stop], base = photo.stop === 'middle';
+      item.append(makeNode('h4', '', title), picture(photo, title),
+        ...photo.marks.map(mark => text(MARKS[mark], 'ss-warn')), photo.blurred ? text('This photo may be a little blurred', 'ss-warn') : '',
+        base ? '' : row(key('ss-quiet ss-small', 'Remove', () => { drop(photo); drawReview(); })));  // without the first photo there is nothing to count
       return item;
     }));
-    const seen = details.length && makeNode('section', 'ss-details');
-    if (seen) {
-      const strip = makeNode('div', 'ss-detail-list');
-      strip.append(...details.map((photo, i) => picture(photo, `Close picture ${i + 1}`)));
-      seen.append(makeNode('h4', '', 'For looking only, not counted'), strip);
-    }
-    ui.send = key('ss-main', 'Send', submit);
-    const whole = check('Every chosen photo shows the whole class.', 'whole', agreed);
-    ui.whole = whole.firstChild;
-    ui.oneNote = text('With one photo there is nothing to compare the number with.', 'ss-soft');
-    showPage(photos.length ? 'Look at the photos' : 'No photos left', list,
-      photos.length > 0 && whole,
-      photos.length > 0 && check('The class was told about the photo and agreed to it.', 'consent', agreed),
-      ui.oneNote,
+    const send = key('ss-main', 'Everyone is in the first photo. Send', submit);
+    send.disabled = !mayBeSent();
+    showPage('Is everyone in the first photo?',
+      text('The first photo is counted. The others help to see who was hidden.', 'ss-lead'), list,
+      text('By sending you confirm that the class was told about the photos and agreed.', 'ss-soft'),
       !options.canSend() && text('This starts to work when the site has a Gemini key. Until then, count by hand.', 'ss-warn'),
-      row(photos.length > 0 && ui.send, photos.length < 3 && key('ss-quiet', 'Add a photo', startCamera), key('ss-quiet', 'Scan again', scanAgain),
-        key('ss-quiet', 'Cancel', () => close('cancelled'))), seen);
-    updateSend();
-    paintTaken();
+      row(send, key('ss-quiet', 'Scan again', scanAgain), key('ss-quiet', 'Count by hand', byHand)));
   }
 
-  const chosen = () => photos.filter(photo => photo.included);
-  const mayBeSent = () => chosen().length > 0 && chosen().length <= 3 && Boolean(agreed.whole && agreed.consent && options.canSend());
-  function updateSend() {
-    if (!ui?.send) return;
-    const count = chosen().length;
-    ui.send.disabled = !mayBeSent();
-    write(ui.send, count > 1 ? `Send ${count} photos` : 'Send 1 photo');
-    toggle(ui.oneNote, count === 1);
-  }
-
-  // "Every chosen photo shows the whole class" was said about other photos: it has to be said again.
-  function unsure() { agreed.whole = false; if (ui.whole) ui.whole.checked = false; }
-  // The guide keeps its own list of the views, in the same order.
-  function forgetView(photo) {
-    if (!photo.known) return;
-    guide?.forget(photos.filter(one => one.known).indexOf(photo));
-    photo.known = false;
-  }
   function drop(photo) {
-    forgetView(photo);
     photos = photos.filter(one => one !== photo);
-    if (replacing === photo) replacing = null;
     URL.revokeObjectURL(photo.url);
-    unsure();
-  }
-  function takeAgain(photo) {
-    if (state !== 'review') return;
-    replacing = photo;
-    if (photo.known) guide?.setAside(photos.filter(one => one.known).indexOf(photo));  // the same place is right for it now
-    photo.known = false;
-    startCamera();
   }
 
   function scanAgain() {
     if (!NEXT[state].includes('permission')) return;
-    [...photos, ...details].forEach(({url: address}) => URL.revokeObjectURL(address));
-    photos = []; details = []; agreed = {}; looked = {}; answer = null; guide = null; replacing = null; scanMs = 0;
-    Object.values(ui.sides).forEach(button => { delete button.dataset.seen; });
+    photos.forEach(({url: address}) => URL.revokeObjectURL(address));
+    photos = []; answer = view = null; guide = null; scanMs = 0;
     startCamera();
   }
 
@@ -620,14 +478,14 @@ const SmartScan = (() => {
   /* ---- Sending: one request, whatever is tapped ---- */
   async function submit() {
     if (!mayBeSent() || !go('submitting')) return;
-    const mine = run += 1, started = performance.now(), files = chosen().map(({file}, i) => asFile(file, `class-${i + 1}.jpg`));
+    const mine = run += 1, started = performance.now(), files = photos.map(({file}) => file), views = photos.map(({stop}) => VIEWS[stop]);
     const wheel = makeNode('div', 'ss-wheel');
     wheel.setAttribute('aria-hidden', 'true');
     showPage('Counting…', wheel, text(files.length === 1 ? 'The photo is on its way. It can take a minute.' : 'The photos are on their way. It can take a minute.', 'ss-lead'),
       row(key('ss-quiet', 'Cancel', () => { if (performance.now() - started > 600) close('cancelled'); })), text('After you cancel, photos that have already arrived may still be counted.', 'ss-soft'));
     stopSending = new AbortController();
     let reply;
-    try { reply = await options.send(files, {signal: stopSending.signal}); }
+    try { reply = await options.send(files, {signal: stopSending.signal, views}); }
     catch (error) { reply = {ok: false, status: 0, data: {detail: error.message}}; }
     if (mine !== run) return;  // closed meanwhile
     stopSending = null;
@@ -638,14 +496,14 @@ const SmartScan = (() => {
   }
 
   function showResult() {
-    const box = makeNode('div', 'ss-number'), one = answer.counts.length === 1, here = options.checkedIn();
+    const box = makeNode('div', 'ss-number'), here = options.checkedIn();
     box.append(makeNode('strong', '', String(answer.median)), makeNode('span', '', 'people, by estimate'));
-    const facts = makeNode('dl', 'ss-numbers'), fact = (name, value) => { const cell = makeNode('div'); cell.append(makeNode('dt', '', name), numberText('dd', '', value)); facts.append(cell); };
-    if (!one) fact('Range', `${answer.min}-${answer.max}`);
-    if (here !== null) fact('Checked in', String(here));
-    showPage('The estimate is ready', box, facts.children.length > 0 && facts, !one && text(photoCountsText(answer.counts)),
-      text(photoVerdict(answer), answer.disagree ? 'ss-warn' : 'ss-strong'),
-      text('Sharp photos do not make the number exact. Your own headcount decides.'),
+    const facts = makeNode('dl', 'ss-numbers'), cell = makeNode('div');
+    cell.append(makeNode('dt', '', 'Checked in'), numberText('dd', '', String(here)));
+    facts.append(cell);
+    showPage('The estimate is ready', box, here !== null && facts,
+      text(photos.length === 1 ? 'One number, from one photo.' : `One number, from ${photos.length} photos together. The numbers were not added.`),
+      text('It can still miss people. Your own headcount decides.', 'ss-strong'),
       options.phone && text("The estimate is on the lecturer's screen."),
       row(key('ss-main', options.phone ? 'Finish' : 'Finish and type my headcount', () => closeThen('done', options.phone ? null : options.byHand)), key('ss-quiet', 'Scan again', scanAgain)),
       text(`Scan: ${seconds(scanMs)} sec · Count: ${seconds(sendMs)} sec`, 'ss-soft'));
@@ -658,7 +516,7 @@ const SmartScan = (() => {
     const hand = key('ss-quiet', 'Count by hand', byHand), shut = key('ss-quiet', 'Close', () => close('closed'));
     if (trouble.camera) {
       const [title, words, again] = CAMERA_PROBLEMS[trouble.why], kept = photos.length > 0;
-      const back = kept && key(again ? 'ss-quiet' : 'ss-main', 'Look at the photos', openReview);
+      const back = hasBase() && key(again ? 'ss-quiet' : 'ss-main', 'Look at the photos', openReview);
       return showPage(title, text(kept ? words : words.replace(' Your photos are still here.', ''), 'ss-lead'), row(again && key('ss-main', again, startCamera), back, hand, shut));
     }
     const {status = 0, data = {}} = trouble.reply, late = data.code === 'TIMEOUT' || /took too long/.test(data.detail || '');

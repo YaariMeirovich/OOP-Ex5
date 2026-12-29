@@ -25,7 +25,7 @@ What we added to Ex2, which ideas we considered, and why we rejected some of the
 | Check-in errors | A line of text | One message and one next step | It is the first thing every student does | Browser, `test_already_checked_in_is_success_even_later` | Good error handling, not an innovation |
 | Room count | One photo decided, manual correction | The lecturer's headcount decides | An AI number must not judge students | `test_estimate_does_not_replace_a_headcount` | The lecturer has to count |
 | Photo estimate | One photo | 1–3 photos of the same whole room, median and range, never a sum | Another angle may show hidden people | `test_counts_are_never_added_and_never_become_the_headcount` | **A hypothesis.** Accuracy never measured here |
-| SmartScan | Nothing | A [guided camera](smartscan.md) takes up to three sharp photos of the whole class | A dark, blurred or cut photo cannot be counted well | `test_parts_of_the_class_are_never_taken`, `test_many_taps_are_one_request` | Not tried in a real class. Whether the number gets better is unknown |
+| SmartScan | Nothing | A [guided camera](smartscan.md) takes up to four photos of the class by itself, without a shutter button | A dark, blurred or cut photo cannot be counted well | `test_the_whole_scan_without_one_press`, `test_many_taps_are_one_request` | Not tried in a real class. Whether the number gets better is unknown |
 | Photo disagreement | Nothing | "The photos disagree. Count by hand." | Different numbers are a warning | `test_photos_that_disagree` | Photos that agree can all be wrong |
 | Attendance without a scan | Absent | From home with a number said in the call, late, or without a phone. The lecturer decides and the report says which | The report should be fair and show how each student was marked | `tests/test_exceptions.py` | The number can be forwarded, so it is not a proof |
 | Report | Students who checked in, Excel | All course students, Present / Absent, Excel and CSV | Absent students matter too | `test_report_has_the_whole_roster` | Times follow the clock of the lecturer's computer |
@@ -305,8 +305,9 @@ The photo estimate asked for good photos and did not help to take them. SmartSca
 
 | Decision | Why | What we rejected |
 |---|---|---|
-| Every photo shows the whole class, and the median decides | The same person can be in every photo, so a sum counts people twice | Filming the class in parts and adding the parts, or joining them to a panorama: people move, and nobody can check who was counted twice |
-| The lecturer says that everybody is in view | The detector misses small and distant people, so it cannot know | A scan that decides alone that it saw everybody |
+| The photo from the middle shows the whole class and is counted. The others only help to see who was hidden | The same person can be in every photo, so a sum counts people twice | Filming the class in parts and adding the parts, or joining them to a panorama: people move, and nobody can check who was counted twice |
+| No shutter button: the scan takes the photo when the picture is good | The lecturer looks at the class and at one instruction, not at buttons | A confirmation before each photo. It was the first version, and it was more work than ordinary photos |
+| The lecturer says once, before **Send**, that everybody is in the first photo | The detector misses small and distant people, so it cannot know | A scan that decides alone that it saw everybody |
 | The detector only helps to aim | A number from a small model would look like a second count | Counting on the phone |
 | Pictures are analysed on the device, and photos go out only after **Send** | A class should not be filmed to a server | Sending the video to an AI service |
 | A detector without messages to its maker | The page opens a camera in a class | [MediaPipe](smartscan-model.md#what-was-chosen), which sends usage data to Google |

@@ -108,12 +108,12 @@ flowchart LR
 **Actors:** lecturer, Gemini. **Before:** the institution allows it, the class was told and agreed, the site has a Gemini key.
 
 1. After closing check-in the lecturer opens **Smart scan**, on the phone or on the computer, and allows the camera.
-2. The page says one thing at a time: hold steady, more light, fit the whole class.
-3. The lecturer confirms that the whole class is in view. The page takes a sharp photo, and up to two more after a step to the side and a new confirmation each time.
-4. The lecturer looks at the photos, leaves out what is not good, confirms the consent and presses **Send**.
-5. The page shows the median and the range. The lecturer types the headcount.
+2. The page says one thing at a time and shows it: an arrow, a frame that turns green, a map of the class.
+3. When the whole class is in the picture, steady and sharp, the page takes the photo by itself. Then it asks for one step to the left, for two to the right, and moves the camera closer to the back rows.
+4. The lecturer looks at the photos, removes what is not good and presses **Send**, which confirms that the class agreed.
+5. The page shows one number for all the photos. The lecturer types the headcount.
 
-**Other cases:** somebody may be cut at the edge → the page asks, and the lecturer decides. The back rows are small → **Look closer**, only for looking. Camera blocked, no HTTPS or no camera → the reason, and photo files. No connection → the photos stay and can be sent again. No answer from Gemini → count by hand, as always.
+**Other cases:** somebody is cut at the edge → the page says where to turn, and after a while takes the photo and marks it. A step does not work out → it is skipped, by the lecturer or by itself. No zoom → the page asks to walk closer. Camera blocked, no HTTPS or no camera → the reason, and photo files. No connection → the photos stay and can be sent again. No answer from Gemini → count by hand, as always.
 
 ### UC-3: Check in
 **Actor:** student

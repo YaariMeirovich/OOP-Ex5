@@ -555,11 +555,13 @@ function estimateFromPhotos() {
 
 // The one request with photos of the room, for the button of the page and for the smart scan.
 // round: the attendance round in which the photos were taken. The server refuses them in another one.
-async function sendRoomPhotos({signal, round}) {
+// scan: {files, views} of a smart scan, which keeps its own photos. Without it the photos of the page are sent.
+async function sendRoomPhotos({signal, round, scan}) {
   const id = currentSessionId, message = byId('photo-message');
   const body = new FormData();
-  roomPhotos.chosen().forEach(photo => body.append('files', photo.file));
+  (scan ? scan.files : roomPhotos.chosen().map(photo => photo.file)).forEach(file => body.append('files', file));
   body.append('consent', 'true');
+  if (scan) body.append('views', scan.views.join());
   if (round != null) body.append('round', round);
   estimateRunning = true;
   roomPhotos.lock(true);
@@ -570,13 +572,13 @@ async function sendRoomPhotos({signal, round}) {
   estimateRunning = false;
   roomPhotos.lock(false);
   if (id !== currentSessionId) return answer;
-  if (ok) roomPhotos.showCounts(data.counts);
+  if (ok) roomPhotos.showCounts(scan ? [] : data.counts);  // a scan replaces an older estimate
   else if (data.code !== 'RESTARTED') message.textContent = 'Your own headcount above still works.';  // the reason is under the bar
   loadLecturerLiveState();
   return answer;
 }
 
-/* ---- Smart scan (js/smartscan): a guided camera for the same photos and the same request ---- */
+/* ---- Smart scan (js/smartscan): a guided camera, and the same request ---- */
 function updateScanEntry() {
   byId('smartscan-entry').classList.toggle('hidden', serverFeatures.smartscan !== true || !lastAttendanceState);
   byId('smartscan-open').disabled = serverFeatures.gemini === false;
@@ -590,15 +592,9 @@ function openSmartScan(opener) {
     checkedIn: () => lastAttendanceState?.checked_in_count ?? null,
     handoff: showPhoneQrLarge,
     byHand: recountRoom,
-    async send(files, {signal}) {
+    async send(files, {signal, views}) {
       if (estimateRunning) return {ok: false, status: 0, data: {code: 'BUSY', detail: 'Other photos are being counted now. Wait a moment and try again.'}};
-      const id = currentSessionId, round = scanRound;
-      roomPhotos.fill(files);
-      photosRound = round;  // also for a second try with the ordinary button
-      byId('photo-consent').checked = true;  // the lecturer has just agreed to the same sentence in the scan
-      const answer = await sendRoomPhotos({signal, round});
-      if (!answer.ok && id === currentSessionId) clearRoomPhotos();  // the scan has its own copies for another try
-      return answer;
+      return sendRoomPhotos({signal, round: scanRound, scan: {files, views}});
     }});
 }
 
@@ -631,7 +627,7 @@ function renderPhotoEstimate(photo) {
 async function confirmHeadcount(people) {
   const photo = lastAttendanceState && lastAttendanceState.photo;
   if (!photo || (people >= photo.min && people <= photo.max)) return true;
-  return sure(photo.counts.length === 1 ? `The photo shows ${photo.min}. Save ${people} anyway?`
+  return sure(photo.counts.length === 1 ? `The estimate is ${photo.min}. Save ${people} anyway?`
     : `The photos show ${photo.min}-${photo.max}. Save ${people} anyway?`, 'Save');
 }
 

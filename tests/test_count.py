@@ -118,7 +118,7 @@ def test_consent_is_required(lecturer, lecture, gemini, data):
 
 def test_input_limits(lecturer, lecture, gemini, monkeypatch):
     assert upload(lecturer, lecture, 0).status_code == 422
-    assert upload(lecturer, lecture, 4).status_code == 400
+    assert upload(lecturer, lecture, 4).status_code == 422
     assert lecturer.post(f"/api/sessions/{lecture}/photos", data={**CONSENT, "files": "text"}).status_code == 422
     assert error_code(upload(lecturer, lecture, content=b"not a photo")) == (422, "PHOTO_INVALID")
     assert error_code(upload(lecturer, lecture, content=photo(kind="GIF"))) == (422, "PHOTO_INVALID")

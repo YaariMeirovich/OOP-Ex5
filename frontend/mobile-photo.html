@@ -69,13 +69,14 @@
   get('phone-consent').onchange = update;
 
   // The one request with photos, for the button of this page and for the smart scan.
-  async function sendPhotos({signal} = {}) {
+  async function sendPhotos({signal, scan} = {}) {  // scan: {files, views} of a smart scan
     if (sending) return {ok: false, status: 0, data: {code: 'BUSY', detail: 'Other photos are being counted now. Wait a moment and try again.'}};
     const button = get('phone-send'), form = new FormData(), stop = new AbortController();
     const late = setTimeout(() => stop.abort('late'), ANSWER_MS), cancel = () => stop.abort('cancelled');
     if (signal) signal.addEventListener('abort', cancel, {once: true});
-    steps.chosen().forEach(photo => form.append('files', photo.file));
+    (scan ? scan.files : steps.chosen().map(photo => photo.file)).forEach(file => form.append('files', file));
     form.append('consent', 'true');
+    if (scan) form.append('views', scan.views.join());
     sending = true; steps.lock(true);
     button.textContent = 'Sending and counting…';
     get('phone-message').replaceChildren();
@@ -94,7 +95,7 @@
     sending = false;
     button.textContent = 'Estimate the number of people';
     steps.lock(false);
-    if (answer.ok) steps.showCounts(answer.data.counts);
+    if (answer.ok) steps.showCounts(scan ? [] : answer.data.counts);
     if (stop.signal.reason !== 'cancelled') sayAnswer(answer);
     return answer;
   }
@@ -106,17 +107,11 @@
   }
   get('phone-send').onclick = () => sendPhotos();
 
-  /* ---- Smart scan (js/smartscan): a guided camera for the same photos and the same request ---- */
+  /* ---- Smart scan (js/smartscan): a guided camera, and the same request ---- */
   let gemini = true;
   get('smartscan-open').onclick = event => SmartScan.open({phone: true, opener: event.currentTarget, canSend: () => gemini,
     byHand: () => say('Count by hand', "Type the number on the lecturer's screen.", true),
-    async send(files, options) {
-      if (sending) return sendPhotos(options);  // it answers that other photos are being counted
-      steps.fill(files); get('phone-consent').checked = true; update();
-      const answer = await sendPhotos(options);
-      if (!answer.ok) { steps.clear(); get('phone-consent').checked = false; update(); }  // the scan has its own copies for another try
-      return answer;
-    }});
+    send: (files, {signal, views}) => sendPhotos({signal, scan: {files, views}})});
   fetch('/api/health').then(answer => answer.json()).then(health => {
     gemini = health.gemini !== false;
     get('smartscan-entry').classList.toggle('hidden', health.smartscan !== true);

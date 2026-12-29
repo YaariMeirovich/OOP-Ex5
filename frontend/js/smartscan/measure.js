@@ -123,6 +123,19 @@ const ScanMeasure = (() => {
     return {data: out, w, h};
   }
 
+  // Only the rows between two heights of a reduced picture (0 = top, 1 = bottom), ready for shift().
+  function band(reduced, from, to) {
+    const cut = ({data, w, h}) => { const first = Math.round(h * from), last = Math.round(h * to); return {data: data.subarray(first * w, last * w), w, h: last - first}; };
+    return {half: cut(reduced.half), quarter: cut(reduced.quarter)};
+  }
+
+  // How much further the near rows (below) moved than the far ones (above) between two pictures. Turning in place moves both alike and gives 0.
+  // A step to the right gives more than 0 and a step to the left less, wherever the camera points. null = cannot tell.
+  function parallax(first, second, w, h) {
+    const far = shift(band(first, 0, .4), band(second, 0, .4), w, h), near = shift(band(first, .6, 1), band(second, .6, 1), w, h);
+    return far.reliable && near.reliable ? near.dx - far.dx : null;
+  }
+
   // Correlation of A at (x + dx, y + dy) with B at (x, y) over their common part: 1 = the same shapes. detail = how strong the shapes are.
   function correlate(a, b, dx, dy, skip) {
     const {w, h} = a, x0 = Math.max(0, -dx), x1 = Math.min(w, w - dx), y0 = Math.max(0, -dy), y1 = Math.min(h, h - dy);
@@ -137,10 +150,9 @@ const ScanMeasure = (() => {
     return {score: ab / (Math.sqrt(aa * bb) || 1), detail: n ? Math.sqrt(Math.min(aa, bb) / n) : 0};
   }
 
-  // `reach` smaller than half the picture makes it cheaper, for a view that should still be near.
-  function shift(first, second, w, h, reach = LIMITS.reach) {
+  function shift(first, second, w, h) {
     const a = reduce(first, w, h), b = reduce(second, w, h);
-    const {w: qw, h: qh} = a.quarter, reachX = Math.floor(qw * reach), reachY = Math.floor(qh * reach);
+    const {w: qw, h: qh} = a.quarter, reachX = Math.floor(qw * LIMITS.reach), reachY = Math.floor(qh * LIMITS.reach);
     // Every place at quarter size, then the best three separate places again at half size.
     const places = [];
     for (let dy = -reachY; dy <= reachY; dy++) for (let dx = -reachX; dx <= reachX; dx++) {
@@ -190,5 +202,5 @@ const ScanMeasure = (() => {
     return Math.min(1, best);
   }
 
-  return {WIDTH: 160, LIMITS, luma, stats, problem, stillIsSharp, reduce, shift, similarity};
+  return {WIDTH: 160, LIMITS, luma, stats, problem, stillIsSharp, reduce, shift, parallax, similarity};
 })();

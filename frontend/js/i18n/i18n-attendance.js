@@ -99,7 +99,7 @@ Object.assign((window.SC_HE = window.SC_HE || {}), {
   "Take the whole room from the front, the left and the right. Another angle can show people who were hidden. One photo is enough.": "צלמו את כל הכיתה מלפנים, משמאל ומימין. זווית נוספת יכולה לגלות מי שהוסתר. גם תמונה אחת מספיקה.",
   "⚠ The photos disagree. Count by hand.": "⚠ בכל תמונה יצא מספר אחר. ספרו ידנית.",
   "Count by hand.": "ספרו ידנית.",
-  "One photo only, so there is nothing to compare it with. Count by hand to check it.": "זו הערכה מתמונה אחת. ספרו גם ידנית.",
+  "This is one estimate, so there is nothing to compare it with. Count by hand to check it.": "זו הערכה אחת, ואין למה להשוות אותה. ספרו גם ידנית.",
   "The photos are close to each other. They can still miss people, so count by hand.": "זו רק הערכה. ספרו גם ידנית.",
   // ---- exceptions.js and exceptions.py
   "From home": "מהבית", "Arrived late": "הגעה באיחור", "No working phone": "אין טלפון תקין",
@@ -186,7 +186,7 @@ Object.assign((window.SC_HE = window.SC_HE || {}), {
   [/^(\d+) counted: (\d+) checked in and (\d+) added as late\.$/, (m, a, b, c) => `נספרו ${a} סטודנטים: ${b === '1' ? 'אחד נרשם' : `${b} נרשמו`} ו${c === '1' ? 'אחד נוסף כמאחר' : `-${c} נוספו כמאחרים`}.`],
   [/^(\d+) counted in the room$/, (m, n) => `${n === '1' ? 'אחד נספר' : `${n} נספרו`} בכיתה`],
   [/^Estimate: (\d+)$/, (m, n) => `הערכה: ${n}`],
-  [/^The photo shows (\d+)\. Save (\d+) anyway\?$/, (m, a, n) => `בתמונה נראים ${a}. לשמור ${n} בכל זאת?`],
+  [/^The estimate is (\d+)\. Save (\d+) anyway\?$/, (m, a, n) => `לפי ההערכה יש ${a}. לשמור ${n} בכל זאת?`],
   [/^The photos show (\d+-\d+)\. Save (\d+) anyway\?$/, (m, range, n) => `בתמונות נראים ${range}. לשמור ${n} בכל זאת?`],
   [/^(\d+) wait for you$/, (m, n) => `${n} בקשות מחכות לכם`],
   [/^Accept all (\d+)$/, (m, n) => `אישור כל ה-${n}`],

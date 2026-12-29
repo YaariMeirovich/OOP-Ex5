@@ -1,0 +1,34 @@
+# Documents
+
+New here? Start with the [README of the project](../README.md).
+
+## `project/` – the course documents
+| Document | Content |
+|---|---|
+| [Statement of Work](project/statement-of-work.md) | Goal, scope, milestones, risks |
+| [Technical Tools Report](project/technical-tools-report.md) | Tools we tried and what we chose |
+| [SRS](project/srs.md) | Requirements |
+| [Use Cases & Components](project/use-cases-and-components.md) | Client stories, use cases, main components |
+| [Class & Sequence Diagrams](project/class-and-sequence-diagrams.md) | Low-level design |
+| [Testing Strategy](project/testing-strategy.md) | How we test, bugs, results, known limits |
+
+## `guides/` – how to use it
+| Document | Content |
+|---|---|
+| [Demo script](guides/demo-script.md) | The 10-minute demo in class |
+| [Running it](guides/running.md) | Commands, real phones, settings, Docker, Railway |
+| [Admin portal](guides/admin-portal.md) | Managing institutions and people. Includes a short guide in Hebrew |
+
+## `smartscan/` – the guided camera
+| Document | Content |
+|---|---|
+| [How it works](smartscan/how-it-works.md) | The scan, privacy, limits. Includes a short guide in Hebrew |
+| [The person detector](smartscan/model.md) | The model that runs in the browser |
+| [Measuring accuracy](smartscan/evaluation.md) | A plan for a real measurement, not done yet |
+
+## `history/` – how we got here
+| Document | Content |
+|---|---|
+| [What changed since Ex2](history/changes-from-ex2.md) | The main additions, why, and their limits |
+| [Design decisions](history/design-decisions.md) | What we built, what we took out, and why |
+| [How features were chosen](history/feature-selection.md) | Ideas and scores of simulated reviewers |

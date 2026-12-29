@@ -2,7 +2,7 @@
 
 Two kinds of CSV, recognised by the header:
   manual,front,left,right     one row per room: the front photo against the median of three photos
-  room_id,size_band,...       one row per attempt: A one photo, B three photos, C SmartScan (docs/smartscan-evaluation.md)
+  room_id,size_band,...       one row per attempt: A one photo, B three photos, C SmartScan (docs/smartscan/evaluation.md)
 """
 import argparse
 import csv

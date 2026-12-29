@@ -1,0 +1,316 @@
+# Use Cases & Main Components
+
+## 1. Client stories
+We wrote these stories ourselves. They are not interviews with real lecturers or students.
+
+| # | As a… | I want to… | So that… |
+|---|---|---|---|
+| 1 | student | check in with my phone camera | it takes a few seconds |
+| 2 | student | understand what went wrong when check-in fails | I know the next step |
+| 3 | lecturer | compare check-ins with my own count | a shared code is noticed more easily |
+| 4 | lecturer | download attendance with absent students too | I have a full record |
+| 5 | student | see the slide on my own screen | I don't lose the lecture because of one slide |
+| 6 | student | open the slides after class | I can study from them |
+| 7 | student | say that a slide is not clear, and write what exactly, without my name | I don't have to be the one who stops the class |
+| 8 | lecturer | see after class what was not understood | I know what to explain again |
+| 9 | student | add "Me too" to a question | I don't write it again |
+| 10 | lecturer | know which questions are still open | nobody is forgotten |
+| 11 | lecturer | let students vote, discuss and vote again | they explain the topic to each other |
+| 12 | student | practice with questions from my own course | I check myself at home |
+| 13 | student | answer in the way that fits: choose, write code, write text, or photograph my notebook | I practice the real thing |
+| 14 | student | get homework feedback with clear things to fix | I improve the work and not only read a grade |
+| 15 | lecturer | approve or change every AI suggestion | the decision is mine |
+| 16 | lecturer | show the projector without names | private information stays private |
+| 17 | student | ask for attendance from home, or be added when my phone is dead | the report is fair |
+| 18 | lecturer | upload my syllabus and get a course page | I do not write it twice |
+| 19 | student | find the schedule, the grades and the books on one page | I do not search in old emails |
+| 20 | lecturer | paste the emails of my students | they join without a course code |
+| 21 | administrator | add a lecturer or a student from any computer or phone | they can sign in at once, without files and commands |
+| 22 | administrator | disable a person and bring them back | access ends today, and no grade is lost |
+
+## 2. Use case diagram
+
+```mermaid
+flowchart LR
+    L([Lecturer])
+    V([Visitor])
+    A([Site manager / administrator])
+    S([Student])
+    M([Email server])
+    AI([Gemini, optional])
+    Z([Zoom, optional])
+
+    subgraph APP["SmartClass Live"]
+        P1[Sign in with a code]
+        P2[Join a course]
+        P3[Check in with QR]
+        P4[Count, approve, export]
+        P5[Attendance without a scan]
+        P6[Follow the slides]
+        P7[Say what is not clear]
+        P8[See what was not understood]
+        P9[Ask and answer]
+        P10[Polls]
+        P11[Practice]
+        P12[Homework and revision]
+        P13[Course page from a syllabus]
+        P14[Summary]
+        P15[Zoom link]
+        P16[Try a test account]
+        P17[Update the people]
+        P18[Prepare a lecture]
+        P19[Take the quick tour]
+        P20[Manage institutions]
+        P21[Manage lecturers and students]
+        P22[Import and export people]
+    end
+
+    L --- P1 & P2 & P4 & P5 & P6 & P8 & P9 & P10 & P12 & P13 & P14 & P15 & P18 & P19
+    S --- P1 & P2 & P3 & P5 & P6 & P7 & P9 & P10 & P11 & P12 & P13 & P14 & P15 & P19
+    V --- P16
+    A --- P1 & P17 & P20 & P21 & P22
+    P1 --- M
+    P4 & P8 & P11 & P12 & P13 & P14 --- AI
+    P14 & P15 --- Z
+```
+
+## 3. Main use cases
+
+### UC-1: Find out what was not understood (main)
+**Actors:** students, lecturer, Gemini (optional)
+
+1. During the lecture a student presses **I'm lost** on a slide and can write what is not clear.
+2. The lecturer sees how many students marked the slide, and the notes, without names.
+3. After the lecture the tab **Not understood** lists the marked slides and the questions, the hardest first.
+4. With a Gemini key they are also grouped into topics, each with an idea for explaining it again.
+5. At home the student opens the same slides and practices on them.
+
+**Other case:** no key, or a bad answer from Gemini → the slides and notes are still there.
+
+### UC-2: Take attendance
+**Actors:** lecturer, students, Gemini (optional)
+
+1. The lecturer starts a lecture and presses **Project**. The QR appears on the projector.
+2. Students scan it and are checked in.
+3. The lecturer presses **Close check-in**, counts the room and types the number.
+4. The app compares the headcount with the check-ins.
+5. The lecturer approves and downloads an Excel file.
+
+**Other cases:**
+- More check-ins than people → start again, count again, or approve anyway. The difference is recorded.
+- Optional photos give an estimate. The lecturer still types the number.
+
+### UC-2a: Take the photos with SmartScan
+**Actors:** lecturer, Gemini. **Before:** the institution allows it, the class was told and agreed, and the site has a Gemini key.
+
+1. After closing check-in the lecturer opens **Smart scan** and allows the camera.
+2. The page gives one instruction at a time and takes each photo by itself, up to four.
+3. The lecturer looks at the photos and presses **Everyone is in the first photo. Send**. This confirms that the class agreed.
+4. The page shows one number for all the photos. The lecturer types the headcount.
+
+**Other cases:** a problem with the camera → the lecturer can choose photo files. No answer from Gemini → count by hand. More in [SmartScan](../smartscan/how-it-works.md).
+
+### UC-3: Check in
+**Actor:** student
+
+1. The student points the phone camera at the QR, opens the link and signs in if needed.
+2. The page says "You are checked in" and shows the time.
+
+**Errors, each with one next step:** old code, check-in closed, not in the course, not a student account, QR of another lecture, camera blocked, no connection.
+
+### UC-4: Follow the lecture
+**Actors:** lecturer, student
+
+1. The lecturer uploads the slides and moves between them. All phones follow.
+2. A phone that lost Wi-Fi reconnects and shows the current slide.
+3. After class the slides stay in the course.
+
+### UC-5: Vote, discuss, vote again
+**Actors:** lecturer, students
+
+1. The lecturer opens a concept question. Students vote alone.
+2. The lecturer sees the results. Students see only how many voted.
+3. The lecturer presses **Discuss and revote**. Students talk and vote again.
+4. The lecturer closes the voting. Everyone sees both rounds, and the correct answer if the lecturer marked one.
+
+### UC-6: Improve homework
+**Actors:** student, Gemini (optional), lecturer
+
+1. The student submits files. Gemini suggests a review and a grade that only the lecturer sees.
+2. The lecturer edits and approves them, and can ask for a revision with up to 5 items.
+3. The student ticks what was fixed, writes what changed and submits again.
+4. The lecturer compares the versions and approves again. Until then the earlier grade stays.
+
+**Other cases:** no Gemini key → the lecturer reviews by hand. A new version arrived meanwhile → the app asks the lecturer to look again before approving.
+
+### UC-7: Join a course
+**Actors:** student, lecturer
+
+1. The student enters the course code.
+2. The lecturer sees the name and email, and approves or declines. Until then the student sees nothing of the course.
+
+**Without a request:** the lecturer sends the invitation link of the course, or pastes the email addresses of the students.
+
+### UC-8: Try the site without an account
+**Actor:** visitor
+
+1. The visitor presses **Enter as a lecturer**, starts a lecture in the test course and shows the QR.
+2. On a phone, or in a private window, a second visitor presses **Enter as a student** and checks in.
+
+Everything is fictional and shared by all visitors. The number of courses, files and other items is limited.
+
+### UC-9: Update the people
+**Actor:** site manager
+
+1. The manager edits `institution/lecturers.csv` and `institution/students.csv`.
+2. `members preview` shows who would be added, changed or switched off.
+3. `members apply` asks for "yes" and makes these changes.
+
+**Other cases:** a bad row, or a list that changed since the preview → nothing is changed. Most of a list would be switched off → refused, unless the manager adds `--allow-many`.
+
+### UC-10: Practice
+**Actors:** student, Gemini (optional)
+
+1. The student opens the tab **Practice**. The topics that were not clear come first.
+2. The student asks for new questions from chosen lectures or assignments.
+3. The student answers with a choice, code, text or a photo, and can ask for up to three hints.
+4. The page says whether the answer is right, partly right or wrong, explains why, and links to the slide.
+5. For anything else there is **Chat with the AI**.
+
+**Other case:** no key → no new questions and no chat. In the ready questions of the sample course the app checks a choice, and the student compares an open answer with the solution.
+
+### UC-11: Make a course page
+**Actors:** lecturer, Gemini (optional)
+
+1. The lecturer opens **Course page** and chooses the syllabus file.
+2. The app puts the text in sections: schedule, grades, books, rules, contact.
+3. The lecturer reads, edits and publishes. Students get a notification.
+
+**Other case:** a scanned file without a Gemini key → the page asks for the text.
+
+### UC-12: Attendance without a scan
+**Actors:** student, lecturer
+
+1. The lecturer says a 4-digit number only in the video call.
+2. The student at home presses **I'm not in the room** and types it.
+3. The lecturer accepts or declines. After accepting, the report says "Home, declared".
+4. In the room, the lecturer adds a student who came late or has no phone.
+
+**Limit:** the number can be forwarded, so it proves nothing by itself.
+
+### UC-13: Prepare a lecture
+**Actor:** lecturer
+
+1. In the course the lecturer presses **New lecture**, adds the slides and writes the polls. Students do not see it.
+2. In class the lecturer presses **Start the lecture**. Check-in opens, and the students get a notification.
+3. Each prepared poll waits in **Polls** until the lecturer presses **Open the poll**.
+
+**Other case:** another lecture of the course is live → it has to end first.
+
+### UC-14: Take the quick tour
+**Actor:** student or lecturer
+
+1. At the first sign-in the person presses **Start quick tour**, or **Skip**.
+2. A sample course opens. In six stops the tour shows the main buttons, and the person can try them.
+3. **Help** opens the tour again.
+
+### UC-15: Manage the people of an institution
+**Actor:** administrator
+
+1. The administrator signs in with an email code. The admin portal opens.
+2. They add an institution, or open one from the list.
+3. They press **Add user**, write a name and an email, choose lecturer or student, and save.
+4. The person can sign in at once.
+
+**Other cases:** many people → **Import CSV**, with a preview. Somebody leaves → **Disable**: they are signed out at once, and their work stays.
+
+## 4. Main software components
+
+The arrows show the main dependencies, not every import. `backend/` and `frontend/` are the folders of the repository.
+
+```mermaid
+flowchart LR
+    subgraph Client["Browser: frontend/"]
+        HOME["Course pages: app.js, courses.js, lecture.js, homework.js, course-page.js and others"]
+        CHECK["Attendance: scanner.js, attendance.js, room-photos.js, exceptions.js, mobile-photo.html"]
+        SCAN["SmartScan: smartscan/"]
+        LIVEJS["Live lecture: live.js, discussion.js"]
+        PREP["Before class: drafts.js"]
+        TOUR["Quick tour and help: tour/, help/"]
+        LOOP["After class: after-class.js, unclear.js, stuck.js, practice.js, practice-chat.js"]
+        PROJ["Projector: projector.html, projector.js"]
+        ADMINJS["Admin portal: admin.html, js/admin/"]
+        SHARED["Shared by the pages: dom.js, dialogs.js, motion.js, studio.js, i18n/"]
+    end
+
+    subgraph Server["FastAPI: backend/app.py"]
+        AUTH["auth.py, administrator.py, limits.py: codes and sessions"]
+        MAIL["mail.py: sends the codes"]
+        PEOPLE["members.py, sync.py, roster.py: people of the institution"]
+        ACCESS["access.py: who may use the site"]
+        ADMIN["admin/: institutions, users, CSV, activity log"]
+        SAND["invites.py, sandbox.py: test accounts"]
+        COMMON["common.py, rules.py: permissions, errors, transactions"]
+        COURSE["courses.py, links.py: courses, joining, notifications"]
+        ATT["attendance.py, exceptions.py, count.py and others: attendance"]
+        LIVE["live.py: WebSocket, slides"]
+        DISC["discussion.py: questions, polls"]
+        DRAFT["drafts.py: lectures in preparation"]
+        UNCLEAR["unclear.py: marked slides, notes, topics"]
+        STUDY["practice.py, tutor.py: practice questions, and the chat with the AI"]
+        PAGE["page.py: course page from a syllabus"]
+        HW["assignments.py, review.py, comparison.py and others: homework"]
+        SUM["summaries.py: recordings"]
+        HUB["hub.py: one room per lecture"]
+        MEDIA["media.py: slide images, Zoom"]
+        AI["ai.py: Gemini client"]
+        FILE["pictures.py, excel.py, report_words.py: pictures and Excel files"]
+    end
+
+    DB[("SQLite: models/, database.py")]
+    FILES[("Data folder: slides, homework")]
+    SMTP["Email service"]
+    GEM["Gemini API"]
+    ZOOM["Zoom API"]
+
+    Client -->|HTTPS| Server
+    SCAN -->|"1 to 4 photos"| CHECK
+    HUB -->|WebSocket| LIVEJS
+    HUB -->|WebSocket| PROJ
+    ATT & DISC & LIVE & DRAFT & UNCLEAR & SUM & COURSE & MEDIA --> HUB
+    LIVE & DRAFT --> MEDIA
+    ATT & HW & SUM & UNCLEAR & STUDY & PAGE --> AI
+    Server --> DB
+    MEDIA & HW & PAGE --> FILES
+    ATT & HW & STUDY --> FILE
+    AUTH --> MAIL --> SMTP
+    AUTH & COURSE & PEOPLE & ADMIN --> ACCESS
+    ADMINJS --> ADMIN
+    AI --> GEM
+    MEDIA --> ZOOM
+```
+
+### Server: `backend/`
+
+| Folder | Main files |
+|---|---|
+| **core/** | `models/`: the tables and their rules. `access.py`: who may use the site or join a course. `common.py`: permission checks and transactions. `hub.py`: sends one fresh state to all open screens of a lecture |
+| **accounts/** | `auth.py`: codes and sign-in. `administrator.py`: the separate sign-in of the administrator. `members.py`, `sync.py`: the membership files. `sandbox.py`: limits of the test accounts |
+| **admin/** | The admin portal. `guard.py`: the permission check and the activity log |
+| **courses/** | `courses.py`: courses, joining, notifications. `links.py`: invitation links. `page.py`: the course page |
+| **classroom/** | `attendance.py`: QR, headcount, approval. `count.py`: photo estimate. `exceptions.py`: home, late, no phone. `live.py`: WebSocket and slides. `discussion.py`: questions and polls. `drafts.py`: lectures in preparation. `unclear.py`: what was not understood. `media.py`: slide images and Zoom |
+| **homework/** | `assignments.py`: submissions, approval, revision. `review.py`: the AI review. `comparison.py`: comparison for the lecturer |
+| **learning/** | `practice.py`: practice questions. `tutor.py`: the chat with the AI. `summaries.py`: summaries of recordings |
+| **services/** | `ai.py`: all calls to Gemini, with retries and a backup model. `mail.py`: Brevo, Resend or SMTP. `pictures.py`: removes metadata from photos. `excel.py`: Excel files |
+
+### Pages: `frontend/`
+
+| Part | What it does |
+|---|---|
+| **index.html**, **js/** | The main page for lecturers and students, one file for each topic |
+| **projector.html** | The projector window. It shows no names |
+| **mobile-photo.html** | The phone page that takes the photos of the room |
+| **js/smartscan/** | [SmartScan](../smartscan/how-it-works.md), the guided camera |
+| **js/tour/**, **js/help/** | The quick tour, and the "?" of every area |
+| **js/i18n/** | The Hebrew texts |
+| **admin.html**, **js/admin/** | The admin portal |

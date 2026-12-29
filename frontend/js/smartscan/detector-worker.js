@@ -1,11 +1,11 @@
 // Smart scan: finds people in one small picture, inside this device. The picture never leaves the browser.
-// YOLOX-Nano on ONNX Runtime Web (see docs/smartscan-model.md). Only for guidance, never for the count.
+// YOLOX-Nano on ONNX Runtime Web (see docs/smartscan/model.md). Only for guidance, never for the count.
 "use strict";
 
 const SIDE = 416;          // the model's input is a square of this side
 const STRIDES = [8, 16, 32];
 const VALUES = 85;         // per cell: x, y, width, height, "something is here", 80 classes (person is the first)
-const MIN_SCORE = 0.3;     // see docs/smartscan-model.md
+const MIN_SCORE = 0.3;     // see docs/smartscan/model.md
 const MAX_OVERLAP = 0.45;  // two boxes that overlap more than this are the same person
 const GREY = 114;          // the padding YOLOX was trained with
 

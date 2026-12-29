@@ -84,7 +84,7 @@ def test_a_whole_demo_lecture(stage):
 
 
 def test_the_ten_minute_demo_of_the_docs(stage):
-    """docs/testing-strategy.md, "10-minute demo", minute by minute with the public accounts, and what is in the files."""
+    """docs/guides/demo-script.md, minute by minute with the public accounts, and what is in the files."""
     teacher, students = stage
     example.prepare(SessionLocal, invites.COURSE, example.PUBLIC)
     # 0-2: what the last class found hard, with the notes and without names

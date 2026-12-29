@@ -1,7 +1,7 @@
 /* Hebrew for slides, questions, polls and the projector window. Read by t() in i18n.js. */
 Object.assign((window.SC_HE = window.SC_HE || {}), {
   // ---- slides and the anonymous signal
-  'Slides': 'מצגת', 'Live lecture': 'ההרצאה מתקיימת', 'Project': 'הקרנה', 'Previous': 'הקודם', 'Next': 'הבא',
+  'Slides': 'מצגת', 'Live lecture': 'ההרצאה מתקיימת', 'Project': 'הקרנה', 'Previous': 'הקודם', 'Next': 'הבא', 'In class we got through all the slides': 'בהרצאה עברנו על כל המצגת',
   'The slide could not be loaded': 'השקופית לא נטענה',
   "I'm lost": 'לא הבנתי', 'I understand now': 'עכשיו הבנתי',
   'Add the slides of this lecture': 'הוסיפו מצגת',
@@ -82,6 +82,8 @@ Object.assign((window.SC_HE = window.SC_HE || {}), {
     `מתוך ${n === '1' ? 'אחד שהצביע' : `${n} שהצביעו`} פעמיים: ${before === '1' ? 'אחד ענה' : `${before} ענו`} נכון לפני הדיון, ${after === '1' ? 'אחד' : after} אחריו`],
   [/^Slide (\d+), (\d+)% did not understand$/, 'שקופית $1, $2% לא הבינו'],
   [/^(\d+) questions are waiting for an answer\.$/, '$1 שאלות מחכות לתשובה.'],
+  [/^In class we got up to slide (\d+) of (\d+)$/, 'בהרצאה הגענו עד שקופית $1 מתוך $2'],
+  [/^Go to slide (\d+)$/, 'מעבר לשקופית $1'],
   [/^Slide (\d+) of (\d+)$/, 'שקופית $1 מתוך $2'],
   [/^Slide (\d+)$/, 'שקופית $1'],
   [/^About slide (\d+)$/, 'על שקופית $1'],

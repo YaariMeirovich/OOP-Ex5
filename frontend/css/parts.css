@@ -421,3 +421,12 @@ html:not(.studio) {
 .revision-fields .due-fields { max-width: 420px; }
 .revision-fields .due-fields label { display: block; margin-bottom: 6px; }
 @media (min-width: 821px) { .assignment-form-grid { grid-template-columns: minmax(0, 1fr) minmax(290px, .5fr) !important; } }
+
+/* ---- Up to which slide the class got, after class ---- */
+.ls-reached { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 8px 14px; margin: 0 0 12px; text-align: center; }
+/* ---- Email updates, in the notifications panel ---- */
+.email-updates { display: flex; align-items: flex-start; gap: 12px; padding: 12px 20px; cursor: pointer; }
+.email-updates input { flex: none; width: 20px; height: 20px; margin-top: 2px; }
+.email-updates span { display: grid; gap: 2px; }
+.email-updates small { font-size: 14px; }
+.grade-held { flex-basis: 100%; margin: 0; }

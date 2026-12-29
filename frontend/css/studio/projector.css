@@ -61,3 +61,7 @@ body.projector .pj-poll .pv-options:has(.pv-round) div.sc-poll-option { margin-t
 /* While up to four answers are open for voting there is room for larger type */
 body.projector .pj-poll .pv-options:not(:has(.sc-poll-results, .sc-poll-option:nth-child(5))) div.sc-poll-option { margin-top: calc(var(--fit, 1) * 2vh); padding-block: calc(var(--fit, 1) * 2.4vh); font-size: calc(var(--fit, 1) * max(18px, 2vw)); }
 .pj-poll-slide { padding: .15em .8em; border-radius: .5em; background: #fff; color: var(--ink); font-weight: 600; }
+
+/* The buttons that move the slides from the projector window */
+.pj-slides { display: flex; align-items: center; gap: 12px; }
+.pj-slides .btn[aria-disabled="true"] { opacity: .45; cursor: default; }

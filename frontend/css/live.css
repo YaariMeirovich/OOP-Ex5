@@ -176,3 +176,7 @@ body.projector .pj-poll .pv-options:has(.pv-round) div.sc-poll-option { margin-t
 
 #session-view-section.checking .session-tabs button.active:not(:focus-visible) { border-color: transparent; background: none; color: inherit; box-shadow: none; }
 #session-view-section.checking .session-tabs button.active::after { display: none; }
+
+/* The buttons that move the slides from the projector window */
+.pj-slides { display: flex; align-items: center; gap: 12px; }
+.pj-slides .btn[aria-disabled="true"] { opacity: .45; cursor: default; }

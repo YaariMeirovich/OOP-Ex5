@@ -69,7 +69,10 @@ function drawProjector() {
   byId('pj-title').classList.toggle('hidden', pollShown || slideShown);
 
   if (slideShown) showSlideImage(byId('pj-slide'), slideUrl(projector.session, slide, state.slides_rev), `Slide ${slide}`);
-  byId('pj-position').classList.toggle('hidden', !slideShown);
+  byId('pj-slides').classList.toggle('hidden', !slideShown);
+  // aria-disabled keeps the keyboard focus on the button at the first and last slide.
+  byId('pj-back').setAttribute('aria-disabled', String(slide <= 1));
+  byId('pj-next').setAttribute('aria-disabled', String(slide >= state.slide_count));
   byId('pj-position').textContent = `Slide ${slide} of ${state.slide_count}`;
   byId('pj-title').querySelector('h1').textContent = state.title || state.course_title;
   byId('pj-title').querySelector('p').textContent = !state.is_active ? 'The lecture has ended'
@@ -158,17 +161,22 @@ byId('pj-switch').addEventListener('click', () => {
   projector.showPoll = main === 'slide';
   drawProjector();
 });
-// A lecturer with a clicker usually has this window in front.
-document.addEventListener('keydown', event => {
+function moveSlide(by) {
   const state = projector.state;
-  if (!state?.is_active || !state.slide_count) return;
-  const by = slideStep(event, true);
-  if (!by) return;
-  event.preventDefault();
   // The class is busy with a vote: a press on the clicker must not move a slide that nobody sees.
   if (byId('pj-stage').dataset.main === 'poll' && state.polls.some(canVote)) return;
   const slide = (projector.mover.wanted || state.slide) + by;
   if (slide >= 1 && slide <= state.slide_count) projector.mover.go(slide);
+}
+byId('pj-back').addEventListener('click', () => moveSlide(-1));
+byId('pj-next').addEventListener('click', () => moveSlide(1));
+// A lecturer with a clicker usually has this window in front.
+document.addEventListener('keydown', event => {
+  if (!projector.state?.is_active || !projector.state.slide_count) return;
+  const by = slideStep(event, true);
+  if (!by) return;
+  event.preventDefault();
+  moveSlide(by);
 });
 // The main window reuses this one for another lecture, and its language button is followed here.
 window.addEventListener('hashchange', () => location.reload());

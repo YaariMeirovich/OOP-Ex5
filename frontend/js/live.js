@@ -246,6 +246,7 @@ window.SCLive = (() => {
       if (parts.back) { setEnd(parts.back, slide <= 1); setEnd(parts.next, slide >= state.slide_count); }
     }
     if (parts.lost) drawLost();
+    if (parts.reached) drawReached();
     parts.offline?.classList.toggle('hidden', connected);
     if (parts.pulse) drawMark();
     drawZoom(live);
@@ -257,14 +258,23 @@ window.SCLive = (() => {
   }
 
   function drawLost() {
+    parts.lostSide.classList.toggle('hidden', !state.lost_count);  // everybody understands: nothing to say
     parts.lost.textContent = `${state.lost_percent}%`;
     parts.lostWho.textContent = 'of the class did not understand this slide';
     parts.lostOf.textContent = `${state.lost_count} of ${state.class_size}`;
-    parts.lostBox.classList.toggle('has-lost', state.lost_count > 0);
     const signature = JSON.stringify(state.lost_notes);
     if (parts.notes.dataset.signature === signature) return;
     parts.notes.dataset.signature = signature;
     parts.notes.replaceChildren(...state.lost_notes.map(note => userText('li', '', note)));
+  }
+
+  // After class: how far the class got, so everybody knows up to where to study.
+  function drawReached() {
+    const {max_slide: reached, slide_count: all} = state, known = reached > 1 || all === 1;  // the slides may never have been shown
+    parts.reached.classList.toggle('hidden', !known);
+    parts.reachedText.textContent = reached >= all ? 'In class we got through all the slides' : `In class we got up to slide ${reached} of ${all}`;
+    parts.reachedGo.classList.toggle('hidden', reached >= all || slideNow() === reached);
+    parts.reachedGo.textContent = `Go to slide ${reached}`;
   }
 
   function drawMark() {
@@ -317,13 +327,21 @@ window.SCLive = (() => {
       // The lecturer moves the slides all the time, so on a laptop the buttons stand above the slide, always in sight.
       main.append(...(live && staff() ? [nav, board] : [board, nav]));
       if (live && !staff()) main.append(voteStrip());
+      if (!live) {
+        made.reached = makeNode('p', 'ls-reached hidden');
+        made.reachedText = makeNode('strong');
+        made.reachedGo = makeButton('btn btn-quiet btn-sm', '', () => show(state.max_slide));
+        made.reached.append(made.reachedText, made.reachedGo);
+        body.appendChild(made.reached);
+      }
       body.appendChild(main);
     } else if (staff()) body.appendChild(uploadBox(live));
 
     if (live && slides) {
       const side = makeNode('div', 'ls-side');
       if (staff()) {
-        made.lostBox = makeNode('div', 'ls-lost');
+        made.lostSide = side;
+        made.lostBox = makeNode('div', 'ls-lost has-lost');
         made.lost = makeNode('strong');
         made.lostOf = makeNode('small');
         made.notes = makeNode('ul', 'ls-notes');

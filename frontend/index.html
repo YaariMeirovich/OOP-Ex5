@@ -46,6 +46,7 @@
         </button>
         <div id="notification-panel" class="notice-panel hidden" aria-label="Notifications panel">
           <div class="notice-panel-head"><strong>Notifications</strong><div class="notice-actions"><button type="button" onclick="markAllNotificationsRead()">Mark all read</button><button type="button" class="notice-delete" onclick="deleteAllNotifications()">Delete all messages</button></div></div>
+          <label id="email-updates" class="email-updates hidden"><input id="email-updates-on" type="checkbox" onchange="chooseEmailUpdates(this)" /><span><strong>Updates by email too</strong><small id="email-updates-help">New assignments, grades, and a reminder a day before an assignment is due</small></span></label>
           <div id="notification-items"><div class="notice-empty">No notifications yet.</div></div>
         </div>
       </div>
@@ -480,7 +481,7 @@ Documentation: 15%"></textarea><span class="hint needs-ai">The AI suggests feedb
         <button type="button" class="btn btn-danger-quiet row-remove" onclick="deleteCurrentAssignment()">Delete</button>
       </div>
     </header>
-      <div id="assignment-intro" class="assignment-intro"><span class="due" id="assignment-due">ASSIGNMENT DETAILS</span> <span class="due hidden" id="assignment-original-due"></span><p id="assignment-instructions">Loading assignment requirements…</p><div id="assignment-file-note" class="file-note hidden"></div><p id="assignment-rubric-text" class="rubric hidden"></p><a id="assignment-reference-link" href="#" class="assignment-reference-link hidden" target="_blank" rel="noopener">↓ Download official assignment brief</a></div>
+      <div id="assignment-intro" class="assignment-intro"><span class="due" id="assignment-due">ASSIGNMENT DETAILS</span> <span class="due hidden" id="assignment-original-due"></span><p id="assignment-instructions">Loading assignment requirements…</p><div id="assignment-file-note" class="file-note hidden"></div><p id="assignment-rubric-text" class="rubric hidden"></p><a id="assignment-reference-view" href="#" class="assignment-reference-link hidden" target="_blank" rel="noopener">View the file</a> <a id="assignment-reference-link" href="#" class="assignment-reference-link hidden" target="_blank" rel="noopener">↓ Download official assignment brief</a></div>
       <div class="assignment-detail-grid">
         <div>
           <section id="student-assignment-tools" class="assignment-detail-card hidden">

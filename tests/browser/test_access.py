@@ -21,7 +21,7 @@ def test_headings_never_skip_a_level(classroom, people, api):
     classroom.slides(2)
     lecturer, student = classroom.lecturer, people("student@example.com")
     answer = lecturer.request.post(lecturer.url.split("/#")[0].rstrip("/") + f"/api/courses/{COURSE}/assignments", multipart={
-        "title": "Stack", "due_date": "2030-01-01", "description": "Write a stack"})
+        "title": "Stack", "due_date": "2026-12-01", "description": "Write a stack"})
     task = answer.json()["assignment_id"]
     student.request.post(lecturer.url.split("/#")[0].rstrip("/") + f"/api/assignments/{task}/submissions", multipart={
         "files": {"name": "stack.py", "mimeType": "text/plain", "buffer": b"class Stack: pass"}})

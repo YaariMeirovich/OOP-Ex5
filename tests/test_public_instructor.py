@@ -239,7 +239,7 @@ def test_homework_with_files(stage):
     teacher, (student, *_) = stage
     course = own_course(teacher)
     teacher.post(f"/api/courses/{course}/students", json={"emails": [LEARNERS[0] + invites.DOMAIN]})
-    fields = {"title": "Stack", "due_date": "2030-01-01", "description": "Write a stack"}
+    fields = {"title": "Stack", "due_date": "2026-12-01", "description": "Write a stack"}
     new = teacher.post(f"/api/courses/{course}/assignments", data=fields, files={"file": ("brief.txt", b"Use a list", "text/plain")})
     assert new.status_code == 200
     task = f"/api/assignments/{new.json()['assignment_id']}"

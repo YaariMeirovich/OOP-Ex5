@@ -131,6 +131,7 @@ window.SCSample = (() => {
     ['GET /api/health', () => ({ok: true, demo: false, email: false, invites: false, signup: false, gemini: true, zoom: false, version: null})],
     ['GET /api/auth/me', () => ({email: 'sample', name: TEXT.me, role: 'student'})],
     ['GET /api/notifications', () => ({unread_total: 0, unread_by_course: {}, items: []})],
+    ['GET /api/email-updates', () => ({available: false, on: true, has_mailbox: false})],
     ['GET /api/join-requests', () => []],
     ['GET /api/courses', () => [{course_id: COURSE, title: TEXT.course, description: '', live: live ? {session_id: LECTURE, title: TEXT.lecture, number: LECTURE} : null}]],
     ['GET /api/assignments', () => [homework()]],

@@ -1,4 +1,5 @@
 """SmartClass Live: application setup. Each feature lives in its own module."""
+import asyncio
 import hashlib
 import logging
 import re
@@ -16,7 +17,7 @@ from backend.core import config, database, hub, invites, theme
 from backend.classroom import attendance, attendance_report, count, discussion, drafts, example, exceptions, live, media, unclear
 from backend.core import models  # noqa: F401  (registers the tables)
 from backend.courses import courses, links, page
-from backend.homework import assignments, comparison, overview, review
+from backend.homework import assignments, comparison, deadlines, email_updates, overview, review
 from backend.learning import practice, summaries, tutor
 from backend.services import ai, mail
 
@@ -32,7 +33,9 @@ async def lifespan(_app):
     sync.check()
     hub.start()
     review.requeue_reviews()
+    clock = asyncio.create_task(deadlines.run())
     yield
+    clock.cancel()
     await hub.stop()
 
 
@@ -91,7 +94,7 @@ async def protect(request: Request, call_next):
 
 
 for module in (auth, sync, courses, links, page, attendance, attendance_report, exceptions, count, discussion, drafts, unclear, live, media, summaries,
-               assignments, overview, comparison, practice, tutor, theme, portal, institutions, users, transfer):
+               assignments, email_updates, overview, comparison, practice, tutor, theme, portal, institutions, users, transfer):
     app.include_router(module.router)
 
 

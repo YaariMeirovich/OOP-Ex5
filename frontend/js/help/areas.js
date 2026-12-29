@@ -14,7 +14,7 @@ const AREA_HELP = (() => {
   ];
   const checkWork = [
     {parts: [['tile', 'Student 7', 'stack.py', 'Waiting for your grade', 'wait'], ['words', 'AI feedback', 'The code works. An empty stack is not checked. Suggested grade: 90.']], press: 'Approve the grade'},
-    {parts: [['tile', 'Student 7', 'stack.py', 'Grade: 90', 'good'], ['note', 'Now the student sees the grade. You can also write a different one.']]}
+    {parts: [['tile', 'Student 7', 'stack.py', 'Grade: 90', 'good'], ['note', 'The student sees the grade when the due date passes. You can also write a different one.']]}
   ];
 
   const student = {
@@ -35,11 +35,11 @@ const AREA_HELP = (() => {
         {parts: [['options', 'We put in 5 and then 7. What is on top?', ['5', '7'], 1], ['note', '7 went in last, so it is on top. A question you solved gets a green ✓.']]}]},
     work: {title: 'Assignments', about: 'The homework of the course: what to do, until when, and what grade you got.',
       can: [['Read an assignment', 'Press it to see the instructions and the file.'], ['Hand it in', 'Add a file, a photo of your notebook or a screenshot.'],
-        ['See the grade', 'It appears here with the feedback, after the lecturer approves it.']],
+        ['See the grade', 'It appears here with the feedback, after the due date and the approval of the lecturer.']],
       example: handIn},
     assignment: {title: 'One assignment', about: 'Here you read what to do, hand in your work and get it back with a grade.',
       can: [['Hand it in', 'Press “Submit assignment” and add your files.'], ['Correct it', 'You can submit a new version, and it takes the place of the one before.'],
-        ['See the grade', 'It appears here with the feedback, after the lecturer approves it.'], ['Learn from others', 'AI feedback on the work of classmates, without names or grades.']],
+        ['See the grade', 'It appears here with the feedback, after the due date and the approval of the lecturer.'], ['Learn from others', 'AI feedback on the work of classmates, without names or grades.']],
       example: handIn},
     page: {title: 'Course page', about: 'What the course is about, in one place: the topics, the dates and how the grade is made.',
       can: [['Read about the course', 'The page is made from the syllabus, and the lecturer read it before you.'], ['Download the syllabus', 'With the button at the top, when the lecturer added a file.']],
@@ -83,11 +83,11 @@ const AREA_HELP = (() => {
       example: [{parts: [['tile', 'Stacks', '12 slides, 2 polls', 'In preparation', 'wait']], press: 'Start the lecture'},
         {parts: [['tile', 'Stacks', '12 slides, 2 polls', 'Live now', 'good'], ['note', 'Now it is open for the students, and they check in.']]}]},
     work: {title: 'Assignments', about: 'The homework you give, and who has handed it in.',
-      can: [['New assignment', 'A name, a due date and instructions. You can add a file.'], ['See who submitted', 'Press an assignment to see the submissions.'],
+      can: [['New assignment', 'A name, a due date and instructions. You can add a file.'], ['See who submitted', 'Press an assignment to see the submissions. You get a notification when everyone submitted.'],
         ['Give grades', 'The AI suggests feedback. The grade is always yours.']],
       example: checkWork},
     assignment: {title: 'One assignment', about: 'The submissions of the students, and the place to check them.',
-      can: [['Check a submission', 'Open the file, and read the feedback that the AI suggests.'], ['Approve a grade', 'Only then does the student see it.'],
+      can: [['Check a submission', 'Open the file, and read the feedback that the AI suggests.'], ['Approve a grade', 'It is published by itself when the due date passes, to the whole class together.'],
         ['Ask for a revision', 'Write what to improve, and the student submits again.'], ['Change the assignment', 'With “Edit” at the top. The students get a notification.']],
       example: checkWork},
     page: {title: 'Course page', about: 'A clear page about the course for the students, made from your syllabus.',

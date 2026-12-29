@@ -190,7 +190,7 @@
     "Feedback": "משוב",
     "Your file could not be read": "לא הצלחנו לקרוא את הקובץ",
     "Waiting for your lecturer's grade": "מחכה לציון מהמרצה",
-    "Your work was submitted. Your grade and feedback appear here after your lecturer approves them.": "הציון והמשוב יופיעו כאן אחרי אישור המרצה.",
+    "Your work was submitted. Your grade and feedback appear here after the due date, once your lecturer approves them.": "הציון והמשוב יופיעו כאן אחרי מועד ההגשה, כשהמרצה יאשר אותם.",
     "Waiting for grade": "מחכה לציון",
     "✓ Submitted. Your last approved grade stays until your lecturer approves the new version.": "✓ הוגש. הציון הקודם נשאר עד שהמרצה יאשר ציון חדש.",
     "✓ Submitted. Your grade appears after your lecturer approves it.": "✓ הוגש. הציון יופיע אחרי אישור המרצה.",

@@ -345,9 +345,22 @@ classDiagram
         +str feedback
         +json revision
         +json history
+        +published() bool
+    }
+    class HeldGrade {
+        +int submission_id
+        +datetime approved_at
+    }
+    class EmailUpdate {
+        +int assignment_id
+        +str email
+        +str kind
+        +str state
     }
     Course "1" *-- "*" Assignment : assignments
     Assignment "1" *-- "*" Submission : submissions
+    Submission "1" *-- "0..1" HeldGrade : waits for the due date
+    Assignment "1" *-- "*" EmailUpdate : email_updates
 ```
 
 ### Practice

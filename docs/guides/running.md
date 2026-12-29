@@ -62,7 +62,7 @@ Without its key or program, each service is off and the app says so. It never sh
 
 | Service | What it needs | Tested for real? |
 |---|---|---|
-| Email codes | One mail service, HTTPS and no `DEMO` | **No.** Tests replace the mail services |
+| Email codes and updates | One mail service, HTTPS and no `DEMO` | **No.** Tests replace the mail services |
 | Gemini | `GEMINI_API_KEY` | **[One small trial](../project/testing-strategy.md#one-trial-with-the-real-gemini):** syllabus, photo estimate, practice and topics. Notebook photos, homework review and video: **not in this project** |
 | SmartScan | `GEMINI_API_KEY` of a [paid project](../smartscan/how-it-works.md#what-happens-at-google), and HTTPS on a phone | **No.** Tests use a drawn classroom |
 | Zoom | `ZOOM_*` and a public HTTPS address | **No.** Tests use a simulated Zoom |
@@ -98,7 +98,7 @@ Copy [.env.example](../../.env.example) to `.env`, and add `--env-file .env` to 
 | `SMARTCLASS_DATA_DIR` | The folder of the database and files, with separate `demo` and `real` subfolders. Default `data` |
 | `BREVO_API_KEY` or `RESEND_API_KEY`, with `EMAIL_FROM` | Email codes with [Brevo](https://www.brevo.com) or [Resend](https://resend.com) |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM` | Email codes with SMTP, when there is no Brevo or Resend. Default port 587 |
-| `EMAIL_DAILY_LIMIT` | The most sign-in emails in a day. Default 200 |
+| `EMAIL_DAILY_LIMIT` | The most emails in a day. Default 200. Updates to students stop at half of it, so sign-in codes always have room |
 | `OPEN_STUDENT_SIGNUP` | `1` = anybody with a real email address can become a student. Off by default |
 | `SUPER_ADMIN_EMAIL`, `SUPER_ADMIN_NAME`, `ADMIN_MANAGED_ACCESS` | The [admin portal](admin-portal.md#settings) |
 | `MEMBERS_SYNC_KEY` | Allows `members --site` to [update this server](../../institution/README.md#the-same-for-a-server). At least 32 characters |
@@ -146,6 +146,7 @@ The repository runs from its `Dockerfile`. In the settings of the service:
 - Railway blocks SMTP on its Hobby plan, so use Brevo or Resend.
 - In Brevo, verify the sender address. If **Security > Authorized IPs** blocks unknown addresses, Railway's requests are refused.
 - Without your own domain, Resend delivers only to the address of your own Resend account.
+- Students get updates about homework. With the default limit that is 100 a day, and the rest waits for the next day. For large courses raise `EMAIL_DAILY_LIMIT`, up to what your mail service allows.
 - One email address gets at most 10 codes a day from one internet address, and 30 in all.
 
 **Deployments** stop the server for a moment, so do not deploy during a lecture.

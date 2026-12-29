@@ -31,7 +31,7 @@ class LoginChallenge(Base):
 
 
 class MailCount(Base):
-    """Sign-in emails of one day (UTC). Stored, so a restart does not reset the daily limit."""
+    """Emails of one day (UTC): sign-in codes and updates. Stored, so a restart does not reset the daily limit."""
     __tablename__ = "mail_counts"
     day = Column(Integer, primary_key=True)
     sent = Column(Integer, nullable=False, default=0)

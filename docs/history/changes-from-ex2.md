@@ -49,6 +49,8 @@ The main additions and the limit of each one. The [SRS](../project/srs.md) lists
 | Overview | Only the submissions | Who submitted, who did not, what waits for a grade, and the grades in Excel | |
 | Privacy | Text sent to the AI as written | Student names and emails are removed first | Not possible inside scanned pages and photos |
 | Approval | A changed version could be approved | Refused if the version changed | |
+| Publishing | At once, one student at a time | All approved grades together, when the due date passes | |
+| Updates by email | – | New assignment, near due date, published grade | Not tried with a real mail service |
 | Revision | A new version replaced the old one | A checklist of up to 5 items, and both versions side by side | The text is compared only when both files have text |
 
 ## Other

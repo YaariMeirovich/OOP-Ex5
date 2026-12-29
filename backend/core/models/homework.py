@@ -23,6 +23,7 @@ class Assignment(Base):
 
     course = relationship("Course", back_populates="assignments")
     submissions = children("Submission", "assignment")
+    email_updates = children("EmailUpdate", "assignment")
 
 
 class Submission(Base):
@@ -48,3 +49,49 @@ class Submission(Base):
     history = Column(JSON, nullable=False, default=list)
 
     assignment = relationship("Assignment", back_populates="submissions")
+    held = relationship("HeldGrade", back_populates="submission", uselist=False, cascade="all, delete-orphan", lazy="selectin")
+
+    @property
+    def published(self) -> bool:
+        """The student may see the grade: the lecturer approved it, and it does not wait for the due date."""
+        return self.final_grade_approved and self.held is None
+
+    @property
+    def open_revision(self) -> dict | None:
+        """The request the student should act on now: only while the published version is still the latest one."""
+        return self.revision if self.published else None
+
+
+class HeldGrade(Base):
+    """An approved grade that the student does not see yet. The row is deleted when the due date passes, and the grade is out.
+
+    A table of its own, so older databases still open, and a grade from before it existed stays published."""
+    __tablename__ = "held_grades"
+    submission_id = Column(Integer, ForeignKey("submissions.id"), primary_key=True)
+    approved_at = Column(DateTime, nullable=False, default=utcnow)
+
+    submission = relationship("Submission", back_populates="held")
+
+
+class EmailUpdate(Base):
+    """One email about an assignment to one student. The row stays after sending, so nobody gets the same news twice.
+
+    The words are written only when it is sent (homework/email_updates.py), so nothing private is kept here."""
+    __tablename__ = "email_updates"
+    __table_args__ = (UniqueConstraint("assignment_id", "email", "kind", "about"),)
+    id = Column(Integer, primary_key=True)
+    assignment_id = Column(Integer, ForeignKey("assignments.id"), nullable=False)
+    email = Column(String(254), nullable=False)
+    kind = Column(String(20), nullable=False)     # new_assignment, due_soon, grade or revision
+    about = Column(String(40), nullable=False, default="")  # which date or version, so a later one is news again
+    state = Column(String(10), nullable=False, default="waiting", index=True)  # waiting, sent, skipped or failed
+    tries = Column(Integer, nullable=False, default=0)
+    created_at = Column(DateTime, nullable=False, default=utcnow)
+
+    assignment = relationship("Assignment", back_populates="email_updates")
+
+
+class EmailOptOut(Base):
+    """A person who turned the email updates off. Sign-in codes are always sent."""
+    __tablename__ = "email_opt_outs"
+    email = Column(String(254), primary_key=True)

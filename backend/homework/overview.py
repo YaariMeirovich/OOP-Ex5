@@ -9,14 +9,15 @@ from sqlalchemy.orm import Session
 from backend.accounts import auth
 from backend.core import models
 from backend.core.common import Language, course_members, member_course
-from backend.homework.assignments import assignment_for_lecturer, due_date, due_moment, open_revision
+from backend.homework.assignments import assignment_for_lecturer, due_date
+from backend.homework.due import due_moment
 from backend.services.excel import EXCEL, excel_file, safe_cell, zone_name
 
 router = APIRouter(prefix="/api", tags=["homework"])
 
 
 def grade_now(submission: models.Submission) -> str | None:
-    """While a new version waits, the last approved grade still counts."""
+    """For the lecturer. While a new version waits, the last approved grade still counts."""
     if submission.final_grade_approved:
         return submission.llm_grade
     return submission.history[-1]["grade"] if submission.history else None
@@ -36,9 +37,12 @@ class Progress:
 
 
 def my_submission_view(submission: models.Submission | None) -> dict | None:
-    asked = submission and open_revision(submission)
-    return submission and {"graded": submission.final_grade_approved, "grade": grade_now(submission),
-                           "revision": bool(asked), "revision_due": asked["due_date"] if asked else None}
+    """What the student may know: a grade that waits for the due date is not there yet."""
+    if not submission:
+        return None
+    asked, earlier = submission.open_revision, submission.history[-1]["grade"] if submission.history else None
+    return {"graded": submission.published, "grade": submission.llm_grade if submission.published else earlier,
+            "revision": bool(asked), "revision_due": asked["due_date"] if asked else None}
 
 
 def list_for(db: Session, user: models.User, courses: list[models.Course]) -> list[dict]:
@@ -108,7 +112,7 @@ def due_row(due: str, utc_offset: int) -> list[str]:
 def state_of(submission: models.Submission | None) -> str:
     if not submission:
         return "Not submitted"
-    if open_revision(submission):
+    if submission.final_grade_approved and submission.revision:
         return "Revision requested"
     return "Grade approved" if submission.final_grade_approved else "Waiting for a grade"
 

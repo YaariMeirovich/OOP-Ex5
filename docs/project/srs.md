@@ -38,7 +38,7 @@ The tests of each area are in the [Testing Strategy](testing-strategy.md#tests-p
 | FR-10 | Two CSV files list the lecturers and students of the institution. A preview shows every change before it is applied, on this computer or on a server. | M ● |
 | FR-11 | A person removed from the files cannot sign in. The history stays, and adding the person again opens the account. | M ● |
 | FR-12 | Optional: anyone with a real email can open a student account. It gives access to no course. | C ● |
-| FR-13 | Sign-in emails have a daily limit. People outside the lists can use at most half of it. | S ● |
+| FR-13 | Emails have a daily limit. People outside the lists can use at most half of it, and updates about homework stop at half of it. | S ● |
 | FR-14 | Optional: visitors open test accounts, a lecturer and five students, without a code. Amounts are limited, and there is no way to real data. | S ● |
 | FR-15 | The demo and the public test course open with two finished lectures, practice questions and a course page. The demo also runs in Hebrew. | S ● |
 | FR-16 | When a second tab signs in with another account, the first tab stops and explains why. | S ● |
@@ -89,10 +89,11 @@ The tests of each area are in the [Testing Strategy](testing-strategy.md#tests-p
 | FR-34 | Lecture screens update by WebSocket, and other pages every 5 seconds. After a disconnect a screen reconnects and gets the full current state. | M ● |
 | FR-35 | The lecturer uploads one PDF or PPTX per lecture (20 MB, 100 slides) and can replace it. Marks and questions stay with their slide number. | M ● |
 | FR-36 | Only the lecturer moves the slides during the lecture, and the server refuses slides not shown yet. All slides open after class. | S ● |
-| FR-37 | The projector shows the slide, QR, check-in count and poll. It receives no names, emails, comments or questions. | M ● |
-| FR-38 | A student marks a shown slide with "I'm lost", can add a note of 300 characters, and can take it back. The lecturer sees the percentage and the notes, without names. | M ● |
+| FR-37 | The projector shows the slide, QR, check-in count and poll. It receives no names, emails, comments or questions. The lecturer can move the slides from it. | M ● |
+| FR-38 | A student marks a shown slide with "I'm lost", can add a note of 300 characters, and can take it back. The lecturer sees the percentage and the notes, without names, and nothing when everybody understands. | M ● |
 | FR-87 | After class the lecturer sees the marked slides and questions, the hardest slide first, with the percentage of the class. | M ● |
 | FR-88 | Gemini groups the notes and questions into topics, after names and emails are removed. | S ● |
+| FR-131 | After class the page says up to which slide the class got. | S ● |
 | FR-96 | A student opens the slide on the whole screen, and it keeps following the lecturer. | S ● |
 | FR-97 | After class a student sees the marked slides with their own notes, and can get practice questions only about them. | S ● |
 | FR-100 | The lecturer prepares a lecture before class: name, slides and polls. Only the lecturer sees it. | S ● |
@@ -142,9 +143,12 @@ The tests of each area are in the [Testing Strategy](testing-strategy.md#tests-p
 ### Improve: homework
 | ID | Requirement | Priority |
 |---|---|---|
-| FR-51 | The lecturer creates, edits and deletes assignments, with an optional file and rubric. The due hour is shown in the reader's time zone, and later work is marked late. | M ◐ |
+| FR-51 | The lecturer creates, edits and deletes assignments, with an optional file and rubric. The due hour is shown in the reader's time zone, and later work is marked late. A PDF, picture or text file opens in the browser without a download. | M ◐ |
 | FR-52 | A student submits up to 10 files (50 MB together), also photos and screenshots (12 MB each), and can open them again. | M ◐ |
 | FR-53 | Gemini suggests a review and a grade, and the lecturer can add feedback. The student sees none of it before the lecturer approves. | M ◐ |
+| FR-132 | A grade approved before the due date is published by itself when the date passes, to the whole class together. A grade nobody approved stays hidden. | M ● |
+| FR-133 | The lecturer gets no notification about each submission, only one when everyone submitted. | S ● |
+| FR-134 | Students get emails about a new assignment, a published grade (without the grade itself) and an assignment due within 24 hours that they did not submit. They can turn these emails off. | S ● |
 | FR-54 | The lecturer cannot approve a version that changed after they opened it. | S ● |
 | FR-55 | With the approval the lecturer can ask for a revision: 1–5 checklist items and an optional due date. The approved grade stays until the new one is approved. | S ● |
 | FR-56 | The lecturer sees the old and new version, with a text comparison when both have text. | S ● |
@@ -189,6 +193,7 @@ We write "names are not shown" and not "anonymous", because the server knows mor
 | Data | What happens |
 |---|---|
 | Sign-in code | Only a keyed hash is stored. The email service of the site gets the address and the code |
+| Updates by email | The email service gets the address, the course, the title of the assignment and its due date, never the grade. We keep which update was sent to whom |
 | Removed people | The account is switched off, not deleted, so attendance and grades stay correct |
 | Class list | Saved at the approval, with names and emails |
 | Requests from home, late, no phone | Kept with the lecture. Only the lecturer and that student see them |

@@ -30,7 +30,7 @@ It continues our Ex2 project, [SmartClass](https://github.com/YairCohen3/OOP-Ex2
 3. **Attendance** – students scan a QR code that changes every 10 seconds. The lecturer counts the room, compares, approves and downloads an Excel file. Gemini can estimate the number of people from photos, and [SmartScan](docs/smartscan/how-it-works.md) guides the camera.
 4. **Questions and polls** – questions belong to a slide, and "Me too" replaces asking again. A poll can run twice, before and after a discussion.
 5. **Practice** – Gemini writes questions from the slides and assignments. Students answer with a choice, code, text or a photo of the notebook, and can ask for a hint or chat with the AI.
-6. **Homework** – students submit files or photos. Gemini suggests feedback, and the student sees it only after the lecturer approves.
+6. **Homework** – students submit files or photos. Gemini suggests feedback, and the student sees it only after the lecturer approves and the due date passes. Students get updates by email.
 7. **Course page and summary** – Gemini builds the course page from the syllabus and summarizes a lecture recording. The lecturer can edit both.
 8. **Admin portal** – one administrator manages institutions, lecturers and students. [Guide](docs/guides/admin-portal.md).
 
@@ -106,7 +106,7 @@ The guides, SmartScan and the history of our decisions are in the [full list of 
 
 ## Results
 
-All 810 unit and API tests pass (29 December 2026), and a load test with 100 students in one lecture lost no message. [All results](docs/project/testing-strategy.md#results).
+All 827 unit and API tests pass (29 December 2026), and a load test with 100 students in one lecture lost no message. [All results](docs/project/testing-strategy.md#results).
 
 Main things we learned:
 - Fewer features are better. We built many, saw that a new user got lost, and took the less important ones out.

@@ -12,7 +12,8 @@ from backend.core import config, models
 PUBLIC = {"/", "/projector", "/mobile-photo", "/api/health", "/api/auth/request-otp", "/api/auth/verify-otp", "/api/auth/invite",
           "/api/auth/logout", "/api/admin/logout", "/api/institution/members", "/api/zoom/webhook", "/api/courses/link-title"}
 # Reachable without a course: each returns or changes only the caller's own data.
-OWN_DATA = {"/api/assignments", "/api/join-requests", "/api/auth/me", "/api/courses", "/api/courses/join", "/api/notifications", "/api/notifications/read-all"}
+OWN_DATA = {"/api/assignments", "/api/join-requests", "/api/auth/me", "/api/courses", "/api/courses/join", "/api/notifications", "/api/notifications/read-all",
+            "/api/email-updates"}
 DECK = config.EXAMPLES / "demo.pdf"
 
 

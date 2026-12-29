@@ -137,7 +137,7 @@ flowchart LR
 **Actors:** student, Gemini (optional), lecturer
 
 1. The student submits files. Gemini suggests a review and a grade that only the lecturer sees.
-2. The lecturer edits and approves them, and can ask for a revision with up to 5 items.
+2. The lecturer edits and approves them, and can ask for a revision with up to 5 items. The student sees them when the due date passes.
 3. The student ticks what was fixed, writes what changed and submits again.
 4. The lecturer compares the versions and approves again. Until then the earlier grade stays.
 
@@ -245,7 +245,7 @@ flowchart LR
 
     subgraph Server["FastAPI: backend/app.py"]
         AUTH["auth.py, administrator.py, limits.py: codes and sessions"]
-        MAIL["mail.py: sends the codes"]
+        MAIL["mail.py: sends codes and updates"]
         PEOPLE["members.py, sync.py, roster.py: people of the institution"]
         ACCESS["access.py: who may use the site"]
         ADMIN["admin/: institutions, users, CSV, activity log"]
@@ -299,7 +299,7 @@ flowchart LR
 | **admin/** | The admin portal. `guard.py`: the permission check and the activity log |
 | **courses/** | `courses.py`: courses, joining, notifications. `links.py`: invitation links. `page.py`: the course page |
 | **classroom/** | `attendance.py`: QR, headcount, approval. `count.py`: photo estimate. `exceptions.py`: home, late, no phone. `live.py`: WebSocket and slides. `discussion.py`: questions and polls. `drafts.py`: lectures in preparation. `unclear.py`: what was not understood. `media.py`: slide images and Zoom |
-| **homework/** | `assignments.py`: submissions, approval, revision. `review.py`: the AI review. `comparison.py`: comparison for the lecturer |
+| **homework/** | `assignments.py`: submissions, approval, revision. `review.py`: the AI review. `comparison.py`: comparison for the lecturer. `deadlines.py`: publishes grades and reminds when a due date comes. `email_updates.py`: updates to students |
 | **learning/** | `practice.py`: practice questions. `tutor.py`: the chat with the AI. `summaries.py`: summaries of recordings |
 | **services/** | `ai.py`: all calls to Gemini, with retries and a backup model. `mail.py`: Brevo, Resend or SMTP. `pictures.py`: removes metadata from photos. `excel.py`: Excel files |
 

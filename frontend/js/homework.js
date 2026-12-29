@@ -194,6 +194,7 @@ function openAssignmentView(assignmentId, title) {
   showFileNote(null);
   byId('assignment-instructions').textContent = 'Loading official assignment requirements…';
   byId('assignment-reference-link').classList.add('hidden');
+  byId('assignment-reference-view').classList.add('hidden');
   byId('assignment-rubric-text').classList.add('hidden');
   if (isStudent) {
     byId('student-feedback-box').classList.add('hidden');
@@ -245,6 +246,9 @@ async function loadAssignmentDetails() {
       link.textContent = '↓ Download · '+data.reference_name;
       link.href = `/api/assignments/${id}/reference`;
     }
+    const view = byId('assignment-reference-view');
+    view.classList.toggle('hidden', !data.reference_name || !data.reference_can_view);
+    view.href = `/api/assignments/${id}/reference?view=true`;
     showFileNote(data.extraction_note);
   } catch(e) {if (id === currentAssignmentId && !currentAssignmentDetails) byId('assignment-instructions').textContent = e.message;}
 }
@@ -355,7 +359,7 @@ function displayMySubmission(data) {
     text.append(el('strong', '', unreadable ? 'Your file could not be read' : previous ? 'Your new version is waiting for your lecturer' : 'Waiting for your lecturer\'s grade'),
       el('p', '', unreadable ? (data.ai_error || 'Submit it as PDF, DOCX, ZIP, a picture or source files.')
         : previous ? 'Your approved grade below counts until your lecturer approves the new version.'
-        : 'Your work was submitted. Your grade and feedback appear here after your lecturer approves them.'));
+        : 'Your work was submitted. Your grade and feedback appear here after the due date, once your lecturer approves them.'));
     wait.appendChild(text);
     wait.classList.toggle('problem', unreadable);
     box.append(wait, myFile(data));
@@ -702,7 +706,7 @@ async function loadAssignmentSubmissions() {
       download.append('↓ ',el('span','file-name',sub.file_url));download.lastChild.setAttribute('data-no-translate','');download.title=sub.file_url;download.target='_blank';download.rel='noopener';
       who.append(name,download);
       const chip=document.createElement('span');chip.className='sub-chip '+st;
-      chip.textContent=st==='approved'?'✓ Grade approved':st==='review'?'Waiting for your approval':
+      chip.textContent=sub.held?'✓ Grade saved, not published yet':st==='approved'?'✓ Grade approved':st==='review'?'Waiting for your approval':
         sub.ai_status==='review_failed'?'AI review failed':sub.ai_status==='pending_content'?'File unreadable':
         sub.ai_status==='pending_configuration'?'Waiting for your grade':'AI review pending';
       if (isLate(sub)) who.append(el('span','sub-late','Submitted late'));
@@ -731,7 +735,10 @@ async function loadAssignmentSubmissions() {
       approve.textContent=sub.final_grade_approved?'Save changes':'Approve grade';
       const request=revisionRequest(sub,parsed,input);
       approve.onclick=()=>updateGrade(sub,input.value,request,approve);
-      grade.append(label,input,approve);card.append(request.node,grade);container.appendChild(card);
+      grade.append(label,input,approve);
+      const due=currentAssignmentDetails&&currentAssignmentDetails.id===id&&currentAssignmentDetails.due_date;
+      if (sub.held) grade.append(el('p','cmp-note grade-held',due?`The student sees the grade after the due date: ${dueText(due)}`:'The student sees the grade after the due date passes.'));
+      card.append(request.node,grade);container.appendChild(card);
     });
   } catch(e) {container.textContent=e.message;}
 }
@@ -765,7 +772,7 @@ function revisionRequest(sub, review, gradeInput) {
   const remember = () => { revisionDrafts.set(key, {on: box.checked, feedback: words.value, text: items.value, due: {date: due.value, hour: hour.value}, grade: gradeInput.value, version: sub.version}); show(); };
   [box, words, items, due, hour, gradeInput].forEach(input => input.addEventListener('input', remember));
   show();
-  node.append(wordsLabel, words, el('p', 'cmp-note', 'Only this student sees it, after you approve the grade.'), toggle, fields);
+  node.append(wordsLabel, words, el('p', 'cmp-note', 'Only this student sees it, together with the grade.'), toggle, fields);
   return {node, feedback: () => words.value, focus: () => items.focus(), forget: () => revisionDrafts.delete(key),
     value: () => box.checked ? {items: items.value.split('\n').map(x => x.trim()).filter(Boolean), due_date: due.value ? dueFrom(due.value, hour.value) : null} : null};
 }
@@ -844,11 +851,11 @@ async function updateGrade(submission,grade,request,button) {
   button.disabled=true;
   try {
     // version: the server refuses if the student resubmitted since this card was drawn.
-    await api(`/api/submissions/${submission.id}/grade`,{method:'POST',json:{grade:Number(grade),approved:true,version:submission.version,revision,feedback:request.feedback()}});
+    const {held}=await api(`/api/submissions/${submission.id}/grade`,{method:'POST',json:{grade:Number(grade),approved:true,version:submission.version,revision,feedback:request.feedback()}});
     request.forget();
     byId('lecturer-submissions-container').dataset.signature='';
     await loadAssignmentSubmissions();
-    showToast(revision?'✓ Grade approved and revision requested. Student notified.':'✓ Grade approved. Student notified.');
+    showToast(held?'✓ Saved. The student sees it after the due date passes.':revision?'✓ Grade approved and revision requested. Student notified.':'✓ Grade approved. Student notified.');
   }catch(e){
     showToast(e.message,true);
     if (e.code==='CHANGED') { byId('lecturer-submissions-container').dataset.signature=''; loadAssignmentSubmissions(); }

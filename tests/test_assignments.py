@@ -53,8 +53,11 @@ BAD_MOMENTS = ["2027-02-30", "2027-02-30T10:00Z", "2027-01-03T24:00Z", "2027-01-
                "2027-01-03T21:59+02", "2027-1-3T21:59Z", "2027-W01-1", "0000-01-01T10:00Z", "9999-12-31T23:59Z", "٢٠٢٧-01-03"]
 
 
+PASSED = "2026-12-01"  # a grade reaches the student only after the due date. The time before it is in test_deadlines.py
+
+
 def create(client, files=None, course=COURSE, **fields):
-    data = {"title": "Ex1", "description": "Implement a Stack class", "due_date": "2026-12-31", **fields}
+    data = {"title": "Ex1", "description": "Implement a Stack class", "due_date": PASSED, **fields}
     return client.post(f"/api/courses/{course}/assignments", data=data, files=files or {"none": ("", b"")})
 
 
@@ -791,7 +794,7 @@ def test_the_due_hour_is_kept_and_named_with_its_time_zone(student, lecturer, as
 
 def test_the_home_page_lists_the_assignments_of_all_my_courses(student, lecturer, outsider, assignment):
     [row] = student.get("/api/assignments").json()
-    assert (row["title"], row["due_date"], row["course_id"], row["my_submission"]) == ("Ex1", "2026-12-31", COURSE, None)
+    assert (row["title"], row["due_date"], row["course_id"], row["my_submission"]) == ("Ex1", PASSED, COURSE, None)
     assert lecturer.get("/api/assignments").json()[0]["progress"]["submitted"] == 0
     assert outsider.get("/api/assignments").json() == []
 

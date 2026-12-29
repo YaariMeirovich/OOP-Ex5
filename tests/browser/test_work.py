@@ -21,7 +21,7 @@ def upload(name, content):
 def test_homework_revision(people, api, server, hebrew):
     lecturer, student = people("lecturer@example.com", hebrew=hebrew), people("student@example.com", phone=True, hebrew=hebrew)
     made = lecturer.request.post(f"{server.url}/api/courses/{COURSE}/assignments", multipart={
-        "title": "Stack", "description": "Write a stack", "due_date": "2030-03-01"})
+        "title": "Stack", "description": "Write a stack", "due_date": "2026-12-01"})  # it passed, so an approved grade is published at once
     assignment = made.json()["assignment_id"]
 
     def open_homework(page):
@@ -55,7 +55,7 @@ def test_homework_revision(people, api, server, hebrew):
     assert student.inner_text(".lecturer-words") == "Good start.\nLook at pop again."
     student.wait_for_selector("#assignment-due:has-text('2030')")  # the details arrive after the feedback on a slow computer
     assert ("9.4.2030" if hebrew else "2030-04-09") in student.inner_text("#assignment-due")
-    assert ("1.3.2030" if hebrew else "2030-03-01") in student.inner_text("#assignment-original-due")
+    assert ("1.12.2026" if hebrew else "2026-12-01") in student.inner_text("#assignment-original-due")
     student.click("#open-submit-popup")
     assert ("9.4.2030" if hebrew else "2030-04-09") in student.inner_text("#submit-popup-meta")
     student.locator("#submit-revision-items input").first.check()
@@ -149,7 +149,7 @@ def test_more_check_ins_than_people_suggests_another_count(people, api, classroo
 def test_changed_or_withdrawn_request_keeps_what_the_student_prepared(people, api, server, phone, hebrew):
     lecturer, student = people("lecturer@example.com", hebrew=hebrew), people("student@example.com", phone=phone, hebrew=hebrew)
     assignment = lecturer.request.post(f"{server.url}/api/courses/{COURSE}/assignments", multipart={
-        "title": "Stack", "description": "Write a stack", "due_date": "2030-03-01"}).json()["assignment_id"]
+        "title": "Stack", "description": "Write a stack", "due_date": "2026-12-01"}).json()["assignment_id"]
     path = f"/api/assignments/{assignment}/submissions"
     student.request.post(server.url + path, multipart={"files": {"name": "a.py", "mimeType": "text/x-python", "buffer": FIRST}})
 

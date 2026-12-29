@@ -30,7 +30,7 @@ GitHub Actions runs all of this on every push to `main`, with the browser tests 
 | Slides and Zoom | Real PDF, bad files, a real PPTX, signed Zoom events | [media](../../tests/test_media.py), [pptx_real](../../tests/test_pptx_real.py) |  |
 | Questions and polls | "Me too", two rounds, results only after a vote | [discussion](../../tests/test_discussion.py) | [learning](../../tests/browser/test_learning.py) |
 | After class | What was not understood, without names. Summaries | [unclear](../../tests/test_unclear.py), [summaries](../../tests/test_summaries.py) | [after_class](../../tests/browser/test_after_class.py), [course_tools](../../tests/browser/test_course_tools.py) |
-| Homework | Nothing visible before approval, revisions, late work, names removed | [assignments](../../tests/test_assignments.py) | [work](../../tests/browser/test_work.py), [everyday](../../tests/browser/test_everyday.py) |
+| Homework | Nothing visible before approval and the due date, revisions, late work, names removed, updates by email | [assignments](../../tests/test_assignments.py), [deadlines](../../tests/test_deadlines.py) | [class_notes](../../tests/browser/test_class_notes.py), [work](../../tests/browser/test_work.py), [everyday](../../tests/browser/test_everyday.py) |
 | Practice and course page | Each kind of answer, hints, private chat, a page from a syllabus | [practice](../../tests/test_practice.py), [tutor](../../tests/test_tutor.py), [course_page](../../tests/test_course_page.py) | [practice_topics](../../tests/browser/test_practice_topics.py), [practice_chat](../../tests/browser/test_practice_chat.py) |
 | Gemini client | Retries, backup model, clear errors | [ai](../../tests/test_ai.py) |  |
 | Public site and demo | Settings, daily limits, test accounts, the ready example in both languages | [hosting](../../tests/test_hosting.py), [public_instructor](../../tests/test_public_instructor.py), [smoke](../../tests/test_smoke.py), [demo](../../tests/test_demo.py), [example](../../tests/test_example.py), [example_hebrew](../../tests/test_example_hebrew.py) | [invite](../../tests/browser/test_invite.py), [hebrew_demo](../../tests/browser/test_hebrew_demo.py) |
@@ -67,7 +67,7 @@ These are the 20 most instructive ones. The others are in the tests. "Simulated 
 ## Results
 | Check | Last result |
 |---|---|
-| Unit and API tests | **810 of 810 passed** on 29 December 2026 (Linux, Python 3.13) |
+| Unit and API tests | **827 of 827 passed** on 29 December 2026 (Linux, Python 3.14) |
 | Browser tests | **No failures** in our run of 28 December 2026 (Linux, Python 3.13). Light look: 420 passed. Future and classic: 414 passed and 6 skipped in each, because they test a bar that only the light look has |
 | Load test, 100 students | **Pass**, nothing lost ([times](#load-test)) |
 | Public site | On 25 December we uploaded slides, a syllabus and homework with test accounts, handed in a file and deleted it all |

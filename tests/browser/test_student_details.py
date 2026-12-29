@@ -27,7 +27,7 @@ CONTRAST = """button => {
 def homework(people, server):
     lecturer = people("lecturer@example.com")
     made = lecturer.request.post(f"{server.url}/api/courses/{COURSE}/assignments", multipart={
-        "title": "Recursion exercise", "description": "Solve it", "due_date": str(date.today() + timedelta(days=9))})
+        "title": "Recursion exercise", "description": "Solve it", "due_date": str(date.today() - timedelta(days=9))})
     return lecturer, made.json()["assignment_id"]
 
 

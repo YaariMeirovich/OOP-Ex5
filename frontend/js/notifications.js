@@ -1,4 +1,4 @@
-/* The bell: notifications inside the site and the unread numbers on the course cards. Nothing is sent by email. */
+/* The bell: notifications inside the site, the unread numbers on the course cards, and the switch of the updates by email. */
 
 let notificationState = {unread_total:0,unread_by_course:{},items:[]};
 let notificationInitialized = false;
@@ -19,7 +19,26 @@ function toggleNotificationPanel(force = null) {
   const open = force === null ? node.classList.contains('hidden') : Boolean(force);
   node.classList.toggle('hidden', !open);
   byId('notification-button').setAttribute('aria-expanded', String(open));
-  if (open) loadNotifications();
+  if (open) { loadNotifications(); loadEmailChoice(); }
+}
+
+// Only for students, and only when the site can send emails.
+function showEmailChoice({available, on, has_mailbox}) {
+  byId('email-updates').classList.toggle('hidden', !available);
+  byId('email-updates-on').checked = on;
+  byId('email-updates-help').textContent = has_mailbox ? 'New assignments, grades, and a reminder a day before an assignment is due'
+    : 'This test account has no mailbox, so no email is sent to it';
+}
+async function loadEmailChoice() {
+  try { showEmailChoice(await api('/api/email-updates')); } catch (error) { console.warn('Could not load the choice about emails:', error); }
+}
+async function chooseEmailUpdates(box) {
+  box.disabled = true;
+  try {
+    showEmailChoice(await api('/api/email-updates', {method: 'POST', json: {on: box.checked}}));
+    showToast(box.checked ? '✓ You will get updates by email' : '✓ Updates by email are off');
+  } catch (error) { box.checked = !box.checked; showToast(error.message, true); }
+  box.disabled = false;
 }
 
 function formatNoticeTime(iso) {

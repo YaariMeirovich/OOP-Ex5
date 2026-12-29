@@ -68,7 +68,7 @@ These are the 20 most instructive ones. The others are in the tests. "Simulated 
 | Check | Last result |
 |---|---|
 | Unit and API tests | **810 of 810 passed** on 29 December 2026 (Linux, Python 3.13) |
-| Browser tests | **No failures** on 28 December 2026 (Linux, Python 3.13). Light look: 420 passed. Future and classic: 414 passed and 6 skipped in each, because they test a bar that only the light look has |
+| Browser tests | **No failures** in our run of 28 December 2026 (Linux, Python 3.13). Light look: 420 passed. Future and classic: 414 passed and 6 skipped in each, because they test a bar that only the light look has |
 | Load test, 100 students | **Pass**, nothing lost ([times](#load-test)) |
 | Public site | On 25 December we uploaded slides, a syllabus and homework with test accounts, handed in a file and deleted it all |
 | Real Gemini | [One small trial](#one-trial-with-the-real-gemini) on 25 December |
@@ -76,13 +76,15 @@ These are the 20 most instructive ones. The others are in the tests. "Simulated 
 | SmartScan with a real phone or class | **Not done yet** |
 | Admin portal with a real code on the live site | **Not done yet** |
 
-**Three browser tests sometimes fail.** They passed in the last run, but not in every earlier one:
+**Five browser tests sometimes fail.** Each one also passed in other runs of the same tests:
 
 | Test | What we saw |
 |---|---|
 | `test_after_class_the_desk_opens_at_its_top` | The page sometimes ends a few pixels from its top. Not repaired yet |
 | `test_scanner_in_the_page_reads_the_board` | Alone it failed in 2 of 18 runs |
 | `test_little_motion_and_a_window_that_changes` | Failed once, and then passed 6 of 6 times alone |
+| `test_a_clicker_moves_the_slides_on_the_page_of_the_lecturer` | Failed once on GitHub on 29 December, in the classic look only |
+| `test_picture_of_the_qr_checks_in` | Failed once on GitHub on 29 December, in the future look only |
 
 ### Load test
 100 students, one worker, server and clients on one computer: the version of 24 December, Windows, Python 3.14, 16 logical processors. Times are in milliseconds.

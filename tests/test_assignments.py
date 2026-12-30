@@ -12,7 +12,7 @@ from PIL import Image
 
 from backend.core import models
 from backend.core.database import SessionLocal
-from backend.homework import assignments, grading, review, views
+from backend.homework import assignments, grading, review, views, second_opinion
 from backend.services import ai, uploads
 from conftest import COURSE, LECTURER, STUDENT, STUDENT2
 
@@ -25,15 +25,20 @@ REVIEW = {"score": 77, "review": "Clear code, add tests.", "criteria": [{"name":
 def gemini(monkeypatch):
     """A configured Gemini. Background jobs wait in gemini.jobs until gemini.run()."""
     class Fake:
-        jobs, prompts, reply, hook = [], [], None, None
+        jobs, prompts, solved, reply, solution, hook = [], [], [], None, "NONE", None
 
-        def generate(self, parts, json_mode=False, timeout=90, config=None):
+        def generate(self, parts, json_mode=False, timeout=90, config=None, finish=None):
+            if parts[0]["text"].startswith(second_opinion.SOLVE):
+                self.solved.append(parts)
+                return self.solution
             self.prompts.append(parts)
             if self.hook:
                 self.hook()
             reply = self.reply.pop(0) if isinstance(self.reply, list) else self.reply
             if isinstance(reply, Exception):
                 raise reply
+            if finish is not None:
+                finish["model"] = "model-a"
             return reply
 
         def run(self):
@@ -41,7 +46,8 @@ def gemini(monkeypatch):
                 function, args = self.jobs.pop(0)
                 function(*args)
     fake = Fake()
-    fake.jobs, fake.prompts, fake.reply = [], [], json.dumps(REVIEW)
+    fake.jobs, fake.prompts, fake.solved, fake.reply = [], [], [], json.dumps(REVIEW)
+    second_opinion._solutions.clear()
     monkeypatch.setenv("GEMINI_API_KEY", "test-key")
     monkeypatch.setattr(ai, "background", lambda function, *args: fake.jobs.append((function, args)))
     monkeypatch.setattr(ai, "generate", fake.generate)
@@ -327,7 +333,7 @@ def test_names_and_emails_do_not_reach_gemini_or_classmates(lecturer, student, s
     gemini.run()
     grade(lecturer, submission)
     lecturer.post(f"/api/assignments/{assignment}/comparison")
-    assert len(gemini.prompts) == 3
+    assert len(gemini.prompts) == 5  # two reviews of each work, and a comparison
     sent = json.dumps(gemini.prompts).lower()
     assert "noa" not in sent and "omer" not in sent and "@example.com" not in sent
     assert "class stack" in sent and "untrusted data" in sent
@@ -339,10 +345,10 @@ def test_names_and_emails_do_not_reach_gemini_or_classmates(lecturer, student, s
 
 
 def test_busy_gemini_is_retried_and_lecturer_is_told(lecturer, student, assignment, gemini, db):
-    gemini.reply = [ai.GeminiError("busy", 503), "not json", json.dumps(REVIEW)]
+    gemini.reply = [ai.GeminiError("busy", 503), "not json", json.dumps(REVIEW), json.dumps(REVIEW)]
     submitted(student, assignment)
     gemini.run()
-    assert listing(lecturer, assignment)[0]["ai_status"] == "reviewed" and len(gemini.prompts) == 3
+    assert listing(lecturer, assignment)[0]["ai_status"] == "reviewed" and len(gemini.prompts) == 4
     assert db.query(models.Notification).filter_by(kind="review_ready", recipient_email=LECTURER).count() == 1
 
 
@@ -378,6 +384,66 @@ def test_odd_fields_are_cleaned():
                                           '"strengths": "no", "improvements": [1, "yes"]}')
     assert result == {"score": 80, "review": "ok", "strengths": [], "improvements": ["yes"],
                       "criteria": [{"name": "5", "score": None, "max_score": None, "notes": "", "evidence": []}]}
+
+
+def saved_review(lecturer, assignment):
+    return json.loads(listing(lecturer, assignment)[0]["llm_review"])
+
+
+def marked(score, text="Clear code, add tests."):
+    return json.dumps({**REVIEW, "score": score, "review": text})
+
+
+@pytest.mark.parametrize("scores, shown, other, far", [((84, 40), 40, 84, True), ((40, 84), 40, 84, True), ((84, 80), 80, 84, False)])
+def test_two_reviews_and_the_stricter_one_is_shown(lecturer, student, assignment, gemini, scores, shown, other, far):
+    """One work once got 84 and then 40 from the same model."""
+    gemini.reply = [marked(score, f"Review {score}") for score in scores]
+    submission = submitted(student, assignment)
+    gemini.run()
+    kept = saved_review(lecturer, assignment)
+    assert (kept["score"], kept["review"], kept["second"]["score"], kept["far"]) == (shown, f"Review {shown}", other, far)
+    assert listing(lecturer, assignment)[0]["llm_grade"] == str(shown) and kept["model"] == kept["second"]["model"] == "model-a"
+    assert kept["not_run"] is True  # the work is a .py file
+    grade(lecturer, submission, 80)
+    published = json.loads(mine(student, assignment)["llm_review"])
+    assert set(published) == {"review", "criteria", "strengths", "improvements"}  # doubts about the AI are for the lecturer
+
+
+def test_a_second_review_that_does_not_come_is_told(lecturer, student, assignment, gemini):
+    gemini.reply = [marked(84), ai.GeminiError("busy", 503)]
+    submitted(student, assignment)
+    gemini.run()
+    kept = saved_review(lecturer, assignment)
+    assert kept["score"] == 84 and kept["second"] is None and "far" not in kept
+
+
+def test_between_equal_reviews_the_one_without_broken_words():
+    broken, clean = {"score": 80, "review": "הקוד בר\u0441ור"}, {"score": 80, "review": "הקוד ברור"}
+    assert second_opinion.combine(broken, clean)["review"] == second_opinion.combine(clean, broken)["review"] == "הקוד ברור"
+
+
+def test_the_assignment_is_solved_once_without_seeing_a_work(lecturer, student, student2, assignment, gemini):
+    gemini.solution = "Question 1: 42"
+    submitted(student, assignment, content=b"class Stack: my_secret_answer")
+    submitted(student2, assignment, content=b"class Stack: another")
+    gemini.run()
+    assert len(gemini.solved) == 1 and "my_secret_answer" not in str(gemini.solved) and "Implement a Stack class" in str(gemini.solved)
+    assert len(gemini.prompts) == 4 and all("REFERENCE:\nQuestion 1: 42" in prompt[0]["text"] for prompt in gemini.prompts)
+    assert saved_review(lecturer, assignment)["solution"] == "Question 1: 42"
+
+
+def test_an_essay_has_no_reference(lecturer, student, assignment, gemini):
+    submitted(student, assignment, content=b"An essay", name="essay.txt")
+    gemini.run()
+    kept = saved_review(lecturer, assignment)
+    assert "REFERENCE:\n" not in gemini.prompts[0][0]["text"] and kept["solution"] == "" and kept["not_run"] is False
+
+
+def test_the_points_are_decided_after_the_reasons(lecturer, student, assignment, gemini):
+    submitted(student, assignment)
+    gemini.run()
+    text = gemini.prompts[0][0]["text"]
+    assert text.index("notes, evidence, max_score, score}") < text.index("score (integer 0..100)")
 
 
 def test_stale_review_does_not_touch_a_newer_submission(lecturer, student, assignment, gemini):

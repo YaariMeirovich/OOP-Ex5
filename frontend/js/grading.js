@@ -84,7 +84,7 @@ async function loadAssignmentSubmissions() {
       card.append(review);
       if (parsed && sub.ai_status==='review_failed' && sub.ai_error) card.append(el('p','cmp-note',sub.ai_error));
       if (sub.previous) card.append(versionsPanel(sub));
-      if (parsed) card.append(...reviewLists(parsed,'sub-lists'),...criteriaTable(parsed,true));
+      if (parsed) card.append(...reviewLists(parsed,'sub-lists'),...criteriaTable(parsed,true),...reviewDoubts(parsed));
       if (sub.ai_status!=='reviewed' && !sub.final_grade_approved) {
         const rerun=document.createElement('button');rerun.type='button';rerun.className='btn btn-quiet btn-sm';
         rerun.classList.add('needs-ai');rerun.textContent='↻ Re-run AI review';rerun.style.marginBottom='8px';
@@ -189,7 +189,7 @@ async function rerunSubmissionReview(submissionId, button) {
   button.disabled=true;
   const holder=document.createElement('div');button.after(holder);
   const {ok,data}=await requestWithProgress({url:`/api/submissions/${submissionId}/rerun-review`,
-    holder, expectedSeconds:25, aiLabel:'Gemini is reviewing', doneLabel:'Review finished'});
+    holder, expectedSeconds:70, aiLabel:'Gemini is reviewing', doneLabel:'Review finished'});
   if (!ok) { showToast(data.detail,true); button.disabled=false; return; }
   showToast(data.ai_status==='reviewed'?'✓ AI review completed':(data.ai_error||'Review still pending'),data.ai_status!=='reviewed');
   setTimeout(async()=>{byId('lecturer-submissions-container').dataset.signature='';await loadAssignmentSubmissions();},900);

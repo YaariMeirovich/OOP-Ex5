@@ -296,7 +296,7 @@ def test_the_ai_reads_only_the_work_that_counts(lecturer, student, homework, git
     hand_in(student, homework, OTHER[0])
     gemini.jobs = [job for job in gemini.jobs if job[0] is not imports.run_import]
     gemini.run()
-    assert len(gemini.prompts) == 1 and "class Stack" in gemini.prompts[0][0]["text"]
+    assert len(gemini.prompts) == 2 and all("class Stack" in prompt[0]["text"] for prompt in gemini.prompts)  # two reviews of one work
 
 
 def test_after_the_grade_the_student_may_hand_in_a_new_version(lecturer, student, homework, github, now, db):
@@ -425,9 +425,15 @@ def test_without_text_nothing_is_said_about_the_quotes():
     assert criterion["evidence"] == ["from the photo"] and "unproved" not in criterion
 
 
-@pytest.mark.parametrize("points, total", [([(40, 60), (30, 40)], 70), ([(5, 10)], 10), ([(40, 60), (None, 40)], 10), ([(70, 60), (30, 40)], 10), ([], 10)])
+@pytest.mark.parametrize("points, total", [([(40, 60), (30, 40)], 70), ([(5, 10)], 10), ([(40, 60), (None, 40)], 10), ([(70, 60), (30, 40)], 90), ([], 10)])
 def test_the_server_adds_up_a_full_breakdown(points, total):
     assert assess([{"name": "c", "score": score, "max_score": most} for score, most in points])["score"] == total
+
+
+def test_points_above_the_maximum_are_corrected_and_marked():
+    """Gemini once gave 24 points out of 20."""
+    first, second = assess([{"name": "a", "score": 24, "max_score": 20}, {"name": "b", "score": 80, "max_score": 80}])["criteria"]
+    assert first["score"] == 20 and first["corrected"] is True and "corrected" not in second
 
 
 def test_the_reviewer_knows_which_files_it_does_not_get(lecturer, homework, github, now, monkeypatch):

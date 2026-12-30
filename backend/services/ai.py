@@ -84,7 +84,7 @@ def _call(model_name: str, body: dict, timeout: float, finish: dict | None = Non
         parts = (candidates[0].get("content") or {}).get("parts") or []
         text = "".join(p["text"] for p in parts if p.get("text") and not p.get("thought")).strip()
         if finish is not None:
-            finish["cut"] = candidates[0].get("finishReason") == "MAX_TOKENS"
+            finish.update(cut=candidates[0].get("finishReason") == "MAX_TOKENS", model=model_name)
     except (ValueError, AttributeError, TypeError):
         raise GeminiError("Gemini returned an unreadable answer") from None
     if not text:
@@ -121,7 +121,7 @@ def generate(parts: list, json_mode: bool = False, timeout: float = 90, config: 
     A chat also gives its rules in system and the earlier messages in history, and with tries=1 the fallback model
     takes over at once. backup_timeout is for the fallback model, when it may take longer than the main one.
     With quick=True the two change places: the light model answers first, and the strong one is its backup.
-    finish["cut"] says whether the answer stopped in the middle because it was too long for one answer."""
+    finish["cut"] says whether the answer stopped in the middle because it was too long for one answer, and finish["model"] who answered."""
     if not ready():
         raise GeminiError("Gemini API key is not configured. Add GEMINI_API_KEY to the server's environment variables")
     config = dict(config or {})

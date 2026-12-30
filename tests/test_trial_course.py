@@ -3,7 +3,7 @@
 import pytest
 
 from backend.core import models
-from backend.homework import deadlines, email_updates, review
+from backend.homework import deadlines, email_updates, review, second_opinion
 from backend.services import ai
 from conftest import LECTURER, STUDENT
 from test_deadlines import at, sent  # noqa: F401  (sent is a fixture)
@@ -78,11 +78,12 @@ def test_names_stay_here(lecturer, trial, github, now, monkeypatch):
     read = []
     monkeypatch.setattr(ai, "ready", lambda: True)
     monkeypatch.setattr(review, "ask_for_review", lambda instructions, rubric, answer, *files: read.append(answer) or {"score": 80, "review": "Good"})
+    monkeypatch.setattr(second_opinion, "solution_of", lambda *_: "")
     lecturer.post(f"/api/courses/{trial}/students", json={"emails": ["or@school.ac.il"], "names": {"or@school.ac.il": "Or"}})
     work = homework(lecturer, trial)
     github.sites["noa/stack"] = repository(**{"README.md": f"By Noa Levi and Dan Bar, {PARTNER}", "main.py": "x = a or b\n"})
     send(lecturer, work, excel([["Noa Levi", "github.com/noa/stack"]]))
-    assert len(read) == 1 and submissions(lecturer, work)[STRANGER]["llm_grade"] == "80"
+    assert len(read) == 2 and submissions(lecturer, work)[STRANGER]["llm_grade"] == "80"
     assert "Noa" not in read[0] and "Dan" not in read[0] and "@" not in read[0] and "a or b" in read[0]
 
 

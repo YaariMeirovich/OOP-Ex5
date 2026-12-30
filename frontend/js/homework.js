@@ -297,11 +297,31 @@ function criteriaTable(parsed, lecturer = false) {
     points.dir = 'ltr';
     notes.append(el('span', '', c.notes ?? '', true), ...(c.evidence || []).map(quote => Object.assign(el('code', 'evidence', quote, true), {dir: 'auto'})));
     if (lecturer && c.unproved) notes.append(el('small', 'evidence-missing', '⚠ The quote of the AI was not found in the work. Check this one yourself.'));
+    if (lecturer && c.corrected) notes.append(el('small', 'evidence-missing', '⚠ The AI gave points outside the range of this criterion, and we corrected them. Check this one yourself.'));
     tr.append(el('td', '', c.name ?? '', true), points, notes);
     body.appendChild(tr);
   });
   table.appendChild(body);
   return [table];
+}
+
+/* What the lecturer should know before trusting the review: the code was not run, and what a second, separate review said. */
+function reviewDoubts(parsed) {
+  const box = el('div', 'review-doubts'), {second} = parsed, models = [parsed.model, second?.model].filter(Boolean);
+  if (parsed.not_run) box.append(el('p', 'review-doubt', '⚠ The code was not run. A high grade does not prove that it works.'));
+  if (parsed.far) box.append(el('p', 'review-doubt', `⚠ Two separate AI reviews are far apart: ${parsed.score} and ${second.score}. Check this work yourself.`));
+  else if (second) box.append(el('p', 'cmp-note', `Two separate AI reviews: ${parsed.score} and ${second.score}. The lower one is shown.`));
+  else if (second === null) box.append(el('p', 'review-doubt', '⚠ The second AI review did not arrive, so this one was not compared.'));
+  if (second && second.score !== parsed.score) box.append(foldedPart('The other AI review', el('p', '', second.review || '', true), ...criteriaTable(second, true)));
+  if (parsed.solution) box.append(foldedPart('What the AI compared the work with',
+    el('p', 'cmp-note', 'The AI wrote it before it saw the work. It can have mistakes.'), Object.assign(el('div', 'review-solution', parsed.solution, true), {dir: directionOf(parsed.solution)})));
+  if (models.length) box.append(el('p', 'cmp-note', `Written by: ${[...new Set(models)].join(', ')}`));
+  return box.childElementCount ? [box] : [];
+}
+function foldedPart(title, ...content) {
+  const part = el('details', 'review-more');
+  part.append(el('summary', '', title), ...content);
+  return part;
 }
 
 /* The names of the files as the server keeps them: "a.py", or "2 files: a.py, b.py". Each name keeps its own direction. */

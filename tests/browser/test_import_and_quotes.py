@@ -112,6 +112,31 @@ def test_the_points_show_the_words_they_stand_on(homework, people, server):
     assert student.locator(".evidence-missing").count() == 0  # a doubt about the AI is for the lecturer
 
 
+def test_the_lecturer_sees_what_to_doubt_in_a_review(homework, people, server):
+    page, number = homework()
+    student = people("student@example.com")
+    assert student.request.post(f"{server.url}/api/assignments/{number}/submissions", multipart={
+        "files": {"name": "a.py", "mimeType": "text/plain", "buffer": b"def push(): pass"}}).ok
+    points = [{"name": "Push", "score": 20, "max_score": 100, "notes": "n", "evidence": [], "unproved": False, "corrected": True}]
+    second = {"score": 84, "review": "The kinder one", "criteria": points, "model": "model-b"}
+    review = {"score": 40, "review": "Good", "strengths": [], "improvements": [], "criteria": points, "model": "model-a", "not_run": True,
+              "far": True, "second": second, "solution": "Question 1: <b>42</b>"}
+    change(server, "UPDATE submissions SET llm_review = ?, llm_grade = '40', ai_status = 'reviewed'", json.dumps(review))
+    open_homework(page, number)
+    doubts = page.inner_text(".review-doubts")
+    assert "The code was not run" in doubts and "far apart: 40 and 84" in doubts and "model-a, model-b" in doubts
+    assert page.locator(".evidence-missing:visible").count() == 1 and "The kinder one" not in doubts
+    for part in page.locator(".review-more > summary").all():
+        part.click()
+    opened = page.inner_text(".review-doubts")
+    assert "The kinder one" in opened and "Question 1: <b>42</b>" in opened  # shown as text, never as a tag
+    assert sideways(page) <= 0
+    change(server, "UPDATE submissions SET final_grade_approved = 1")
+    student.evaluate("id => openAssignmentView(id, 'Stacks')", number)
+    student.wait_for_selector(".my-criteria")
+    assert student.locator(".review-doubts, .evidence-missing").count() == 0
+
+
 @pytest.mark.parametrize("prefix, told", [("import", True), ("import-second", False)])
 def test_the_student_is_told_only_when_the_lecturer_was_first(homework, people, server, prefix, told):
     """The import is written into the database, because GitHub is not asked here."""

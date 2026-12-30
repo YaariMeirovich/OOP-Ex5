@@ -14,13 +14,16 @@ def version_of(submission: models.Submission) -> str:
     return f"{iso(submission.submitted_at)}|{submission.ai_status}|{zlib.crc32(seen.encode())}"
 
 
+LECTURER_ONLY = ("score", "model", "second", "far", "not_run", "solution")  # of a review: doubts about the AI are for whoever decides
+
+
 def without_score(review: str | None) -> str | None:
-    """A student's copy of the review: the final grade is the lecturer's, which may differ from the AI's."""
+    """A student's copy of the review: the final grade is the lecturer's, which may differ from the AI's.
+    What only the lecturer should know about the review stays out too."""
     if not review:
         return None
     data = json.loads(review)
-    data.pop("score", None)
-    return json.dumps(data, ensure_ascii=False)
+    return json.dumps({key: value for key, value in data.items() if key not in LECTURER_ONLY}, ensure_ascii=False)
 
 
 def previous_view(submission: models.Submission, student: bool) -> dict | None:

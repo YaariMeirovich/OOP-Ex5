@@ -138,7 +138,7 @@ flowchart LR
 ### UC-6: Improve homework
 **Actors:** student, Gemini (optional), lecturer
 
-1. The student submits files. Gemini suggests a review and a grade that only the lecturer sees.
+1. The student submits files. Gemini reviews them twice and suggests a grade that only the lecturer sees, with a warning when the two reviews are far apart.
 2. The lecturer edits and approves them, and can ask for a revision with up to 5 items. The student sees them when the due date passes.
 3. The student ticks what was fixed, writes what changed and submits again.
 4. The lecturer compares the versions and approves again. Until then the earlier grade stays.
@@ -252,7 +252,7 @@ Everything is fictional and shared by all visitors. The number of courses, files
 2. In the background Gemini writes a transcript with times, writes a summary, and compares the summary with the transcript and the slides. The lecturer can continue working.
 3. The lecturer reads the transcript when something looks wrong, and edits the summary. Students see it in the page of the lecture.
 
-**Other cases:** no key → the lecturer writes the summary. The lecturer wrote something meanwhile → the text of the lecturer stays. With Zoom, the lecturer creates a meeting from the lecture, and key sentences of its transcript are added after it, without the names of the speakers.
+**Other cases:** no key → the lecturer writes the summary. The lecturer wrote something meanwhile → the text of the lecturer stays. The summary failed → the lecturer writes it again from the saved transcript. With Zoom, the lecturer creates a meeting from the lecture, and key sentences of its transcript are added after it, without the names of the speakers.
 
 ### UC-19: Import submissions from Excel
 **Actors:** lecturer, GitHub, Gemini (optional). **Before:** the students are in the course, and their repositories are public.
@@ -340,7 +340,7 @@ flowchart LR
 | **admin/** | The admin portal. `guard.py`: the permission check and the activity log |
 | **courses/** | `courses.py`: courses, joining, notifications. `links.py`: invitation links. `page.py`: the course page |
 | **classroom/** | `attendance.py`: QR, headcount, approval. `count.py`: photo estimate. `exceptions.py`: home, late, no phone. `live.py`: WebSocket and slides. `discussion.py`: questions. `polls.py`: polls. `drafts.py`: lectures in preparation. `unclear.py`: what was not understood. `media.py`: slide images and Zoom |
-| **homework/** | `assignments.py`: assignments and submissions. `grading.py`: approval, revision, comparing versions. `publishing.py`: when a grade reaches the student. `views.py`: what each side may see of a submission. `review.py`: the AI review. `imports.py`: submissions from an Excel file with links to GitHub. `same_work.py`: whether two submissions hold the same work. `comparison.py`: comparison for the lecturer. `deadlines.py`: looks every minute which due dates have passed. `email_updates.py`: updates to students |
+| **homework/** | `assignments.py`: assignments and submissions. `grading.py`: approval, revision, comparing versions. `publishing.py`: when a grade reaches the student. `views.py`: what each side may see of a submission. `review.py`: the AI review. `second_opinion.py`: the solution it is compared with, and the choice between two reviews. `imports.py`: submissions from an Excel file with links to GitHub. `same_work.py`: whether two submissions hold the same work. `comparison.py`: comparison for the lecturer. `deadlines.py`: looks every minute which due dates have passed. `email_updates.py`: updates to students |
 | **learning/** | `practice.py`: practice questions. `practice_ai.py`: what it asks of Gemini. `tutor.py`: the chat with the AI. `summaries.py`: summaries of recordings, and `recording.py`: the transcript, the summary and its check |
 | **services/** | `ai.py`: all calls to Gemini, with retries and a backup model. `mail.py`: Brevo, Resend or SMTP. `uploads.py`: checks, stores and reads uploaded files. `pictures.py`: removes metadata from photos. `excel.py`: Excel files |
 

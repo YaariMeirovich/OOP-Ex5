@@ -15,6 +15,11 @@
 /* ---- The points and the words of the work that they stand on ---- */
 .evidence { display: block; width: fit-content; max-width: 100%; margin-top: 6px; padding: 3px 9px; border-inline-start: 3px solid #2fa37c; border-radius: 4px; background: #7f9aa524; font-size: .9em; white-space: pre-wrap; overflow-wrap: anywhere; }
 .evidence-missing { display: block; margin-top: 6px; font-weight: 600; }
+.review-doubts { margin: 14px 0; }
+.review-doubt { margin: 6px 0; font-weight: 600; }
+.review-more { margin: 10px 0; }
+.review-more > summary { min-height: 32px; cursor: pointer; font-weight: 600; }
+.review-solution { max-height: 420px; padding: 12px 16px; overflow-y: auto; border-radius: 8px; background: #7f9aa51f; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; }
 
 /* ---- The summary of a lecture ---- */
 .sc-summary-body h5 { margin: 18px 0 6px; font: 600 1.08em/1.35 inherit; font-family: inherit; }

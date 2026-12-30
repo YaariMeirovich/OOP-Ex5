@@ -514,7 +514,7 @@ classDiagram
 | Practice | `practice.practice`, `practice.shown`, `tutor.ask_gemini` |
 | Course page | `page.sections_from`, `page.page_view` |
 | Recordings | `recording.transcribe`, `recording.write`, `recording.check` |
-| Homework | `imports.plan`, `imports.download`, `review.review_once`, `review.check_quotes`, `grading.set_grade`, `publishing.publish_grades`, `overview.assignment_progress` |
+| Homework | `imports.plan`, `imports.download`, `review.review_once`, `review.check_quotes`, `second_opinion.combine`, `grading.set_grade`, `publishing.publish_grades`, `overview.assignment_progress` |
 
 ## 2. Sequence diagrams
 
@@ -767,6 +767,10 @@ sequenceDiagram
     S->>DB: Save the transcript, for the lecturer only
     S->>R: write
     R->>G: Recording, transcript and text of the slides
+    opt The limit of a minute is used
+        R->>R: Wait
+        R->>G: Transcript and text of the slides only
+    end
     G-->>R: A draft
     S->>R: check
     R->>G: Compare the draft with the transcript and the slides
@@ -952,9 +956,13 @@ sequenceDiagram
     opt Gemini key exists
         H->>R: Review it in the background
         R->>R: Remove name and emails from the text
-        R->>G: Ask for a review
-        G-->>R: Suggested review and grade
-        R-->>L: Visible only to the lecturer
+        R->>G: Solve the assignment, without the work (once for each assignment)
+        G-->>R: Solution or checks
+        loop Two separate times
+            R->>G: Review the work beside the solution
+            G-->>R: Suggested review and grade
+        end
+        R-->>L: The stricter one, and how far the other is
     end
     L->>A: Approve the grade (with the version that was opened), maybe with a checklist for a revision
     alt Student submitted again meanwhile

@@ -155,6 +155,7 @@ Every requirement leads to its use case, code and tests in the [traceability tab
 | FR-139 | When a student handed in for the same assignment too, the contents are compared without names, folders and line ends. The same content changes nothing. Other content: until the grade is out the work of the lecturer counts, whoever was first, and the newest one of the student is kept aside. Only a student who comes after the lecturer is told that the work of the lecturer is the one that will be graded. | M ● |
 | FR-141 | A course can be created as a trial, to try the import and the AI review on real work. Only its lecturer can open it. Its students are a list of names and emails: nobody on it gets access, an account, an email, a notification or a grade. A trial course cannot become an ordinary one. | S ● |
 | FR-137 | The AI review gives points for each criterion with quotes from the work. A quote that is not in the work is removed, and the lecturer is told. The server adds up the points. | S ● |
+| FR-142 | Every work gets two separate AI reviews, and both are compared with a solution or checks that the AI wrote without seeing the work. The stricter review is shown. The lecturer, and not the student, sees when the two are 10 points apart or more, that code was not run, points that were corrected, the solution, and which model wrote. | S ● |
 | FR-54 | The lecturer cannot approve a version that changed after they opened it. | S ● |
 | FR-55 | With the approval the lecturer can ask for a revision: 1–5 checklist items and an optional due date, which must be after the student can see the request. The approved grade stays until the new one is approved. | S ● |
 | FR-56 | The lecturer sees the old and new version, with a text comparison when both have text. | S ● |
@@ -176,6 +177,7 @@ Every requirement leads to its use case, code and tests in the [traceability tab
 |---|---|---|
 | FR-64 | Gemini summarizes a recording (500 MB) or a public YouTube link in the background. The lecturer can write or edit the summary. | M |
 | FR-138 | Before the summary Gemini writes a full transcript with times, and after it the summary is compared with the transcript and the slides, and corrected. Only the lecturer sees the transcript. | S ● |
+| FR-143 | The summary is in the language of the lecture, with fixed headings. When Google's limit for a minute is used, the app waits and goes on from the transcript. The lecturer can write the summary again from the saved transcript, without the recording. | S ● |
 | FR-65 | Optional: create a Zoom meeting and show its link. | C ● |
 | FR-66 | Optional: a signed Zoom event adds key sentences from the transcript, chosen without AI and without speaker names. | C ● |
 | FR-67 | In-app notifications, private to each user. | S |

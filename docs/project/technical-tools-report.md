@@ -73,8 +73,8 @@ In this project we made [one small trial](testing-strategy.md#one-trial-with-the
 |---|---|
 | Topics, practice questions, checking answers, syllabus | Gemini. Our own code counts how many students did not understand a slide |
 | Practice chat and hints | On the live site `gemini-3.5-flash` took from 9 to over 35 seconds, so here the lite model answers first (1 to 6 seconds in 5 tries) |
-| Summary of a recording | Three questions: a transcript with times, the summary, and a check of the summary against the transcript and the slides. It costs more than one question, and we chose accuracy |
-| Homework review | Points for each criterion with quotes. Our own code looks for every quote in the work and adds up the points. The whole repository is sent, up to 400,000 characters |
+| Summary of a recording | Three questions: a transcript with times, the summary, and a check of the summary against the transcript and the slides. The headings come from our code. When Google's limit for a minute is used, we wait and go on from the transcript. It costs more than one question, and we chose accuracy |
+| Homework review | Points for each criterion with quotes. Two separate reviews, both compared with a solution that was written without seeing the work, so about twice the cost of one. Our own code looks for every quote in the work and adds up the points. Code is not run. The whole repository is sent, up to 400,000 characters |
 | Submissions from a table | `openpyxl` reads the file. The repositories come from GitHub's own ZIP address, so no key and no `git` are needed |
 | Summary of a Zoom transcript | No AI. A small function copies the sentences whose words repeat most |
 

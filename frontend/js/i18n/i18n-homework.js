@@ -23,6 +23,12 @@ Object.assign((window.SC_HE = window.SC_HE || {}), {
   "Another file is being imported now. Wait until it ends": "קובץ אחר מיובא עכשיו. חכו שיסתיים",
   // ---- the points and their quotes
   "⚠ The quote of the AI was not found in the work. Check this one yourself.": "⚠ הציטוט שה-AI הביא לא נמצא בעבודה. בדקו את הסעיף הזה בעצמכם.",
+  "⚠ The AI gave points outside the range of this criterion, and we corrected them. Check this one yourself.": "⚠ ה-AI נתן נקודות מחוץ לטווח של הסעיף, ותיקנו אותן. בדקו את הסעיף הזה בעצמכם.",
+  "⚠ The code was not run. A high grade does not prove that it works.": "⚠ הקוד לא הורץ. ציון גבוה לא מוכיח שהוא עובד.",
+  "⚠ The second AI review did not arrive, so this one was not compared.": "⚠ הסקירה השנייה של ה-AI לא הגיעה, ולכן אין למה להשוות את הסקירה הזאת.",
+  "The other AI review": "הסקירה השנייה של ה-AI",
+  "What the AI compared the work with": "הפתרון שה-AI השווה אליו את העבודה",
+  "The AI wrote it before it saw the work. It can have mistakes.": "ה-AI כתב אותו לפני שראה את העבודה. ייתכנו בו טעויות.",
   "Revision requested": "נדרש תיקון",
   "The revision must be due after the student can see it": "מועד התיקון צריך להיות אחרי שהסטודנט יראה את הבקשה",
   "A revision that waits with a grade is due before this date. Change its date first": "ביקשתם תיקון שמועד ההגשה שלו מוקדם מהתאריך הזה. שנו קודם את מועד התיקון",
@@ -80,6 +86,9 @@ Object.assign((window.SC_HE = window.SC_HE || {}), {
 });
 (window.SC_HE_PATTERNS = window.SC_HE_PATTERNS || []).push(
   [/^Grade of your previous version: (\d+)$/, 'הציון של הגרסה הקודמת: $1'],
+  [/^⚠ Two separate AI reviews are far apart: (\d+) and (\d+)\. Check this work yourself\.$/, '⚠ שתי סקירות נפרדות של ה-AI רחוקות זו מזו: $1 ו-$2. בדקו את העבודה הזאת בעצמכם.'],
+  [/^Two separate AI reviews: (\d+) and (\d+)\. The lower one is shown\.$/, 'שתי סקירות נפרדות של ה-AI: $1 ו-$2. מוצגת הנמוכה.'],
+  [/^Written by: (.+)$/, 'כתב: $1'],
   [/^Grade: (\d+)$/, 'ציון: $1'],
   [/^The student sees the grade after the due date: (.+)$/, (m, date) => `הסטודנט יראה את הציון אחרי מועד ההגשה: ${SC_I18N.day(date)}`],
   [/^Student (\d+)$/, 'סטודנט $1'],

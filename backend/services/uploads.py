@@ -21,6 +21,7 @@ TEXT_FILES = {".txt", ".md", ".py", ".java", ".js", ".ts", ".jsx", ".tsx", ".htm
               ".cpp", ".c", ".h", ".hpp", ".cs", ".sql", ".xml", ".ipynb",
               ".toml", ".ini", ".cfg", ".yml", ".yaml", ".properties", ".gradle", ".kts", ".kt", ".go", ".rs", ".rb", ".php", ".swift", ".scala",
               ".sh", ".bat", ".ps1", ".cc", ".cxx", ".hh", ".fxml", ".rst", ".vue", ".scss"}
+NOT_CODE = {".txt", ".md", ".rst", ".json", ".csv", ".xml", ".toml", ".ini", ".cfg", ".yml", ".yaml", ".properties"}
 PICTURES = pictures.FILE_ENDINGS  # a photo of the notebook, or a screenshot
 VIEW_TYPES = {".pdf": "application/pdf", ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp",
               **dict.fromkeys(TEXT_FILES, "text/plain; charset=utf-8")}  # what a browser shows by itself. Code is shown, never run
@@ -199,6 +200,10 @@ def files_in(stored: str | None) -> list[str]:
             return [entry.filename for entry in archive.infolist() if not entry.is_dir() and not SKIPPED_FOLDERS & set(Path(entry.filename).parts)]
     except (OSError, ValueError, zipfile.BadZipFile):
         return []
+
+
+def has_code(stored: str | None) -> bool:
+    return any(Path(name).suffix.lower() in TEXT_FILES - NOT_CODE for name in [stored or "", *files_in(stored)])
 
 
 # ---- Text extraction ----

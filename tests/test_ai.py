@@ -167,6 +167,6 @@ def test_an_answer_that_was_cut_says_so(google):
         return httpx.Response(200, json={"candidates": [{"finishReason": reason, "content": {"parts": [{"text": "x"}]}}]})
     google.replies, finish = [reply("MAX_TOKENS"), reply("STOP")], {}
     ai.generate([], finish=finish)
-    assert finish == {"cut": True}
+    assert finish == {"cut": True, "model": ai.DEFAULT_MODEL}
     ai.generate([], finish=finish)
-    assert finish == {"cut": False}
+    assert finish == {"cut": False, "model": ai.DEFAULT_MODEL}

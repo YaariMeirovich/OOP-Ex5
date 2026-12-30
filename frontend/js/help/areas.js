@@ -87,7 +87,7 @@ const AREA_HELP = (() => {
         ['Give grades', 'The AI suggests feedback. The grade is always yours.']],
       example: checkWork},
     assignment: {title: 'One assignment', about: 'The submissions of the students, and the place to check them.',
-      can: [['Check a submission', 'Open the file, and read the feedback that the AI suggests.'], ['Approve a grade', 'It is published by itself when the due date passes, to the whole class together.'],
+      can: [['Check a submission', 'Open the file, and read the feedback that the AI suggests. The AI does not run code, so a high grade does not prove that it works.'], ['Approve a grade', 'It is published by itself when the due date passes, to the whole class together.'],
         ['Ask for a revision', 'Write what to improve, and the student submits again.'], ['Change the assignment', 'With “Edit” at the top. The students get a notification.']],
       example: checkWork},
     page: {title: 'Course page', about: 'A clear page about the course for the students, made from your syllabus.',
@@ -133,7 +133,7 @@ const AREA_HELP = (() => {
       can: [['See the topics', 'The AI groups the notes and the questions into topics.'], ['See how many', 'Beside every topic stands its percent of the class.'], ['Open the slide', 'Straight to the slide that was hard.']],
       example: [{parts: [['tile', 'The order of taking items out', 'Slide 2', '25%', 'wait'], ['words', 'An idea for next time', 'Take plates off a real pile, one by one.']]}]},
     summary: {title: 'Lecture summary', about: 'A summary that stays with the students after class.',
-      can: [['Write it with AI', 'Add a recording or a YouTube link, and the AI writes a summary.'], ['Write it yourself', 'Type or paste your notes.'],
+      can: [['Write it with AI', 'Add a recording or a YouTube link, and the AI writes a summary. Check it, because details can be missing.'], ['Write it yourself', 'Type or paste your notes.'],
         ['Correct and save', 'The students see the summary that is saved here. You can always change it.']],
       example: [{parts: [['tile', 'Recording of the lecture', '90 minutes']], press: 'Write the summary'},
         {parts: [['words', 'Summary: Stacks', 'A stack works like a pile of plates: the last item in is the first one out.']]}]}

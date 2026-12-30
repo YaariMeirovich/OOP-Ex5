@@ -10,7 +10,7 @@ Each line has a test. Tests and reviews by AI agents find many mistakes, but the
 | Finding out who is registered | The same answer for every address | `test_unregistered_email_gets_the_same_answers` |
 | Checking in from home with the QR | A code lives up to 20 seconds, only the lecturer can read it, and the lecturer counts the room | `test_student_never_receives_the_code` |
 | Another site sends commands with the student's cookie | The origin of every change and of the live connection is checked | `test_cross_site_write_is_blocked`, `test_other_sites_cannot_connect` |
-| Text of a user runs as a script | Text is escaped, and scripts of other sites are blocked. Inline scripts are still allowed, because the pages use inline handlers | `test_every_page_limits_scripts_camera_and_microphone` |
+| Text of a user runs as a script | Text is escaped. The browser runs only script files of our site: a script written inside a page is blocked | `test_every_page_limits_scripts_camera_and_microphone` |
 | A harmful file | Limits before and while reading, ZIP and Word bombs are refused, student code is shown and never run | `test_zip_bombs_are_not_unpacked`, `test_a_student_opens_their_own_file_and_it_never_runs` |
 | A formula in a name runs in Excel | Such text is written as plain text | `test_report_neutralises_formulas` |
 | Two people change the same thing | A write lock, unique rows in the database, and a version for every grade | `test_parallel_scans_make_one_row`, `test_grade_needs_the_version_and_a_newer_upload_wins` |

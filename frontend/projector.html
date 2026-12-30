@@ -8,11 +8,7 @@
   <link class="old-look" rel="stylesheet" href="/static/css/style.css?v=13" />
   <link class="old-look" rel="stylesheet" href="/static/css/live.css?v=13" />
   <link rel="stylesheet" href="/theme.css?v=13" />
-  <script>/* The light look is drawn from nothing (css/studio), so the older rules step aside. The other looks build on them. */
-    if (getComputedStyle(document.documentElement).getPropertyValue('--look').trim() === 'studio') {
-      document.documentElement.classList.add('studio');
-      document.querySelectorAll('.old-look').forEach(link => { link.disabled = true; });
-    } else document.getElementById('web-fonts').href = document.getElementById('web-fonts').dataset.href;</script>
+  <script src="/static/js/look.js?v=13"></script>
 </head>
 <!-- Shown to the whole class: never a name, an email, a comment or a question. -->
 <body class="projector">

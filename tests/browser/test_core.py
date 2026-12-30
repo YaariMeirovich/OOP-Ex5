@@ -173,9 +173,11 @@ def test_open_poll_calls_for_a_vote(people, api, classroom, hebrew):
     student = people("student@example.com", phone=True, hebrew=hebrew)
     open_lecture(student, classroom.id)
     bar, option = student.locator("#vote-bar"), student.locator("#session-polls-list button.sc-poll-option").first
-    student.wait_for_selector("#vote-bar:not(.hidden)")
-    box = bar.bounding_box()
-    assert box["y"] >= 0 and box["y"] + box["height"] <= 780 and sideways(student) <= 0
+    student.wait_for_function("""() => {  // until the slide has arrived the answers may still be on the screen, and then there is no bar
+        const box = document.querySelector('#vote-bar:not(.hidden)')?.getBoundingClientRect();
+        return box && box.height > 0 && box.top >= 0 && box.bottom <= 780;
+    }""")
+    assert sideways(student) <= 0
     student.click("#tab-forum")
     bar.locator("button").click()
     student.wait_for_function("""() => {  // the page scrolls smoothly until the first answer is above the bar
@@ -459,7 +461,7 @@ def test_picture_of_the_qr_checks_in(people, api, classroom):
     open_lecture(board, classroom.id)
     student = people("student@example.com", phone=True)
     open_checkin(student, classroom.id)
-    choose = lambda picture: student.locator("input[onchange*=scanQrPicture]").set_input_files(
+    choose = lambda picture: student.locator("input[data-change=scanQrPicture]").set_input_files(
         {"name": "board.png", "mimeType": "image/png", "buffer": picture})
     choose(board.locator("h1:visible").first.screenshot())
     student.wait_for_selector("#checkin-result .problem >> text=No QR code found")
@@ -491,7 +493,7 @@ def test_scanner_in_the_page_reads_the_board(people, api, classroom):
                             if (picture.complete) c.drawImage(picture, 120, 120, 400, 400); }, 50);
         navigator.mediaDevices.getUserMedia = async () => film.captureStream(20);
     }""", on_the_board())
-    student.click("button[onclick*=startCameraScanner]")
+    student.click("button[data-click=startCameraScanner]")
     done = student.locator("#student-active-tools .ok, .checkin-card-msg.ok").first
     for _ in range(10):  # the code on the board keeps changing, also while a busy computer still starts the camera
         try:

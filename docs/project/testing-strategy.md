@@ -75,7 +75,7 @@ These are the 23 most instructive ones. The others are in the tests. "Simulated 
 ## Results
 | Check | Last result |
 |---|---|
-| Unit and API tests | **863 of 863 passed** on 30 December 2026 (Linux, Python 3.13). They reach 98% of the lines of the server |
+| Unit and API tests | **864 of 864 passed** on 30 December 2026 (Linux, Python 3.13). They reach 98% of the lines of the server |
 | Browser tests | 446 tests, run once in each look on 30 December 2026 (Linux, Python 3.13). Light: 445 passed. Future and classic: 438 passed and 7 skipped in each, because they test a bar or a layout that only the light look has. Each look had one failure: one layout mistake (future) and two tests that looked too early. All three are fixed and pass in a repeated run of their files |
 | Load test, 100 students | **Pass**, nothing lost ([times](#load-test)) |
 | Public site | On 25 December we uploaded slides, a syllabus and homework with test accounts, handed in a file and deleted it all |
@@ -93,7 +93,7 @@ These are the 23 most instructive ones. The others are in the tests. "Simulated 
 | `test_little_motion_and_a_window_that_changes` | It looked while the page was still moving to its new place | It waits until the page stands, for at most 10 seconds |
 | `test_a_clicker_moves_the_slides_on_the_page_of_the_lecturer` | Probably the key was pressed before the live connection was ready | It waits for the connection |
 | `test_after_class_the_desk_opens_at_its_top` | Not proved. We suspect a smooth scroll that a closing window started | Closing a window no longer scrolls the page |
-| `test_open_poll_calls_for_a_vote` | A smooth scroll still ran and carried the page away. Found by running ten copies at once | It waits until the page stands. 60 of 60 runs passed under the same load |
+| `test_open_poll_calls_for_a_vote` | A smooth scroll still ran and carried the page away, or the slide had not arrived yet | It waits for both |
 | `test_the_file_opens_and_the_grade_waits_for_the_due_date` | It read the link before the assignment had loaded | It waits until the link is visible |
 
 A rare failure needs many runs to show that it is gone, so we do not claim that yet.

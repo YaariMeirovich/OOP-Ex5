@@ -81,13 +81,12 @@ async def protect(request: Request, call_next):
     response = await call_next(request)
     response.headers["X-Content-Type-Options"] = "nosniff"
     response.headers["Referrer-Policy"] = "no-referrer"
-    # The pages use inline handlers from Ex2, so inline scripts stay allowed and every user text is escaped. Scripts of other
-    # sites are blocked. SmartScan compiles WebAssembly.
+    # Only script files of this site run: nothing written inside a page, nothing of another site. SmartScan compiles WebAssembly.
     # The quick tour is the only page that stands in a frame, only on this site, and it may not connect to anything.
     tour = request.url.path == "/tour"
     response.headers["X-Frame-Options"] = "SAMEORIGIN" if tour else "DENY"
-    api_page = " https://cdn.jsdelivr.net" if app.openapi_url and request.url.path == "/docs" else ""  # only in the demo
-    response.headers["Content-Security-Policy"] = f"object-src 'none'; base-uri 'none'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'{api_page}; " + (
+    api_page = " 'unsafe-inline' https://cdn.jsdelivr.net" if app.openapi_url and request.url.path == "/docs" else ""  # only in the demo
+    response.headers["Content-Security-Policy"] = f"object-src 'none'; base-uri 'none'; script-src 'self' 'wasm-unsafe-eval'{api_page}; " + (
         "frame-ancestors 'self'; form-action 'none'; connect-src 'none'" if tour else "frame-ancestors 'none'; form-action 'self'")
     response.headers["Permissions-Policy"] = f"camera=({'' if tour else 'self'}), microphone=(), geolocation=()"
     if config.on_railway():

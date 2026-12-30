@@ -334,7 +334,7 @@ def test_empty_places_say_what_will_come(people, api, server, classroom, student
     reads("#ai-summary-text", "#tab-summary")
     reads("#session-polls-list", "#tab-polls")
     if not student:  # the buttons that the sentences name are on the page
-        for button in ("#btn-create-poll", "#btn-create-assignment", "#summary-editor-box button[onclick^=save]"):
+        for button in ("#btn-create-poll", "#btn-create-assignment", "#summary-editor-box button[data-click^=save]"):
             name = page.locator(button).text_content().strip("＋ ")
             assert any(f'"{name}"' in (texts[1] or "") for texts in EMPTY.values()), name
 

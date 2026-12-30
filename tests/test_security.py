@@ -1,6 +1,7 @@
 """Findings of the independent correctness review: each test failed before its fix."""
 import contextlib
 import os
+import re
 import sqlite3
 import subprocess
 import sys
@@ -206,8 +207,20 @@ with database.SessionLocal() as db:
 
 def test_every_page_limits_scripts_camera_and_microphone(app, monkeypatch):
     headers = app.get("/").headers
-    assert "script-src 'self'" in headers["Content-Security-Policy"]
+    scripts = next(part for part in headers["Content-Security-Policy"].split("; ") if part.startswith("script-src"))
+    assert scripts == "script-src 'self' 'wasm-unsafe-eval'"  # no 'unsafe-inline'
     assert headers["Permissions-Policy"] == "camera=(self), microphone=(), geolocation=()"
     assert "Strict-Transport-Security" not in headers  # a server on somebody's computer has no HTTPS
     monkeypatch.setenv("RAILWAY_PROJECT_ID", "test")
     assert "max-age" in app.get("/").headers["Strict-Transport-Security"]
+
+
+def test_no_script_is_written_inside_a_page_and_every_button_has_an_action():
+    """The browser refuses inline scripts, so a button with one would do nothing."""
+    pages = {path.name: path.read_text(encoding="utf-8") for path in config.FRONTEND.glob("*.html")}
+    for name, text in pages.items():
+        assert not re.search(r"<script(?![^>]*\bsrc=)|<[^>]*\son[a-z]+\s*=", text), name
+    actions = (config.FRONTEND / "js/actions.js").read_text(encoding="utf-8")
+    used = set(re.findall(r' data-(?:click|submit|change|keydown|toggle|backdrop)="([\w.]+)', pages["index.html"]))
+    known = set(re.findall(r"[\w.]+", actions))
+    assert len(used) > 80 and used <= known, used - known

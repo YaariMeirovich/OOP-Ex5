@@ -37,7 +37,7 @@ window.SCMotion = (() => {
     [...menu.children].forEach((real, at) => {
       const copy = lit.children[at];
       copy.style.setProperty('--sign', getComputedStyle(real).getPropertyValue('--sign'));
-      ['id', 'onclick', 'data-go', 'data-tab', 'role', 'aria-controls'].forEach(name => copy.removeAttribute(name));
+      ['id', 'data-click', 'data-go', 'data-tab', 'role', 'aria-controls'].forEach(name => copy.removeAttribute(name));
       if (menu.id) copy.setAttribute('aria-current', 'true'); else copy.classList.add('active');
     });
     Object.assign(lit.style, {width: `${box.width}px`, height: `${box.height}px`, backgroundColor: paper},

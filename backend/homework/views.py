@@ -14,7 +14,7 @@ def version_of(submission: models.Submission) -> str:
     return f"{iso(submission.submitted_at)}|{submission.ai_status}|{zlib.crc32(seen.encode())}"
 
 
-LECTURER_ONLY = ("score", "model", "second", "far", "not_run", "solution")  # of a review: doubts about the AI are for whoever decides
+LECTURER_ONLY = ("score", "model", "instead", "second", "far", "not_run", "solution")  # of a review: doubts about the AI are for whoever decides
 
 
 def without_score(review: str | None) -> str | None:

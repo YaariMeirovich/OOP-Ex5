@@ -119,7 +119,7 @@ def test_the_lecturer_sees_what_to_doubt_in_a_review(homework, people, server):
         "files": {"name": "a.py", "mimeType": "text/plain", "buffer": b"def push(): pass"}}).ok
     points = [{"name": "Push", "score": 20, "max_score": 100, "notes": "n", "evidence": [], "unproved": False, "corrected": True}]
     second = {"score": 84, "review": "The kinder one", "criteria": points, "model": "model-b"}
-    review = {"score": 40, "review": "Good", "strengths": [], "improvements": [], "criteria": points, "model": "model-a", "not_run": True,
+    review = {"score": 40, "review": "Good", "strengths": [], "improvements": [], "criteria": points, "model": "model-a", "instead": "Gemini error 429", "not_run": True,
               "far": True, "second": second, "solution": "Question 1: <b>42</b>"}
     change(server, "UPDATE submissions SET llm_review = ?, llm_grade = '40', ai_status = 'reviewed'", json.dumps(review))
     open_homework(page, number)
@@ -129,7 +129,7 @@ def test_the_lecturer_sees_what_to_doubt_in_a_review(homework, people, server):
     for part in page.locator(".review-more > summary").all():
         part.click()
     opened = page.inner_text(".review-doubts")
-    assert "The kinder one" in opened and "Question 1: <b>42</b>" in opened  # shown as text, never as a tag
+    assert "The kinder one" in opened and "Gemini error 429" in opened and "Question 1: <b>42</b>" in opened  # shown as text, never as a tag
     assert sideways(page) <= 0
     change(server, "UPDATE submissions SET final_grade_approved = 1")
     student.evaluate("id => openAssignmentView(id, 'Stacks')", number)

@@ -16,6 +16,7 @@ API = "https://generativelanguage.googleapis.com"
 DEFAULT_MODEL = "gemini-3.5-flash"
 # Used automatically when the main model is overloaded or rate-limited.
 DEFAULT_FALLBACK_MODEL = "gemini-3.5-flash-lite"
+WAITS = (65, 130)  # seconds before asking again, when Google is busy or its limit for one minute is used
 RETRYABLE_STATUS = {429, 500, 502, 503, 504}
 HINTS = {400: "check the API key and the uploaded file",
          403: "the API key is not allowed to use Gemini",
@@ -60,7 +61,7 @@ def _error(resp: httpx.Response, action: str = "", hint: str = "") -> GeminiErro
         message = str(resp.json()["error"]["message"])
     except (ValueError, KeyError, TypeError):
         message = resp.text[:200]
-    return GeminiError(f"Gemini error {resp.status_code}{action}: {message[:300]}" + (f" ({hint})" if hint else ""),
+    return GeminiError(f"Gemini error {resp.status_code}{action}: {" ".join(message.split())[:600]}" + (f" ({hint})" if hint else ""),
                        resp.status_code)
 
 
@@ -121,7 +122,8 @@ def generate(parts: list, json_mode: bool = False, timeout: float = 90, config: 
     A chat also gives its rules in system and the earlier messages in history, and with tries=1 the fallback model
     takes over at once. backup_timeout is for the fallback model, when it may take longer than the main one.
     With quick=True the two change places: the light model answers first, and the strong one is its backup.
-    finish["cut"] says whether the answer stopped in the middle because it was too long for one answer, and finish["model"] who answered."""
+    finish["cut"] says whether the answer stopped in the middle because it was too long for one answer, finish["model"] who answered,
+    and finish["instead"] why the first model did not."""
     if not ready():
         raise GeminiError("Gemini API key is not configured. Add GEMINI_API_KEY to the server's environment variables")
     config = dict(config or {})
@@ -134,8 +136,12 @@ def generate(parts: list, json_mode: bool = False, timeout: float = 90, config: 
         body["generationConfig"] = config
     models = [fallback_model(), model()] if quick else [model(), fallback_model()]
     last_error = None
+    if finish is not None:
+        finish.pop("instead", None)
     for index, name in enumerate(dict.fromkeys(models)):
         if index:
+            if finish is not None:
+                finish["instead"] = str(last_error)
             log.warning("The first Gemini model did not answer (status %s), asking %s", last_error.status, name)
         for attempt in range(tries):
             try:
@@ -149,6 +155,17 @@ def generate(parts: list, json_mode: bool = False, timeout: float = 90, config: 
                 if attempt + 1 < tries:
                     time.sleep(2 + 2 * index)
     raise last_error
+
+
+def patiently(ask, wait=time.sleep, waits=WAITS):
+    """Ask again after a minute when Google is busy or the limit of a minute is used. ask gets the number of the try."""
+    for number, delay in enumerate((*waits, 0)):
+        try:
+            return ask(number)
+        except GeminiError as error:
+            if not delay or error.status not in (429, 503):
+                raise
+        wait(delay)
 
 
 # ---- Files API (large videos) ----

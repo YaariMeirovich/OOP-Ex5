@@ -18,7 +18,6 @@ log = logging.getLogger("smartclass.recording")
 # Low media resolution keeps long lectures (1-2 hours) within the model's input limit.
 LOW = {"mediaResolution": "MEDIA_RESOLUTION_LOW"}
 LONGEST_ANSWER = {"maxOutputTokens": 65536}
-WAITS = (65, 130)       # seconds before asking again, when Google is busy or its limit for one minute is used
 MAX_PARTS = 6            # a long lecture does not fit in one answer, so the transcript goes on in another one
 MAX_TRANSCRIPT, MAX_SLIDES = 400_000, 60_000  # characters
 STAMP = re.compile(r"^\[(?:(\d{1,2}):)?(\d{1,3}):(\d{2})\]", re.M)
@@ -75,17 +74,6 @@ def language_of(text: str) -> str:
     return name if count and count * 2 >= latin else ""
 
 
-def patiently(ask, wait):
-    """Ask again after a minute when Google is busy or the limit of a minute is used. ask gets the number of the try."""
-    for number, delay in enumerate((*WAITS, 0)):
-        try:
-            return ask(number)
-        except ai.GeminiError as error:
-            if not delay or error.status not in (429, 503):
-                raise
-        wait(delay)
-
-
 def with_headings(summary: str) -> str:
     """Put the real headings in place of the marks, in the language of the summary."""
     titles = dict(zip(MARKS, HEADINGS[language_of(MARK_LINE.sub("", summary))], strict=True))
@@ -103,7 +91,7 @@ def transcribe(video: dict, wait=time.sleep) -> tuple[str, bool]:
                        "\nGo on from there to the end of the recording. Do not write again what is already written. ")
         finish = {}
         try:
-            part = patiently(lambda _, prompt=prompt, finish=finish: ai.generate(
+            part = ai.patiently(lambda _, prompt=prompt, finish=finish: ai.generate(
                 [video, {"text": prompt}], timeout=900, config={**LOW, **LONGEST_ANSWER}, finish=finish), wait)
         except ai.GeminiError as error:
             if not text:
@@ -136,10 +124,10 @@ def write(video: dict | None, transcript: str, slides: list[str], wait=time.slee
         with_video = [video] if video and not (number and transcript and complete) else []
         return ai.generate([*with_video, {"text": prompt}], timeout=900, config=dict(LOW) if with_video else None)
 
-    summary = patiently(ask, wait)
+    summary = ai.patiently(ask, wait)
     if transcript and language_of(summary) != spoken:
         log.warning("The summary is not in the language of the lecture, writing it again")
-        summary = patiently(lambda number: ask(number + 1), wait)
+        summary = ai.patiently(lambda number: ask(number + 1), wait)
     return summary
 
 
@@ -148,7 +136,7 @@ def check(summary: str, transcript: str, slides: list[str], wait=time.sleep) -> 
     finish, spoken = {}, language_of(transcript)
     same = f"The summary must be in {spoken}. Translate what is not. " if spoken else ""
     try:
-        checked = patiently(lambda _: ai.generate([{"text": f"{CHECK}{same}{UNTRUSTED}{sources(transcript, slides)}\n\nSUMMARY:\n{summary}"}],
+        checked = ai.patiently(lambda _: ai.generate([{"text": f"{CHECK}{same}{UNTRUSTED}{sources(transcript, slides)}\n\nSUMMARY:\n{summary}"}],
                                                   timeout=600, finish=finish), wait)
     except ai.GeminiError as error:
         log.warning("The summary was not checked: status %s", error.status)

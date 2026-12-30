@@ -170,3 +170,12 @@ def test_an_answer_that_was_cut_says_so(google):
     assert finish == {"cut": True, "model": ai.DEFAULT_MODEL}
     ai.generate([], finish=finish)
     assert finish == {"cut": False, "model": ai.DEFAULT_MODEL}
+
+
+def test_the_backup_model_says_why_it_answered(google):
+    google.replies, finish = [failure(429), failure(429), answer("ok")], {}
+    ai.generate([], finish=finish)
+    assert finish["model"] == ai.DEFAULT_FALLBACK_MODEL and "429" in finish["instead"]
+    google.replies = [answer("ok")]
+    ai.generate([], finish=finish)
+    assert finish["model"] == ai.DEFAULT_MODEL and "instead" not in finish

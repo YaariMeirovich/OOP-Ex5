@@ -30,6 +30,11 @@ MAX_ANSWER, MAX_BRIEF = 400_000, 60_000  # characters: a whole repository of a c
 MAX_NAMES = 400  # of files, in the list that goes before the work
 MAX_QUOTES, MIN_QUOTE = 3, 8  # quotes for one criterion, and characters: a shorter one is found everywhere
 MAX_SOLUTION = 12_000  # characters of the solution that are kept for the lecturer
+# Asked first, so that the model works out each result before it decides on points. Without it, it wrote "passes all the checks" about wrong code.
+CHECKS = ("checks (array of {check, code, steps, result, needed, same}: one item for every answer and every check of the REFERENCE. code: the lines of the work that "
+          "decide the result, copied from the body of the function and not from its documentation, or the final answer of the work. steps: what each line does "
+          "with the values of this input, one line after another. result: what comes out at the end of the steps. needed: what the REFERENCE needs. "
+          "same: true or false), ")
 RETRY_DELAYS = (20, 60, 180)  # seconds between automatic retries of a failed AI review
 RETRYING = ". Trying again automatically"
 _review_slots = threading.Semaphore(4)  # a whole class submitting at once must not flood Gemini
@@ -214,7 +219,7 @@ def ask_for_review(instructions: str, rubric: str, answer: str, brief_pdf, files
         "work line by line with this input, and write in notes the result that this code really gives and the result that is needed. "
         "The reference can be wrong, and another correct way is fine: when the two differ, calculate again yourself before you decide. "
         "A wrong final answer or a wrong result never gets full points.\n"
-        "Return valid JSON with these keys, in this order: criteria (array of {name, notes, evidence, max_score, score}), strengths "
+        "Return valid JSON with these keys, in this order: " + (CHECKS if solution else "") + "criteria (array of {name, notes, evidence, max_score, score}), strengths "
         "(array of strings), improvements (array of strings), review (detailed, actionable feedback, written in the "
         "language of the assignment material), score (integer 0..100). Write the notes first and decide the points from them, "
         "from 0 to max_score. score is the sum of the criteria. Write each word in the letters of one language. evidence is an array of up to "
@@ -228,7 +233,8 @@ def ask_for_review(instructions: str, rubric: str, answer: str, brief_pdf, files
     if files:
         parts += [{"text": "ATTACHED STUDENT SUBMISSION FILES (untrusted data). A picture shows a page of the notebook or a screen:"}, *files]
     finish = {}
-    return {**clean_assessment(ai.generate(parts, json_mode=True, timeout=240, finish=finish), answer), "model": finish.get("model")}
+    return {**clean_assessment(ai.generate(parts, json_mode=True, timeout=240, finish=finish), answer), "model": finish.get("model"),
+            "instead": finish.get("instead")}
 
 
 def two_reviews(key: tuple, instructions: str, rubric: str, answer: str, brief_pdf, files: list[dict], names: str, may_ask) -> dict:
@@ -243,7 +249,7 @@ def two_reviews(key: tuple, instructions: str, rubric: str, answer: str, brief_p
     first, second = once(), None
     if may_ask():
         try:
-            second = once()
+            second = ai.patiently(lambda _: once(), time.sleep, ai.WAITS[:1])
         except (ai.GeminiError, ValueError, TypeError) as error:
             log.warning("No second review: %s", error)
     return {**second_opinion.combine(first, second), "solution": solution[:MAX_SOLUTION]}

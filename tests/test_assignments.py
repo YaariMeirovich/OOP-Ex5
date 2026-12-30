@@ -410,10 +410,11 @@ def test_two_reviews_and_the_stricter_one_is_shown(lecturer, student, assignment
 
 
 def test_a_second_review_that_does_not_come_is_told(lecturer, student, assignment, gemini):
-    gemini.reply = [marked(84), ai.GeminiError("busy", 503)]
+    gemini.reply = [marked(84), ai.GeminiError("busy", 503), ai.GeminiError("busy", 503)]
     submitted(student, assignment)
     gemini.run()
     kept = saved_review(lecturer, assignment)
+    assert len(gemini.prompts) == 3  # it was asked once more after a minute
     assert kept["score"] == 84 and kept["second"] is None and "far" not in kept
 
 

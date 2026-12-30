@@ -26,6 +26,7 @@ Object.assign((window.SC_HE = window.SC_HE || {}), {
   "⚠ The AI gave points outside the range of this criterion, and we corrected them. Check this one yourself.": "⚠ ה-AI נתן נקודות מחוץ לטווח של הסעיף, ותיקנו אותן. בדקו את הסעיף הזה בעצמכם.",
   "⚠ The code was not run. A high grade does not prove that it works.": "⚠ הקוד לא הורץ. ציון גבוה לא מוכיח שהוא עובד.",
   "⚠ The second AI review did not arrive, so this one was not compared.": "⚠ הסקירה השנייה של ה-AI לא הגיעה, ולכן אין למה להשוות את הסקירה הזאת.",
+  "The backup model wrote this, because the main one did not answer": "המנוע החלש יותר כתב את זה, כי המנוע הראשי לא ענה",
   "The other AI review": "הסקירה השנייה של ה-AI",
   "What the AI compared the work with": "הפתרון שה-AI השווה אליו את העבודה",
   "The AI wrote it before it saw the work. It can have mistakes.": "ה-AI כתב אותו לפני שראה את העבודה. ייתכנו בו טעויות.",

@@ -21,8 +21,10 @@ jobs:
       - run: pip install -r requirements-dev.txt
       - name: LibreOffice for the real PPTX test
         run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libreoffice-impress
-      - name: Unit and API tests
-        run: pytest -q -rs --ignore=tests/browser
+      - name: Unused and unknown names, risky patterns
+        run: ruff check .
+      - name: Unit and API tests, with the lines of the server that they reach
+        run: pytest -q -rs --ignore=tests/browser --cov=backend --cov-report=term --cov-fail-under=95
       - name: 100-student load test
         run: python manage.py load-test
 

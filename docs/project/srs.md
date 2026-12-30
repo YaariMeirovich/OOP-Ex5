@@ -15,7 +15,7 @@ SmartClass Live is a web app for a whole lecture and what comes after it. It con
 - ● = new in this project, ◐ = changed since Ex2, no mark = as in Ex2.
 - The missing numbers belong to features that we [took out](../history/design-decisions.md#round-9-fewer-things).
 
-The tests of each area are in the [Testing Strategy](testing-strategy.md#tests-per-area). Check-in and SmartScan were not tried on a real phone.
+Every requirement leads to its use case, code and tests in the [traceability table](traceability.md). Check-in and SmartScan were not tried on a real phone.
 
 ## 2. Functional requirements
 
@@ -148,9 +148,9 @@ The tests of each area are in the [Testing Strategy](testing-strategy.md#tests-p
 | FR-53 | Gemini suggests a review and a grade, and the lecturer can add feedback. The student sees none of it before the lecturer approves. | M ◐ |
 | FR-132 | A grade approved before the due date is published by itself when the date passes, to the whole class together. A grade nobody approved stays hidden. | M ● |
 | FR-133 | The lecturer gets no notification about each submission, only one when everyone submitted. | S ● |
-| FR-134 | Students get emails about a new assignment, a published grade (without the grade itself) and an assignment due within 24 hours that they did not submit. They can turn these emails off. | S ● |
+| FR-134 | Students get emails about a new assignment, a published grade (without the grade itself) and an assignment or a revision due within 24 hours that they did not submit. They can turn these emails off. | S ● |
 | FR-54 | The lecturer cannot approve a version that changed after they opened it. | S ● |
-| FR-55 | With the approval the lecturer can ask for a revision: 1–5 checklist items and an optional due date. The approved grade stays until the new one is approved. | S ● |
+| FR-55 | With the approval the lecturer can ask for a revision: 1–5 checklist items and an optional due date, which must be after the student can see the request. The approved grade stays until the new one is approved. | S ● |
 | FR-56 | The lecturer sees the old and new version, with a text comparison when both have text. | S ● |
 | FR-57 | Approved AI reviews appear in the class feedback without name or grade. | M |
 | FR-58 | The lecturer compares submissions. Text overlap is a hint, not proof of copying. | M |
@@ -175,17 +175,17 @@ The tests of each area are in the [Testing Strategy](testing-strategy.md#tests-p
 | FR-68 | The interface works in English and Hebrew (right to left). | S |
 
 ## 3. Non-functional requirements
-| ID | Requirement |
-|---|---|
-| NFR-1 | **Simple:** works in a phone browser at 375 px, with nothing to install. |
-| NFR-2 | **Live:** 100 students in one lecture, with no lost message, vote or check-in. |
-| NFR-3 | **Robust:** a slow or frozen phone does not delay the others. |
-| NFR-4 | **Security:** every private route refuses signed-out users, students outside the course and lecturers of other courses. |
-| NFR-5 | **Other sites** cannot send commands or open the live connection. |
-| NFR-6 | **AI honesty:** a missing key or a bad answer gives a clear message, never an invented count, grade or summary. |
-| NFR-7 | **Student data for AI:** the student's name and all email addresses are removed from the text of homework before it is sent. |
-| NFR-8 | **No names:** the lecturer never receives who marked a slide, who changed a vote, or a student's practice answers. |
-| NFR-9 | **Runs anywhere:** Windows, macOS, Linux or Docker, with one worker and SQLite. macOS was not tested. |
+| ID | Requirement | How we know that it holds |
+|---|---|---|
+| NFR-1 | **Simple:** the pages work in a phone browser from 360 px, also held sideways, with nothing to install and nothing wider than the screen. | Browser tests in nine widths, and of the lecture, the opening page and the tour held sideways |
+| NFR-2 | **Live:** with 100 students in one lecture no message, vote or check-in is lost. 95% of the phones show a new slide or poll within 0.5 seconds, and 95% of the check-ins are answered within 2 seconds. | The load test fails otherwise. It runs on every push, on one computer without Wi-Fi |
+| NFR-3 | **Robust:** a slow phone does not delay the others. A phone that takes no update for 5 seconds is disconnected, and gets the full state when it returns. | A test with a frozen phone |
+| NFR-4 | **Security:** every private route refuses signed-out users, students outside the course and lecturers of other courses. | A test goes over all the routes of the server, so a new route is checked too |
+| NFR-5 | **Other sites** cannot send commands, open the live connection, put the site in a frame or run their scripts in it. | Tests with a foreign origin, and of the headers |
+| NFR-6 | **AI honesty:** a missing key or a bad answer gives a clear message, never an invented count, grade or summary. | Tests with no key, with errors and with broken answers |
+| NFR-7 | **Student data for AI:** the student's name and all email addresses are removed from the text of homework before it is sent. | A test reads what was sent |
+| NFR-8 | **No names:** the lecturer never receives who marked a slide, who changed a vote, or a student's practice answers. | Tests search the answers of the server for names and emails |
+| NFR-9 | **Runs anywhere:** Windows, macOS, Linux or Docker, with one worker and SQLite. | GitHub tests Linux and Docker on every push. Windows was tried by hand. macOS was not tested |
 
 ## 4. Privacy: what is kept
 We write "names are not shown" and not "anonymous", because the server knows more than the screen shows.
@@ -206,6 +206,7 @@ We write "names are not shown" and not "anonymous", because the server knows mor
 | Chat with the AI | The last 100 messages are kept until the student starts a new chat. The lecturer cannot see them, and the student's name and emails are removed before sending |
 | Homework | Text goes to Gemini without the name and emails. Pictures and scanned PDFs are sent as they are, so names inside them stay |
 | Syllabus | Kept with the course, and sent to Gemini when there is a key |
+| Daily copies of the database | Kept for a week, so something that was deleted disappears from them after 7 days |
 
 **"I'm lost": the lecturer sees a number and the notes, never a name.**
 - The database keeps the email with the mark, so that a press counts once. No screen or route shows it to the lecturer or to classmates.

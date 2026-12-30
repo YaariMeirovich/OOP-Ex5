@@ -1,5 +1,7 @@
 # Class & Sequence Diagrams
 
+**Short on time?** These three show the main idea: [the overview](#overview), [a live update and a reconnect](#live-update-and-reconnect), and [a slide that was not understood](#a-slide-that-was-not-understood).
+
 ## 1. Class diagram
 The tables are in `backend/core/models/`, one file for each subject. A class also holds the rules of its own state: a `Poll` knows when a second vote may start.
 
@@ -271,6 +273,29 @@ classDiagram
     Poll "1" *-- "*" PollComment : comments
 ```
 
+### The live lecture in memory
+These two classes are not tables. They live only while somebody has the lecture open.
+
+```mermaid
+classDiagram
+    direction LR
+    class Room {
+        +int session_id
+        +set clients
+        +run() sends one state after every change
+        +deliver(client) one task for each screen
+    }
+    class Client {
+        +WebSocket socket
+        +str email
+        +str role
+        +str latest
+        +send(text)
+    }
+    Room "1" o-- "*" Client : clients
+    Room ..> Session : session_id
+```
+
 ### Questions and slides that were not understood
 
 ```mermaid
@@ -346,6 +371,11 @@ classDiagram
         +json revision
         +json history
         +published() bool
+        +archive(answer)
+        +put_version(filename, stored_path, text, note, answer)
+        +approve(grade, due)
+        +save_draft(grade)
+        +ask_for_revision(items, due_date)
     }
     class HeldGrade {
         +int submission_id
@@ -356,6 +386,9 @@ classDiagram
         +str email
         +str kind
         +str state
+    }
+    class EmailOptOut {
+        +str email
     }
     Course "1" *-- "*" Assignment : assignments
     Assignment "1" *-- "*" Submission : submissions
@@ -424,6 +457,8 @@ classDiagram
 ```
 
 ### Notes on the classes
+- **The rules of a lecture, a poll and a submission are methods of their classes** (`Session`, `Poll`, `Submission`). The routes check who asks, and call them.
+- **`CodeQuestion`, `TextQuestion` and `MathQuestion` differ only in what they say about themselves:** the words for Gemini, and whether a photo is an answer. `ChoiceQuestion` has rules of its own. The routes never compare `kind` with a word, so a new kind is one more class.
 - **Not tables:** `RoomCheck` compares the check-ins with the headcount. `RotatingCode` makes and checks the code in the QR.
 - **A lecture in preparation is a `LectureDraft`, not a `Session`,** so students never see it. Starting it makes a `Session`. Opening a `DraftPoll` makes a `Poll`.
 - **Most tables link people by email, not by a foreign key.** A person who left the course therefore stays in an old attendance report.
@@ -445,6 +480,8 @@ classDiagram
 | `QuestionSupport` | question, student | "Me too" counts once |
 | `Submission` | assignment, student | One current version. Earlier approved ones are in `history` |
 | `PracticeAnswer` | question, student | Only the last answer is kept |
+| `EmailUpdate` | assignment, person, kind, version | The same update is never sent twice |
+| `EmailOptOut` | email | Whoever turned the updates off |
 
 ### Main functions
 | Area | Functions |
@@ -459,7 +496,7 @@ classDiagram
 | What was not understood | `unclear.mark_slide`, `unclear.write_report` |
 | Practice | `practice.practice`, `practice.shown`, `tutor.ask_gemini` |
 | Course page | `page.sections_from`, `page.page_view` |
-| Homework | `review.review_once`, `assignments.set_grade`, `overview.assignment_progress` |
+| Homework | `review.review_once`, `grading.set_grade`, `publishing.publish_grades`, `overview.assignment_progress` |
 
 ## 2. Sequence diagrams
 
@@ -831,35 +868,45 @@ sequenceDiagram
 ```
 
 ### Homework, approval and revision
+A grade that is approved before the due date waits. Everybody gets the grades together when the date passes.
 
 ```mermaid
 sequenceDiagram
     actor S as Student
     participant H as assignments.py
+    participant R as review.py
     participant G as Gemini
+    participant A as grading.py
+    participant D as deadlines.py
     actor L as Lecturer
 
     S->>H: Submit files
     H-->>S: Waiting for the lecturer
     opt Gemini key exists
-        H->>H: Remove name and emails from the text
-        H->>G: Ask for a review
-        G-->>H: Suggested review and grade
-        H-->>L: Visible only to the lecturer
+        H->>R: Review it in the background
+        R->>R: Remove name and emails from the text
+        R->>G: Ask for a review
+        G-->>R: Suggested review and grade
+        R-->>L: Visible only to the lecturer
     end
-    L->>H: Approve the grade (with the version that was opened)
+    L->>A: Approve the grade (with the version that was opened), maybe with a checklist for a revision
     alt Student submitted again meanwhile
-        H-->>L: 409, look at the new version first
-    else Same version
-        H-->>S: Grade and review
-        opt Ask for a revision
-            H-->>S: Checklist of up to 5 items
-            S->>H: What I changed, and new files
-            Note over S,H: The earlier approved grade stays
-            H-->>L: Old and new version side by side
-            L->>H: Approve the new version
-            H-->>S: New grade
-        end
+        A-->>L: 409, look at the new version first
+    else The due date has passed
+        A-->>S: Grade, review and checklist
+    else Before the due date
+        A->>A: Keep the grade as a HeldGrade
+        A-->>L: Saved, not published yet
+        Note over D: Looks every minute
+        D->>D: The due date passed: publish_grades
+        D-->>S: Grade, review and checklist, to the whole class together
+    end
+    opt The lecturer asked for a revision
+        S->>H: What I changed, and new files
+        Note over S,H: The earlier approved grade stays
+        H-->>L: Old and new version side by side
+        L->>A: Approve the new version
+        A-->>S: New grade
     end
 ```
 

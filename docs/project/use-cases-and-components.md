@@ -29,6 +29,7 @@ We wrote these stories ourselves. They are not interviews with real lecturers or
 | 22 | administrator | disable a person and bring them back | access ends today, and no grade is lost |
 
 ## 2. Use case diagram
+The number leads to the description in [part 3](#3-main-use-cases). Which requirement belongs to which use case is in the [traceability table](traceability.md).
 
 ```mermaid
 flowchart LR
@@ -41,28 +42,28 @@ flowchart LR
     Z([Zoom, optional])
 
     subgraph APP["SmartClass Live"]
-        P1[Sign in with a code]
-        P2[Join a course]
-        P3[Check in with QR]
-        P4[Count, approve, export]
-        P5[Attendance without a scan]
-        P6[Follow the slides]
-        P7[Say what is not clear]
-        P8[See what was not understood]
-        P9[Ask and answer]
-        P10[Polls]
-        P11[Practice]
-        P12[Homework and revision]
-        P13[Course page from a syllabus]
-        P14[Summary]
-        P15[Zoom link]
-        P16[Try a test account]
-        P17[Update the people]
-        P18[Prepare a lecture]
-        P19[Take the quick tour]
-        P20[Manage institutions]
-        P21[Manage lecturers and students]
-        P22[Import and export people]
+        P1["Sign in with a code (UC-16)"]
+        P2["Join a course (UC-7)"]
+        P3["Check in with QR (UC-3)"]
+        P4["Count, approve, export (UC-2)"]
+        P5["Attendance without a scan (UC-12)"]
+        P6["Follow the slides (UC-4)"]
+        P7["Say what is not clear (UC-1)"]
+        P8["See what was not understood (UC-1)"]
+        P9["Ask and answer (UC-17)"]
+        P10["Polls (UC-5)"]
+        P11["Practice (UC-10)"]
+        P12["Homework and revision (UC-6)"]
+        P13["Course page from a syllabus (UC-11)"]
+        P14["Summary (UC-18)"]
+        P15["Zoom link (UC-18)"]
+        P16["Try a test account (UC-8)"]
+        P17["Update the people (UC-9)"]
+        P18["Prepare a lecture (UC-13)"]
+        P19["Take the quick tour (UC-14)"]
+        P20["Manage institutions (UC-15)"]
+        P21["Manage lecturers and students (UC-15)"]
+        P22["Import and export people (UC-15)"]
     end
 
     L --- P1 & P2 & P4 & P5 & P6 & P8 & P9 & P10 & P12 & P13 & P14 & P15 & P18 & P19
@@ -224,6 +225,34 @@ Everything is fictional and shared by all visitors. The number of courses, files
 
 **Other cases:** many people → **Import CSV**, with a preview. Somebody leaves → **Disable**: they are signed out at once, and their work stays.
 
+### UC-16: Sign in
+**Actors:** lecturer or student, email server
+
+1. The person writes an email address and presses **Send me a code**.
+2. An 8-digit code arrives by email. The page asks for it.
+3. The person types the code and the home page opens. A link or a QR that brought them here continues from the same place.
+
+**Other cases:** an address that is not in the lists gets the same answer, but no email. A wrong code can be tried 5 times. A site without a mail service says so.
+
+### UC-17: Ask and answer
+**Actors:** student, lecturer
+
+1. During the lecture or after it a student writes a question. It belongs to the slide on the screen, or to no slide.
+2. Classmates who have the same question press **Me too**. Everyone sees the number and nobody sees who.
+3. The lecturer or a classmate answers.
+4. The student who asked presses **Got it** or **Still unclear**. The lecturer can show only the open questions.
+
+**Other case:** a new answer after **Got it** → the mark is cleared and the student decides again.
+
+### UC-18: Summarize a lecture
+**Actors:** lecturer, Gemini (optional), Zoom (optional)
+
+1. After the lecture the lecturer opens **Summary** and chooses a recording, or pastes a YouTube link.
+2. Gemini writes a summary in the background, and the lecturer can continue working.
+3. The lecturer edits it. Students see it in the page of the lecture.
+
+**Other cases:** no key → the lecturer writes the summary. The lecturer wrote something meanwhile → the text of the lecturer stays. With Zoom, the lecturer creates a meeting from the lecture, and key sentences of its transcript are added after it, without the names of the speakers.
+
 ## 4. Main software components
 
 The arrows show the main dependencies, not every import. `backend/` and `frontend/` are the folders of the repository.
@@ -231,10 +260,10 @@ The arrows show the main dependencies, not every import. `backend/` and `fronten
 ```mermaid
 flowchart LR
     subgraph Client["Browser: frontend/"]
-        HOME["Course pages: app.js, courses.js, lecture.js, homework.js, course-page.js and others"]
+        HOME["Course pages: app.js, courses.js, lecture.js, homework.js, grading.js, course-page.js and others"]
         CHECK["Attendance: scanner.js, attendance.js, room-photos.js, exceptions.js, mobile-photo.html"]
         SCAN["SmartScan: smartscan/"]
-        LIVEJS["Live lecture: live.js, discussion.js"]
+        LIVEJS["Live lecture: live.js, discussion.js, polls.js"]
         PREP["Before class: drafts.js"]
         TOUR["Quick tour and help: tour/, help/"]
         LOOP["After class: after-class.js, unclear.js, stuck.js, practice.js, practice-chat.js"]
@@ -254,20 +283,20 @@ flowchart LR
         COURSE["courses.py, links.py: courses, joining, notifications"]
         ATT["attendance.py, exceptions.py, count.py and others: attendance"]
         LIVE["live.py: WebSocket, slides"]
-        DISC["discussion.py: questions, polls"]
+        DISC["discussion.py, polls.py: questions, polls"]
         DRAFT["drafts.py: lectures in preparation"]
         UNCLEAR["unclear.py: marked slides, notes, topics"]
         STUDY["practice.py, tutor.py: practice questions, and the chat with the AI"]
         PAGE["page.py: course page from a syllabus"]
-        HW["assignments.py, review.py, comparison.py and others: homework"]
+        HW["assignments.py, grading.py, publishing.py, review.py and others: homework"]
         SUM["summaries.py: recordings"]
         HUB["hub.py: one room per lecture"]
         MEDIA["media.py: slide images, Zoom"]
         AI["ai.py: Gemini client"]
-        FILE["pictures.py, excel.py, report_words.py: pictures and Excel files"]
+        FILE["uploads.py, pictures.py, excel.py, report_words.py: files"]
     end
 
-    DB[("SQLite: models/, database.py")]
+    DB[("SQLite: models/, database.py, backup.py")]
     FILES[("Data folder: slides, homework")]
     SMTP["Email service"]
     GEM["Gemini API"]
@@ -294,14 +323,14 @@ flowchart LR
 
 | Folder | Main files |
 |---|---|
-| **core/** | `models/`: the tables and their rules. `access.py`: who may use the site or join a course. `common.py`: permission checks and transactions. `hub.py`: sends one fresh state to all open screens of a lecture |
+| **core/** | `models/`: the tables and their rules. `access.py`: who may use the site or join a course. `common.py`: permission checks and transactions. `hub.py`: sends one fresh state to all open screens of a lecture. `backup.py`: one copy of the database a day |
 | **accounts/** | `auth.py`: codes and sign-in. `administrator.py`: the separate sign-in of the administrator. `members.py`, `sync.py`: the membership files. `sandbox.py`: limits of the test accounts |
 | **admin/** | The admin portal. `guard.py`: the permission check and the activity log |
 | **courses/** | `courses.py`: courses, joining, notifications. `links.py`: invitation links. `page.py`: the course page |
-| **classroom/** | `attendance.py`: QR, headcount, approval. `count.py`: photo estimate. `exceptions.py`: home, late, no phone. `live.py`: WebSocket and slides. `discussion.py`: questions and polls. `drafts.py`: lectures in preparation. `unclear.py`: what was not understood. `media.py`: slide images and Zoom |
-| **homework/** | `assignments.py`: submissions, approval, revision. `review.py`: the AI review. `comparison.py`: comparison for the lecturer. `deadlines.py`: publishes grades and reminds when a due date comes. `email_updates.py`: updates to students |
-| **learning/** | `practice.py`: practice questions. `tutor.py`: the chat with the AI. `summaries.py`: summaries of recordings |
-| **services/** | `ai.py`: all calls to Gemini, with retries and a backup model. `mail.py`: Brevo, Resend or SMTP. `pictures.py`: removes metadata from photos. `excel.py`: Excel files |
+| **classroom/** | `attendance.py`: QR, headcount, approval. `count.py`: photo estimate. `exceptions.py`: home, late, no phone. `live.py`: WebSocket and slides. `discussion.py`: questions. `polls.py`: polls. `drafts.py`: lectures in preparation. `unclear.py`: what was not understood. `media.py`: slide images and Zoom |
+| **homework/** | `assignments.py`: assignments and submissions. `grading.py`: approval, revision, comparing versions. `publishing.py`: when a grade reaches the student. `views.py`: what each side may see of a submission. `review.py`: the AI review. `comparison.py`: comparison for the lecturer. `deadlines.py`: looks every minute which due dates have passed. `email_updates.py`: updates to students |
+| **learning/** | `practice.py`: practice questions. `practice_ai.py`: what it asks of Gemini. `tutor.py`: the chat with the AI. `summaries.py`: summaries of recordings |
+| **services/** | `ai.py`: all calls to Gemini, with retries and a backup model. `mail.py`: Brevo, Resend or SMTP. `uploads.py`: checks, stores and reads uploaded files. `pictures.py`: removes metadata from photos. `excel.py`: Excel files |
 
 ### Pages: `frontend/`
 
@@ -314,3 +343,35 @@ flowchart LR
 | **js/tour/**, **js/help/** | The quick tour, and the "?" of every area |
 | **js/i18n/** | The Hebrew texts |
 | **admin.html**, **js/admin/** | The admin portal |
+
+## 5. Architecture: how it runs and why
+
+```mermaid
+flowchart LR
+    PHONE["Phones and computers: a browser"]
+    subgraph RAIL["Railway: one container from our Dockerfile"]
+        PROXY["HTTPS and the public address"]
+        APP["One Uvicorn worker: FastAPI, the live rooms and the background jobs"]
+        VOL[("One disk: SQLite and the uploaded files")]
+    end
+    OUT["Gemini, Brevo, Zoom: all optional"]
+    PHONE -->|"HTTPS and WebSocket"| PROXY --> APP --> VOL
+    APP -->|HTTPS| OUT
+```
+
+**Three layers.** The browser draws and asks. The feature packages (`accounts`, `courses`, `classroom`, `homework`, `learning`, `admin`) check permissions and carry out one action each. `core` and `services` know nothing about the features above them.
+
+| Rule | Why | What keeps it |
+|---|---|---|
+| The server decides everything. The page only hides what the server would refuse | A student can change the page, but not the server | The test of all routes |
+| A rule about one object is a method of its class, for example `Session.approve_attendance`, `Poll.start_second_vote` or `Submission.put_version` | The rule cannot be forgotten in another route | Tests of the models through the API |
+| All Gemini calls go through `services/ai.py`, and all emails through `services/mail.py` | Retries, limits and a stand-in for the tests are in one place | The tests block the network |
+| Packages do not import each other in a circle | Each one can be read and tested alone | `test_packages_do_not_import_each_other_in_a_circle` |
+| After every change the hub sends the full state of the lecture, not the difference | A phone that missed something is right again after one message | `test_slide_sync_and_reconnect` |
+
+| Decision | What we gain | What we pay |
+|---|---|---|
+| One program and not several services | One command to run and one place to look. Two people can understand all of it | All parts are updated together, with a short stop |
+| One worker, with the live rooms in its memory | No Redis. A slide reaches 100 phones in about 0.1 seconds | A second worker would not see the rooms of the first. For more classes the rooms would have to move to Redis, and SQLite to PostgreSQL |
+| SQLite, with a write lock before checking | No server to install. Two scans at the same moment cannot count twice | One write at a time. Enough for a class, not for a university |
+| Plain JavaScript without a build step | Opens and changes like in Ex2 | We keep the order of the files and the shared functions ourselves |

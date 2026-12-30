@@ -136,6 +136,11 @@ The repository runs from its `Dockerfile`. In the settings of the service:
 - `JWT_SECRET` can stay empty. The server saves a random one on the volume, so keep backups private.
 - Create invite codes with `python -c "import secrets; print(secrets.token_urlsafe(24))"`.
 
+**Copies of the database**
+- The server copies the database once a day to the folder `backups` inside its data folder, and keeps the last 7 copies. The demo is not copied.
+- To go back to a copy: stop the server, delete `smartclass.db-wal` and `smartclass.db-shm`, put the copy in place of `smartclass.db`, and start it.
+- The copies are on the same disk, without the uploaded files. Against the loss of the whole disk only a backup of the volume helps.
+
 **Test accounts**
 - All visitors share them, so use only invented information.
 - They can do everything that a real account can, but they never meet real people in a course.

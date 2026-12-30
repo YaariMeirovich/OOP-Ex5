@@ -10,6 +10,8 @@ New here? Start with the [README of the project](../README.md).
 | [SRS](project/srs.md) | Requirements |
 | [Use Cases & Components](project/use-cases-and-components.md) | Client stories, use cases, main components |
 | [Class & Sequence Diagrams](project/class-and-sequence-diagrams.md) | Low-level design |
+| [Traceability](project/traceability.md) | From each requirement to its use case, code and tests |
+| [Security](project/security.md) | What could go wrong, what stops it and which test checks it |
 | [Testing Strategy](project/testing-strategy.md) | How we test, bugs, results, known limits |
 
 ## `guides/` – how to use it

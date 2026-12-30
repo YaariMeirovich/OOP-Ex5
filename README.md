@@ -86,8 +86,9 @@ Settings, real phones, Docker and Railway are in [Running it](docs/guides/runnin
 | [SoW](docs/project/statement-of-work.md) | Goal, scope and milestones |
 | [Technical Tools Report](docs/project/technical-tools-report.md) | Tools we tried and what we chose |
 | [SRS](docs/project/srs.md) | Requirements |
-| [Use Cases & Components](docs/project/use-cases-and-components.md) | Client stories, use cases, main components |
+| [Use Cases, Components & Architecture](docs/project/use-cases-and-components.md) | Client stories, use cases, how it is built and why |
 | [Class & Sequence Diagrams](docs/project/class-and-sequence-diagrams.md) | Low-level design |
+| [Traceability](docs/project/traceability.md) | From each requirement to its code and tests |
 | [Testing Strategy](docs/project/testing-strategy.md) | How we test, results, known limits |
 | [Demo script](docs/guides/demo-script.md) | The 10-minute demo |
 
@@ -106,7 +107,7 @@ The guides, SmartScan and the history of our decisions are in the [full list of 
 
 ## Results
 
-All 827 unit and API tests pass (29 December 2026), and a load test with 100 students in one lecture lost no message. [All results](docs/project/testing-strategy.md#results).
+All 863 unit and API tests pass (30 December 2026), and a load test with 100 students in one lecture lost no message. [All results](docs/project/testing-strategy.md#results).
 
 Main things we learned:
 - Fewer features are better. We built many, saw that a new user got lost, and took the less important ones out.
@@ -115,4 +116,4 @@ Main things we learned:
 
 **Known limits:** the QR makes cheating harder but does not prove presence. We did not measure how accurate the photo count is. Real phones on a class network and a real class were not tested yet. The server is built for a class, not for a whole university. [All known limits](docs/project/testing-strategy.md#known-limits).
 
-We used AI agents (Claude) to help with code, tests, reviews and documents.
+We used AI coding agents (Claude) for proposals, code, tests, reviews and documents.

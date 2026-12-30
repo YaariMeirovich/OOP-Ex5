@@ -1,6 +1,6 @@
 # Technical Tools Report
 
-The tools we chose, and only trials that really happened. Trials marked "Ex2" were not repeated. [Section 8](#8-not-tried-for-real) lists what we did not run for real.
+The tools we chose, and only trials that really happened. Trials marked "Ex2" were not repeated. [Section 9](#9-not-tried-for-real) lists what we did not run for real.
 
 ## 1. Live updates
 | Option | Result |
@@ -71,7 +71,19 @@ In this project we made [one small trial](testing-strategy.md#one-trial-with-the
 | Practice chat and hints | On the live site `gemini-3.5-flash` took from 9 to over 35 seconds, so here the lite model answers first (1 to 6 seconds in 5 tries) |
 | Summary of a Zoom transcript | No AI. A small function copies the sentences whose words repeat most |
 
-## 8. Not tried for real
+## 8. Alternatives we did not take
+We wrote this comparison at the end of the project, to explain the choices. **We did not build a trial with these tools.**
+
+| Instead of | We considered | Why not here |
+|---|---|---|
+| FastAPI | Flask, Django | Ex2 was already in FastAPI. It has WebSockets, checks every input by its type and writes the API page by itself. Django would give an admin page and accounts, but our sign-in and permissions are different |
+| SQLite | PostgreSQL | Better for many writers and several servers. We have one server and one class, and a file needs no installation for whoever checks the project |
+| Plain JavaScript | React | Good for large screens with much state. It adds a build step and a second language of components, and Ex2 was plain JavaScript |
+| WebSocket | Server-Sent Events | Simpler, and enough for updates in one direction. We chose WebSocket because it closes with a reason, which tells the page if the student signed out, was removed or only lost the network |
+| Playwright | Selenium | Playwright waits by itself for the page, replaces the camera and opens several people in one browser |
+| Email code | Passwords, Google sign-in | A password must be stored and restored. Google sign-in needs a project at Google, and not every institution uses it |
+
+## 9. Not tried for real
 | Tool | State |
 |---|---|
 | Sending email | Simulated in tests |

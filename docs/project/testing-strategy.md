@@ -18,7 +18,11 @@ python manage.py load-test
 
 GitHub Actions runs all of this on every push to `main`, with the browser tests in the three looks, and builds and starts the Docker image. [See the runs](https://github.com/YaariMeirovich/OOP-Ex5/actions).
 
+Every push is also checked with `ruff check .` for unused and unknown names and risky patterns.
+
 ## Tests per area
+Which test checks which requirement is in the [traceability table](traceability.md).
+
 | Area | What we check | API tests | Browser tests |
 |---|---|---|---|
 | Sign-in and courses | A code works once, for 5 minutes and 5 tries. Joining, approval, invitation links | [auth](../../tests/test_auth.py), [courses](../../tests/test_courses.py), [course_links](../../tests/test_course_links.py) | [email_codes](../../tests/browser/test_email_codes.py), [course_link](../../tests/browser/test_course_link.py) |
@@ -30,16 +34,17 @@ GitHub Actions runs all of this on every push to `main`, with the browser tests 
 | Slides and Zoom | Real PDF, bad files, a real PPTX, signed Zoom events | [media](../../tests/test_media.py), [pptx_real](../../tests/test_pptx_real.py) |  |
 | Questions and polls | "Me too", two rounds, results only after a vote | [discussion](../../tests/test_discussion.py) | [learning](../../tests/browser/test_learning.py) |
 | After class | What was not understood, without names. Summaries | [unclear](../../tests/test_unclear.py), [summaries](../../tests/test_summaries.py) | [after_class](../../tests/browser/test_after_class.py), [course_tools](../../tests/browser/test_course_tools.py) |
-| Homework | Nothing visible before approval and the due date, revisions, late work, names removed, updates by email | [assignments](../../tests/test_assignments.py), [deadlines](../../tests/test_deadlines.py) | [class_notes](../../tests/browser/test_class_notes.py), [work](../../tests/browser/test_work.py), [everyday](../../tests/browser/test_everyday.py) |
+| Homework | Nothing visible before approval and the due date, revisions, late work, names removed, updates by email | [assignments](../../tests/test_assignments.py), [deadlines](../../tests/test_deadlines.py), [edge_cases](../../tests/test_edge_cases.py) | [class_notes](../../tests/browser/test_class_notes.py), [work](../../tests/browser/test_work.py), [everyday](../../tests/browser/test_everyday.py) |
 | Practice and course page | Each kind of answer, hints, private chat, a page from a syllabus | [practice](../../tests/test_practice.py), [tutor](../../tests/test_tutor.py), [course_page](../../tests/test_course_page.py) | [practice_topics](../../tests/browser/test_practice_topics.py), [practice_chat](../../tests/browser/test_practice_chat.py) |
 | Gemini client | Retries, backup model, clear errors | [ai](../../tests/test_ai.py) |  |
 | Public site and demo | Settings, daily limits, test accounts, the ready example in both languages | [hosting](../../tests/test_hosting.py), [public_instructor](../../tests/test_public_instructor.py), [smoke](../../tests/test_smoke.py), [demo](../../tests/test_demo.py), [example](../../tests/test_example.py), [example_hebrew](../../tests/test_example_hebrew.py) | [invite](../../tests/browser/test_invite.py), [hebrew_demo](../../tests/browser/test_hebrew_demo.py) |
 | Admin portal and membership files | Access, institutions, people, CSV import, a restart | [admin_access](../../tests/test_admin_access.py), [admin_portal](../../tests/test_admin_portal.py), [admin_import](../../tests/test_admin_import.py), [members](../../tests/test_members.py) | [admin](../../tests/browser/test_admin.py) |
 | Tour, help and look | Every stop and every **?**, three looks, nine widths, keyboard, less motion | [tour](../../tests/test_tour.py), [theme](../../tests/test_theme.py) | [tour](../../tests/browser/test_tour.py), [area_help](../../tests/browser/test_area_help.py), [top_bar](../../tests/browser/test_top_bar.py), [access](../../tests/browser/test_access.py), [motion](../../tests/browser/test_motion.py) |
-| Problems found in reviews | One test for each problem that was proved | [regressions](../../tests/test_regressions.py) | [review_fixes](../../tests/browser/test_review_fixes.py), [student_details](../../tests/browser/test_student_details.py) |
+| Problems found in reviews | One test for each problem that was proved | [regressions](../../tests/test_regressions.py) | [review_fixes](../../tests/browser/test_review_fixes.py), [student_details](../../tests/browser/test_student_details.py), [polish](../../tests/browser/test_polish.py) |
+| Documents | Every link opens, and every requirement leads to a test that exists | [docs](../../tests/test_docs.py) |  |
 
 ## Bugs we found and fixed (with a test)
-These are the 20 most instructive ones. The others are in the tests. "Simulated class", "Simulated users" and the reviewers are AI agents, not real people ([their review](../history/feature-selection.md#review-by-simulated-users)).
+These are the 23 most instructive ones. The others are in the tests. "Simulated class", "Simulated users" and the reviewers are AI agents, not real people ([their review](../history/feature-selection.md#review-by-simulated-users)).
 
 | Bug | Found in | Test |
 |---|---|---|
@@ -63,12 +68,15 @@ These are the 20 most instructive ones. The others are in the tests. "Simulated 
 | On the public site one visitor with wrong codes could block the check-in of the next one | Simulated users | `test_wrong_codes_of_one_visitor_do_not_lock_the_next_one_out` |
 | The brackets of `stack.pop()` jumped to the other side of a Hebrew line | Simulated users | `test_code_inside_a_hebrew_sentence_keeps_its_brackets` |
 | Five wrong guesses of a stranger cancelled the code of the only administrator | Security review (AI agent) | `test_a_stranger_who_guesses_does_not_cancel_the_code_of_the_administrator` |
+| A late upload removed a grade that was already approved and only waited for the due date | Last review (AI agent) | `test_a_late_upload_keeps_the_grade_that_waited` |
+| A new name for the lecture during an upload lost the slides | Last review (AI agent) | `test_a_new_name_during_the_upload_does_not_lose_the_slides` |
+| A server that stopped exactly while a prepared lecture started lost its slides | Last review (AI agent) | `test_a_server_that_stops_while_a_lecture_starts_keeps_the_slides` |
 
 ## Results
 | Check | Last result |
 |---|---|
-| Unit and API tests | **827 of 827 passed** on 29 December 2026 (Linux, Python 3.14) |
-| Browser tests | **No failures** in our run of 28 December 2026 (Linux, Python 3.13). Light look: 420 passed. Future and classic: 414 passed and 6 skipped in each, because they test a bar that only the light look has |
+| Unit and API tests | **863 of 863 passed** on 30 December 2026 (Linux, Python 3.13). They reach 98% of the lines of the server |
+| Browser tests | 446 tests, run once in each look on 30 December 2026 (Linux, Python 3.13). Light: 445 passed. Future and classic: 438 passed and 7 skipped in each, because they test a bar or a layout that only the light look has. Each look had one failure: one layout mistake (future) and two tests that looked too early. All three are fixed and pass in a repeated run of their files |
 | Load test, 100 students | **Pass**, nothing lost ([times](#load-test)) |
 | Public site | On 25 December we uploaded slides, a syllabus and homework with test accounts, handed in a file and deleted it all |
 | Real Gemini | [One small trial](#one-trial-with-the-real-gemini) on 25 December |
@@ -76,29 +84,33 @@ These are the 20 most instructive ones. The others are in the tests. "Simulated 
 | SmartScan with a real phone or class | **Not done yet** |
 | Admin portal with a real code on the live site | **Not done yet** |
 
-**Five browser tests sometimes fail.** Each one also passed in other runs of the same tests:
+**Seven browser tests failed now and then, on slow computers.** On 30 December we looked for the reason of each one:
 
-| Test | What we saw |
-|---|---|
-| `test_after_class_the_desk_opens_at_its_top` | The page sometimes ends a few pixels from its top. Not repaired yet |
-| `test_scanner_in_the_page_reads_the_board` | Alone it failed in 2 of 18 runs |
-| `test_little_motion_and_a_window_that_changes` | Failed once, and then passed 6 of 6 times alone |
-| `test_a_clicker_moves_the_slides_on_the_page_of_the_lecturer` | Failed once on GitHub on 29 December, in the classic look only |
-| `test_picture_of_the_qr_checks_in` | Failed once on GitHub on 29 December, in the future look only |
+| Test | Reason | What we changed |
+|---|---|---|
+| `test_scanner_in_the_page_reads_the_board` | The filmed code grew old while a busy computer started the camera | The film shows the current code, like a real board |
+| `test_picture_of_the_qr_checks_in` | Probably the same: the picture was read after its code changed | Like a student, the test then takes a new picture |
+| `test_little_motion_and_a_window_that_changes` | It looked while the page was still moving to its new place | It waits until the page stands, for at most 10 seconds |
+| `test_a_clicker_moves_the_slides_on_the_page_of_the_lecturer` | Probably the key was pressed before the live connection was ready | It waits for the connection |
+| `test_after_class_the_desk_opens_at_its_top` | Not proved. We suspect a smooth scroll that a closing window started | Closing a window no longer scrolls the page |
+| `test_open_poll_calls_for_a_vote` | A smooth scroll still ran and carried the page away. Found by running ten copies at once | It waits until the page stands. 60 of 60 runs passed under the same load |
+| `test_the_file_opens_and_the_grade_waits_for_the_due_date` | It read the link before the assignment had loaded | It waits until the link is visible |
+
+A rare failure needs many runs to show that it is gone, so we do not claim that yet.
 
 ### Load test
-100 students, one worker, server and clients on one computer: the version of 24 December, Windows, Python 3.14, 16 logical processors. Times are in milliseconds.
+100 students, one worker, server and clients on one computer: the version of 30 December, Linux, Python 3.13, 4 processors. Times are in milliseconds.
 
 | Event | Median | p95 | Maximum |
 |---|---:|---:|---:|
-| Slide change on every phone | 117 | 119 | 119 |
-| Poll appears | 109 | 112 | 112 |
-| All votes of round 1 on every phone | 1194 | 1196 | 1196 |
-| All votes of round 2 on every phone | 790 | 791 | 791 |
-| QR check-in request | 245 | 424 | 473 |
-| Reconnected with the current state | 253 | 255 | 255 |
+| Slide change on every phone | 114 | 116 | 116 |
+| Poll appears | 111 | 112 | 112 |
+| All votes of round 1 on every phone | 1354 | 1355 | 1356 |
+| All votes of round 2 on every phone | 1202 | 1203 | 1203 |
+| QR check-in request | 470 | 790 | 865 |
+| Reconnected with the current state | 616 | 619 | 619 |
 
-It also passed on Linux with 4 processors, with slower votes (median 1300 and 1644) and check-ins (556). The test fails if one message, vote or check-in is missing, or if a result reaches a student too early. It does not measure Wi-Fi or real phones.
+On 24 December it also passed on Windows with 16 processors, with faster check-ins (median 245). The test fails if one message, vote or check-in is missing, if a result reaches a student too early, or if the p95 of a slide or a poll passes 500 ms and of a check-in 2000 ms ([NFR-2](srs.md#3-non-functional-requirements)). It does not measure Wi-Fi or real phones.
 
 ## Known limits
 - **The QR does not prove presence.** A code works for up to 20 seconds, and a student in the room can send it to a friend. That is why the lecturer counts the room.

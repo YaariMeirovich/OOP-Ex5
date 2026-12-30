@@ -110,7 +110,7 @@ def test_join_refusals(outsider, other_lecturer):
 
 def test_details_and_overview(student, lecture):
     assert student.get(f"/api/courses/{COURSE}").json() == {
-        "course_id": COURSE, "title": "Introduction to Computer Science", "description": ""}
+        "course_id": COURSE, "title": "Introduction to Computer Science", "description": "", "trial": False}
     assert student.get(f"/api/courses/{COURSE}/overview").json() == {
         "sessions_count": 1, "students_count": 3, "assignments_count": 0}
     assert student.get("/api/courses/CRS-0").status_code == 404

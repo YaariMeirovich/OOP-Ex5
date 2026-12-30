@@ -278,7 +278,7 @@ async function verifyCurrentCourseAccess() {
   if (!currentUser || !id) return true;
   try {
     const course = await api(`/api/courses/${encodeURIComponent(id)}`);
-    if (id === currentCourseId) showCourseDetails(course.title, course.description);
+    if (id === currentCourseId) { showCourseDetails(course.title, course.description); showTrial(course.trial); }
     return true;
   } catch (error) {
     if (!currentUser) return false;

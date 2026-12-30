@@ -9,7 +9,7 @@ from pydantic import BaseModel, Field, StringConstraints
 from backend.accounts import auth, limits, sandbox
 from backend.classroom import exceptions, media
 from backend.core import access, config, hub, invites, models
-from backend.core.common import (course_members, CourseRef, iso, lecturer_course, member_course, notify,
+from backend.core.common import (course_members, course_people, CourseRef, iso, lecturer_course, member_course, notify,
                                  refuse, require, same_world, valid_email, write_lock)
 from backend.homework import assignments
 from backend.services import uploads
@@ -21,6 +21,7 @@ CourseTitle = Annotated[str, StringConstraints(strip_whitespace=True, min_length
 class NewCourse(BaseModel):
     title: CourseTitle
     description: str = Field("", max_length=2000)
+    trial: bool = False  # only the lecturer sees it (models.TrialCourse)
 
 
 class CourseName(BaseModel):
@@ -33,6 +34,7 @@ class StudentRef(BaseModel):
 
 class StudentEmails(BaseModel):
     emails: list[Annotated[str, Field(max_length=254)]] = Field(min_length=1, max_length=200)
+    names: dict[str, Annotated[str, Field(max_length=100)]] = Field({}, max_length=200)  # email -> name, kept only in a trial course
 
 
 class JoinAnswer(StudentRef):
@@ -51,7 +53,7 @@ def my_courses(user: auth.CurrentUser, db: auth.Db):
     live = {lecture.course_id: {"session_id": lecture.id, "title": lecture.title, "number": lecture.number}
             for lecture in db.query(models.Session).filter(models.Session.is_active.is_(True),
                                                            models.Session.course_id.in_([c.course_id for c in courses]))}
-    return [{"course_id": c.course_id, "title": c.title, "description": c.description, "live": live.get(c.course_id)}
+    return [{"course_id": c.course_id, "title": c.title, "description": c.description, "trial": c.trial is not None, "live": live.get(c.course_id)}
             for c in courses]
 
 
@@ -67,7 +69,7 @@ def create_course(body: NewCourse, request: Request, user: auth.CurrentUser, db:
         else:
             raise HTTPException(503, "Could not allocate a course ID")
         db.add(models.Course(course_id=course_id, title=body.title, description=body.description.strip(),
-                             lecturer_email=user.email))
+                             lecturer_email=user.email, trial=models.TrialCourse() if body.trial else None))
     return {"course_id": course_id}
 
 
@@ -94,7 +96,7 @@ def join_course(body: CourseRef, user: auth.CurrentUser, db: auth.Db):
     require(user.role == "student", 403, "Student account required")
     with write_lock(db):
         course = db.query(models.Course).filter_by(course_id=body.course_id.strip()).first()
-        require(course and access.may_join(db, course, user.email), 404,
+        require(course and not course.trial and access.may_join(db, course, user.email), 404,
                 "We found no course with this code. Check it with your lecturer and try again")
         key = {"course_id": course.course_id, "student_email": user.email}
         if db.query(models.StudentCourse).filter_by(**key).first():
@@ -147,7 +149,7 @@ def answer_join_request(course_id: str, body: JoinAnswer, user: auth.CurrentUser
 @router.get("/api/courses/{course_id}")
 def course_details(course_id: str, user: auth.CurrentUser, db: auth.Db):
     course = member_course(db, course_id, user)
-    return {"course_id": course.course_id, "title": course.title, "description": course.description}
+    return {"course_id": course.course_id, "title": course.title, "description": course.description, "trial": course.trial is not None}
 
 
 @router.patch("/api/courses/{course_id}")
@@ -195,7 +197,7 @@ def course_overview(course_id: str, user: auth.CurrentUser, db: auth.Db):
 
     def count(table):
         return db.query(table).filter_by(course_id=course_id).count()
-    return {"sessions_count": count(models.Session), "students_count": count(models.StudentCourse),
+    return {"sessions_count": count(models.Session), "students_count": len(course_members(db, course_id)),
             "assignments_count": count(models.Assignment)}
 
 
@@ -214,25 +216,27 @@ def course_sessions(course_id: str, user: auth.CurrentUser, db: auth.Db):
 @router.get("/api/courses/{course_id}/students")
 def course_students(course_id: str, user: auth.CurrentUser, db: auth.Db):
     lecturer_course(db, course_id, user)
-    rows = (db.query(models.StudentCourse.student_email, models.User.name)
-            .outerjoin(models.User, models.User.email == models.StudentCourse.student_email)
-            .filter(models.StudentCourse.course_id == course_id).order_by(models.StudentCourse.student_email))
+    people = sorted(course_people(db, course_id).items())
     waiting = db.query(models.CourseInvite.email).filter_by(course_id=course_id).order_by(models.CourseInvite.email)
-    return [{"email": email, "name": name or email, "waiting": False} for email, name in rows] + [
+    return [{"email": email, "name": name or email, "waiting": False} for email, name in people] + [
         {"email": email, "name": email, "waiting": True} for email, in waiting]
 
 
 @router.post("/api/courses/{course_id}/students")
 def add_students(course_id: str, body: StudentEmails, user: auth.CurrentUser, db: auth.Db):
     """The way into a course: the lecturer lists emails. Who has an account is in at once, and the others wait for
-    their first sign-in with that email. No email is sent from here."""
+    their first sign-in with that email. No email is sent from here.
+    In a trial course everybody is only a line in the list of the lecturer: no account, no invitation, no news."""
     result = {"added": [], "already": [], "waiting": [], "refused": []}  # refused: [{"email", "reason"}]
+    names = {email.strip().lower(): " ".join(name.split()) for email, name in body.names.items()}
     with write_lock(db):
         course = lecturer_course(db, course_id, user)
         for email in dict.fromkeys(text.strip().lower() for text in body.emails):
             reason = why_not(db, course, email)
             if reason:
                 result["refused"].append({"email": email, "reason": reason})
+            elif course.trial:
+                result[add_to_trial(db, course, email, names.get(email, ""))].append(email)
             else:
                 result[add_by_email(db, course, email)].append(email)
     show_in_live_lectures(db, course_id)
@@ -245,6 +249,8 @@ def why_not(db, course, email: str) -> str | None:
         return "not_an_email"
     if not same_world(course, email):
         return "real_person" if invites.is_test(course.lecturer_email) else "test_account"
+    if course.trial:
+        return None  # nobody gets access, so the account of the person does not matter
     known = db.query(models.User).filter_by(email=email).first()
     if known and known.role != "student":
         return "lecturer"
@@ -267,12 +273,24 @@ def add_by_email(db, course, email: str) -> str:
     return "waiting"
 
 
+def add_to_trial(db, course, email: str, name: str) -> str:
+    """Adding somebody again corrects the name."""
+    row = db.get(models.TrialStudent, (course.course_id, email))
+    if row:
+        row.name = name or row.name
+        return "already"
+    db.add(models.TrialStudent(course_id=course.course_id, email=email, name=name))
+    db.flush()
+    return "added"
+
+
 @router.delete("/api/courses/{course_id}/students/{email}")
 def remove_student(course_id: str, email: str, user: auth.CurrentUser, db: auth.Db):
     email = email.strip().lower()
     with write_lock(db):
         course = lecturer_course(db, course_id, user)
         enrollment = (db.query(models.StudentCourse).filter_by(course_id=course_id, student_email=email).first()
+                      or db.get(models.TrialStudent, (course_id, email))
                       or db.query(models.CourseInvite).filter_by(course_id=course_id, email=email).first())
         require(enrollment, 404, "Student is not enrolled in this course")
         lecture_ids = {lecture.id for lecture in course.sessions}

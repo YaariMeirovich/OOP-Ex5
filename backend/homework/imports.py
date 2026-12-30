@@ -21,7 +21,7 @@ from starlette.concurrency import run_in_threadpool
 
 from backend.accounts import auth
 from backend.core import invites, models
-from backend.core.common import begin_write, course_members, notify, refuse, require
+from backend.core.common import begin_write, course_members, course_people, notify, refuse, require
 from backend.core.database import SessionLocal
 from backend.homework import review, same_work
 from backend.homework.assignments import allow, assignment_for_lecturer
@@ -259,8 +259,7 @@ def view(job: dict | None) -> dict:
 def start(db: Session, assignment_id: int, user: models.User, name: str, content: bytes) -> dict:
     lines = read_table(name, content)
     assignment = assignment_for_lecturer(db, assignment_id, user)  # things may have changed during the upload
-    emails = course_members(db, assignment.course_id)
-    members = {email: person for email, person in db.query(models.User.email, models.User.name).filter(models.User.email.in_(emails))}
+    members = course_people(db, assignment.course_id)
     require(members, 409, "Add students to the course first")
     rows = plan(lines, members)
     if invites.is_test(user.email):

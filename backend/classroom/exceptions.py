@@ -11,7 +11,7 @@ from pydantic import BaseModel, Field
 
 from backend.accounts import auth, limits
 from backend.core import hub, models
-from backend.core.common import (course_members, iso, lecture_for_lecturer, lecture_for_member, lecture_title, notify, refuse, require,
+from backend.core.common import (course_members, course_people, iso, lecture_for_lecturer, lecture_for_member, lecture_title, notify, refuse, require,
                                  require_student, write_lock)
 
 router = APIRouter(tags=["attendance exceptions"])
@@ -152,9 +152,8 @@ def add_exception(session_id: int, body: Addition, user: auth.CurrentUser, db: a
         lecture = lecture_for_lecturer(db, session_id, user)
         name = dict(lecture.class_list.people).get(email) if lecture.class_list else None
         if not name:  # also somebody who joined the course after the approval
-            enrolled = db.query(models.StudentCourse).filter_by(course_id=lecture.course_id, student_email=email).first()
-            person = db.query(models.User).filter_by(email=email).first()
-            name = enrolled and (person.name if person else email)
+            people = course_people(db, lecture.course_id)
+            name = email in people and (people[email] or email)
         require(name, 404, "This student was not in the course at this lecture")
         if scanned(db, lecture, email):
             refuse(409, "CHECKED_IN", "This student already checked in")

@@ -57,10 +57,11 @@ function copyByHand(title, value) {
   ask({title, label: 'Press Ctrl+C to copy', submit: 'Close', value, save: async () => {}});
 }
 
-/* One field in a window of the page. save(value) may throw: then the window stays open, with the reason beside the field. */
+/* One field in a window of the page. save(value, ticked) may throw: then the window stays open, with the reason beside the field.
+   tick: [name, note] of a choice under the field. */
 let askSave = null;
 let askInput = 'ask-input';
-function ask({title, label, submit, note = '', value = '', maxLength = 5000, many = false, choices = [], save}) {
+function ask({title, label, submit, note = '', value = '', maxLength = 5000, many = false, choices = [], tick = null, save}) {
   askInput = many ? 'ask-lines' : 'ask-input';
   const input = byId(askInput);
   ['ask-input', 'ask-lines'].forEach(id => { byId(id).hidden = byId(id).disabled = id !== askInput; });
@@ -77,6 +78,9 @@ function ask({title, label, submit, note = '', value = '', maxLength = 5000, man
     button.addEventListener('click', () => { input.value = [input.value.trim(), email].filter(Boolean).join('\n'); byId('ask-submit').focus(); });
     return button;
   }));
+  byId('ask-tick').classList.toggle('hidden', !tick);
+  byId('ask-tick-box').checked = false;
+  [byId('ask-tick-name').textContent, byId('ask-tick-note').textContent] = tick || ['', ''];
   askSave = save;
   openDialog('ask-overlay', askInput);
   if (value) input.select();
@@ -89,7 +93,7 @@ byId('ask-form').addEventListener('submit', async event => {
   button.disabled = true;
   byId('ask-error').textContent = byId('ask-done').textContent = '';
   try {
-    await save(value);
+    await save(value, byId('ask-tick-box').checked);
     if (askSave === save) closeAsk();
   } catch (error) { if (askSave === save) byId('ask-error').textContent = error.message; }
   finally { button.disabled = false; }

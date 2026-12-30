@@ -44,7 +44,10 @@ WORDS = {
 def add(db: Session, assignment: models.Assignment, email: str, kind: str, about: str = "", state: str = "waiting"):
     """In the open transaction of the caller, who holds the write lock. The same news is never added twice.
 
-    A grade that was withdrawn before its email went out and is approved again gets its email after all."""
+    A grade that was withdrawn before its email went out and is approved again gets its email after all.
+    Nobody ever gets an email about a trial course."""
+    if assignment.course.trial:
+        return
     old = db.query(models.EmailUpdate).filter_by(assignment_id=assignment.id, email=email, kind=kind, about=about).first()
     if old:
         if old.state == "skipped" and kind in ("grade", "revision"):
@@ -86,7 +89,7 @@ def due_now(update: models.EmailUpdate, submission: models.Submission | None) ->
 
 
 def still_true(db: Session, update: models.EmailUpdate) -> str | None:
-    if (models.utcnow() - update.created_at > TOO_OLD or not may_get(db, update.email)
+    if (update.assignment.course.trial or models.utcnow() - update.created_at > TOO_OLD or not may_get(db, update.email)
             or update.email not in course_members(db, update.assignment.course_id)):
         return None
     submission = db.query(models.Submission).filter_by(assignment_id=update.assignment_id, student_email=update.email).first()

@@ -153,6 +153,7 @@ Every requirement leads to its use case, code and tests in the [traceability tab
 | FR-135 | The lecturer imports an Excel or CSV file with a student (email or name) and a link to a public GitHub repository in each line. Every repository becomes an ordinary submission. | M ● |
 | FR-136 | Every line of the file gets an answer: added, not replaced, or why not. Work that has a grade is never replaced, and imported work is never called late. | M ● |
 | FR-139 | When a student handed in for the same assignment too, the contents are compared without names, folders and line ends. The same content changes nothing. Other content: until the grade is out the work of the lecturer counts, whoever was first, and the newest one of the student is kept aside. Only a student who comes after the lecturer is told that the work of the lecturer is the one that will be graded. | M ● |
+| FR-141 | A course can be created as a trial, to try the import and the AI review on real work. Only its lecturer can open it. Its students are a list of names and emails: nobody on it gets access, an account, an email, a notification or a grade. A trial course cannot become an ordinary one. | S ● |
 | FR-137 | The AI review gives points for each criterion with quotes from the work. A quote that is not in the work is removed, and the lecturer is told. The server adds up the points. | S ● |
 | FR-54 | The lecturer cannot approve a version that changed after they opened it. | S ● |
 | FR-55 | With the approval the lecturer can ask for a revision: 1–5 checklist items and an optional due date, which must be after the student can see the request. The approved grade stays until the new one is approved. | S ● |
@@ -210,8 +211,9 @@ We write "names are not shown" and not "anonymous", because the server knows mor
 | Questions and replies | Shown with the name to the course, never on the projector |
 | Practice answers and hints | Kept with the email, and the lecturer cannot see them. Pictures are sent to Gemini and not saved |
 | Chat with the AI | The last 100 messages are kept until the student starts a new chat. The lecturer cannot see them, and the student's name and emails are removed before sending |
-| Homework | Text goes to Gemini without the name and emails. Pictures and scanned PDFs are sent as they are, so names inside them stay |
+| Homework | Text goes to Gemini without the name of the student, the full names of the others in the course, and emails. Pictures and scanned PDFs are sent as they are, so names inside them stay |
 | Imported repositories | Downloaded from GitHub and kept like any other submission. Work of the student that does not count because of it stays on the server until the assignment is deleted |
+| Students of a trial course | Names and emails stay in the list of that course and disappear with it. The numbers beside them in a pasted table (an ID, a phone) are not sent to the server |
 | Recording and transcript | The recording goes to Gemini and is deleted there after the summary. The app keeps the transcript with the lecture, for the lecturer only. Voices of students can be in it, without their names |
 | Syllabus | Kept with the course, and sent to Gemini when there is a key |
 | Daily copies of the database | Kept for a week, so something that was deleted disappears from them after 7 days |

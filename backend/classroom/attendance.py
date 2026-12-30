@@ -10,7 +10,7 @@ from backend.classroom import count, exceptions, media, unclear
 from backend.classroom.room_check import RoomCheck
 from backend.classroom.rotating_code import RotatingCode
 from backend.services import ai
-from backend.core.common import (course_members, CourseRef, find_course, is_lecturer, iso,
+from backend.core.common import (course_members, course_people, CourseRef, find_course, is_lecturer, iso,
                                  lecture_for_lecturer, lecture_for_member, lecturer_course,
                                  notify, refuse, require, write_lock)
 
@@ -169,10 +169,7 @@ def scan(body: Scan, request: Request, user: auth.CurrentUser, db: auth.Db):
 
 # ---- Cross-check, approval and end of the lecture ----
 def enrolled_now(db, course_id: str) -> dict[str, str]:
-    return {email: name or email for email, name in
-            db.query(models.StudentCourse.student_email, models.User.name)
-            .outerjoin(models.User, models.User.email == models.StudentCourse.student_email)
-            .filter(models.StudentCourse.course_id == course_id)}
+    return {email: name or email for email, name in course_people(db, course_id).items()}
 
 
 def check_in_count(db, session_id: int) -> int:

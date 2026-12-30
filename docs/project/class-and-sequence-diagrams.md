@@ -488,6 +488,7 @@ classDiagram
 | `ManagedAccount` | user | At most one institution for a person |
 | `Course` | course_id | The ID that students type |
 | `StudentCourse`, `JoinRequest`, `CourseInvite` | person, course | One enrollment, one request, one invitation |
+| `TrialCourse`, `TrialStudent` | course; course and email | A course that only its lecturer sees, and the names on its list |
 | `CoursePage`, `CourseLink` | course | One page and one invitation link |
 | `AttendanceRecord` | lecture, student | One check-in, even with two quick scans |
 | `AttendanceException` | lecture, student | At home, late or without a phone: one entry |

@@ -34,6 +34,7 @@ def new_link(course_id: str, user: auth.CurrentUser, db: auth.Db):
     token = secrets.token_urlsafe(24)
     with write_lock(db):
         course = lecturer_course(db, course_id, user)
+        require(not course.trial, 409, "A trial course has no invitation link. Only you can see it")
         if course.link:
             course.link.token = token
         else:

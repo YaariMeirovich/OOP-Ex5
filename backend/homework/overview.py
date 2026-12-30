@@ -1,5 +1,4 @@
 """Where the homework stands: the lists of assignments, and for the lecturer who submitted, who did not, and what waits for a grade."""
-from collections import defaultdict
 from datetime import datetime, timedelta
 from typing import Annotated
 
@@ -8,7 +7,7 @@ from sqlalchemy.orm import Session
 
 from backend.accounts import auth
 from backend.core import models
-from backend.core.common import Language, course_members, member_course
+from backend.core.common import Language, course_members, member_course, names_in
 from backend.homework.assignments import assignment_for_lecturer
 from backend.homework.due import due_moment
 from backend.services.excel import EXCEL, excel_file, safe_cell, zone_name
@@ -73,19 +72,13 @@ def my_assignments(user: auth.CurrentUser, db: auth.Db):
     return list_for(db, user, courses.all())
 
 
-def names_of(db: Session, emails) -> dict[str, str]:
-    names = defaultdict(str)
-    names.update(dict(tuple(row) for row in db.query(models.User.email, models.User.name).filter(models.User.email.in_(list(emails)))))
-    return names
-
-
 @router.get("/assignments/{assignment_id}/progress")
 def assignment_progress(assignment_id: int, user: auth.CurrentUser, db: auth.Db):
     """For the lecturer only: the numbers, and who has not submitted yet."""
     assignment = assignment_for_lecturer(db, assignment_id, user)
     progress = Progress(assignment, course_members(db, assignment.course_id))
-    names = names_of(db, progress.missing)
-    return {**progress.numbers(), "missing": sorted(({"email": email, "name": names[email]} for email in progress.missing),
+    names = names_in(db, assignment.course_id, progress.missing)
+    return {**progress.numbers(), "missing": sorted(({"email": email, "name": names.get(email, "")} for email in progress.missing),
                                                     key=lambda row: (row["name"] or row["email"]).lower())}
 
 
@@ -117,10 +110,10 @@ def grades_report(assignment_id: int, user: auth.CurrentUser, db: auth.Db,
     assignment = assignment_for_lecturer(db, assignment_id, user)
     progress = Progress(assignment, course_members(db, assignment.course_id))
     emails = [*progress.members, *(email for email in progress.by_email if email not in progress.members)]
-    names, rows = names_of(db, emails), []
+    names, rows = names_in(db, assignment.course_id, emails), []
     for email in emails:
         row = progress.by_email.get(email)
-        cells = [safe_cell(names[email]), safe_cell(email), state_of(row)]
+        cells = [safe_cell(names.get(email, "")), safe_cell(email), state_of(row)]
         if row:
             sent, grade = f"{row.submitted_at + timedelta(minutes=utc_offset):%Y-%m-%d %H:%M}", row.grade_that_counts
             late = "" if row.imported else "Yes" if is_late(row.submitted_at, row.due, utc_offset) else "No"  # unknown for work that the lecturer brought

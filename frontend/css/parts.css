@@ -20,6 +20,12 @@
 .is-skipped > .checkin-return { display: inline-flex !important; }
 .is-skipped > .checkin-return.hidden { display: none !important; }
 .checkin-later { justify-self: center; }
+.course-trial:not(.hidden) { margin: 8px 0 0; padding: 9px 14px; border-radius: 10px; background: var(--p-wait); color: var(--p-wait-ink); font-size: 15px; }
+.is-trial :is(.course-code-copy, .course-link, .tells-students, .course-guide) { display: none; }
+.chip.trial-chip { align-self: flex-start; background: var(--p-wait); color: var(--p-wait-ink); padding: 2px 11px; border-radius: 8px; }
+.ask-tick:not(.hidden) { display: flex; gap: 10px; align-items: flex-start; margin-top: 14px; cursor: pointer; }
+.ask-tick input { flex: none; width: 20px; height: 20px; margin: 2px 0 0; }
+.ask-tick small { display: block; margin-top: 2px; font-size: 14px; font-weight: 400; line-height: 1.45; }
 .roster-waiting { padding: 3px 11px; border-radius: 8px; background: var(--p-wait); color: var(--p-wait-ink); font-size: 14px; font-weight: 600; }
 .sc-poll-comments > summary { min-height: 44px; padding: 10px 0; font-weight: 600; cursor: pointer; }
 

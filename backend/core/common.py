@@ -105,8 +105,28 @@ def is_lecturer(db: Session, lecture: models.Session, user: models.User) -> bool
     return find_course(db, lecture.course_id).lecturer_email == user.email
 
 
+def course_people(db: Session, course_id: str) -> dict[str, str]:
+    """email -> name of every student on the list of the course. The name is empty when nobody gave one."""
+    if db.get(models.TrialCourse, course_id):
+        rows = (db.query(models.TrialStudent.email, models.TrialStudent.name, models.User.name)
+                .outerjoin(models.User, models.User.email == models.TrialStudent.email)
+                .filter(models.TrialStudent.course_id == course_id).order_by(models.TrialStudent.email))
+        return {email: here or account or "" for email, here, account in rows}
+    rows = (db.query(models.StudentCourse.student_email, models.User.name)
+            .outerjoin(models.User, models.User.email == models.StudentCourse.student_email)
+            .filter(models.StudentCourse.course_id == course_id))
+    return {email: name or "" for email, name in rows}
+
+
 def course_members(db: Session, course_id: str) -> list[str]:
-    return [email for (email,) in db.query(models.StudentCourse.student_email).filter_by(course_id=course_id)]
+    return list(course_people(db, course_id))
+
+
+def names_in(db: Session, course_id: str, emails) -> dict[str, str]:
+    """Names of these people, also of those who left the course. Somebody without a name is not in the answer."""
+    names = {email: name for email, name in db.query(models.User.email, models.User.name).filter(models.User.email.in_(list(emails)))}
+    here = course_people(db, course_id)
+    return names | {email: here[email] for email in emails if here.get(email)}
 
 
 def shorten(text: str, limit: int = 150) -> str:
@@ -119,7 +139,9 @@ def shorten(text: str, limit: int = 150) -> str:
 
 def notify(db: Session, recipients, course_id: str, kind: str, title: str, message: str,
            target_type: str = "course", target_id: int | None = None, except_email: str | None = None):
-    """Adds notifications to the open transaction; the caller commits."""
+    """Adds notifications to the open transaction; the caller commits. In a trial course only the lecturer gets any."""
+    if db.get(models.TrialCourse, course_id):
+        recipients = {find_course(db, course_id).lecturer_email} & set(recipients)
     for email in set(recipients) - {None, "", except_email}:
         db.add(models.Notification(recipient_email=email, course_id=course_id, kind=kind, title=title[:250],
                                    message=message[:1500], target_type=target_type, target_id=target_id))

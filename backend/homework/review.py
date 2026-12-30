@@ -18,7 +18,7 @@ from sqlalchemy.orm import Session
 
 from backend.accounts import sandbox
 from backend.core import models
-from backend.core.common import begin_write, find_course, notify
+from backend.core.common import begin_write, course_people, find_course, names_in, notify
 from backend.core.database import SessionLocal
 from backend.services import ai, pictures, uploads
 
@@ -33,9 +33,16 @@ _review_slots = threading.Semaphore(4)  # a whole class submitting at once must 
 
 
 def names_by_email(db: Session, submissions) -> dict[str, str]:
-    emails = [s.student_email for s in submissions]
-    rows = db.query(models.User.email, models.User.name).filter(models.User.email.in_(emails))
-    return {email: name for email, name in rows}
+    """submissions: of one assignment."""
+    return names_in(db, submissions[0].assignment.course_id, [s.student_email for s in submissions]) if submissions else {}
+
+
+def names_to_hide(db: Session, submission: models.Submission) -> list[str]:
+    """The student, and everybody of the course with a full name: a work of two names the partner too. One word alone may be
+    a word of the code, so it is hidden only when it is the name of this student."""
+    own = names_by_email(db, [submission])
+    others = course_people(db, submission.assignment.course_id).values()
+    return list(dict.fromkeys([*own.values(), *(name for name in others if len(name.split()) > 1)]))
 
 
 def redact(text: str, names) -> str:
@@ -206,7 +213,7 @@ def review_once(submission_id: int, version: str, more_tries: bool, notify_ready
         grade_before, assignment = submission.llm_grade, submission.assignment
         instructions, rubric, brief = instructions_of(assignment), assignment.rubric, assignment.reference_path
         # Names and emails stay here: Gemini receives the redacted work only.
-        saved, names = submission.extracted_text, list(names_by_email(db, [submission]).values())
+        saved, names = submission.extracted_text, names_to_hide(db, submission)
     if status == "pending":
         answer = redact(whole_text(version, saved), names)
         try:

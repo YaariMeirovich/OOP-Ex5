@@ -24,6 +24,7 @@ class Course(Base):
     practice_questions = children("PracticeQuestion", "course")
     tutor_messages = children("TutorMessage", "course")
     page = relationship("CoursePage", back_populates="course", uselist=False, cascade="all, delete-orphan")
+    trial = relationship("TrialCourse", back_populates="course", uselist=False, cascade="all, delete-orphan")
 
 
 class StudentCourse(Base):
@@ -34,6 +35,27 @@ class StudentCourse(Base):
     course_id = Column(String(40), ForeignKey("courses.course_id"), nullable=False, index=True)
 
     course = relationship("Course", back_populates="students")
+
+
+class TrialCourse(Base):
+    """A course that only its lecturer can see, to try the tools on real work. It is chosen when the course is created, for good.
+
+    Its students are TrialStudent rows and never StudentCourse rows, so nothing here can open the course to anybody."""
+    __tablename__ = "trial_courses"
+    course_id = Column(String(40), ForeignKey("courses.course_id"), primary_key=True)
+
+    course = relationship("Course", back_populates="trial")
+    students = children("TrialStudent", "trial")
+
+
+class TrialStudent(Base):
+    """Somebody on the list of a trial course. The person may have no account, so the name is kept here."""
+    __tablename__ = "trial_students"
+    course_id = Column(String(40), ForeignKey("trial_courses.course_id"), primary_key=True)
+    email = Column(String(254), primary_key=True)
+    name = Column(String(100), nullable=False, default="")
+
+    trial = relationship("TrialCourse", back_populates="students")
 
 
 class JoinRequest(Base):

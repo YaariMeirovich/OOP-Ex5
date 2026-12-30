@@ -28,6 +28,7 @@ async function openCourseView(courseId, title, description = '') {
   byId('course-view-section').classList.remove('hidden');
   byId('assignment-studio').classList.add('hidden');
   showCourseDetails(title || currentCourseTitle || '', description);
+  showTrial(sideCourses.some(course => course.course_id === courseId && course.trial));
   byId('course-code-value').textContent = courseId;
   const isLecturer = currentUser.role === 'lecturer';
   byId('course-view-section').dataset.role = currentUser.role;
@@ -73,6 +74,14 @@ function showCourseDetails(title, description) {
   byId('course-description-text').classList.toggle('hidden', !currentCourseDescription);
 }
 
+// A course that only the lecturer sees: nothing on the page invites students or says that they are told.
+let trialCourse = false;
+function showTrial(trial) {
+  trialCourse = Boolean(trial);
+  byId('course-trial').classList.toggle('hidden', !trialCourse);
+  byId('course-view-section').classList.toggle('is-trial', trialCourse);
+}
+
 async function copyCurrentCourseId(button = document.querySelector('.course-code-copy')) {
   if (!currentCourseId) return;
   try {
@@ -98,7 +107,7 @@ async function loadCourseStudents() {
     if (container.dataset.signature === signature) return;
     container.dataset.signature = signature;
     container.replaceChildren();
-    if (!students.length) { container.innerHTML = '<div class="course-empty">No students yet. Invite them with the link, or add them by email.</div>'; return; }
+    if (!students.length) { container.innerHTML = `<div class="course-empty">${trialCourse ? 'No students yet. Paste the list with “Add by email”.' : 'No students yet. Invite them with the link, or add them by email.'}</div>`; return; }
     students.forEach(student => {
       const row = document.createElement('div');
       row.className = 'roster-row';
@@ -179,17 +188,29 @@ const NOT_ADDED = {
   not_listed: 'the administrator has to add this person first',
   other_institution: 'this person belongs to another institution'
 };
+// The names beside the emails, for a trial course: "Noa Levi <noa@...>", or a line that was copied from Excel. Numbers (an ID, a
+// phone, a group) are left out, and so is a line with two emails, because nobody knows whose name it is.
+function namesBeside(text) {
+  const names = {};
+  text.split('\n').forEach(line => {
+    const emails = line.match(EMAILS) || [];
+    const name = line.replace(EMAILS, ' ').split(/[\s,;<>()"]+/).filter(word => /\p{L}/u.test(word) && !/\d/.test(word) && !word.includes('/')).join(' ');
+    if (emails.length === 1 && name) names[emails[0].toLowerCase()] = name.slice(0, 100);
+  });
+  return names;
+}
 function addStudents() {
-  const courseId = currentCourseId;
-  ask({title: 'Add students by email', label: 'Paste one email or many', submit: 'Add students', many: true,
-    note: 'Whoever has no account yet joins the course by signing in with this email. No message is sent.',
+  const courseId = currentCourseId, trial = trialCourse;
+  ask({title: 'Add students by email', label: trial ? 'Paste names and emails, a line for each student' : 'Paste one email or many', submit: 'Add students', many: true,
+    note: trial ? 'You can copy the lines from Excel. Nobody is told, and nobody can open this course.'
+      : 'Whoever has no account yet joins the course by signing in with this email. No message is sent.',
     choices: currentUser.public ? [1, 2, 3, 4, 5].map(n => [`Test Learner ${n}`, `learner${n}@${currentUser.email.split('@')[1]}`]) : [],
     save: async text => {
       const emails = [...new Set((text.match(EMAILS) || []).map(email => email.toLowerCase()))];
       if (!emails.length) throw new Error('No email address was found in this text.');
       if (emails.length > 200) throw new Error('Up to 200 emails at a time.');
       const wrong = notEmails(text).map(email => ({email, reason: 'not_an_email'}));
-      const {added, already, waiting, refused: byServer} = await api(`/api/courses/${encodeURIComponent(courseId)}/students`, {method: 'POST', json: {emails}});
+      const {added, already, waiting, refused: byServer} = await api(`/api/courses/${encodeURIComponent(courseId)}/students`, {method: 'POST', json: trial ? {emails, names: namesBeside(text)} : {emails}});
       await Promise.all([loadCourseStudents(), loadJoinRequests()]);
       const done = added.length + waiting.length, refused = [...wrong, ...byServer];
       if (refused.length) {  // the window stays open, with only the emails that need a correction
@@ -281,6 +302,7 @@ function renderCoursesList(courses) {
       </div>
       <button type="button" class="course-title" data-no-translate dir="auto"></button>
       <div class="course-card-footer"><span>Open course</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></div>`;
+    if (course.trial) card.querySelector('.course-title').after(makeNode('span', 'chip trial-chip', 'Trial course'));
     card.dataset.courseId = course.course_id || '';
     card.querySelector('.course-title').textContent = course.title || 'Untitled course';
     if (course.live) {
@@ -318,8 +340,9 @@ function renderCoursesList(courses) {
 }
 
 function createCourse() {
-  ask({title: 'New course', label: 'Course name', submit: 'Create course', maxLength: 100, save: async title => {
-    const course = await api('/api/courses', {method: 'POST', json: {title}});
+  ask({title: 'New course', label: 'Course name', submit: 'Create course', maxLength: 100,
+    tick: ['Trial course', 'Only you see it. Students get no email, no notification and no grade. This cannot be changed later.'], save: async (title, trial) => {
+    const course = await api('/api/courses', {method: 'POST', json: {title, trial}});
     await loadCourses();
     if (course.course_id) openCourseView(course.course_id, title);
   }});

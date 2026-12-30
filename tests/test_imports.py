@@ -403,7 +403,8 @@ def test_a_large_repository_is_read_to_its_end(lecturer, homework, github, gemin
     gemini.run()
     kept, sent = db.query(models.Submission).one().extracted_text, gemini.prompts[0][0]["text"]
     assert len(kept) == uploads.MAX_TEXT and "the_last_function" not in kept and "the_last_function" in sent
-    assert sent.index("README.md") < sent.index("a.py") < sent.index("z.py") < sent.index("data.json") and "package-lock" not in sent
+    places = [sent.index(f"### project-abc123/{name}") for name in ("README.md", "a.py", "z.py", "data.json")]
+    assert places == sorted(places) and "{}{}" not in sent and "package-lock.json (NOT INCLUDED)" in sent
 
 
 def assess(criteria, answer="def push(self, x):\n    self.items.append(x)", score=10):
@@ -427,3 +428,16 @@ def test_without_text_nothing_is_said_about_the_quotes():
 @pytest.mark.parametrize("points, total", [([(40, 60), (30, 40)], 70), ([(5, 10)], 10), ([(40, 60), (None, 40)], 10), ([(70, 60), (30, 40)], 10), ([], 10)])
 def test_the_server_adds_up_a_full_breakdown(points, total):
     assert assess([{"name": "c", "score": score, "max_score": most} for score, most in points])["score"] == total
+
+
+def test_the_reviewer_knows_which_files_it_does_not_get(lecturer, homework, github, now, monkeypatch):
+    """Gemini once gave full points for a pyproject.toml that nobody had sent to it."""
+    asked = []
+    monkeypatch.setattr(ai, "ready", lambda: True)
+    monkeypatch.setattr(ai, "generate", lambda parts, **options: asked.append(parts[0]["text"]) or json.dumps({"score": 80, "review": "Good"}))
+    github.sites["noa/stack"] = repository(**{"main.py": "x = 1\n", "pyproject.toml": "[project]\nname = 'stack'\n", "app.jar": "binary",
+                                              "node_modules/a.js": "tool"})
+    send(lecturer, homework, excel([[NOA, "github.com/noa/stack"]]))
+    text = asked[0]
+    assert "name = 'stack'" in text and "project-abc123/app.jar (NOT INCLUDED)" in text and "node_modules" not in text
+    assert "project-abc123/main.py\n" in text and "main.py (NOT INCLUDED)" not in text and "pyproject.toml (NOT INCLUDED)" not in text

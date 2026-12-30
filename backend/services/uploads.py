@@ -18,7 +18,9 @@ from backend.services import pictures
 
 ROOT = DATA_DIR / "uploads"
 TEXT_FILES = {".txt", ".md", ".py", ".java", ".js", ".ts", ".jsx", ".tsx", ".html", ".css", ".json", ".csv",
-              ".cpp", ".c", ".h", ".hpp", ".cs", ".sql", ".xml", ".ipynb"}
+              ".cpp", ".c", ".h", ".hpp", ".cs", ".sql", ".xml", ".ipynb",
+              ".toml", ".ini", ".cfg", ".yml", ".yaml", ".properties", ".gradle", ".kts", ".kt", ".go", ".rs", ".rb", ".php", ".swift", ".scala",
+              ".sh", ".bat", ".ps1", ".cc", ".cxx", ".hh", ".fxml", ".rst", ".vue", ".scss"}
 PICTURES = pictures.FILE_ENDINGS  # a photo of the notebook, or a screenshot
 VIEW_TYPES = {".pdf": "application/pdf", ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp",
               **dict.fromkeys(TEXT_FILES, "text/plain; charset=utf-8")}  # what a browser shows by itself. Code is shown, never run
@@ -185,6 +187,18 @@ def pictures_in(stored: str | None, limit: int = 8) -> list[bytes]:
             return [archive.read(entry) for entry in entries[:limit]]
     except (OSError, ValueError, RuntimeError, NotImplementedError, zipfile.BadZipFile):
         return []  # damaged, or locked with a password
+
+
+def files_in(stored: str | None) -> list[str]:
+    """The names of all the files of a submission that is a ZIP, without the folders that tools fill."""
+    path = path_of(stored)
+    if not path or path.suffix.lower() != ".zip":
+        return []
+    try:
+        with zipfile.ZipFile(path) as archive:
+            return [entry.filename for entry in archive.infolist() if not entry.is_dir() and not SKIPPED_FOLDERS & set(Path(entry.filename).parts)]
+    except (OSError, ValueError, zipfile.BadZipFile):
+        return []
 
 
 # ---- Text extraction ----

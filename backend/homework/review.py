@@ -26,6 +26,7 @@ log = logging.getLogger("smartclass.review")
 
 MAX_PDF = 15 * 1024 * 1024
 MAX_ANSWER, MAX_BRIEF = 400_000, 60_000  # characters: a whole repository of a course fits
+MAX_NAMES = 400  # of files, in the list that goes before the work
 MAX_QUOTES, MIN_QUOTE = 3, 8  # quotes for one criterion, and characters: a shorter one is found everywhere
 RETRY_DELAYS = (20, 60, 180)  # seconds between automatic retries of a failed AI review
 RETRYING = ". Trying again automatically"
@@ -96,6 +97,17 @@ def whole_text(stored: str, saved: str) -> str:
     return uploads.extract_text(path, MAX_ANSWER)[0] or saved
 
 
+def file_list(stored: str, answer: str) -> str:
+    """Every file of a repository, and which ones the reviewer does not get, so it never guesses what is in them."""
+    names = uploads.files_in(stored)
+    if not names:
+        return ""
+    lines = [name if f"### {name}\n" in answer else f"{name} (picture)" if Path(name).suffix.lower() in uploads.PICTURES
+             else f"{name} (NOT INCLUDED)" for name in names]
+    more = f"\n... and {len(names) - MAX_NAMES} more files" if len(names) > MAX_NAMES else ""
+    return "ALL FILES OF THE WORK:\n" + "\n".join(lines[:MAX_NAMES]) + more + "\n\n"
+
+
 def plain(text: str) -> str:
     return re.sub(r"\s+", "", text).lower()
 
@@ -159,7 +171,7 @@ def first_status(submission: models.Submission) -> tuple[str, str | None]:
     return "pending", None
 
 
-def ask_for_review(instructions: str, rubric: str, answer: str, brief_pdf, files: list[dict]) -> dict:
+def ask_for_review(instructions: str, rubric: str, answer: str, brief_pdf, files: list[dict], names: str = "") -> dict:
     boundary = f"STUDENT-{secrets.token_hex(8)}"  # unknown to the student, so it cannot be closed from inside
     prompt = (
         "You are a careful university assignment reviewer.\n"
@@ -173,6 +185,8 @@ def ask_for_review(instructions: str, rubric: str, answer: str, brief_pdf, files
         "Work in this order. First list for yourself every requirement of the assignment. Then read the whole work, all its files. "
         "Then look for each requirement in the work, and only then give the points. Before you write that something is missing, "
         "look for it again in all the files, also under another name. Do not take points for something that the assignment did not ask for. "
+        "The work may start with a list of all its files. A file marked NOT INCLUDED exists, but you cannot see what is in it: never "
+        "describe or praise its content, and when points depend on it, say in notes that the lecturer has to open it.\n"
         "You did not run the code, so never say that it runs or fails: say what you see in it.\n"
         "Return valid JSON with keys: score (integer 0..100), review (detailed, actionable feedback, written in the "
         "language of the assignment material), criteria (array of {name, score, max_score, notes, evidence}), strengths "
@@ -183,7 +197,7 @@ def ask_for_review(instructions: str, rubric: str, answer: str, brief_pdf, files
         "Do not infer plagiarism or student identity. State uncertainty when relevant.\n\n"
         f"ASSIGNMENT MATERIAL (text):\n{instructions[:MAX_BRIEF]}\n\n"
         f"LECTURER RUBRIC (optional):\n{rubric[:5000] or '(none, use the format in the assignment material)'}\n\n"
-        f"{boundary}\n{answer[:MAX_ANSWER] or '(see attached submission file)'}\n{boundary}")
+        f"{boundary}\n{names}{answer[:MAX_ANSWER] or '(see attached submission file)'}\n{boundary}")
     parts = [{"text": prompt}]
     if brief_pdf:
         parts += [{"text": "ATTACHED ASSIGNMENT FILE FROM THE LECTURER:"}, brief_pdf]
@@ -215,10 +229,11 @@ def review_once(submission_id: int, version: str, more_tries: bool, notify_ready
         # Names and emails stay here: Gemini receives the redacted work only.
         saved, names = submission.extracted_text, names_to_hide(db, submission)
     if status == "pending":
-        answer = redact(whole_text(version, saved), names)
+        work = whole_text(version, saved)
+        answer, listed = redact(work, names), redact(file_list(version, work[:MAX_ANSWER]), names)
         try:
             assessment = ask_for_review(instructions, rubric, answer, pdf_part(brief),
-                                        answer_files(version, bool(answer.strip())))
+                                        answer_files(version, bool(answer.strip())), listed)
             status = "reviewed"
         except ai.GeminiError as exc:
             status, error = "review_failed", str(exc)

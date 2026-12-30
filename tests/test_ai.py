@@ -172,6 +172,11 @@ def test_an_answer_that_was_cut_says_so(google):
     assert finish == {"cut": False, "model": ai.DEFAULT_MODEL}
 
 
+def test_a_model_that_is_used_up_for_today_is_not_asked_again(google):
+    google.replies = [failure(429, "Generate content requests per day limit exceeded on Free Tier"), answer("ok")]
+    assert ai.generate([]) == "ok" and models_called(google) == [ai.DEFAULT_MODEL, ai.DEFAULT_FALLBACK_MODEL]
+
+
 def test_the_backup_model_says_why_it_answered(google):
     google.replies, finish = [failure(429), failure(429), answer("ok")], {}
     ai.generate([], finish=finish)

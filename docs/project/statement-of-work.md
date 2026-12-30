@@ -54,7 +54,7 @@ The dates are of the commits, all in December 2026.
 | 9 | SmartScan | 28–29 | ✓ Not tried on a real phone or in a real class |
 | 10 | Grades that wait for the due date, updates by email | 29 | ✓ |
 | 11 | A last review of the whole site and the documents | 30 | ✓ |
-| 12 | After a talk with our lecturer: one photo, import from Excel, checked summaries and reviews | 30 | ✓ Not tried with the real Gemini |
+| 12 | After a talk with our lecturer: one photo, import from Excel, checked summaries and reviews | 30 | ✓ [Measured](testing-strategy.md#accuracy-of-the-review-and-the-summary) with our own examples |
 | 13 | A trial with real phones and a projector | | Not done yet |
 | 14 | Demo in class and conclusions | | After the presentation |
 

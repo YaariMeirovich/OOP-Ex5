@@ -76,13 +76,14 @@ These are the 23 most instructive ones. The others are in the tests. "Simulated 
 ## Results
 | Check | Last result |
 |---|---|
-| Unit and API tests | **900 of 900 passed** on 30 December 2026 (Linux, Python 3.13) |
+| Unit and API tests | **922 of 922 passed** on 30 December 2026 (Linux, Python 3.13) |
 | Browser tests | 410 tests. 405 passed in the light look on 30 December 2026 (Linux, Python 3.13). After the rule for two works was added, only the homework tests were run again, with 2 new ones, and they passed. In the future and classic looks only the screens that changed that day were run again (guided photo, import, quotes, summary), and they passed. After the trial course was added, 255 tests ran again in the light look and passed, all but the guided photo. GitHub runs all of them in the three looks on every push |
 | Load test, 100 students | **Pass**, nothing lost ([times](#load-test)) |
 | Public site | On 25 December we uploaded slides, a syllabus and homework with test accounts, handed in a file and deleted it all |
 | Real Gemini | [One small trial](#one-trial-with-the-real-gemini) on 25 December |
 | Import from GitHub | On 30 December one public repository was really downloaded and became a submission |
-| The new photo count, transcript, summary check and review with the real Gemini | **Not done yet** |
+| Homework review, transcript and summary with the real Gemini | [Measured](#accuracy-of-the-review-and-the-summary) on 30 December with work that we wrote. The new summary was not tried yet |
+| The new photo count with the real Gemini | **Not done yet** |
 | Real phones on the class network | **Not done yet** |
 | Guided photo with a real phone or class | **Not done yet** |
 | Admin portal with a real code on the live site | **Not done yet** |
@@ -130,8 +131,26 @@ On 24 December it also passed on Windows with 16 processors, with faster check-i
 - **Not tested:** real email and Zoom, Safari and Firefox, a screen reader, and a real class. So we have no evidence about learning.
 - **The permission tests find missing checks,** not every possible security problem.
 
+## Accuracy of the review and the summary
+On 30 December 2026, on the live site, with test accounts and with work and recordings that we wrote ourselves, so we knew every mistake in them. "Before" is one review of the whole work. "Now" is two reviews beside an independent solution (FR-142). Each number is the grade of the AI.
+
+| Work | What we expect | Before | Now: shown / the other |
+|---|---:|---:|---:|
+| Correct program | 100 | 100, 100, 100 | 100 / 100 |
+| Program with 6 planted faults | about 61 | 66, 71 | 66 / 69 |
+| Correct mathematics | 100 | 100, 100, 100 | 100 / 100 |
+| Mathematics with small mistakes | about 68 | 88, 88, 90 | 66 / 72 |
+| Mathematics with wrong answers | about 35 | 80, 84, 84 | 58 / 61 |
+| Mathematics, answers without the way | about 40 | 84, 40, 40 | 32 / 80, with a warning |
+| Large program with 4 functions that give wrong results | about 60 | 100, 100, 100 | **100 / 100** |
+
+- **The review does not find a function that looks right and gives a wrong result.** That is why the lecturer is told that the code was not run.
+- **All the numbers of "Now" come from the backup model.** The key was on the free plan of Google, which gave the main model 20 requests a day. We did not measure the main model alone, and before that day we did not know which one answered.
+- The work is ours and there is little of it. This is not a measurement of a real class.
+- **Summary, before FR-143:** the facts of two short recordings were right, but a Hebrew lecture got an English summary, headings held our instructions and some details were missing. A recording of 67 minutes got a full transcript and no summary, because of the limit for a minute. The voices were made by a computer.
+
 ## One trial with the real Gemini
-This was before the changes of 30 December. The questions about counting, summaries and homework are different now and were not tried yet.
+This was before the changes of 30 December. The questions about counting, summaries and homework are different now.
 
 On 25 December 2026, on the live site, with test accounts and material that we entered ourselves.
 
@@ -145,4 +164,4 @@ On 25 December 2026, on the live site, with test accounts and material that we e
 
 On 28 December we also tried the practice chat on the live site (5 answers, 1 to 6 seconds each), 3 new questions (28 seconds) and 2 hints (6 and 8 seconds).
 
-This shows that the connection works. It is not a measure of accuracy: the photos were not of our classroom, and each room had one angle. Notebook photos, homework review and video summary were not tried with the real service.
+This shows that the connection works. It is not a measure of accuracy: the photos were not of our classroom, and each room had one angle. Notebook photos were not tried with the real service.

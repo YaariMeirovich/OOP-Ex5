@@ -148,8 +148,8 @@ def generate(parts: list, json_mode: bool = False, timeout: float = 90, config: 
                 return _call_without_refused(name, body, (index and backup_timeout) or timeout, finish)
             except GeminiError as exc:
                 last_error = exc
-                if exc.status == 404:
-                    break  # model unavailable: go straight to the fallback model
+                if exc.status == 404 or (exc.status == 429 and "per day" in str(exc)):
+                    break  # not available, or nothing is left of it today: go straight to the fallback model
                 if exc.status not in RETRYABLE_STATUS:
                     raise
                 if attempt + 1 < tries:

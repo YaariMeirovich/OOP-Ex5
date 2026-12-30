@@ -39,7 +39,7 @@ The main additions and the limit of each one. The [SRS](../project/srs.md) lists
 | Feature | Ex2 | Now | Limit |
 |---|---|---|---|
 | Not understood | – | The marked slides with the percentage of the class, the hardest first. With a Gemini key, also topics | The real Gemini was tried once |
-| Summary of a recording | One question to the AI | A transcript, a summary, and a check of the summary against the transcript and the slides | Takes longer and costs more. Not tried with the real Gemini |
+| Summary of a recording | One question to the AI | A transcript, a summary, and a check of the summary against the transcript and the slides | Takes longer and costs more. [Measured](../project/testing-strategy.md#accuracy-of-the-review-and-the-summary) with our own examples |
 | Practice | – | Questions from the slides and assignments, with hints, for students only | Needs a key for new questions. AI questions can be wrong |
 | Chat with the AI | – | Answers from the slides and assignments of the course | Needs a key. Answers can be wrong |
 | Course page | – | Made from the syllabus, then edited and published by the lecturer | Without a key, simple rules arrange the text |
@@ -48,7 +48,7 @@ The main additions and the limit of each one. The [SRS](../project/srs.md) lists
 | Feature | Ex2 | Now | Limit |
 |---|---|---|---|
 | Import | – | An Excel file with links to GitHub repositories | Only public repositories |
-| AI review | The first 32,000 characters | The whole work, with quotes that our server looks for in it | Not tried with the real Gemini |
+| AI review | The first 32,000 characters | The whole work twice, beside an independent solution, with quotes that our server looks for in it | [Measured](../project/testing-strategy.md#accuracy-of-the-review-and-the-summary) with our own examples. Code is not run |
 | Overview | Only the submissions | Who submitted, who did not, what waits for a grade, and the grades in Excel | |
 | Privacy | Text sent to the AI as written | Student names and emails are removed first | Not possible inside scanned pages and photos |
 | Approval | A changed version could be approved | Refused if the version changed | |

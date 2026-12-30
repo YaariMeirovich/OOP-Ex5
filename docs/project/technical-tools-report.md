@@ -94,7 +94,7 @@ We wrote this comparison at the end of the project, to explain the choices. **We
 | Tool | State |
 |---|---|
 | Sending email | Simulated in tests |
-| Gemini | Simulated in tests, and [one small trial](testing-strategy.md#one-trial-with-the-real-gemini). Notebook photos, homework review and video were not tried in this project |
+| Gemini | Simulated in tests, and [one small trial](testing-strategy.md#one-trial-with-the-real-gemini). The review and the summary were [measured](testing-strategy.md#accuracy-of-the-review-and-the-summary) with our own examples. Notebook photos were not tried in this project |
 | Zoom API and webhook | Simulated in tests |
 | PPTX conversion | One real PPTX was converted on Linux with LibreOffice. Not tried in the Docker image |
 | Docker image | Built, started and restarted on GitHub (24 December). Not built on our own computers |

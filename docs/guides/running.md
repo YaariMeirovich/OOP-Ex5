@@ -63,7 +63,7 @@ Without its key or program, each service is off and the app says so. It never sh
 | Service | What it needs | Tested for real? |
 |---|---|---|
 | Email codes and updates | One mail service, HTTPS and no `DEMO` | **No.** Tests replace the mail services |
-| Gemini | `GEMINI_API_KEY` | **[One small trial](../project/testing-strategy.md#one-trial-with-the-real-gemini):** syllabus, practice and topics. Photo estimate as it is now, notebook photos, homework review, transcript and summary: **not in this project** |
+| Gemini | `GEMINI_API_KEY` | **[One small trial](../project/testing-strategy.md#one-trial-with-the-real-gemini):** syllabus, practice and topics. Homework review and summary: [measured](../project/testing-strategy.md#accuracy-of-the-review-and-the-summary) with our own examples. Photo estimate as it is now and notebook photos: **not in this project**. The free plan of Google allows few requests a day, so the weaker backup model often answers |
 | Guided photo | `GEMINI_API_KEY` of a [paid project](../smartscan/how-it-works.md#what-happens-at-google), and HTTPS on a phone | **No.** Tests use a drawn classroom |
 | Import from GitHub | Nothing. The repositories must be public | **One real repository** |
 | Zoom | `ZOOM_*` and a public HTTPS address | **No.** Tests use a simulated Zoom |

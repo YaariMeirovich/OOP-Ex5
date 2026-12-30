@@ -237,25 +237,29 @@ def ask_for_review(instructions: str, rubric: str, answer: str, brief_pdf, files
             "instead": finish.get("instead")}
 
 
-def two_reviews(key: tuple, instructions: str, rubric: str, answer: str, brief_pdf, files: list[dict], names: str, may_ask) -> dict:
+def two_reviews(key: tuple, instructions: str, rubric: str, answer: str, brief_pdf, files: list[dict], names: str, may_ask, waits: tuple) -> dict:
     """Solve the assignment without the work, then review the work twice. may_ask() counts a call and says if one more is allowed.
-    One review is enough to go on: when the second one does not come, the lecturer is told."""
-    solution = second_opinion.solution_of(key, material(instructions, rubric), lecturer_file(brief_pdf), may_ask)
+    One review is enough to go on: when the second one does not come, the lecturer is told.
+    waits: how long each question may wait for Google. Nobody looks at the page while a class is reviewed in the background."""
+    def patiently(ask, waits=waits):
+        return ai.patiently(lambda _: ask(), time.sleep, waits)
+
+    solution = patiently(lambda: second_opinion.solution_of(key, material(instructions, rubric), lecturer_file(brief_pdf), may_ask))
 
     def once():
         return ask_for_review(instructions, rubric, answer, brief_pdf, files, names, solution)
 
     may_ask()
-    first, second = once(), None
+    first, second = patiently(once), None
     if may_ask():
         try:
-            second = ai.patiently(lambda _: once(), time.sleep, ai.WAITS[:1])
+            second = patiently(once, waits or ai.WAITS[:1])
         except (ai.GeminiError, ValueError, TypeError) as error:
             log.warning("No second review: %s", error)
     return {**second_opinion.combine(first, second), "solution": solution[:MAX_SOLUTION]}
 
 
-def review_once(submission_id: int, version: str, more_tries: bool, notify_ready: bool = False) -> str | None:
+def review_once(submission_id: int, version: str, more_tries: bool, notify_ready: bool = False, waits: tuple = ()) -> str | None:
     """Review one uploaded version. Returns the AI status, "retry", or None if the result is no longer wanted.
 
     version is the stored file name, which is new for every upload. The database is closed while Gemini
@@ -282,7 +286,7 @@ def review_once(submission_id: int, version: str, more_tries: bool, notify_ready
         try:
             assessment = two_reviews((instructions, rubric, brief), instructions, rubric, answer, pdf_part(brief),
                                      answer_files(version, bool(answer.strip())), listed,
-                                     lambda: sandbox.may_ask_ai(asked_for, count=True))
+                                     lambda: sandbox.may_ask_ai(asked_for, count=True), waits)
             assessment["not_run"] = uploads.has_code(version)
             status = "reviewed"
         except ai.GeminiError as exc:
@@ -318,7 +322,7 @@ def review_in_background(submission_id: int, version: str, delays=(0, *RETRY_DEL
         time.sleep(delay)
         try:
             with _review_slots:
-                result = review_once(submission_id, version, more_tries=number < len(delays), notify_ready=delay > 0)
+                result = review_once(submission_id, version, more_tries=number < len(delays), notify_ready=delay > 0, waits=ai.WAITS)
         except Exception:
             log.exception("AI review of submission %s stopped", submission_id)
             return

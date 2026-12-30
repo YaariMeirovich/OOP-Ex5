@@ -357,7 +357,7 @@ def test_retries_end_and_permanent_errors_are_not_retried(lecturer, student, ass
     submission = submitted(student, assignment)
     gemini.run()
     row = listing(lecturer, assignment)[0]
-    assert len(gemini.prompts) == 4 and row["ai_status"] == "review_failed" and row["ai_error"] == "busy. Re-run the review"
+    assert len(gemini.prompts) == 12 and row["ai_status"] == "review_failed" and row["ai_error"] == "busy. Re-run the review"
     assert mine(student, assignment)["ai_error"] is None  # technical details are for the lecturer
     gemini.reply = ai.GeminiError("bad key", 403)
     assert lecturer.post(f"/api/submissions/{submission}/rerun-review").json()["ai_status"] == "review_failed"
@@ -410,11 +410,11 @@ def test_two_reviews_and_the_stricter_one_is_shown(lecturer, student, assignment
 
 
 def test_a_second_review_that_does_not_come_is_told(lecturer, student, assignment, gemini):
-    gemini.reply = [marked(84), ai.GeminiError("busy", 503), ai.GeminiError("busy", 503)]
+    gemini.reply = [marked(84), *[ai.GeminiError("busy", 503)] * 3]
     submitted(student, assignment)
     gemini.run()
     kept = saved_review(lecturer, assignment)
-    assert len(gemini.prompts) == 3  # it was asked once more after a minute
+    assert len(gemini.prompts) == 4  # it was asked twice more, after a minute and after two
     assert kept["score"] == 84 and kept["second"] is None and "far" not in kept
 
 

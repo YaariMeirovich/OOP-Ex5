@@ -231,15 +231,36 @@ def test_other_work_and_the_one_of_the_lecturer_counts(lecturer, student, homewo
     assert len(files_of(homework) - before) == 2
 
 
-def test_nobody_is_told_about_two_works(lecturer, student, homework, github, now, db):
-    """It is settled behind the scenes: no page and no message mentions it."""
-    hand_in(student, homework, OTHER[0])
+def mine(client, homework):
+    return client.get(f"/api/assignments/{homework}/my-submission").json()
+
+
+@pytest.mark.parametrize("file", [SAME[0], OTHER[0]], ids=["same", "other"])
+def test_a_student_who_was_first_is_told_nothing(lecturer, student, homework, github, now, db, file):
+    """Not after the import, not after handing in again, and not after a newer version of the repository."""
+    hand_in(student, homework, file)
     send(lecturer, homework, excel(LINE))
-    assert hand_in(student, homework, OTHER[1]).json()["message"] == "Submission uploaded and saved"
-    assert rows(lecturer, homework)[0]["message"] == ""
+    assert mine(student, homework)["lecturer_was_first"] is False
+    assert hand_in(student, homework, OTHER[1]).json()["lecturer_was_first"] is False
+    github.sites["noa/stack"] = repository(**{"main.py": "newer = 1"})
+    send(lecturer, homework, excel(LINE))
+    assert rows(lecturer, homework)[0]["message"] == "" and mine(student, homework)["lecturer_was_first"] is False
     assert db.query(models.Notification).filter_by(kind="submission_added").count() == 0
-    seen = [submissions(lecturer, homework)[NOA], student.get(f"/api/assignments/{homework}/my-submission").json()]
-    assert not any("aside" in str(answer) or "work.pdf" in str(answer) for answer in seen)
+    assert db.query(models.Submission).one().imported and uploads.path_of(db.query(models.Submission.stored_path).scalar())
+
+
+@pytest.mark.parametrize("file", [SAME[0], OTHER[0]], ids=["same", "other"])
+def test_a_student_who_comes_after_the_lecturer_is_told(lecturer, student, homework, github, now, db, file):
+    send(lecturer, homework, excel(LINE))
+    assert db.query(models.Notification).filter_by(kind="submission_added", recipient_email=NOA).count() == 1
+    assert mine(student, homework)["lecturer_was_first"] is True
+    assert hand_in(student, homework, file).json()["lecturer_was_first"] is True
+    github.sites["noa/stack"] = repository(**{"main.py": "newer = 1"})
+    send(lecturer, homework, excel(LINE))
+    assert mine(student, homework)["lecturer_was_first"] is True
+    work = submissions(lecturer, homework)[NOA]
+    assert lecturer.post(f"/api/submissions/{work['id']}/grade", json={"grade": 90, "approved": True, "version": work["version"]}).status_code == 200
+    assert mine(student, homework)["lecturer_was_first"] is False  # the grade is out, so a new version counts again
 
 
 @pytest.mark.parametrize("attempt", range(6))

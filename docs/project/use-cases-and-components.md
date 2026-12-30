@@ -261,7 +261,7 @@ Everything is fictional and shared by all visitors. The number of courses, files
 2. The server downloads the repositories in the background. The page shows the state of every line.
 3. Every repository becomes a submission, with an AI review like any other. The lecturer approves the grades as in UC-6.
 
-**Other cases:** two students in one line → each gets the submission. A private repository, a wrong link or an unknown student → the line says so, and the others go on. The student handed in too → the same content changes nothing, and with other content the work of the lecturer counts and the other one is kept aside. Importing the same file again → the newest version, until there is a grade.
+**Other cases:** two students in one line → each gets the submission. A private repository, a wrong link or an unknown student → the line says so, and the others go on. The student handed in too → the same content changes nothing, and with other content the work of the lecturer counts and the other one is kept aside. The student is told only if the lecturer was first. Importing the same file again → the newest version, until there is a grade.
 
 ## 4. Main software components
 

@@ -195,6 +195,8 @@ def save(assignment_id: int, email: str, name: str, archive) -> str | None:
             if submission and same_work.same(submission.stored_path, stored):
                 db.commit()
                 return None
+            if submission and not submission.lecturer_was_first:  # also when an earlier import had already replaced the student's work
+                stored = unused = uploads.rename(stored, models.Submission.IMPORTED_SECOND)
             if submission and not submission.imported:
                 old = submission.set_aside(submission.filename, submission.stored_path, submission.submitted_at)
                 submission.put_version(shown_name(name), stored, text, note)  # the file it returns is the one that was kept aside

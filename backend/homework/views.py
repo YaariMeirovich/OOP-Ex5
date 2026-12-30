@@ -52,7 +52,7 @@ def student_view(submission: models.Submission) -> dict:
     unreadable = submission.ai_status == "pending_content"
     review = without_score(submission.llm_review) if approved else None
     return {"submitted": True, "id": submission.id, "file_url": submission.filename,
-            "can_view": uploads.can_view(submission.stored_path),
+            "can_view": uploads.can_view(submission.stored_path), "lecturer_was_first": submission.lecturer_was_first,
             "llm_grade": submission.llm_grade if approved else None,
             "llm_review": review, "feedback": submission.feedback if approved else None,
             "final_grade_approved": approved,

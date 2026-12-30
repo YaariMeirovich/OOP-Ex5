@@ -112,6 +112,29 @@ def test_the_points_show_the_words_they_stand_on(homework, people, server):
     assert student.locator(".evidence-missing").count() == 0  # a doubt about the AI is for the lecturer
 
 
+@pytest.mark.parametrize("prefix, told", [("import", True), ("import-second", False)])
+def test_the_student_is_told_only_when_the_lecturer_was_first(homework, people, server, prefix, told):
+    """The import is written into the database, because GitHub is not asked here."""
+    page, number = homework()
+    student = people("student@example.com", hebrew=True)
+    assert student.request.post(f"{server.url}/api/assignments/{number}/submissions", multipart={
+        "files": {"name": "a.py", "mimeType": "text/plain", "buffer": b"first = 1"}}).ok
+    with closing(sqlite3.connect(Path(server.data, "demo", "smartclass.db"))) as db:
+        stored, = db.execute("SELECT stored_path FROM submissions").fetchone()
+    folder = Path(server.data, "demo", "uploads")
+    (folder / stored).rename(folder / f"{prefix}-abc.py")
+    change(server, "UPDATE submissions SET stored_path = ?, filename = 'github.com/noa/stack'", f"{prefix}-abc.py")
+    student.evaluate("id => openAssignmentView(id, 'Stacks')", number)
+    student.wait_for_selector(".my-waiting")
+    words = "המרצה כבר הגיש עבורך"
+    assert student.locator(f".lecturer-first:has-text('{words}')").count() == int(told)
+    student.click("#open-submit-popup")
+    student.set_input_files("#student-file-upload", {"name": "b.py", "mimeType": "text/plain", "buffer": b"second = 2"})
+    student.click("#submit-assignment-button")
+    student.wait_for_selector(f"#app-toast:has-text('{words if told else 'הוגש'}')")
+    assert sideways(student) <= 0
+
+
 def test_a_designed_summary_and_the_transcript_for_the_lecturer(people, server, classroom, api):
     page = classroom.lecturer
     api(page, "POST", f"/api/sessions/{classroom.id}/summary", {"text": SUMMARY})

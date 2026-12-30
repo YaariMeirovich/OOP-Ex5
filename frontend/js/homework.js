@@ -348,6 +348,9 @@ function lecturerWords(version) {
   return version.feedback ? [reviewTitle('Feedback from your lecturer'), el('p', 'my-review-text lecturer-words', version.feedback, true)] : [];
 }
 
+// Only when the lecturer was first. When the student was first, nothing is said (backend/homework/imports.py).
+const LECTURER_WAS_FIRST = 'Your lecturer already submitted this assignment for you, and that submission is the one that will be graded.';
+
 function displayMySubmission(data) {
   const box = byId('student-feedback-box');
   // Once submitted, the result comes first; the upload area becomes "Submit a new version".
@@ -361,6 +364,7 @@ function displayMySubmission(data) {
   box.replaceChildren();
   const previous = data.previous;
   if (isLate(data)) box.append(el('p', 'late-note', 'Submitted after the due date'));
+  if (data.lecturer_was_first) box.append(el('p', 'lecturer-first', LECTURER_WAS_FIRST));
 
   if (!data.final_grade_approved) {
     // The AI grade is the lecturer's recommendation; the student sees a grade only after the lecturer approves it.
@@ -618,8 +622,8 @@ async function submitAssignment() {
     else await Promise.all([loadMyAssignmentSubmission(), loadAssignmentFeedbackForum()]);
     SCMotion.filed();
     loadNotifications();
-    showToast(data.ai_status === 'pending_content' ? (data.ai_error || 'Your file could not be read. Submit it as PDF, DOCX, ZIP, a picture or source files.')
-      : keepsGrade ? '✓ Submitted. Your last approved grade stays until your lecturer approves the new version.' : '✓ Submitted. Your grade appears after your lecturer approves it.', data.ai_status === 'pending_content');
+    showToast(data.lecturer_was_first ? LECTURER_WAS_FIRST : data.ai_status === 'pending_content' ? (data.ai_error || 'Your file could not be read. Submit it as PDF, DOCX, ZIP, a picture or source files.')
+      : keepsGrade ? '✓ Submitted. Your last approved grade stays until your lecturer approves the new version.' : '✓ Submitted. Your grade appears after your lecturer approves it.', data.ai_status === 'pending_content' && !data.lecturer_was_first);
   } catch (e) { showToast(e.message, true); }
   finally { btn.disabled = false; renderPendingFiles(); }
 }

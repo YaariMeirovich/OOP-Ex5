@@ -279,7 +279,7 @@ def save_submission(form, db: Session, assignment_id: int, user: models.User) ->
         if first:
             tell_when_everyone_submitted(db, assignment)
         answer = {"message": "Submission uploaded and saved", "submission_id": submission.id,
-                  **{key: student_view(submission)[key] for key in ("ai_status", "ai_error", "final_grade_approved")}}
+                  **{key: student_view(submission)[key] for key in ("ai_status", "ai_error", "final_grade_approved", "lecturer_was_first")}}
         db.commit()
     except BaseException:
         db.rollback()

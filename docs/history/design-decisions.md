@@ -99,7 +99,7 @@ A real lecturer looked at the project, and these are the first opinions here tha
 - One photo instead of four. The four stops, the zoom and the map were taken out. What stayed is the check of the picture: a red frame with a reason, and a green one.
 - Gemini marks heads and does not say a number, so a person can check it.
 - The import has no fixed form. A lecturer already has a table, and should not have to change it.
-- When the lecturer imports a work and the student hands in too, the two are compared. The same content: whoever was first stays. Other content: the one of the lecturer counts, in both orders. The other one is kept on the server and no page mentions it. The price: a student who hands in a newer version before the grade is not told that it does not count.
+- When the lecturer imports a work and the student hands in too, the two are compared. The same content: whoever was first stays. Other content: the one of the lecturer counts, in both orders. The other one is kept on the server. When the lecturer was first, the student sees that this work is the one that will be graded. When the student was first, nobody is told. The price: that student does not know that another work counts.
 - Accuracy comes from checks that do not trust the AI: a summary is compared with a transcript, and quotes are looked for by our own code.
 - No training of a model now. [Why, and what a dataset is good for](../smartscan/evaluation.md#two-models-and-what-a-dataset-does-for-each).
 

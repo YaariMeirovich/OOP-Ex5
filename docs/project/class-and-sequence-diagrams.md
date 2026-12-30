@@ -379,6 +379,7 @@ classDiagram
         +published() bool
         +imported() bool
         +lecturer_decides() bool
+        +lecturer_was_first() bool
         +set_aside(filename, stored_path, submitted_at)
         +archive(answer)
         +put_version(filename, stored_path, text, note, answer)

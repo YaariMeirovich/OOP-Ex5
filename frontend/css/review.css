@@ -29,3 +29,6 @@
 #transcript-text { max-height: 420px; overflow-y: auto; }
 #transcript-text p { display: flex; gap: 12px; margin: 0; padding: 7px 0; line-height: 1.6; }
 #transcript-text time { flex: none; align-self: start; }
+
+/* ---- For a student whose lecturer was first ---- */
+.lecturer-first { margin: 0 0 14px; padding: 12px 16px; border-radius: 8px; background: #7f9aa529; font-weight: 600; }

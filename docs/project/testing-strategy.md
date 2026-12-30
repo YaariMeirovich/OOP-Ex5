@@ -76,8 +76,8 @@ These are the 23 most instructive ones. The others are in the tests. "Simulated 
 ## Results
 | Check | Last result |
 |---|---|
-| Unit and API tests | **889 of 889 passed** on 30 December 2026 (Linux, Python 3.13) |
-| Browser tests | 405 tests. All passed in the light look on 30 December 2026 (Linux, Python 3.13). In the future and classic looks only the screens that changed that day were run again (guided photo, import, quotes, summary), and they passed. GitHub runs all of them in the three looks on every push |
+| Unit and API tests | **892 of 892 passed** on 30 December 2026 (Linux, Python 3.13) |
+| Browser tests | 407 tests. 405 passed in the light look on 30 December 2026 (Linux, Python 3.13). After the rule for two works was added, only the homework tests were run again, with 2 new ones, and they passed. In the future and classic looks only the screens that changed that day were run again (guided photo, import, quotes, summary), and they passed. GitHub runs all of them in the three looks on every push |
 | Load test, 100 students | **Pass**, nothing lost ([times](#load-test)) |
 | Public site | On 25 December we uploaded slides, a syllabus and homework with test accounts, handed in a file and deleted it all |
 | Real Gemini | [One small trial](#one-trial-with-the-real-gemini) on 25 December |

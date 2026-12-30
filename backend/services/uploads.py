@@ -140,6 +140,13 @@ def store_archive(stream, prefix: str) -> tuple[str, str, str | None]:
         raise
 
 
+def rename(stored: str, prefix: str) -> str:
+    """Another first word in the name of a stored file."""
+    name = f"{prefix}-{uuid.uuid4().hex}{Path(stored).suffix}"
+    (ROOT / stored).rename(ROOT / name)
+    return name
+
+
 def store_text(text: str, prefix: str, suffix: str) -> str:
     """A file of our own, for the examples."""
     ROOT.mkdir(parents=True, exist_ok=True)

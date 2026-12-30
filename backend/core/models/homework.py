@@ -36,6 +36,7 @@ class Submission(Base):
     __table_args__ = (UniqueConstraint("assignment_id", "student_email"), {"sqlite_autoincrement": True})
     MAX_HISTORY = 10  # approved versions that are remembered
     IMPORTED = "import"  # how the name of a file starts when the lecturer brought it from a table (homework/imports.py)
+    IMPORTED_SECOND = "import-second"  # the same, when the student had handed in before the lecturer. No new column, so older databases open
     id = Column(Integer, primary_key=True)
     assignment_id = Column(Integer, ForeignKey("assignments.id"), nullable=False)
     student_email = Column(String(254), nullable=False)
@@ -70,6 +71,11 @@ class Submission(Base):
 
         After the grade is out the student may hand in a new version, for example after a revision request."""
         return self.imported and not self.published
+
+    @property
+    def lecturer_was_first(self) -> bool:
+        """The student is told that this work is already here. When the student was first, nobody is told anything."""
+        return self.lecturer_decides and not self.stored_path.startswith(self.IMPORTED_SECOND + "-")
 
     def set_aside(self, filename: str, stored_path: str, submitted_at: datetime) -> str | None:
         """Keep work of the student that does not count, because the lecturer brought other work. Only the newest one is kept.

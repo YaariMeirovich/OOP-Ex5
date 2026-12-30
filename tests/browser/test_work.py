@@ -205,10 +205,10 @@ def test_changed_or_withdrawn_request_keeps_what_the_student_prepared(people, ap
     assert [item["text"] for item in answer["items"] if item["done"]] == ["Add tests"]
 
 
-def test_number_outside_the_photo_range_asks_first(people, api, server, classroom):
+def test_number_that_differs_from_the_photo_asks_first(people, api, server, classroom):
     """The estimate is written into the database: no photo is sent anywhere."""
     with contextlib.closing(sqlite3.connect(Path(server.data, "demo", "smartclass.db"))) as db, db:
-        db.execute("UPDATE sessions SET photo_counts = '[30, 31, 33]', photo_counted_at = '2030-01-01 10:00:00' WHERE id = ?",
+        db.execute("UPDATE sessions SET photo_counts = '[31]', photo_counted_at = '2030-01-01 10:00:00' WHERE id = ?",
                    (classroom.id,))
     board = classroom.lecturer
     open_lecture(board, classroom.id)
@@ -219,7 +219,7 @@ def test_number_outside_the_photo_range_asks_first(people, api, server, classroo
         board.fill("#manual-people-count", number)
         board.press("#manual-people-count", "Enter")
         board.wait_for_selector("#sure-overlay:not(.hidden)")
-        assert "30-33" in board.inner_text("#sure-title") + board.inner_text("#sure-text")
+        assert "The estimate is 31" in board.inner_text("#sure-title") + board.inner_text("#sure-text")
         board.click(answer)
         board.wait_for_timeout(500)
         return api(board, "GET", f"/api/sessions/{classroom.id}/live-state")["crosscheck"]["people"]

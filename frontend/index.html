@@ -14,6 +14,7 @@
   <link rel="stylesheet" href="/static/css/tour.css?v=13" />
   <link rel="stylesheet" href="/static/css/motion.css?v=13" />
   <link rel="stylesheet" href="/static/css/smartscan.css?v=13" />
+  <link rel="stylesheet" href="/static/css/review.css?v=13" />
   <link rel="stylesheet" href="/static/css/area-help.css?v=13" />
   <link rel="stylesheet" href="/theme.css?v=13" />
   <script src="/static/js/look.js?v=13"></script>
@@ -420,6 +421,12 @@ Documentation: 15%"></textarea><span class="hint needs-ai">The AI suggests feedb
             <p class="session-helper">Key sentences selected automatically from the transcript. Not written by AI.</p>
             <div id="transcript-summary-text" class="sc-summary-body" data-no-translate></div>
           </section>
+          <details id="lecture-transcript" class="summary-source hidden">
+            <summary>Full transcript</summary>
+            <p class="session-helper">Only you see it. Written by AI, so check a quote in the recording before you use it.</p>
+            <p id="transcript-partial" class="session-helper hidden">The end of the recording is missing here.</p>
+            <div id="transcript-text" data-no-translate dir="auto"></div>
+          </details>
           <div id="summary-editor-box" class="summary-tools hidden">
             <div class="summary-tool sc-ai-card needs-ai">
               <h4>Write the summary from a recording (AI)</h4>
@@ -488,6 +495,12 @@ Documentation: 15%"></textarea><span class="hint needs-ai">The AI suggests feedb
           <section id="lecturer-assignment-tools" class="assignment-detail-card hidden">
             <div class="panel-head"><h3 aria-level="2">Student submissions</h3><button class="secondary-btn future-hidden" type="button" data-click="loadAssignmentSubmissions">↻ Refresh</button></div>
             <section id="assignment-progress" class="hw-progress hidden" aria-label="Who submitted"></section>
+            <div class="import-box">
+              <button id="import-button" class="btn btn-quiet btn-sm" type="button" data-click="chooseImportFile">↑ Import submissions from Excel</button>
+              <input id="import-file" class="sr-file" type="file" accept=".xlsx,.csv" tabindex="-1" aria-hidden="true" data-change="importSubmissions" />
+              <p class="assignment-help">An Excel or CSV file with a line for each student: name or email, and a link to a public GitHub repository.</p>
+              <div id="import-result" class="hidden" aria-live="polite"></div>
+            </div>
             <p class="assignment-help">Read the submitted files before approving a final grade. Comparisons are visible only to the lecturer.</p>
             <div id="lecturer-submissions-container" class="dynamic-list"></div>
           </section>
@@ -617,6 +630,7 @@ Documentation: 15%"></textarea><span class="hint needs-ai">The AI suggests feedb
 <script src="/static/js/polls.js?v=13"></script>
 <script src="/static/js/summary.js?v=13"></script>
 <script src="/static/js/homework.js?v=13"></script>
+<script src="/static/js/import-submissions.js?v=13"></script>
 <script src="/static/js/grading.js?v=13"></script>
 <script src="/static/js/live.js?v=13"></script>
 <script src="/static/js/drafts.js?v=13"></script>

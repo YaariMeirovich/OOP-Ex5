@@ -197,19 +197,19 @@ def test_the_number_of_files_is_limited(stage, monkeypatch):
 
 
 def test_visitors_use_a_small_amount_of_ai(stage, monkeypatch):
-    """Photos of the room and practice questions work for a visitor, until the shared number of the day is used."""
+    """A photo of the class and practice questions work for a visitor, until the shared number of the day is used."""
     teacher, (learner, *_) = stage
     monkeypatch.setattr(ai, "ready", lambda: True)
-    replies = iter(['{"counts": [20, 21, 23]}', '{"questions": [{"kind": "text", "question": "Why?", "solution": "Because"}]}'])
+    replies = iter(['{"heads": [[5, 5], [50, 50]]}', '{"questions": [{"kind": "text", "question": "Why?", "solution": "Because"}]}'])
     monkeypatch.setattr(ai, "generate", lambda *_, **__: next(replies))
     monkeypatch.setattr(sandbox, "AI_CALLS_PER_DAY", 2)
     lecture = begin(teacher)
     assert send_slides(teacher, lecture).status_code == 200
     picture = io.BytesIO()
     Image.new("RGB", (80, 60), "white").save(picture, "JPEG")
-    photos = [("files", ("room.jpg", picture.getvalue(), "image/jpeg"))] * 3
+    photos = [("files", ("room.jpg", picture.getvalue(), "image/jpeg"))]
     send = lambda: teacher.post(f"/api/sessions/{lecture}/photos", files=photos, data={"consent": "true"})
-    assert send().json()["median"] == 21
+    assert send().json()["people"] == 2
     assert learner.get(f"{HERE}/practice").json()["can_create"] is True
     assert learner.post(f"{HERE}/practice", json={"kind": "text", "count": 1}).status_code == 200
     assert send().status_code == 429 and learner.get(f"{HERE}/practice").json()["can_create"] is False
@@ -336,3 +336,14 @@ def test_wrong_codes_of_one_visitor_do_not_lock_the_next_one_out(stage):
     assert students[0].post("/api/attendance/scan", json=scan).status_code == 429
     scan["qr_code"] = teacher.get(f"/api/sessions/{lecture}/qr").json()["qr_code"]
     assert students[0].post("/api/attendance/scan", json=scan, headers={"X-Real-IP": "203.0.113.9"}).status_code == 200
+
+
+def test_a_visitor_imports_only_a_few_lines(stage, monkeypatch):
+    """Anybody can open this account, so it cannot make the server download hundreds of repositories."""
+    teacher, _ = stage
+    course = own_course(teacher)
+    teacher.post(f"/api/courses/{course}/students", json={"emails": [f"{LEARNERS[0]}{invites.DOMAIN}"]})
+    work = teacher.post(f"/api/courses/{course}/assignments", data={"title": "Stack", "due_date": "2030-01-01", "description": "Write a stack"}).json()["assignment_id"]
+    monkeypatch.setattr(ai, "background", lambda *_: None)
+    send = lambda lines: teacher.post(f"/api/assignments/{work}/import", files={"file": ("a.csv", f"{LEARNERS[0]}{invites.DOMAIN},https://github.com/a/b\n" * lines)}).status_code
+    assert (send(6), send(5)) == (413, 200)

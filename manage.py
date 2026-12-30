@@ -7,7 +7,7 @@
     python manage.py members preview      compare the accounts with institution/*.csv (then: apply)
     python manage.py roster FILE.csv      merge people, courses and enrollments from one file
     python manage.py load-test            100 students in one lecture
-    python manage.py evaluate-counts      compare photo counting rules, offline
+    python manage.py evaluate-counts      measure the photo count on labelled photos (needs a Gemini key)
     python manage.py serve                start as in the container (PORT, 0.0.0.0)
 
 Every command explains itself with --help."""

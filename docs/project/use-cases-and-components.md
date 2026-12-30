@@ -99,17 +99,18 @@ flowchart LR
 
 **Other cases:**
 - More check-ins than people → start again, count again, or approve anyway. The difference is recorded.
-- Optional photos give an estimate. The lecturer still types the number.
+- An optional photo gives an estimate. The lecturer still types the number.
 
-### UC-2a: Take the photos with SmartScan
+### UC-2a: Take one photo with the guided camera
 **Actors:** lecturer, Gemini. **Before:** the institution allows it, the class was told and agreed, and the site has a Gemini key.
 
-1. After closing check-in the lecturer opens **Smart scan** and allows the camera.
-2. The page gives one instruction at a time and takes each photo by itself, up to four.
-3. The lecturer looks at the photos and presses **Everyone is in the first photo. Send**. This confirms that the class agreed.
-4. The page shows one number for all the photos. The lecturer types the headcount.
+1. After closing check-in the lecturer presses **Take a photo of the class** and allows the camera.
+2. The frame around the picture is red while something is wrong, and one sentence says what to fix.
+3. When the picture is good the frame turns green and the photo is taken by itself.
+4. The lecturer looks at the photo and presses **Everyone is in the photo. Send**. This confirms that the class agreed.
+5. The page shows the number, and the photo with a dot on everyone who was counted. The lecturer types the headcount.
 
-**Other cases:** a problem with the camera → the lecturer can choose photo files. No answer from Gemini → count by hand. More in [SmartScan](../smartscan/how-it-works.md).
+**Other cases:** the frame stays red → **Take the photo anyway**. A problem with the camera → choose a photo file. No answer from Gemini → count by hand. More in [the guided photo](../smartscan/how-it-works.md).
 
 ### UC-3: Check in
 **Actor:** student
@@ -248,10 +249,19 @@ Everything is fictional and shared by all visitors. The number of courses, files
 **Actors:** lecturer, Gemini (optional), Zoom (optional)
 
 1. After the lecture the lecturer opens **Summary** and chooses a recording, or pastes a YouTube link.
-2. Gemini writes a summary in the background, and the lecturer can continue working.
-3. The lecturer edits it. Students see it in the page of the lecture.
+2. In the background Gemini writes a transcript with times, writes a summary, and compares the summary with the transcript and the slides. The lecturer can continue working.
+3. The lecturer reads the transcript when something looks wrong, and edits the summary. Students see it in the page of the lecture.
 
 **Other cases:** no key → the lecturer writes the summary. The lecturer wrote something meanwhile → the text of the lecturer stays. With Zoom, the lecturer creates a meeting from the lecture, and key sentences of its transcript are added after it, without the names of the speakers.
+
+### UC-19: Import submissions from Excel
+**Actors:** lecturer, GitHub, Gemini (optional). **Before:** the students are in the course, and their repositories are public.
+
+1. The lecturer opens an assignment and chooses an Excel or CSV file. Each line has a student, by email or name, and a link to a repository.
+2. The server downloads the repositories in the background. The page shows the state of every line.
+3. Every repository becomes a submission, with an AI review like any other. The lecturer approves the grades as in UC-6.
+
+**Other cases:** two students in one line → each gets the submission. A private repository, a wrong link or an unknown student → the line says so, and the others go on. The student already handed in → that work stays. Importing the same file again → the newest version, until there is a grade.
 
 ## 4. Main software components
 
@@ -260,9 +270,9 @@ The arrows show the main dependencies, not every import. `backend/` and `fronten
 ```mermaid
 flowchart LR
     subgraph Client["Browser: frontend/"]
-        HOME["Course pages: app.js, courses.js, lecture.js, homework.js, grading.js, course-page.js and others"]
+        HOME["Course pages: app.js, courses.js, lecture.js, homework.js, grading.js, import-submissions.js, course-page.js and others"]
         CHECK["Attendance: scanner.js, attendance.js, room-photos.js, exceptions.js, mobile-photo.html"]
-        SCAN["SmartScan: smartscan/"]
+        SCAN["Guided photo: smartscan/"]
         LIVEJS["Live lecture: live.js, discussion.js, polls.js"]
         PREP["Before class: drafts.js"]
         TOUR["Quick tour and help: tour/, help/"]
@@ -288,8 +298,8 @@ flowchart LR
         UNCLEAR["unclear.py: marked slides, notes, topics"]
         STUDY["practice.py, tutor.py: practice questions, and the chat with the AI"]
         PAGE["page.py: course page from a syllabus"]
-        HW["assignments.py, grading.py, publishing.py, review.py and others: homework"]
-        SUM["summaries.py: recordings"]
+        HW["assignments.py, grading.py, publishing.py, review.py, imports.py and others: homework"]
+        SUM["summaries.py, recording.py: recordings"]
         HUB["hub.py: one room per lecture"]
         MEDIA["media.py: slide images, Zoom"]
         AI["ai.py: Gemini client"]
@@ -300,10 +310,12 @@ flowchart LR
     FILES[("Data folder: slides, homework")]
     SMTP["Email service"]
     GEM["Gemini API"]
+    GH["GitHub"]
     ZOOM["Zoom API"]
 
+    HW -->|"public repositories"| GH
     Client -->|HTTPS| Server
-    SCAN -->|"1 to 4 photos"| CHECK
+    SCAN -->|"one photo"| CHECK
     HUB -->|WebSocket| LIVEJS
     HUB -->|WebSocket| PROJ
     ATT & DISC & LIVE & DRAFT & UNCLEAR & SUM & COURSE & MEDIA --> HUB
@@ -328,8 +340,8 @@ flowchart LR
 | **admin/** | The admin portal. `guard.py`: the permission check and the activity log |
 | **courses/** | `courses.py`: courses, joining, notifications. `links.py`: invitation links. `page.py`: the course page |
 | **classroom/** | `attendance.py`: QR, headcount, approval. `count.py`: photo estimate. `exceptions.py`: home, late, no phone. `live.py`: WebSocket and slides. `discussion.py`: questions. `polls.py`: polls. `drafts.py`: lectures in preparation. `unclear.py`: what was not understood. `media.py`: slide images and Zoom |
-| **homework/** | `assignments.py`: assignments and submissions. `grading.py`: approval, revision, comparing versions. `publishing.py`: when a grade reaches the student. `views.py`: what each side may see of a submission. `review.py`: the AI review. `comparison.py`: comparison for the lecturer. `deadlines.py`: looks every minute which due dates have passed. `email_updates.py`: updates to students |
-| **learning/** | `practice.py`: practice questions. `practice_ai.py`: what it asks of Gemini. `tutor.py`: the chat with the AI. `summaries.py`: summaries of recordings |
+| **homework/** | `assignments.py`: assignments and submissions. `grading.py`: approval, revision, comparing versions. `publishing.py`: when a grade reaches the student. `views.py`: what each side may see of a submission. `review.py`: the AI review. `imports.py`: submissions from an Excel file with links to GitHub. `comparison.py`: comparison for the lecturer. `deadlines.py`: looks every minute which due dates have passed. `email_updates.py`: updates to students |
+| **learning/** | `practice.py`: practice questions. `practice_ai.py`: what it asks of Gemini. `tutor.py`: the chat with the AI. `summaries.py`: summaries of recordings, and `recording.py`: the transcript, the summary and its check |
 | **services/** | `ai.py`: all calls to Gemini, with retries and a backup model. `mail.py`: Brevo, Resend or SMTP. `uploads.py`: checks, stores and reads uploaded files. `pictures.py`: removes metadata from photos. `excel.py`: Excel files |
 
 ### Pages: `frontend/`
@@ -338,8 +350,8 @@ flowchart LR
 |---|---|
 | **index.html**, **js/** | The main page for lecturers and students, one file for each topic |
 | **projector.html** | The projector window. It shows no names |
-| **mobile-photo.html** | The phone page that takes the photos of the room |
-| **js/smartscan/** | [SmartScan](../smartscan/how-it-works.md), the guided camera |
+| **mobile-photo.html** | The phone page that takes the photo of the class |
+| **js/smartscan/** | [The guided camera](../smartscan/how-it-works.md) (SmartScan) |
 | **js/tour/**, **js/help/** | The quick tour, and the "?" of every area |
 | **js/i18n/** | The Hebrew texts |
 | **admin.html**, **js/admin/** | The admin portal |

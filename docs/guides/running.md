@@ -11,7 +11,7 @@ Install as in the [README](../../README.md#run-it). In this page `python` means 
 | `python manage.py members preview` | Compares the accounts with the [lists of people](../../institution/README.md). `init` creates the lists, `apply` updates the accounts |
 | `python manage.py roster FILE.csv` | Adds people, courses and enrollments from [one file](#roster-csv) |
 | `python manage.py load-test` | 100 students in one lecture |
-| `python manage.py evaluate-counts` | Compares [ways to count a room](../smartscan/evaluation.md) |
+| `python manage.py evaluate-counts` | Measures the photo count on [photos with a known number of people](../smartscan/evaluation.md). Needs a Gemini key |
 | `python manage.py serve` | Starts the server as in the container |
 
 ## The demo
@@ -48,7 +48,7 @@ $env:DEMO = "1"; $env:PUBLIC_URL = "http://192.168.1.20:8000"
 ```
 
 - The phone's own camera app opens the link in the QR. Typing the code works too.
-- The camera **inside the page** opens only over HTTPS. This matters for [SmartScan on a phone](../smartscan/how-it-works.md#trying-it-on-your-own-computer).
+- The camera **inside the page** opens only over HTTPS. This matters for the [guided photo on a phone](../smartscan/how-it-works.md#trying-it-on-your-own-computer).
 - A reverse proxy must also pass WebSockets.
 - **With `DEMO=1`, anybody who can open the page can sign in as any demo person.** Use it only on a network you trust.
 
@@ -63,8 +63,9 @@ Without its key or program, each service is off and the app says so. It never sh
 | Service | What it needs | Tested for real? |
 |---|---|---|
 | Email codes and updates | One mail service, HTTPS and no `DEMO` | **No.** Tests replace the mail services |
-| Gemini | `GEMINI_API_KEY` | **[One small trial](../project/testing-strategy.md#one-trial-with-the-real-gemini):** syllabus, photo estimate, practice and topics. Notebook photos, homework review and video: **not in this project** |
-| SmartScan | `GEMINI_API_KEY` of a [paid project](../smartscan/how-it-works.md#what-happens-at-google), and HTTPS on a phone | **No.** Tests use a drawn classroom |
+| Gemini | `GEMINI_API_KEY` | **[One small trial](../project/testing-strategy.md#one-trial-with-the-real-gemini):** syllabus, practice and topics. Photo estimate as it is now, notebook photos, homework review, transcript and summary: **not in this project** |
+| Guided photo | `GEMINI_API_KEY` of a [paid project](../smartscan/how-it-works.md#what-happens-at-google), and HTTPS on a phone | **No.** Tests use a drawn classroom |
+| Import from GitHub | Nothing. The repositories must be public | **One real repository** |
 | Zoom | `ZOOM_*` and a public HTTPS address | **No.** Tests use a simulated Zoom |
 | PowerPoint slides | LibreOffice. PDF needs nothing | **One real file**, on Linux. Not inside the Docker image |
 
@@ -106,7 +107,7 @@ Copy [.env.example](../../.env.example) to `.env`, and add `--env-file .env` to 
 | `PUBLIC_TEST_INSTRUCTOR` | `0` = the test lecturer stays closed. `1` = it is open even without `PUBLIC_TEST_LEARNERS` |
 | `INSTRUCTOR_INVITE_CODE`, `LEARNER_INVITE_CODE` | Private codes for the test accounts, instead of opening them to everybody. At least 20 characters, and different |
 | `GEMINI_API_KEY`, `GEMINI_MODEL`, `GEMINI_FALLBACK_MODEL` | Optional AI. Google may charge for it |
-| `SMARTSCAN` | `0` = hide [SmartScan](../smartscan/how-it-works.md) |
+| `SMARTSCAN` | `0` = hide the [guided camera](../smartscan/how-it-works.md) |
 | `ZOOM_ACCOUNT_ID`, `ZOOM_CLIENT_ID`, `ZOOM_CLIENT_SECRET`, `ZOOM_HOST`, `ZOOM_WEBHOOK_SECRET` | Optional Zoom. Webhook address: `<PUBLIC_URL>/api/zoom/webhook` |
 | `SOFFICE` | The path to LibreOffice, if it is not on the `PATH` |
 

@@ -8,7 +8,7 @@ from backend.core.models.drafts import LectureDraft, DraftPoll
 from backend.core.models.homework import Assignment, Submission, HeldGrade, EmailUpdate, EmailOptOut
 from backend.core.models.institutions import Institution, ManagedAccount, AdminSession, AdminAction
 from backend.core.models.learning import SlideFlag, UnderstoodSlide, UnclearReport, CoursePage
-from backend.core.models.lectures import Session, AttendanceRecord, ClassList, AttendanceException
+from backend.core.models.lectures import Session, AttendanceRecord, ClassList, Transcript, AttendanceException
 from backend.core.models.polls import Poll, PollVote, PollComment
 from backend.core.models.practice import (PracticeQuestion, ChoiceQuestion, CodeQuestion, TextQuestion, MathQuestion,
                                           PracticeAnswer, PracticeHint, TutorMessage)
@@ -22,6 +22,6 @@ __all__ = ["Base", "utcnow",
            "Assignment", "Submission", "HeldGrade", "EmailUpdate", "EmailOptOut",
            "SlideFlag", "UnderstoodSlide", "UnclearReport", "CoursePage",
            "PracticeQuestion", "ChoiceQuestion", "CodeQuestion", "TextQuestion", "MathQuestion", "PracticeAnswer", "PracticeHint", "TutorMessage",
-           "Session", "AttendanceRecord", "ClassList", "AttendanceException",
+           "Session", "AttendanceRecord", "ClassList", "Transcript", "AttendanceException",
            "Poll", "PollVote", "PollComment",
            "ForumPost", "ForumReply", "QuestionSupport"]

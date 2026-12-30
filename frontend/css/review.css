@@ -1,0 +1,31 @@
+/* The import of submissions, the quotes of a review and the text of a summary. Shared by all three looks. */
+/* ---- Submissions from an Excel file ---- */
+.import-box { margin: 14px 0; }
+.import-box .assignment-help { margin: 6px 0 0; }
+.import-title { margin: 14px 0 6px; font-weight: 600; }
+.import-rows { display: grid; max-height: 340px; margin: 0; padding: 0; overflow-y: auto; list-style: none; }
+.import-rows li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 2px; border-top: 1px solid var(--rule, var(--hair, #ccd6da)); }
+.import-who { display: flex; flex-wrap: wrap; gap: 2px 10px; align-items: baseline; min-width: 0; }
+.import-who small { overflow-wrap: anywhere; opacity: .8; font-size: 14px; }
+.import-who .import-problem { opacity: 1; font-weight: 600; }
+.import-who .import-problem:empty { display: none; }
+.sub-chip.problem { background: #ffe3e0; color: #8f1d14; }
+.sub-imported { display: inline-block; margin-inline-start: 8px; opacity: .8; font-size: 14px; }
+
+/* ---- The points and the words of the work that they stand on ---- */
+.evidence { display: block; width: fit-content; max-width: 100%; margin-top: 6px; padding: 3px 9px; border-inline-start: 3px solid #2fa37c; border-radius: 4px; background: #7f9aa524; font-size: .9em; white-space: pre-wrap; overflow-wrap: anywhere; }
+.evidence-missing { display: block; margin-top: 6px; font-weight: 600; }
+
+/* ---- The summary of a lecture ---- */
+.sc-summary-body h5 { margin: 18px 0 6px; font: 600 1.08em/1.35 inherit; font-family: inherit; }
+.sc-summary-body time, #transcript-text time { display: inline-block; padding: 0 8px; border-radius: 99px; background: #7f9aa52e; font: 500 14px/1.7 inherit; font-family: inherit; font-variant-numeric: tabular-nums; vertical-align: middle; }
+.sc-summary-body blockquote { margin: 0 0 12px; padding: 10px 16px; border-inline-start: 4px solid #2fa37c; border-radius: 4px; background: #7f9aa51f; }
+.sc-summary-body pre { margin: 0 0 14px; padding: 12px 16px; overflow-x: auto; border-radius: 8px; background: #7f9aa524; text-align: left; line-height: 1.5; }
+.sc-summary-body pre code { padding: 0; background: none; }
+.summary-table { margin: 0 0 14px; overflow-x: auto; }
+.summary-table table { border-collapse: collapse; }
+.summary-table :is(th, td) { padding: 7px 14px; border: 1px solid #7f9aa566; text-align: start; vertical-align: top; }
+#lecture-transcript summary { cursor: pointer; font-weight: 600; }
+#transcript-text { max-height: 420px; overflow-y: auto; }
+#transcript-text p { display: flex; gap: 12px; margin: 0; padding: 7px 0; line-height: 1.6; }
+#transcript-text time { flex: none; align-self: start; }

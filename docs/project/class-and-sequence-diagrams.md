@@ -336,10 +336,16 @@ classDiagram
         +str overview
         +json topics
     }
+    class Transcript {
+        +int session_id
+        +str text
+        +bool complete
+    }
     Session "1" *-- "*" ForumPost : forum_posts
     Session "1" *-- "*" SlideFlag : flags
     Session "1" *-- "*" UnderstoodSlide : understood
     Session "1" *-- "0..1" UnclearReport : unclear_report
+    Session "1" *-- "0..1" Transcript : transcript
     ForumPost "1" *-- "*" ForumReply : replies
     ForumPost "1" *-- "*" QuestionSupport : supports
 ```
@@ -371,6 +377,7 @@ classDiagram
         +json revision
         +json history
         +published() bool
+        +imported() bool
         +archive(answer)
         +put_version(filename, stored_path, text, note, answer)
         +approve(grade, due)
@@ -490,13 +497,14 @@ classDiagram
 | Permissions | `common.member_course`, `common.lecturer_course`, `guard.require_admin` |
 | People | `members.compare`, `members.apply`, `users.assign`, `transfer.confirm` |
 | Attendance | `RotatingCode.accepts`, `RoomCheck.status`, `Session.approve_attendance`, `exceptions.receipt` |
-| Photo estimate | `pictures.from_upload`, `count.ask_gemini`, `count.summarize` |
-| SmartScan (in the browser) | `createScanGuide().see`, `createScanCamera().still`, `createPersonDetector().detect` |
+| Photo estimate | `pictures.from_upload`, `count.ask_gemini`, `count.read_heads` |
+| Guided photo (in the browser) | `createScanGuide().see`, `createScanCamera().still`, `createPersonDetector().detect` |
 | Live lecture | `live.snapshot`, `hub.publish`, `drafts.start`, `Poll.start_second_vote` |
 | What was not understood | `unclear.mark_slide`, `unclear.write_report` |
 | Practice | `practice.practice`, `practice.shown`, `tutor.ask_gemini` |
 | Course page | `page.sections_from`, `page.page_view` |
-| Homework | `review.review_once`, `grading.set_grade`, `publishing.publish_grades`, `overview.assignment_progress` |
+| Recordings | `recording.transcribe`, `recording.write`, `recording.check` |
+| Homework | `imports.plan`, `imports.download`, `review.review_once`, `review.check_quotes`, `grading.set_grade`, `publishing.publish_grades`, `overview.assignment_progress` |
 
 ## 2. Sequence diagrams
 
@@ -647,13 +655,13 @@ sequenceDiagram
 
     L->>A: Close check-in
     A->>DB: Save that check-in is closed
-    opt 1 to 3 photos of the same whole room, with consent
+    opt One photo of the whole class, with consent
         L->>C: POST /api/sessions/{id}/photos
         C->>C: Make smaller, remove metadata
-        C->>G: One request. Count each photo separately
-        G-->>C: For example 28, 31, 30
-        C->>DB: Save the counts, not the photos
-        C-->>L: Counts, median and range (never a sum)
+        C->>G: One request. Mark every head
+        G-->>C: The place of every head
+        C->>DB: Count the marks. Save the number, not the photo
+        C-->>L: The number and the places, for the dots
     end
     L->>A: POST headcount (typed by the lecturer)
     A-->>L: Compare the headcount with the check-ins
@@ -669,8 +677,8 @@ sequenceDiagram
 
 The status in the report is Present, Absent or Not decided.
 
-### SmartScan
-Everything until **Send** happens on the device. The scan takes up to four photos.
+### The guided photo
+Everything until **Send** happens on the device.
 
 ```mermaid
 sequenceDiagram
@@ -681,31 +689,77 @@ sequenceDiagram
     participant P as detector.js
     participant C as count.py
 
-    L->>W: Smart scan, Start camera
-    W->>K: Open the rear camera
-    loop A few times a second
+    L->>W: Take a photo of the class, Start camera
+    W->>K: Open the rear camera at its widest view
+    loop A few times a second, until the picture is good
         P-->>W: Places of people, never a count
         W->>U: A small grey picture and the places of people
-        U-->>W: One instruction
-        W-->>L: For example "Hold steady"
+        U-->>W: What is wrong, or that the picture is good
+        W-->>L: A red frame with the reason, or a green one
     end
-    loop Middle, left, right, back rows
-        opt Before the back rows
-            W->>K: Move closer
-        end
-        U-->>W: Take a photo now
-        W->>K: One full picture
-        W-->>L: Where to go next
+    opt The lecturer does not want to wait
+        L->>W: Take the photo anyway
     end
-    W->>K: Turn the camera off
-    W-->>L: Look at the photos
-    L->>W: Everyone is in the first photo. Send
-    W->>C: POST photos and what each one shows
-    C-->>W: One number (never a sum)
-    W-->>L: The estimate. The lecturer still types the headcount
+    W->>K: One full picture, and the camera turns off
+    W-->>L: Look at the photo
+    L->>W: Everyone is in the photo. Send
+    W->>C: POST the photo
+    C-->>W: The number and the place of every head
+    W-->>L: The photo with dots. The lecturer still types the headcount
 ```
 
-**States of the window:** `intro` → `permission` → `warming` → `scanning` ⇄ `captured` → `review` → `submitting` → `result`. In `recovery` the page shows a problem and a way to continue. Every open state can end in `cancelled`, which turns the camera off.
+**States of the window:** `intro` → `permission` → `warming` → `scanning` → `captured` → `review` → `submitting` → `result`. In `recovery` the page shows a problem and a way to continue. Every open state can end in `cancelled`, which turns the camera off.
+
+### Import of submissions
+```mermaid
+sequenceDiagram
+    actor L as Lecturer
+    participant I as imports.py
+    participant H as GitHub
+    participant DB as SQLite
+    participant R as review.py
+
+    L->>I: POST the Excel file
+    I->>I: Find a student and a link in every line
+    I-->>L: The lines, and what is wrong with some of them
+    loop Every good line, three at a time in the background
+        I->>H: Download the repository (only from codeload.github.com)
+        H-->>I: A ZIP, up to 50 MB
+        alt The student handed in, or there is a grade
+            I->>I: Keep the old work
+        else
+            I->>DB: Save an ordinary submission
+            I->>R: Review in the background
+        end
+    end
+    L->>I: GET the state of the lines, until all are done
+```
+
+### Summary of a recording
+```mermaid
+sequenceDiagram
+    actor L as Lecturer
+    participant S as summaries.py
+    participant R as recording.py
+    participant G as Gemini
+    participant DB as SQLite
+
+    L->>S: A video or a YouTube link
+    S-->>L: Started. The page asks for the stage
+    S->>R: transcribe
+    loop Until the end of the recording, up to 6 answers
+        R->>G: Write down what is said, from where you stopped
+        G-->>R: Paragraphs with times
+    end
+    S->>DB: Save the transcript, for the lecturer only
+    S->>R: write
+    R->>G: Recording, transcript and text of the slides
+    G-->>R: A draft
+    S->>R: check
+    R->>G: Compare the draft with the transcript and the slides
+    G-->>R: The corrected summary
+    S->>DB: Save, if the lecturer did not write meanwhile
+```
 
 ### Attendance from home
 ```mermaid

@@ -18,8 +18,8 @@ The main additions and the limit of each one. The [SRS](../project/srs.md) lists
 | Ways to scan | Camera in the page, or typing | Also the phone's camera app and a picture of the QR | Not tried with real phones on a class network |
 | Check-in errors | A line of text | One message and one next step | |
 | Room count | A photo, or a manual correction | The lecturer's headcount decides | The lecturer has to count |
-| Photo estimate | One photo | One to three photos of the whole room, never added together. A warning when they disagree | We never measured the accuracy |
-| [SmartScan](../smartscan/how-it-works.md) | – | A guided camera takes up to four photos by itself | Not tried on a real phone or in a real class |
+| Photo estimate | One photo and a number | One photo, with a dot on everyone who was counted | We never measured the accuracy |
+| [Guided camera](../smartscan/how-it-works.md) | – | A red frame says what is wrong with the picture, and a green one takes the photo | Not tried on a real phone or in a real class |
 | Without a scan | Not in the report | At home, late or without a phone. The lecturer decides | "At home" is declared, not verified |
 | Report | Excel of the students who checked in | Excel of the whole course, Present or Absent | Times are in the time zone of the lecturer's computer |
 
@@ -39,6 +39,7 @@ The main additions and the limit of each one. The [SRS](../project/srs.md) lists
 | Feature | Ex2 | Now | Limit |
 |---|---|---|---|
 | Not understood | – | The marked slides with the percentage of the class, the hardest first. With a Gemini key, also topics | The real Gemini was tried once |
+| Summary of a recording | One question to the AI | A transcript, a summary, and a check of the summary against the transcript and the slides | Takes longer and costs more. Not tried with the real Gemini |
 | Practice | – | Questions from the slides and assignments, with hints, for students only | Needs a key for new questions. AI questions can be wrong |
 | Chat with the AI | – | Answers from the slides and assignments of the course | Needs a key. Answers can be wrong |
 | Course page | – | Made from the syllabus, then edited and published by the lecturer | Without a key, simple rules arrange the text |
@@ -46,6 +47,8 @@ The main additions and the limit of each one. The [SRS](../project/srs.md) lists
 ## Homework
 | Feature | Ex2 | Now | Limit |
 |---|---|---|---|
+| Import | – | An Excel file with links to GitHub repositories | Only public repositories |
+| AI review | The first 32,000 characters | The whole work, with quotes that our server looks for in it | Not tried with the real Gemini |
 | Overview | Only the submissions | Who submitted, who did not, what waits for a grade, and the grades in Excel | |
 | Privacy | Text sent to the AI as written | Student names and emails are removed first | Not possible inside scanned pages and photos |
 | Approval | A changed version could be approved | Refused if the version changed | |

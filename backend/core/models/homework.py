@@ -35,6 +35,7 @@ class Submission(Base):
     __tablename__ = "submissions"
     __table_args__ = (UniqueConstraint("assignment_id", "student_email"), {"sqlite_autoincrement": True})
     MAX_HISTORY = 10  # approved versions that are remembered
+    IMPORTED = "import"  # how the name of a file starts when the lecturer brought it from a table (homework/imports.py)
     id = Column(Integer, primary_key=True)
     assignment_id = Column(Integer, ForeignKey("assignments.id"), nullable=False)
     student_email = Column(String(254), nullable=False)
@@ -56,6 +57,11 @@ class Submission(Base):
 
     assignment = relationship("Assignment", back_populates="submissions")
     held = relationship("HeldGrade", back_populates="submission", uselist=False, cascade="all, delete-orphan", lazy="selectin")
+
+    @property
+    def imported(self) -> bool:
+        """The lecturer brought it from a table. We do not know when the student finished, so it is never called late."""
+        return self.stored_path.startswith(self.IMPORTED + "-")
 
     @property
     def published(self) -> bool:

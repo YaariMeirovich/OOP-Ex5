@@ -47,6 +47,7 @@ class Session(Base):
     unclear_report = relationship("UnclearReport", back_populates="session", uselist=False, cascade="all, delete-orphan")
     class_list = relationship("ClassList", back_populates="session", uselist=False, cascade="all, delete-orphan")
     exceptions = children("AttendanceException", "session")
+    transcript = relationship("Transcript", back_populates="session", uselist=False, cascade="all, delete-orphan")
     draft = relationship("LectureDraft", back_populates="session", uselist=False, cascade="all, delete-orphan")
 
     @property
@@ -155,6 +156,17 @@ class ClassList(Base):
     saved_at = Column(DateTime, nullable=False, default=utcnow)
 
     session = relationship("Session", back_populates="class_list")
+
+
+class Transcript(Base):
+    """What was said in the recording, with times. Only the lecturer sees it. A table of its own, so older databases still open."""
+    __tablename__ = "transcripts"
+    session_id = Column(Integer, ForeignKey("sessions.id"), primary_key=True)
+    text = Column(Text, nullable=False)
+    complete = Column(Boolean, nullable=False)    # False: the end of a long recording is missing
+    written_at = Column(DateTime, nullable=False, default=utcnow)
+
+    session = relationship("Session", back_populates="transcript")
 
 
 class AttendanceException(Base):

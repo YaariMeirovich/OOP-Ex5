@@ -5,7 +5,7 @@
   // Functions of the other files, called with the word after the colon, if there is one. They are looked up when they are
   // needed, because the quick tour puts its own in place of some of them.
   const plain = new Set([
-    'addStudents', 'captureClassPhoto', 'closeAsk', 'closeClassCamera', 'closeEditAssignment',
+    'addStudents', 'captureClassPhoto', 'chooseImportFile', 'closeAsk', 'closeClassCamera', 'closeEditAssignment',
     'closeJoinCourseDialog', 'closeSubmitPopup', 'confirmRestartAttendance', 'copyCurrentCourseId',
     'copyMobilePhotoLink', 'createCourse', 'deleteAllNotifications', 'deleteCurrentAssignment',
     'deleteCurrentCourse', 'deleteCurrentLecture', 'endLecture', 'estimateFromPhotos', 'generateVideoSummary',
@@ -41,6 +41,7 @@
     createSessionPollFromForm,
     downloadCourseAttendance: (event, button) => downloadCourseAttendance(button),
     dropPollDraft: () => { togglePollComposer(false); forgetPollDraft(); },
+    importSubmissions: (event, input) => importSubmissions(input),
     openSmartScan: (event, button) => openSmartScan(button),
     pickForumSlide: () => { forum.slidePicked = true; },
     refreshCurrentView: () => refreshCurrentView(true),

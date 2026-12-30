@@ -64,7 +64,7 @@ def _error(resp: httpx.Response, action: str = "", hint: str = "") -> GeminiErro
                        resp.status_code)
 
 
-def _call(model_name: str, body: dict, timeout: float) -> str:
+def _call(model_name: str, body: dict, timeout: float, finish: dict | None = None) -> str:
     try:
         with httpx.Client(timeout=timeout) as client:
             resp = client.post(f"{API}/v1beta/models/{model_name}:generateContent",
@@ -83,6 +83,8 @@ def _call(model_name: str, body: dict, timeout: float) -> str:
             raise GeminiError(f"Gemini returned no answer ({(data.get('promptFeedback') or {}).get('blockReason', 'no answer')})")
         parts = (candidates[0].get("content") or {}).get("parts") or []
         text = "".join(p["text"] for p in parts if p.get("text") and not p.get("thought")).strip()
+        if finish is not None:
+            finish["cut"] = candidates[0].get("finishReason") == "MAX_TOKENS"
     except (ValueError, AttributeError, TypeError):
         raise GeminiError("Gemini returned an unreadable answer") from None
     if not text:
@@ -91,14 +93,14 @@ def _call(model_name: str, body: dict, timeout: float) -> str:
 
 
 # Settings that some models refuse, and a word that their refusal contains. The answer matters more than the setting.
-OPTIONAL = {"mediaResolution": "resolution", "thinkingConfig": "thinking"}
+OPTIONAL = {"mediaResolution": "resolution", "thinkingConfig": "thinking", "maxOutputTokens": "output"}
 
 
-def _call_without_refused(model_name: str, body: dict, timeout: float) -> str:
+def _call_without_refused(model_name: str, body: dict, timeout: float, finish: dict | None = None) -> str:
     """One try of one model. A setting that this model does not accept is dropped, and that is not counted as a try."""
     while True:
         try:
-            return _call(model_name, body, timeout)
+            return _call(model_name, body, timeout, finish)
         except GeminiError as error:
             config = body.get("generationConfig", {})
             refused = [name for name, word in OPTIONAL.items() if name in config and word in str(error).lower()]
@@ -109,7 +111,7 @@ def _call_without_refused(model_name: str, body: dict, timeout: float) -> str:
 
 def generate(parts: list, json_mode: bool = False, timeout: float = 90, config: dict | None = None,
              system: str = "", history: list | None = None, tries: int = 2, backup_timeout: float | None = None,
-             quick: bool = False) -> str:
+             quick: bool = False, finish: dict | None = None) -> str:
     """Call Gemini and return the text. Raises GeminiError with Google's own message.
 
     Busy errors (429/5xx) and timeouts are retried once after a short pause, then the fallback model
@@ -118,7 +120,8 @@ def generate(parts: list, json_mode: bool = False, timeout: float = 90, config: 
 
     A chat also gives its rules in system and the earlier messages in history, and with tries=1 the fallback model
     takes over at once. backup_timeout is for the fallback model, when it may take longer than the main one.
-    With quick=True the two change places: the light model answers first, and the strong one is its backup."""
+    With quick=True the two change places: the light model answers first, and the strong one is its backup.
+    finish["cut"] says whether the answer stopped in the middle because it was too long for one answer."""
     if not ready():
         raise GeminiError("Gemini API key is not configured. Add GEMINI_API_KEY to the server's environment variables")
     config = dict(config or {})
@@ -136,7 +139,7 @@ def generate(parts: list, json_mode: bool = False, timeout: float = 90, config: 
             log.warning("The first Gemini model did not answer (status %s), asking %s", last_error.status, name)
         for attempt in range(tries):
             try:
-                return _call_without_refused(name, body, (index and backup_timeout) or timeout)
+                return _call_without_refused(name, body, (index and backup_timeout) or timeout, finish)
             except GeminiError as exc:
                 last_error = exc
                 if exc.status == 404:

@@ -69,19 +69,19 @@ Every requirement leads to its use case, code and tests in the [traceability tab
 | FR-28 | The lecturer types a headcount. This closes check-in, and only this number is compared with the check-ins. | M ◐ |
 | FR-29 | Approving with more check-ins than people, or without a headcount, needs an explicit choice and is recorded. | M ◐ |
 | FR-30 | After approval the lecturer downloads an Excel file with the name, email, time and status of every student, in the language of the page. | M ◐ |
-| FR-31 | Optional: Gemini estimates the number of people from 1–3 photos of the **same whole** room. The estimates are never added together and never become the headcount. | C ◐ |
-| FR-32 | When the photos differ a lot, the app asks for a count by hand. A headcount outside their range needs a confirmation. | C ● |
-| FR-33 | Photos need confirmed consent. A phone link sends them for this lecture only, until approval, a restart or the end of the lecture. | C ◐ |
+| FR-31 | Optional: Gemini marks every head in **one photo of the whole class**, and our server counts the marks. The estimate never becomes the headcount. | C ◐ |
+| FR-32 | The lecturer sees the photo with a dot on everyone who was counted. A headcount that differs from the estimate needs a confirmation. | C ● |
+| FR-33 | The photo needs confirmed consent. A phone link sends it for this lecture only, until approval, a restart or the end of the lecture. | C ◐ |
 | FR-70 | A student at home types the 4-digit number that the lecturer says in the call, and the lecturer decides. The report says "Home, declared", and the headcount never includes them. | S ● |
 | FR-71 | The lecturer adds a student who came late or has no working phone, also after the approval. A student without a phone is counted as in the room. A late student only explains why the headcount is higher than the check-ins. | S ● |
 | FR-72 | The approval saves the class list. The report says where each student was, one Excel file covers all approved lectures, and an absent student sees "Missed". The names on the lecturer's screen are hidden until **Show names** is pressed. | S ● |
 | FR-73 | Opening check-in again needs a new headcount. The lecturer sees who asked from home and then scanned. | S ● |
-| FR-124 | Optional: [SmartScan](../smartscan/how-it-works.md), a guided camera, takes up to four photos by itself: middle, left, right and back rows. | C ● |
-| FR-125 | It takes a photo when the picture is good. If that takes too long, it takes the first photo anyway and marks the problem, or skips a later one. The number of people never chooses a photo. | C ● |
-| FR-126 | For the back rows it zooms in, or asks the lecturer to walk closer. All its photos give one number, never a sum. | C ● |
-| FR-127 | Nothing leaves the device before the lecturer checks the photos and presses **Send**. The estimate changes no attendance. | C ● |
-| FR-128 | A missing camera, HTTPS, connection or detector is explained. Closing the scan in any way turns the camera off, and the ordinary photo steps are always available. | C ● |
-| FR-129 | `SMARTSCAN=0` hides SmartScan. | C ● |
+| FR-124 | Optional: a [guided camera](../smartscan/how-it-works.md) (SmartScan) takes one photo by itself when the picture is good. | C ● |
+| FR-125 | A thin frame is red while something is wrong, with one reason in words, such as a blurred picture or a class that is cut off. It turns green when the picture is approved. | C ● |
+| FR-126 | The lecturer can take the photo anyway. After a time the camera also accepts a room that stays dark or somebody who stays cut off, and the review says so. The number of people never chooses the moment. | C ● |
+| FR-127 | Nothing leaves the device before the lecturer checks the photo and presses **Send**. The estimate changes no attendance. | C ● |
+| FR-128 | A missing camera, HTTPS, connection or detector is explained. Closing the window in any way turns the camera off, and a photo file can always be chosen. | C ● |
+| FR-129 | `SMARTSCAN=0` hides the guided camera. | C ● |
 
 ### Follow
 | ID | Requirement | Priority |
@@ -149,6 +149,9 @@ Every requirement leads to its use case, code and tests in the [traceability tab
 | FR-132 | A grade approved before the due date is published by itself when the date passes, to the whole class together. A grade nobody approved stays hidden. | M ● |
 | FR-133 | The lecturer gets no notification about each submission, only one when everyone submitted. | S ● |
 | FR-134 | Students get emails about a new assignment, a published grade (without the grade itself) and an assignment or a revision due within 24 hours that they did not submit. They can turn these emails off. | S ● |
+| FR-135 | The lecturer imports an Excel or CSV file with a student (email or name) and a link to a public GitHub repository in each line. Every repository becomes an ordinary submission. | M ● |
+| FR-136 | Every line of the file gets an answer: added, not replaced, or why not. Work that a student handed in, or that has a grade, is never replaced, and imported work is never called late. | M ● |
+| FR-137 | The AI review gives points for each criterion with quotes from the work. A quote that is not in the work is removed, and the lecturer is told. The server adds up the points. | S ● |
 | FR-54 | The lecturer cannot approve a version that changed after they opened it. | S ● |
 | FR-55 | With the approval the lecturer can ask for a revision: 1–5 checklist items and an optional due date, which must be after the student can see the request. The approved grade stays until the new one is approved. | S ● |
 | FR-56 | The lecturer sees the old and new version, with a text comparison when both have text. | S ● |
@@ -169,6 +172,7 @@ Every requirement leads to its use case, code and tests in the [traceability tab
 | ID | Requirement | Priority |
 |---|---|---|
 | FR-64 | Gemini summarizes a recording (500 MB) or a public YouTube link in the background. The lecturer can write or edit the summary. | M |
+| FR-138 | Before the summary Gemini writes a full transcript with times, and after it the summary is compared with the transcript and the slides, and corrected. Only the lecturer sees the transcript. | S ● |
 | FR-65 | Optional: create a Zoom meeting and show its link. | C ● |
 | FR-66 | Optional: a signed Zoom event adds key sentences from the transcript, chosen without AI and without speaker names. | C ● |
 | FR-67 | In-app notifications, private to each user. | S |
@@ -198,13 +202,15 @@ We write "names are not shown" and not "anonymous", because the server knows mor
 | Class list | Saved at the approval, with names and emails |
 | Requests from home, late, no phone | Kept with the lecture. Only the lecturer and that student see them |
 | Admin portal | Shows names, emails, roles, institutions and the number of courses. Never grades, submissions, questions or notes |
-| Class photos | Sent to Gemini, smaller and without location or other metadata. The app does not keep them, but [Google has its own rules](../smartscan/how-it-works.md#what-happens-at-google) |
-| Live picture of SmartScan | Stays on the device |
+| Class photo | Sent to Gemini, smaller and without location or other metadata. The app keeps the number and not the photo, but [Google has its own rules](../smartscan/how-it-works.md#what-happens-at-google) |
+| Live picture of the guided camera | Stays on the device |
 | "Me too" | The email is kept, only to count each student once |
 | Questions and replies | Shown with the name to the course, never on the projector |
 | Practice answers and hints | Kept with the email, and the lecturer cannot see them. Pictures are sent to Gemini and not saved |
 | Chat with the AI | The last 100 messages are kept until the student starts a new chat. The lecturer cannot see them, and the student's name and emails are removed before sending |
 | Homework | Text goes to Gemini without the name and emails. Pictures and scanned PDFs are sent as they are, so names inside them stay |
+| Imported repositories | Downloaded from GitHub and kept like any other submission |
+| Recording and transcript | The recording goes to Gemini and is deleted there after the summary. The app keeps the transcript with the lecture, for the lecturer only. Voices of students can be in it, without their names |
 | Syllabus | Kept with the course, and sent to Gemini when there is a key |
 | Daily copies of the database | Kept for a week, so something that was deleted disappears from them after 7 days |
 

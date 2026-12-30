@@ -1,10 +1,9 @@
-# SmartScan: the person detector
+# The guided photo: the person detector
 
-During a scan, a small model in the browser marks where people are in the camera picture. The [guide](how-it-works.md#how-it-is-built) uses these places only for the framing:
+While the camera is open, a small model in the browser marks where people are in the picture. The [guide](how-it-works.md#how-it-is-built) uses these places only for the framing:
 
 - somebody is cut at an edge, or so near that this is not a view of the class
-- nobody was found yet, so the camera may not point at the class. After 8 seconds the scan goes on anyway
-- at least six people were found and even the smallest is large, so the stop of the back rows is not needed
+- nobody was found yet, so the camera may not point at the class. After 8 seconds the camera goes on anyway
 
 **The boxes are never counted, shown as a number or sent anywhere.** Without the detector the scan works, with less guidance.
 

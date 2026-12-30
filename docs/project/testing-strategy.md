@@ -6,7 +6,7 @@
 | Unit and API | Logic, permissions, errors, parallel requests and saved data, with a real temporary database | `pytest`, FastAPI `TestClient` |
 | Browser | The real page in Chromium: English and Hebrew, desktop and phone size, the QR read from the screen | Playwright, zxing-cpp |
 | Load | 100 students in one lecture over real HTTP and WebSocket | `tools/load_test.py` |
-| Manual | Real phones and a projector | [10-minute demo](../guides/demo-script.md), checklists of [SmartScan](../smartscan/how-it-works.md#check-on-a-real-phone) and the [admin portal](../guides/admin-portal.md#check-by-hand-after-a-deployment) |
+| Manual | Real phones and a projector | [10-minute demo](../guides/demo-script.md), checklists of the [guided photo](../smartscan/how-it-works.md#check-on-a-real-phone) and the [admin portal](../guides/admin-portal.md#check-by-hand-after-a-deployment) |
 
 ```bash
 pytest -q --ignore=tests/browser    # unit and API
@@ -28,13 +28,14 @@ Which test checks which requirement is in the [traceability table](traceability.
 | Sign-in and courses | A code works once, for 5 minutes and 5 tries. Joining, approval, invitation links | [auth](../../tests/test_auth.py), [courses](../../tests/test_courses.py), [course_links](../../tests/test_course_links.py) | [email_codes](../../tests/browser/test_email_codes.py), [course_link](../../tests/browser/test_course_link.py) |
 | Permissions and limits | Every private route as signed-out, as an outsider and as another lecturer. Large files, private words in the log | [permissions](../../tests/test_permissions.py), [security](../../tests/test_security.py), [limits](../../tests/test_limits.py) |  |
 | Attendance | Code time, duplicates, headcount, mismatch, restart, Excel. Home, late, without a phone | [attendance](../../tests/test_attendance.py), [exceptions](../../tests/test_exceptions.py) | [work](../../tests/browser/test_work.py), [connected](../../tests/browser/test_connected.py) |
-| Photo estimate | Photo counts are never added together. Consent, metadata removed, bad AI answers | [count](../../tests/test_count.py), [evaluate_counts](../../tests/test_evaluate_counts.py) |  |
-| SmartScan | Guiding, the detector, the window and the sending, on a drawn classroom | [smartscan_server](../../tests/test_smartscan_server.py) | [smartscan](../../tests/browser/test_smartscan.py), [smartscan_engine](../../tests/browser/test_smartscan_engine.py), [smartscan_detector](../../tests/browser/test_smartscan_detector.py) |
+| Photo estimate | Every head counts once. Consent, metadata removed, bad AI answers. The arithmetic of the comparison with a dataset | [count](../../tests/test_count.py), [evaluate_counts](../../tests/test_evaluate_counts.py) |  |
+| Guided photo | The red and green frame, the detector, the window, the sending and the dots, on a drawn classroom | [smartscan_server](../../tests/test_smartscan_server.py) | [smartscan](../../tests/browser/test_smartscan.py), [smartscan_engine](../../tests/browser/test_smartscan_engine.py), [smartscan_detector](../../tests/browser/test_smartscan_detector.py) |
 | Live lecture | Slides, reconnect, frozen phone, projector without names, lectures in preparation | [live](../../tests/test_live.py), [hub](../../tests/test_hub.py), [drafts](../../tests/test_drafts.py) | [core](../../tests/browser/test_core.py), [drafts](../../tests/browser/test_drafts.py) |
 | Slides and Zoom | Real PDF, bad files, a real PPTX, signed Zoom events | [media](../../tests/test_media.py), [pptx_real](../../tests/test_pptx_real.py) |  |
 | Questions and polls | "Me too", two rounds, results only after a vote | [discussion](../../tests/test_discussion.py) | [learning](../../tests/browser/test_learning.py) |
-| After class | What was not understood, without names. Summaries | [unclear](../../tests/test_unclear.py), [summaries](../../tests/test_summaries.py) | [after_class](../../tests/browser/test_after_class.py), [course_tools](../../tests/browser/test_course_tools.py) |
+| After class | What was not understood, without names. Transcript, summary and its check | [unclear](../../tests/test_unclear.py), [summaries](../../tests/test_summaries.py) | [after_class](../../tests/browser/test_after_class.py), [course_tools](../../tests/browser/test_course_tools.py) |
 | Homework | Nothing visible before approval and the due date, revisions, late work, names removed, updates by email | [assignments](../../tests/test_assignments.py), [deadlines](../../tests/test_deadlines.py), [edge_cases](../../tests/test_edge_cases.py) | [class_notes](../../tests/browser/test_class_notes.py), [work](../../tests/browser/test_work.py), [everyday](../../tests/browser/test_everyday.py) |
+| Import and quotes | Tables in many forms, only GitHub is asked, nothing of a student is replaced, invented quotes are removed | [imports](../../tests/test_imports.py) | [import_and_quotes](../../tests/browser/test_import_and_quotes.py) |
 | Practice and course page | Each kind of answer, hints, private chat, a page from a syllabus | [practice](../../tests/test_practice.py), [tutor](../../tests/test_tutor.py), [course_page](../../tests/test_course_page.py) | [practice_topics](../../tests/browser/test_practice_topics.py), [practice_chat](../../tests/browser/test_practice_chat.py) |
 | Gemini client | Retries, backup model, clear errors | [ai](../../tests/test_ai.py) |  |
 | Public site and demo | Settings, daily limits, test accounts, the ready example in both languages | [hosting](../../tests/test_hosting.py), [public_instructor](../../tests/test_public_instructor.py), [smoke](../../tests/test_smoke.py), [demo](../../tests/test_demo.py), [example](../../tests/test_example.py), [example_hebrew](../../tests/test_example_hebrew.py) | [invite](../../tests/browser/test_invite.py), [hebrew_demo](../../tests/browser/test_hebrew_demo.py) |
@@ -75,13 +76,15 @@ These are the 23 most instructive ones. The others are in the tests. "Simulated 
 ## Results
 | Check | Last result |
 |---|---|
-| Unit and API tests | **864 of 864 passed** on 30 December 2026 (Linux, Python 3.13). They reach 98% of the lines of the server |
-| Browser tests | 446 tests, run once in each look on 30 December 2026 (Linux, Python 3.13). Light: 445 passed. Future and classic: 438 passed and 7 skipped in each, because they test a bar or a layout that only the light look has. Each look had one failure: one layout mistake (future) and two tests that looked too early. All three are fixed and pass in a repeated run of their files |
+| Unit and API tests | **861 of 861 passed** on 30 December 2026 (Linux, Python 3.13) |
+| Browser tests | 405 tests. All passed in the light look on 30 December 2026 (Linux, Python 3.13). In the future and classic looks only the screens that changed that day were run again (guided photo, import, quotes, summary), and they passed. GitHub runs all of them in the three looks on every push |
 | Load test, 100 students | **Pass**, nothing lost ([times](#load-test)) |
 | Public site | On 25 December we uploaded slides, a syllabus and homework with test accounts, handed in a file and deleted it all |
 | Real Gemini | [One small trial](#one-trial-with-the-real-gemini) on 25 December |
+| Import from GitHub | On 30 December one public repository was really downloaded and became a submission |
+| The new photo count, transcript, summary check and review with the real Gemini | **Not done yet** |
 | Real phones on the class network | **Not done yet** |
-| SmartScan with a real phone or class | **Not done yet** |
+| Guided photo with a real phone or class | **Not done yet** |
 | Admin portal with a real code on the live site | **Not done yet** |
 
 **Seven browser tests failed now and then, on slow computers.** On 30 December we looked for the reason of each one:
@@ -116,7 +119,10 @@ On 24 December it also passed on Windows with 16 processors, with faster check-i
 - **The QR does not prove presence.** A code works for up to 20 seconds, and a student in the room can send it to a friend. That is why the lecturer counts the room.
 - **The count compares numbers, not names.** One check-in for an absent friend and one present student who did not scan cancel each other.
 - **Attendance from home is declared, not verified.**
-- **Photo counts are an estimate.** We do not know if several angles or SmartScan make it better. [The plan to measure it](../smartscan/evaluation.md).
+- **The photo count is an estimate.** We did not measure it. [How to measure it with a dataset](../smartscan/evaluation.md).
+- **A checked summary can still be wrong.** The transcript is written by the same AI, so a word that it heard wrong is wrong in both.
+- **A quote that is in the work does not prove that the points are right.** It only shows that the AI looked at the right place.
+- **The import reads only public repositories on GitHub,** and it does not know when the student made the last change.
 - **"Names are not shown" is not full anonymity.** In a very small class the lecturer can guess who marked a slide. [What the server keeps](srs.md#4-privacy-what-is-kept).
 - **One worker and SQLite.** Enough for a class, not for a whole university. Do not start several workers. The load test covers one lecture at a time.
 - **Somebody who knows your email can block your sign-in for a few minutes** with wrong codes. People who are already signed in are not affected.
@@ -125,6 +131,8 @@ On 24 December it also passed on Windows with 16 processors, with faster check-i
 - **The permission tests find missing checks,** not every possible security problem.
 
 ## One trial with the real Gemini
+This was before the changes of 30 December. The questions about counting, summaries and homework are different now and were not tried yet.
+
 On 25 December 2026, on the live site, with test accounts and material that we entered ourselves.
 
 | What | Result |

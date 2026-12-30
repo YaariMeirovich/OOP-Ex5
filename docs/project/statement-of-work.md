@@ -9,12 +9,13 @@ Turn our Ex2 website into one simple place for a lecture. Students check in, fol
 - **Attend:** changing QR, headcount, approval, Excel report, optional photo estimate
 - **Follow:** slides on every phone, questions, polls, projector
 - **After class:** what was not understood, practice, summary, course page
-- **Homework:** AI review that the lecturer approves, revision, comparison
+- **Homework:** import from Excel with links to GitHub, AI review that the lecturer approves, revision, comparison
 - English and Hebrew
 
 **Small additions around the main idea, and why they stayed:**
 - **Admin portal:** a university has many lecturers, and somebody must add and remove people without files and commands. The CSV files stay for the first list of a large institution.
-- **SmartScan and the photo estimate:** counting 100 people by hand takes time in every lecture.
+- **The photo estimate:** counting 100 people by hand takes time in every lecture. After a talk with our lecturer it became one guided photo.
+- **Import from Excel:** our lecturer collects homework as a table with links to GitHub.
 - **Test accounts, tour and "?":** whoever checks the project can enter in one minute, alone.
 - **Three looks:** one is the default. The other two show that the look is separate from the logic, and the browser tests run on all of them.
 - **Zoom:** some lectures are given at home. It is optional and off without a key.
@@ -33,7 +34,7 @@ Turn our Ex2 website into one simple place for a lecture. Students check in, fol
 | 3 | Technical tools report | [Report](technical-tools-report.md) |
 | 4 | Design | [Use cases, components and architecture](use-cases-and-components.md), [diagrams](class-and-sequence-diagrams.md) |
 | 5 | Testing strategy, automated tests, load test | [Strategy](testing-strategy.md), [from each requirement to its test](traceability.md), [tests](../../tests) |
-| 6 | Guides | [Running](../guides/running.md), [admin portal](../guides/admin-portal.md), [SmartScan](../smartscan/how-it-works.md) |
+| 6 | Guides | [Running](../guides/running.md), [admin portal](../guides/admin-portal.md), [guided photo](../smartscan/how-it-works.md) |
 | 7 | What changed since Ex2 and why | [History](../history/changes-from-ex2.md) |
 | 8 | 10-minute demo in class | [Script](../guides/demo-script.md) |
 
@@ -53,8 +54,9 @@ The dates are of the commits, all in December 2026.
 | 9 | SmartScan | 28–29 | ✓ Not tried on a real phone or in a real class |
 | 10 | Grades that wait for the due date, updates by email | 29 | ✓ |
 | 11 | A last review of the whole site and the documents | 30 | ✓ |
-| 12 | A trial with real phones and a projector | | Not done yet |
-| 13 | Demo in class and conclusions | | After the presentation |
+| 12 | After a talk with our lecturer: one photo, import from Excel, checked summaries and reviews | 30 | ✓ Not tried with the real Gemini |
+| 13 | A trial with real phones and a projector | | Not done yet |
+| 14 | Demo in class and conclusions | | After the presentation |
 
 ## Team
 Yair Cohen and Yaari Meirovich.
@@ -75,7 +77,7 @@ Chance and damage are our own estimate: low, medium or high.
 | Wi-Fi drops in the hall | High | Medium | Phones reconnect and get the current state |
 | AI is wrong or unavailable | High | Low | The lecturer decides. Count, grades and summary can be done by hand |
 | Too many features for one demo | High | Medium | The demo tells one story in 10 minutes |
-| A real phone behaves differently from our browser tests | Medium | High | Three ways to check in without the camera of the page. A trial before the demo is milestone 12 |
+| A real phone behaves differently from our browser tests | Medium | High | Three ways to check in without the camera of the page. A trial before the demo is milestone 13 |
 | The camera in the page is blocked | Medium | Low | The phone's own camera, a picture of the QR, or the typed code |
 | Attendance from home is not proof | Medium | Low | The lecturer decides, and the report says "declared" |
 | The data is damaged by a mistake | Low | High | One copy of the database a day, for a week |

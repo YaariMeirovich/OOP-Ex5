@@ -1,77 +1,51 @@
-# Is SmartScan more accurate? How to find out
+# How accurate is the photo count, and can we train it?
 
-**Today we do not know.** Nobody has measured [SmartScan](how-it-works.md) in a real classroom. This page is the plan, and [tools/evaluate_counts.py](../../tools/evaluate_counts.py) does the arithmetic, without AI.
+**Today we do not know how accurate it is.** This page says how to measure it with a dataset, and what training could and could not do.
 
-## What we compare
+## Two models, and what a dataset does for each
 
-| Method | What you do | Number in the table |
+| | Gemini | YOLOX-Nano |
 |---|---|---|
-| **A** | One regular photo from the front | The estimate |
-| **B** | Three regular photos (front, left, right), each of the whole class, sent together | The median |
-| **C** | SmartScan, one to four photos | The one estimate |
+| What it does here | Marks the heads that are counted | Runs on the phone and sees if somebody is cut off. It never counts |
+| Whose is it | Google's. We send a question and get an answer | An open model. Its file is in [our repository](../../frontend/vendor/yolox/README.md) |
+| Can we train it | Not through the Gemini API. [Google says](https://ai.google.dev/gemini-api/docs/model-tuning) that it offers no model for tuning there, only in its paid cloud platform | Yes, with a dataset, PyTorch and a graphics card, and then a new file replaces the old one |
+| What a dataset is good for | **Measuring** the count, and choosing between two versions of our question | Training it to find small heads, and measuring it |
 
-**Targets, written before measuring:**
+So the first step with a dataset is to **measure**. Without a number nobody can say that training, or any other change, helped.
 
-- The average error (MAE) of C is at least 25% lower than that of B, on the same rooms.
-- The average error of C is at most 5% of the people in the room (MAPE).
-- The median capture time of C is at most 20 seconds.
-- C never uses more than 4 photos.
+**When would training be worth it?** If the measurement shows that Gemini misses many people in the back rows. Then YOLOX-Nano could be trained on heads instead of whole people, and even count on the device without Google. This is a project of its own, with a graphics card and a new measurement at the end.
 
-The tool answers only after **10 pairs of B and C in each size**: 10-20, 25-40, 50-80 and more than 80 people. This is a small sample, so even "met" is not a proof for every room.
+## Measuring with a dataset
 
-## Before you start
+[SCUT-HEAD](https://github.com/HCIILAB/SCUT-HEAD-Dataset-Release) fits well: part A has 2,000 pictures from classrooms of a university, with every head marked. Read its terms before you use it.
 
-1. **Permission.** Get it from the institution, and tell the class what is photographed, why, and that the photos go to Google. Whoever does not agree is not in the picture. Do not photograph minors.
-2. **A paid key.** [Why](how-it-works.md#what-happens-at-google).
-3. **Keep numbers, not pictures.** Delete the photos after each room, and write a room number such as `r01`, never a name.
-4. **Copy the [template](../../examples/smartscan-evaluation.example.csv)** to a new name. Git ignores your copy.
-
-## In each room
-
-1. **Two people count separately,** before they see an estimate. If the numbers differ, both count again once. If they still differ, write both, and the tool leaves the room out.
-2. **Everybody in the seating area counts.** The lecturer, the two counters and the person with the phone stay out of the picture.
-3. **Draw the order of A, B and C,** so that no method always comes last.
-4. **Nobody comes in or leaves** between the first photo and the last. If somebody does, start the room again.
-5. **One person with one phone** takes all the photos of a room.
-6. **Use a stopwatch,** from the moment the camera opens.
-7. **Do not repeat because the number looks wrong.** Repeat only when the app or the photo failed.
-
-Include rooms with difficult light and rooms where people hide each other. An empty room is useful too: the right answer is 0.
-
-## Filling in the table
-
-Write one row for each method in each room.
-
-| Column | What to write |
-|---|---|
-| `room_id` | The same code in all rows of one room and one moment |
-| `size_band` | `10-20`, `25-40`, `50-80`, `80+`, or `other` for a size between them. Empty for an empty room |
-| `occupied` | `yes`, or `no` for an empty room |
-| `manual_1`, `manual_2` | The two separate counts |
-| `order` | 1, 2 or 3: when this method was used |
-| `method` | `A`, `B` or `C` |
-| `status` | `ok`, `failed` (no number came), or `incomplete` (you stopped) |
-| `estimate` | The number, only when the status is `ok` |
-| `photos` | How many photos were sent, or taken before a failure |
-| `retries` | How many times you started again |
-| `capture_seconds`, `total_seconds` | Until the last photo, and until the estimate or the failure |
-| `ai_calls` | How many times you sent the photos |
-| `lighting`, `occlusion` | A word or two, such as `dark` or `back rows hidden` |
-| `notes` | For a failure: the words on the screen |
-
-**Write down every failure.** Otherwise a method that gives up in difficult rooms looks accurate. An empty cell means "not written down", never zero.
+1. Download part A and unpack it. The folder has `Annotations` and `JPEGImages`.
+2. Set `GEMINI_API_KEY`. Every photo is one question, and Google may charge for it, so start with 50.
+3. Run it. The same 50 photos are chosen every time.
 
 ```bash
 # Windows: .venv\Scripts\python
-.venv/bin/python manage.py evaluate-counts my-rooms.csv
-.venv/bin/python manage.py evaluate-counts --paired      # an example report, with invented numbers
+.venv/bin/python manage.py evaluate-counts path/to/SCUT_HEAD_Part_A --limit 50 --results before.csv
 ```
+
+The tool uses the same code and the same question as the site. It saves every answer at once, so a run that stopped goes on from there.
+
+**Your own photos** work too: a folder with the photos and a file `labels.csv` with the columns `image,people`. Get permission from the institution and from the class, do not photograph minors, and delete the photos afterwards.
 
 ## Reading the report
 
-- **MAE** is by how many people the estimate is wrong on average. **MAPE** is the same as a share of the people in the room.
-- **Bias** shows the direction: a minus means that people are missed.
-- **p90** is the time that nine out of ten attempts did not pass.
-- **Paired comparison** uses only rooms where both methods gave a number. Read it together with the number of rooms that were left out.
+- **Mean error:** by how many people the count is wrong on average.
+- **In %:** the same, as a share of the people in the picture.
+- **Bias:** a minus means that people are missed, a plus that too many are counted.
+- **Within 10%:** how many photos were almost right.
 
-If the guide, the model or the question to Gemini changes, start a new table. Write the commit, the Gemini model and the phone beside the results.
+Look at each size of class apart. A good average can hide large classes that are far off.
+
+## Trying to improve it
+
+1. Measure, and keep the file (`before.csv`).
+2. Change **one** thing in [count.py](../../backend/classroom/count.py): the question (`PROMPT`), the size of the picture (`SIDE`), or the model (`GEMINI_MODEL`).
+3. Measure again on the same photos, into another file.
+4. Keep the change only if the error is smaller. At the end check once on other photos (a larger `--limit`), because it is easy to fit a question to 50 photos.
+
+Pictures of surveillance cameras are not photos of a phone from the front of the room. A good result there is a good sign, and not a proof for our class.

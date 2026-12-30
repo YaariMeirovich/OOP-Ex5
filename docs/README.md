@@ -24,9 +24,9 @@ New here? Start with the [README of the project](../README.md).
 ## `smartscan/` – the guided camera
 | Document | Content |
 |---|---|
-| [How it works](smartscan/how-it-works.md) | The scan, privacy, limits. Includes a short guide in Hebrew |
+| [How it works](smartscan/how-it-works.md) | One guided photo, privacy, limits. Includes a short guide in Hebrew |
 | [The person detector](smartscan/model.md) | The model that runs in the browser |
-| [Measuring accuracy](smartscan/evaluation.md) | A plan for a real measurement, not done yet |
+| [Measuring accuracy](smartscan/evaluation.md) | How to measure the count with a dataset, and what can be trained. Not done yet |
 
 ## `history/` – how we got here
 | Document | Content |

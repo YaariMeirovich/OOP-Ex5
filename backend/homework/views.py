@@ -40,7 +40,7 @@ def lecturer_view(submission: models.Submission, name: str | None) -> dict:
             "final_grade_approved": submission.final_grade_approved, "held": submission.held is not None,
             "ai_status": submission.ai_status,
             "ai_error": submission.ai_error, "extraction_note": submission.extraction_note,
-            "submitted_at": iso(submission.submitted_at), "due_date": submission.due,
+            "submitted_at": iso(submission.submitted_at), "due_date": submission.due, "imported": submission.imported,
             "version": version_of(submission),
             "revision": submission.revision if submission.final_grade_approved else None,
             "previous": previous_view(submission, student=False)}
@@ -58,6 +58,6 @@ def student_view(submission: models.Submission) -> dict:
             "final_grade_approved": approved,
             "ai_status": "pending_content" if unreadable else "reviewed" if review else "pending",
             "ai_error": submission.ai_error if unreadable else None,
-            "submitted_at": iso(submission.submitted_at), "due_date": submission.due,
+            "submitted_at": iso(submission.submitted_at), "due_date": submission.due, "imported": submission.imported,
             "revision": submission.open_revision,
             "previous": previous_view(submission, student=True)}  # its grade counts until the new one is approved

@@ -115,7 +115,7 @@ const dueMoment = due => new Date(due.length === 10 ? `${due}T23:59:59.999` : du
 const localHour = moment => `${String(moment.getHours()).padStart(2, '0')}:${String(moment.getMinutes()).padStart(2, '0')}`;
 const dueText = due => (due.length === 10 ? due : `${localDate(dueMoment(due))} at ${localHour(dueMoment(due))}`);
 const isPast = due => new Date() > dueMoment(due);
-const isLate = submission => new Date(submission.submitted_at) > dueMoment(submission.due_date);
+const isLate = submission => !submission.imported && new Date(submission.submitted_at) > dueMoment(submission.due_date);
 const dueOf = assignment => assignment.my_submission?.revision_due || assignment.due_date;
 // The tiles change with the clock too: "Tomorrow", "Today", "The due date has passed".
 const workSignature = rows => JSON.stringify([rows, today(), rows.map(row => isPast(dueOf(row)))]);
@@ -205,7 +205,7 @@ function openAssignmentView(assignmentId, title) {
     byId('student-not-submitted').classList.add('hidden');
     byId('open-submit-popup').textContent = 'Submit assignment';
     shown = loadMyAssignmentSubmission();
-  } else shown = loadAssignmentSubmissions();
+  } else { shown = loadAssignmentSubmissions(); byId('import-result').classList.add('hidden'); loadImport(); }
   loadAssignmentDetails();
   loadAssignmentFeedbackForum();
   return shown;  // when the submission is on the page
@@ -282,19 +282,26 @@ function reviewLists(parsed, className) {
 
 function reviewParts(parsed) {
   const parts = [reviewTitle('Feedback'), el('p', 'my-review-text', parsed.review || '', true)];
-  parts.push(...reviewLists(parsed, 'my-review-cols'));
-  if (Array.isArray(parsed.criteria) && parsed.criteria.length) {
-    const table = el('table', 'my-criteria');
-    table.innerHTML = '<thead><tr><th>Criterion</th><th>Score</th><th>Notes</th></tr></thead>';
-    const body = el('tbody', '', '', true);
-    parsed.criteria.forEach(c => {
-      const tr = el('tr');
-      [c.name, c.max_score ? `${c.score}/${c.max_score}` : c.score, c.notes].forEach(v => tr.appendChild(el('td', '', v ?? '')));
-      body.appendChild(tr);
-    });
-    table.appendChild(body); parts.push(table);
-  }
+  parts.push(...reviewLists(parsed, 'my-review-cols'), ...criteriaTable(parsed));
   return parts;
+}
+
+/* The points of each criterion, with the words of the work that they stand on. The server keeps only quotes that are really there.
+   unproved: the AI gave a quote and it was not found. Only the lecturer is told, because only the lecturer decides. */
+function criteriaTable(parsed, lecturer = false) {
+  if (!Array.isArray(parsed.criteria) || !parsed.criteria.length) return [];
+  const table = el('table', 'my-criteria'), body = el('tbody');
+  table.innerHTML = '<thead><tr><th>Criterion</th><th>Score</th><th>Notes</th></tr></thead>';
+  parsed.criteria.forEach(c => {
+    const tr = el('tr'), notes = el('td'), points = el('td', '', c.max_score ? `${c.score ?? '—'}/${c.max_score}` : c.score ?? '', true);
+    points.dir = 'ltr';
+    notes.append(el('span', '', c.notes ?? '', true), ...(c.evidence || []).map(quote => Object.assign(el('code', 'evidence', quote, true), {dir: 'auto'})));
+    if (lecturer && c.unproved) notes.append(el('small', 'evidence-missing', '⚠ The quote of the AI was not found in the work. Check this one yourself.'));
+    tr.append(el('td', '', c.name ?? '', true), points, notes);
+    body.appendChild(tr);
+  });
+  table.appendChild(body);
+  return [table];
 }
 
 /* The names of the files as the server keeps them: "a.py", or "2 files: a.py, b.py". Each name keeps its own direction. */

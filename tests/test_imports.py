@@ -1,0 +1,290 @@
+"""Submissions from a table of the lecturer. GitHub is always replaced: no test asks it."""
+import io
+import json
+import zipfile
+
+import httpx
+import openpyxl
+import pytest
+
+from backend.core import models
+from backend.homework import imports, review
+from backend.services import ai, uploads
+from conftest import COURSE, STUDENT, STUDENT2
+from test_assignments import create, gemini  # noqa: F401  (gemini is a fixture)
+
+NOA, OMER = STUDENT, STUDENT2
+
+
+def repository(**files):
+    output = io.BytesIO()
+    with zipfile.ZipFile(output, "w") as archive:
+        for name, text in (files or {"main.py": "class Stack:\n    pass\n"}).items():
+            archive.writestr(f"project-abc123/{name}", text)
+    return output.getvalue()
+
+
+@pytest.fixture
+def github(monkeypatch):
+    """github.sites is path -> content. Every address that was asked is in github.asked."""
+    class GitHub:
+        sites, asked = {}, []
+    GitHub.sites, GitHub.asked = {"noa/stack": repository(), "omer/stack": repository(**{"main.py": "x = 1\n"})}, []
+
+    def handle(self, request):
+        GitHub.asked.append(str(request.url))
+        assert request.url.host == "codeload.github.com" and request.url.scheme == "https"
+        owner, name, _, *reference = request.url.path.strip("/").split("/")
+        found = GitHub.sites.get(f"{owner}/{name}@{'/'.join(reference)}" if reference != ["HEAD"] else f"{owner}/{name}")
+        if isinstance(found, (int, Exception)):
+            if isinstance(found, Exception):
+                raise found
+            return httpx.Response(found)
+        return httpx.Response(200, content=found) if found else httpx.Response(404)
+    monkeypatch.setattr(httpx.HTTPTransport, "handle_request", handle)
+    imports.JOBS.clear()
+    yield GitHub
+    imports.JOBS.clear()
+
+
+@pytest.fixture
+def now(monkeypatch):
+    """The work of the background is done before the request ends."""
+    monkeypatch.setattr(ai, "background", lambda function, *args: function(*args))
+
+
+@pytest.fixture
+def homework(lecturer):
+    return create(lecturer).json()["assignment_id"]
+
+
+def excel(rows, links=()):
+    book = openpyxl.Workbook()
+    for row in rows:
+        book.active.append(row)
+    for cell, address in links:
+        book.active[cell].hyperlink = address
+    output = io.BytesIO()
+    book.save(output)
+    return output.getvalue()
+
+
+def send(client, homework, content, name="class.xlsx"):
+    return client.post(f"/api/assignments/{homework}/import", files={"file": (name, content)})
+
+
+def rows(client, homework):
+    return client.get(f"/api/assignments/{homework}/import").json()["rows"]
+
+
+def submissions(client, homework):
+    return {row["student_email"]: row for row in client.get(f"/api/assignments/{homework}/submissions").json()}
+
+
+def test_a_table_becomes_submissions(lecturer, student, homework, github, now, db):
+    table = excel([["Student", "Email", "Repository"], ["Noa", NOA, "https://github.com/noa/stack"], ["Omer", OMER, "github.com/omer/stack.git"]])
+    answer = send(lecturer, homework, table)
+    assert answer.status_code == 200, answer.text
+    assert [(row["line"], row["link"], row["state"]) for row in rows(lecturer, homework)] == [(2, "noa/stack", "saved"), (3, "omer/stack", "saved")]
+    work = submissions(lecturer, homework)
+    assert set(work) == {NOA, OMER} and work[NOA]["file_url"] == "github.com/noa/stack" and work[NOA]["imported"]
+    assert "class Stack" in db.query(models.Submission).filter_by(student_email=NOA).one().extracted_text
+    file = student.get(f"/api/submissions/{work[NOA]['id']}/file")
+    assert zipfile.ZipFile(io.BytesIO(file.content)).namelist() == ["project-abc123/main.py"]
+    assert db.query(models.Notification).filter_by(kind="submission_added").count() == 2
+
+
+@pytest.mark.parametrize("line", [
+    ["https://github.com/noa/stack", NOA], [NOA.upper(), "see https://www.github.com/noa/stack/ please"], ["Noa Student", "git@github.com:noa/stack.git"],
+    ["  noa   STUDENT ", "http://github.com/noa/stack"], ["Student", "Noa", "", "https://github.com/noa/stack#readme"], [1, None, "Noa", "Student", "https://github.com/noa/stack?tab=x"],
+    ["somebody@gmail.com", "Noa Student", "https://github.com/noa/stack"], [NOA, '=HYPERLINK("https://github.com/noa/stack","My work")']])
+def test_no_fixed_form(lecturer, homework, github, now, db, line):
+    """The student and the link are found in any column, by email or by name."""
+    db.query(models.User).filter_by(email=NOA).update({"name": "Noa Student"})
+    db.commit()
+    assert send(lecturer, homework, excel([line])).status_code == 200
+    assert [(row["link"], row["state"]) for row in rows(lecturer, homework)] == [("noa/stack", "saved")]
+    assert list(submissions(lecturer, homework)) == [NOA]
+
+
+def test_a_link_behind_the_words_of_a_cell(lecturer, homework, github, now):
+    send(lecturer, homework, excel([[NOA, "My project"]], [("B1", "https://github.com/noa/stack")]))
+    assert rows(lecturer, homework)[0]["state"] == "saved"
+
+
+@pytest.mark.parametrize("text", [f"email,link\n{NOA},https://github.com/noa/stack\n", f"אימייל;קישור\r\n{NOA};https://github.com/noa/stack\r\n",
+                                  f"{NOA}\thttps://github.com/noa/stack"])
+def test_csv(lecturer, homework, github, now, text):
+    assert send(lecturer, homework, text.encode("utf-8-sig"), "class.CSV").status_code == 200
+    assert [row["state"] for row in rows(lecturer, homework)] == ["saved"]
+
+
+def test_students_who_worked_together(lecturer, student, student2, homework, github, now):
+    """One line with two students. Each one has a file of their own, so one who hands in again does not remove the file of the other."""
+    send(lecturer, homework, excel([[NOA, OMER, "https://github.com/noa/stack"]]))
+    work = submissions(lecturer, homework)
+    assert set(work) == {NOA, OMER}
+    assert student.post(f"/api/assignments/{homework}/submissions", files={"files": ("a.py", b"x")}).status_code == 200
+    assert student2.get(f"/api/submissions/{work[OMER]['id']}/file").status_code == 200
+
+
+def test_every_problem_is_said_in_its_line(lecturer, homework, github, now):
+    github.sites["big/one"], github.sites["busy/one"], github.sites["odd/one"] = b"x" * 10, 503, b"<html>"
+    table = excel([["Ex 1", "", ""], [NOA, "https://github.com/noa/gone"], ["stranger@example.com", "https://github.com/x/y"], [OMER, "https://gitlab.com/omer/stack"],
+                   [OMER, "https://github.com/busy/one"], [OMER, "https://github.com/omer/stack"]])
+    send(lecturer, homework, table)
+    said = {row["line"]: (row["state"], row["message"]) for row in rows(lecturer, homework)}
+    assert said == {
+        2: ("failed", "The repository was not found. It may be private, or the link is wrong"),
+        3: ("failed", "No student of this course was found in this line"),
+        4: ("failed", "No link to a GitHub repository"),
+        5: ("failed", "GitHub did not answer. Import the file again in a few minutes"),
+        6: ("failed", "This student already has an earlier line in the file")}
+    assert submissions(lecturer, homework) == {}
+    for bad in ("odd/one", "big/one"):
+        send(lecturer, homework, excel([[NOA, f"https://github.com/{bad}"]]))
+        assert rows(lecturer, homework)[0]["state"] == "failed"
+
+
+def test_a_name_of_two_students_finds_nobody(lecturer, homework, github, now, db):
+    db.query(models.User).filter(models.User.email.in_([NOA, OMER])).update({"name": "Noa Cohen"})
+    db.commit()
+    send(lecturer, homework, excel([["Noa Cohen", "https://github.com/noa/stack"]]))
+    assert rows(lecturer, homework)[0]["message"] == "No student of this course was found in this line"
+
+
+def test_the_branch_of_the_link(lecturer, homework, github, now, db):
+    github.sites["noa/stack@refs/heads/dev"] = repository(**{"dev.py": "branch = 1"})
+    send(lecturer, homework, excel([[NOA, "https://github.com/noa/stack/tree/dev/ex5"]]))  # a folder inside the branch
+    assert "branch = 1" in db.query(models.Submission).one().extracted_text
+
+
+def test_only_github_is_asked(lecturer, homework, github, now):
+    """The address is built from the name of the repository, so a table cannot send the server to another place."""
+    evil = ["https://evil.example/github.com/../x", "https://github.com.evil.example/a/b", "https://notgithub.com/a/b", "http://169.254.169.254/latest", "https://github.com/../..",
+            "https://github.com/a/..", "https://github.com/a/b/tree/../../x", "file:///etc/passwd"]
+    send(lecturer, homework, excel([[f"{NOA}", link] for link in evil]))
+    assert all(address.startswith("https://codeload.github.com/") and ".." not in address for address in github.asked)
+    assert submissions(lecturer, homework) == {}
+
+
+def test_a_repository_that_is_too_large(lecturer, homework, github, now, monkeypatch):
+    monkeypatch.setattr(imports, "MAX_REPOSITORY", 50)
+    send(lecturer, homework, excel([[NOA, "https://github.com/noa/stack"]]))
+    assert rows(lecturer, homework)[0]["message"] == "The repository is larger than 50 MB"
+
+
+def test_the_work_of_a_student_is_never_replaced(lecturer, student, homework, github, now, db):
+    student.post(f"/api/assignments/{homework}/submissions", files={"files": ("mine.py", b"mine = 1")})
+    send(lecturer, homework, excel([[NOA, "https://github.com/noa/stack"]]))
+    assert rows(lecturer, homework)[0]["message"] == "The student already submitted, so that work was kept"
+    assert db.query(models.Submission).one().filename == "mine.py"
+
+
+def test_importing_again_brings_the_newest_version_until_there_is_a_grade(lecturer, homework, github, now, db):
+    table = excel([[NOA, "https://github.com/noa/stack"]])
+    send(lecturer, homework, table)
+    before = db.query(models.Submission.stored_path).scalar()
+    github.sites["noa/stack"] = repository(**{"main.py": "second = 2"})
+    send(lecturer, homework, table)
+    row = db.query(models.Submission).one()
+    assert "second = 2" in row.extracted_text and row.stored_path != before and uploads.path_of(before) is None
+    version = submissions(lecturer, homework)[NOA]["version"]
+    assert lecturer.post(f"/api/submissions/{row.id}/grade", json={"grade": 90, "approved": True, "version": version}).status_code == 200
+    send(lecturer, homework, table)
+    assert rows(lecturer, homework)[0]["message"] == "This submission already has a grade, so it was not replaced"
+
+
+def test_imported_work_is_not_called_late(lecturer, homework, github, now):
+    """The due date has passed. We know when the lecturer brought the work, and not when the student finished it."""
+    send(lecturer, homework, excel([[NOA, "https://github.com/noa/stack"]]))
+    report = openpyxl.load_workbook(io.BytesIO(lecturer.get(f"/api/assignments/{homework}/grades-report").content)).active
+    late = next(row[4].value for row in report.iter_rows(min_row=2) if row[1].value == NOA)
+    assert late in (None, "")
+
+
+def test_the_ai_reads_the_repository(lecturer, homework, github, gemini):  # noqa: F811
+    send(lecturer, homework, excel([[NOA, "https://github.com/noa/stack"]]))
+    gemini.run()
+    work = submissions(lecturer, homework)[NOA]
+    assert work["ai_status"] == "reviewed" and work["llm_grade"] == "77" and not work["final_grade_approved"]
+    assert "class Stack" in gemini.prompts[0][0]["text"]
+
+
+@pytest.mark.parametrize("name, content, status", [("a.pdf", b"x", 415), ("a.xls", b"x", 415), ("a.xlsx", b"not a zip", 422), ("a.csv", b"", 422), ("a.csv", b"\n\n", 422),
+                                                   ("a.csv", b"name,work\nNobody,none\n", 422), ("a.csv", b"a,b\n" * 501, 413)])
+def test_a_file_that_cannot_be_used(lecturer, homework, github, now, name, content, status):
+    assert send(lecturer, homework, content, name).status_code == status
+    assert rows(lecturer, homework) == [] and github.asked == []
+
+
+def test_a_table_that_unpacks_to_a_huge_one(lecturer, homework, github, now, monkeypatch):
+    monkeypatch.setattr(imports, "MAX_UNPACKED", 1000)
+    assert send(lecturer, homework, excel([[NOA, "https://github.com/noa/stack"]])).status_code == 422
+
+
+def test_who_may_import(app, student, outsider, other_lecturer, homework, github, now):
+    for client, status in ((app, 401), (student, 403), (outsider, 403), (other_lecturer, 403)):
+        assert send(client, homework, excel([[NOA, "https://github.com/noa/stack"]])).status_code == status
+        assert client.get(f"/api/assignments/{homework}/import").status_code == status
+    assert github.asked == []
+
+
+def test_one_file_at_a_time(lecturer, homework, github, monkeypatch):
+    waiting = []
+    monkeypatch.setattr(ai, "background", lambda function, *args: waiting.append((function, args)))
+    table = excel([[NOA, "https://github.com/noa/stack"]])
+    assert send(lecturer, homework, table).json()["rows"][0]["state"] == "waiting"
+    assert send(lecturer, homework, table).status_code == 409
+    function, args = waiting.pop(0)
+    function(*args)
+    assert lecturer.get(f"/api/assignments/{homework}/import").json()["state"] == "done"
+    assert send(lecturer, homework, table).status_code == 200
+
+
+def test_a_student_who_left_meanwhile(lecturer, homework, github, monkeypatch, db):
+    waiting = []
+    monkeypatch.setattr(ai, "background", lambda function, *args: waiting.append((function, args)))
+    send(lecturer, homework, excel([[NOA, "https://github.com/noa/stack"]]))
+    lecturer.delete(f"/api/courses/{COURSE}/students/{NOA}")
+    function, args = waiting.pop(0)
+    before = set(uploads.ROOT.glob("import-*"))
+    function(*args)
+    assert rows(lecturer, homework)[0]["state"] == "kept" and submissions(lecturer, homework) == {}
+    assert set(uploads.ROOT.glob("import-*")) == before  # no file is left behind
+
+
+# ---- what the reviewer reads
+
+def test_a_large_repository_is_read_to_its_end(lecturer, homework, github, gemini, db):  # noqa: F811
+    """The database keeps the first 45,000 characters. The review reads the rest from the file."""
+    filler = "\n".join(f"value_{n} = {n}" for n in range(9000))
+    github.sites["noa/stack"] = repository(**{"a.py": filler, "z.py": "def the_last_function(): pass", "package-lock.json": "{}" * 50, "data.json": "[]", "README.md": "read me first"})
+    send(lecturer, homework, excel([[NOA, "https://github.com/noa/stack"]]))
+    gemini.run()
+    kept, sent = db.query(models.Submission).one().extracted_text, gemini.prompts[0][0]["text"]
+    assert len(kept) == uploads.MAX_TEXT and "the_last_function" not in kept and "the_last_function" in sent
+    assert sent.index("README.md") < sent.index("a.py") < sent.index("z.py") < sent.index("data.json") and "package-lock" not in sent
+
+
+def assess(criteria, answer="def push(self, x):\n    self.items.append(x)", score=10):
+    return review.clean_assessment(json.dumps({"score": score, "review": "ok", "criteria": criteria}), answer)
+
+
+def test_a_quote_that_is_not_in_the_work_is_removed_and_marked():
+    real, invented = "self.items.append( x )", "def pop(self): return 1"
+    first, second, third = assess([{"name": "a", "evidence": [real, invented]}, {"name": "b", "evidence": [invented]}, {"name": "c", "evidence": "x"}])["criteria"]
+    assert first["evidence"] == [real] and first["unproved"] is False
+    assert second["evidence"] == [] and second["unproved"] is True
+    assert third["evidence"] == [] and third["unproved"] is False
+
+
+def test_without_text_nothing_is_said_about_the_quotes():
+    """A photo of a notebook: we cannot look for the words, so we do not judge them."""
+    criterion, = assess([{"name": "a", "evidence": ["from the photo"]}], answer="")["criteria"]
+    assert criterion["evidence"] == ["from the photo"] and "unproved" not in criterion
+
+
+@pytest.mark.parametrize("points, total", [([(40, 60), (30, 40)], 70), ([(5, 10)], 10), ([(40, 60), (None, 40)], 10), ([(70, 60), (30, 40)], 10), ([], 10)])
+def test_the_server_adds_up_a_full_breakdown(points, total):
+    assert assess([{"name": "c", "score": score, "max_score": most} for score, most in points])["score"] == total

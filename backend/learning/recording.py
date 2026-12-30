@@ -5,9 +5,12 @@
 3. compare the summary with the transcript, and correct or remove what is not there
 
 When step 1 or 3 fails, the summary is still written, only with less checking.
+Google limits what one key may send in a minute, and a long recording can pass that limit. So we wait a minute and ask again,
+and then the summary is written from the transcript alone, which is much smaller.
 """
 import logging
 import re
+import time
 
 from backend.services import ai
 
@@ -15,6 +18,7 @@ log = logging.getLogger("smartclass.recording")
 # Low media resolution keeps long lectures (1-2 hours) within the model's input limit.
 LOW = {"mediaResolution": "MEDIA_RESOLUTION_LOW"}
 LONGEST_ANSWER = {"maxOutputTokens": 65536}
+WAITS = (65, 130)       # seconds before asking again, when Google is busy or its limit for one minute is used
 MAX_PARTS = 6            # a long lecture does not fit in one answer, so the transcript goes on in another one
 MAX_TRANSCRIPT, MAX_SLIDES = 400_000, 60_000  # characters
 STAMP = re.compile(r"^\[(?:(\d{1,2}):)?(\d{1,3}):(\d{2})\]", re.M)
@@ -28,22 +32,33 @@ TRANSCRIBE = ("Write down everything that the lecturer says in this recording, w
               "Leave out silence and breaks. Answer only with the transcript. ")
 FORMAT = ("Use only this Markdown: ## and ### headings, paragraphs, - lists, 1. lists, **bold**, `code`, ``` blocks for longer code, "
           "| tables | for comparisons, and > for a definition. ")
+LETTERS = {"Hebrew": r"[\u05d0-\u05ea]", "Arabic": r"[\u0600-\u06ff]", "Russian": r"[\u0400-\u04ff]"}
+# The model writes the English mark, and the heading comes from here. So a heading is never a piece of the instructions.
+MARKS = ("SHORT", "LECTURE", "EXAMPLES", "ANNOUNCEMENTS")
+HEADINGS = {"Hebrew": ("בקצרה", "מהלך ההרצאה", "תרגילים ודוגמאות", "הודעות"),
+            "Arabic": ("باختصار", "المحاضرة", "تمارين وأمثلة", "إعلانات"),
+            "Russian": ("Коротко", "Лекция", "Упражнения и примеры", "Объявления"),
+            "": ("In short", "The lecture", "Exercises and examples", "Announcements")}
+MARK_LINE = re.compile(r"^#{1,6}[ \t*]*(" + "|".join(MARKS) + r")\b[ \t:*]*(.*)$", re.M)
 SUMMARIZE = ("Write the notes of this university lecture for a student who was not there. Be complete and accurate. "
-             "Write in the language that is spoken in the lecture, and keep technical terms as the lecturer said them. "
-             "Write the headings in that language too, in this order:\n"
-             "## In short: two to four sentences on the main idea.\n"
-             "## The lecture: one ### heading for each topic, in the order of the lecture, with the time where it starts, such as ### Inheritance [12:30]. "
-             "Under it explain the idea the way the lecturer explained it, with the reasons and steps. Put each definition in its own line, as > **Term**: definition. "
-             "Write code, formulas and examples exactly as they were given.\n"
-             "## Exercises and examples: only those that were solved or given in class.\n"
-             "## Announcements: homework, exams and dates, only if they were said.\n"
-             "Leave out a section that has nothing in it. Write only what was said or shown. If something was unclear, say so and do not guess. "
+             "Write in the language that is spoken in the lecture, also when the slides are in another language, and keep technical terms as the "
+             "lecturer said them. The notes have up to four parts. Start each part with its line, exactly as it is written here and with nothing after it:\n"
+             "## SHORT\n## LECTURE\n## EXAMPLES\n## ANNOUNCEMENTS\n"
+             "Under SHORT write two to four sentences on the main idea. "
+             "Under LECTURE write one ### heading for each topic, in the order of the lecture and in its language, with the time where it starts, "
+             "such as ### Inheritance [12:30]. Under each heading explain the idea the way the lecturer explained it, with the reasons and steps. Put each definition in its own line, as > **Term**: definition. "
+             "Write code, formulas and examples exactly as they were given. "
+             "Under EXAMPLES write only the exercises and examples that were solved or given in class. "
+             "Under ANNOUNCEMENTS write homework, exams and dates, only if they were said. "
+             "Leave out a part that has nothing in it. Write only what was said or shown. If something was unclear, say so and do not guess. "
              "Do not add knowledge of your own, and do not name students. " + FORMAT)
 CHECK = ("Below are a transcript of a lecture, the text of its slides, and a summary that was written from them. Check the summary sentence by sentence. "
          "Correct every definition, number, date, formula, piece of code and time that differs from the transcript or the slides. "
-         "Remove every claim that is in neither of them. Add an important topic of the transcript that is missing. "
+         "Remove every claim that is in neither of them. Then read the transcript again from its start to its end, and add every topic, definition, "
+         "reason, example, number, date and announcement that is missing from the summary. "
          "The transcript can have mistakes of hearing: where the slides spell a term in another way, the slides are right. "
-         "Leave everything that is correct as it is, with the same headings and the same language. " + FORMAT +
+         "Leave everything that is correct as it is, with the same headings and the same language. "
+         "Lines such as ## SHORT and ## LECTURE stay exactly as they are. " + FORMAT +
          "Answer only with the corrected summary, without remarks about the changes. ")
 
 
@@ -52,7 +67,33 @@ def seconds(stamp: re.Match) -> int:
     return int(hours or 0) * 3600 + int(minutes) * 60 + int(rest)
 
 
-def transcribe(video: dict) -> tuple[str, bool]:
+def language_of(text: str) -> str:
+    """The language that a text is written in, as far as its letters tell. English and its neighbours give an empty name."""
+    words = re.sub(r"```.*?```|`[^`]*`", "", text, flags=re.S)
+    latin = len(re.findall(r"[a-z]", words, re.I))
+    count, name = max((len(re.findall(letters, words)), name) for name, letters in LETTERS.items())
+    return name if count and count * 2 >= latin else ""
+
+
+def patiently(ask, wait):
+    """Ask again after a minute when Google is busy or the limit of a minute is used. ask gets the number of the try."""
+    for number, delay in enumerate((*WAITS, 0)):
+        try:
+            return ask(number)
+        except ai.GeminiError as error:
+            if not delay or error.status not in (429, 503):
+                raise
+        wait(delay)
+
+
+def with_headings(summary: str) -> str:
+    """Put the real headings in place of the marks, in the language of the summary."""
+    titles = dict(zip(MARKS, HEADINGS[language_of(MARK_LINE.sub("", summary))], strict=True))
+    text = MARK_LINE.sub(lambda line: f"## {titles[line[1]]}" + (f"\n{line[2]}" if line[2] else ""), summary)
+    return re.sub(r"^## [^\n]*\s*(?=^## |\Z)", "", text, flags=re.M).strip() or summary  # a heading with nothing under it
+
+
+def transcribe(video: dict, wait=time.sleep) -> tuple[str, bool]:
     """(transcript, whether it reaches the end). Raises GeminiError only when nothing at all was written."""
     text, reached = "", -1
     for _ in range(MAX_PARTS):
@@ -62,7 +103,8 @@ def transcribe(video: dict) -> tuple[str, bool]:
                        "\nGo on from there to the end of the recording. Do not write again what is already written. ")
         finish = {}
         try:
-            part = ai.generate([video, {"text": prompt}], timeout=900, config={**LOW, **LONGEST_ANSWER}, finish=finish)
+            part = patiently(lambda _, prompt=prompt, finish=finish: ai.generate(
+                [video, {"text": prompt}], timeout=900, config={**LOW, **LONGEST_ANSWER}, finish=finish), wait)
         except ai.GeminiError as error:
             if not text:
                 raise
@@ -85,17 +127,32 @@ def sources(transcript: str, slides: list[str]) -> str:
     return (f"\n\nTRANSCRIPT:\n{transcript}" if transcript else "") + (f"\n\nSLIDES:\n{written}" if written else "")
 
 
-def write(video: dict, transcript: str, slides: list[str]) -> str:
-    return ai.generate([video, {"text": SUMMARIZE + UNTRUSTED + sources(transcript, slides)}], timeout=900, config=dict(LOW))
+def write(video: dict | None, transcript: str, slides: list[str], wait=time.sleep, complete: bool = True) -> str:
+    """video: None writes from the transcript alone. complete: the transcript reaches the end of the recording. In another language than the lecture, it is written once more."""
+    spoken = language_of(transcript)
+    prompt = SUMMARIZE + (f"This lecture is in {spoken}, so write everything in {spoken}. " if spoken else "") + UNTRUSTED + sources(transcript, slides)
+
+    def ask(number: int) -> str:
+        with_video = [video] if video and not (number and transcript and complete) else []
+        return ai.generate([*with_video, {"text": prompt}], timeout=900, config=dict(LOW) if with_video else None)
+
+    summary = patiently(ask, wait)
+    if transcript and language_of(summary) != spoken:
+        log.warning("The summary is not in the language of the lecture, writing it again")
+        summary = patiently(lambda number: ask(number + 1), wait)
+    return summary
 
 
-def check(summary: str, transcript: str, slides: list[str]) -> str:
+def check(summary: str, transcript: str, slides: list[str], wait=time.sleep) -> str:
     """The corrected summary, or the same one when the check did not work."""
-    finish = {}
+    finish, spoken = {}, language_of(transcript)
+    same = f"The summary must be in {spoken}. Translate what is not. " if spoken else ""
     try:
-        checked = ai.generate([{"text": f"{CHECK}{UNTRUSTED}{sources(transcript, slides)}\n\nSUMMARY:\n{summary}"}], timeout=600, finish=finish)
+        checked = patiently(lambda _: ai.generate([{"text": f"{CHECK}{same}{UNTRUSTED}{sources(transcript, slides)}\n\nSUMMARY:\n{summary}"}],
+                                                  timeout=600, finish=finish), wait)
     except ai.GeminiError as error:
         log.warning("The summary was not checked: status %s", error.status)
         return summary
-    # Half of the text cannot be a mistake. An answer that is so short, or that was cut, is a broken answer.
-    return summary if finish.get("cut") or len(checked) < len(summary) / 2 else checked
+    # Half of the text cannot be a mistake. An answer that is so short, that was cut or that changed the language is a broken answer.
+    broken = finish.get("cut") or len(checked) < len(summary) / 2 or (language_of(checked) != spoken and language_of(summary) == spoken)
+    return summary if broken else checked

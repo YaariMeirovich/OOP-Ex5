@@ -4,7 +4,8 @@ const SUMMARY_STAGES = {  // [start %, end %, label]
   processing:   [50, 60, 'Gemini is processing the video'],
   transcribing: [60, 80, 'Gemini is writing the transcript'],
   summarizing:  [80, 91, 'Gemini is writing the summary'],
-  checking:     [91, 98, 'Gemini is checking the summary']
+  checking:     [91, 98, 'Gemini is checking the summary'],
+  waiting:      [80, 91, 'Gemini is busy. We try again in a minute']
 };
 let summaryPollTimer = null;
 
@@ -83,6 +84,17 @@ function showTranscript(sessionId, exists) {
   };
 }
 
+// The recording is not needed again: also after a summary that failed.
+async function summarizeFromTranscript(button) {
+  const sessionId = currentSessionId;
+  button.disabled = true;
+  try {
+    await api(`/api/sessions/${sessionId}/summarize-transcript`, {method: 'POST'});
+    if (sessionId === currentSessionId) pollSummaryJob(sessionId);
+  } catch (error) { showToast(error.message, true); }
+  finally { button.disabled = false; }
+}
+
 async function generateVideoSummary() {
   const status=byId('video-summary-status');
   const video=byId('summary-video-file').files[0];
@@ -125,6 +137,7 @@ function pollSummaryJob(sessionId, bar = null) {
         showToast('✓ Lecture summary saved. Students were notified.');
       } else if (job.state === 'error') {
         bar.fail('✕ ' + job.error);
+        await loadSessionSummary();  // the transcript may have been saved
         showToast(job.error, true);
       }
     } catch (e) { if (currentUser) summaryPollTimer = setTimeout(tick, 4000); }

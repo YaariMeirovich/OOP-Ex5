@@ -32,6 +32,7 @@ VIDEO_MIME = {".mp4": "video/mp4", ".webm": "video/webm", ".mov": "video/quickti
               ".mpg": "video/mpeg", ".avi": "video/avi", ".wmv": "video/wmv", ".3gp": "video/3gpp"}
 YOUTUBE = {"youtube.com", "www.youtube.com", "m.youtube.com", "youtu.be"}
 MAX_SUMMARY = 35_000
+TRANSCRIPT_KEPT = ". The transcript was saved, so you can write the summary from it later"
 JOBS: dict[int, dict] = {}  # lecture id -> job state, in memory because the app runs as one process
 
 
@@ -84,9 +85,17 @@ def _save(session_id: int, summary: str, before: str | None):
     hub.publish(session_id)
 
 
-def run_job(session_id: int, job: dict, before: str | None, video, mime: str, link: str | None):
-    """video is an open temporary file; it disappears from the disk when it is closed."""
-    uploaded = None
+def run_job(session_id: int, job: dict, before: str | None, video, mime: str, link: str | None, transcript: str = ""):
+    """video is an open temporary file; it disappears from the disk when it is closed.
+    With a saved transcript and no video, only the summary is written."""
+    uploaded, saved, complete = None, bool(transcript), True
+
+    def wait(delay: int):
+        stage = job["stage"]
+        _stage(job, "waiting")
+        time.sleep(delay)
+        _stage(job, stage)
+
     try:
         if video:
             _stage(job, "sending")
@@ -94,25 +103,27 @@ def run_job(session_id: int, job: dict, before: str | None, video, mime: str, li
             uploaded = ai.upload_file(video.file, video.size, mime, f"lecture-{session_id}")
             _stage(job, "processing")
             link = ai.wait_until_active(uploaded)["uri"]
-        recorded = {"file_data": {"mime_type": mime, "file_uri": link}}
-        slides, transcript = media.slide_texts(session_id), ""
-        _stage(job, "transcribing")
-        try:
-            transcript, complete = recording.transcribe(recorded)
-        except ai.GeminiError as error:
-            log.warning("No transcript of lecture %s: status %s", session_id, error.status)
-        else:
-            _save_transcript(session_id, transcript, complete)
+        recorded = {"file_data": {"mime_type": mime, "file_uri": link}} if link else None
+        slides = media.slide_texts(session_id)
+        if recorded:
+            _stage(job, "transcribing")
+            try:
+                transcript, complete = recording.transcribe(recorded, wait)
+            except ai.GeminiError as error:
+                log.warning("No transcript of lecture %s: status %s", session_id, error.status)
+            else:
+                _save_transcript(session_id, transcript, complete)
+                saved = True
         _stage(job, "summarizing")
-        summary = recording.write(recorded, transcript, slides)
+        summary = recording.write(recorded, transcript, slides, wait, complete)
         if transcript:
             _stage(job, "checking")
-            summary = recording.check(summary, transcript, slides)
-        summary = summary[:MAX_SUMMARY]
+            summary = recording.check(summary, transcript, slides, wait)
+        summary = recording.with_headings(summary)[:MAX_SUMMARY]
         _save(session_id, summary, before)
         job.update(state="done", stage="done")
     except ai.GeminiError as exc:
-        job.update(state="error", error=f"Video summary failed: {exc}")
+        job.update(state="error", error=f"Video summary failed: {exc}" + (TRANSCRIPT_KEPT if saved and exc.status else ""))
     except Exception as exc:
         log.exception("Video summary failed")
         job.update(state="error", error=f"Video summary failed ({type(exc).__name__}). Please try again")
@@ -132,6 +143,31 @@ def _check(db, session_id: int, user) -> str | None:
     before = lecture.ai_summary
     db.close()  # do not hold a connection during a long upload
     return before
+
+
+def _new_job(session_id: int, user, video: bool) -> dict:
+    """Called on the event loop with no await inside, so two jobs of one lecture cannot both start."""
+    if JOBS.get(session_id, {}).get("state") == "running":
+        raise HTTPException(409, "A summary for this lecture is already being generated")
+    sandbox.take_ai_call(user.email, video=video)
+    now = time.monotonic()
+    job = JOBS[session_id] = {"state": "running", "stage": "queued", "stage_started": now, "started": now, "error": None}
+    return job
+
+
+def _transcript_text(db, session_id: int, user) -> str:
+    transcript = lecture_for_lecturer(db, session_id, user).transcript
+    require(transcript and transcript.text, 400, "This lecture has no transcript yet")
+    return transcript.text
+
+
+@router.post("/api/sessions/{session_id}/summarize-transcript")
+async def summarize_transcript(session_id: int, user: auth.CurrentUser, db: auth.Db):
+    """Write the summary again, or after it failed, without sending the recording a second time."""
+    text = await run_in_threadpool(_transcript_text, db, session_id, user)
+    before = await run_in_threadpool(_check, db, session_id, user)
+    ai.background(run_job, session_id, _new_job(session_id, user, video=False), before, None, "", None, text)
+    return {"message": "Summary started", "state": "running"}
 
 
 @router.post("/api/sessions/{session_id}/summarize-video", max_body_size=MAX_BODY)
@@ -155,13 +191,7 @@ async def summarize_video(session_id: int, request: Request, user: auth.CurrentU
             require(link, 422, "Only public YouTube links are supported directly. "
                                "Download other recordings and upload the video file")
         before = await run_in_threadpool(_check, db, session_id, user)  # things may change during the upload
-        # No await between this check and the assignment, so two uploads cannot both start.
-        if JOBS.get(session_id, {}).get("state") == "running":
-            raise HTTPException(409, "A summary for this lecture is already being generated")
-        sandbox.take_ai_call(user.email, video=True)
-        now = time.monotonic()
-        job = JOBS[session_id] = {"state": "running", "stage": "queued", "stage_started": now, "started": now,
-                                  "error": None}
+        job = _new_job(session_id, user, video=True)
         ai.background(run_job, session_id, job, before, video, mime, link)
         handed_over = True
     finally:

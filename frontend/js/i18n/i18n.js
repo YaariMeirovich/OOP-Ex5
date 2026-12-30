@@ -125,7 +125,8 @@
     'Delete lecture': 'מחיקת הרצאה',
     // ---- progress labels
     'Uploading': 'מעלים', 'Uploading video': 'מעלים את הסרטון', 'Gemini is working': 'Gemini עובד',
-    'Gemini is writing the transcript': 'Gemini כותב את התמלול', 'Gemini is checking the summary': 'Gemini בודק את הסיכום מול התמלול',
+    'Write the summary again from the transcript': 'לכתוב את הסיכום מחדש מהתמלול', 'This lecture has no transcript yet': 'עדיין אין תמלול להרצאה הזאת',
+    'Gemini is busy. We try again in a minute': 'Gemini עמוס. ננסה שוב בעוד דקה', 'Gemini is writing the transcript': 'Gemini כותב את התמלול', 'Gemini is checking the summary': 'Gemini בודק את הסיכום מול התמלול',
     'Full transcript': 'התמלול המלא', 'Only you see it. Written by AI, so check a quote in the recording before you use it.': 'רק אתם רואים אותו. ה-AI כתב אותו, אז בדקו ציטוט בהקלטה לפני שמשתמשים בו.',
     'The end of the recording is missing here.': 'סוף ההקלטה חסר כאן.',
     'Starting': 'מתחילים', 'Sending the video to Gemini': 'שולחים את הסרטון ל-Gemini', 'Gemini is processing the video': 'Gemini מעבד את הסרטון', 'Gemini is writing the summary': 'Gemini כותב את הסיכום',
@@ -339,6 +340,7 @@
     [/^(.+) is limited to (\d+) characters$/, (m, what, n) => `${{'The title': 'השם', 'The instructions': 'ההנחיות', 'The rubric': 'המחוון', 'The link': 'הקישור'}[what] || 'הטקסט'} יכול להכיל עד ${n} תווים`],
     [/^Unsupported file type: (.+)\. Use PDF, DOCX, ZIP, a picture, text or source code$/, (m, f) => `סוג קובץ לא נתמך: ${f}. השתמשו ב-PDF, DOCX, ZIP, תמונה, טקסט או קוד`],
     [/^(.+) is empty$/, (m, f) => `הקובץ ${f} ריק`],
+    [/^Video summary failed: (.+)\. The transcript was saved, so you can write the summary from it later$/, (m, why) => `יצירת הסיכום נכשלה: ${t(why)}. התמלול נשמר, ואפשר לכתוב ממנו את הסיכום מאוחר יותר`],
     [/^Video summary failed: (.+)$/, (m, why) => `יצירת הסיכום נכשלה: ${t(why)}`],
     [/^AI comparison failed: (.+)$/, (m, why) => `ההשוואה נכשלה: ${t(why)}`],
     [/^This video is (\d+) MB .*$/, (m, n) => `הסרטון בגודל ${n}MB. המגבלה היא 500MB. דחסו אותו או העלו חלק קצר יותר.`],

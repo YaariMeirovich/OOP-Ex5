@@ -8,9 +8,16 @@ from backend.services import ai
 LINK = "https://youtu.be/abcdefghijk"
 
 
+@pytest.fixture
+def waited():
+    """The seconds that a job waited for Google, without really waiting."""
+    return []
+
+
 @pytest.fixture(autouse=True)
-def clean_jobs():
+def clean_jobs(monkeypatch, waited):
     summaries.JOBS.clear()
+    monkeypatch.setattr(summaries.time, "sleep", waited.append)
     yield
     summaries.JOBS.clear()
 
@@ -165,9 +172,9 @@ def steps(monkeypatch):
         def answer(self, parts, finish=None, **options):
             text = parts[-1]["text"]
             step = "transcript" if text.startswith(recording.TRANSCRIBE) else "checked" if text.startswith(recording.CHECK) else "summary"
-            self.asked.append((step, text, options))
+            self.asked.append((step, text, {**options, "video": "file_data" in parts[0]}))
             reply = getattr(self, step)
-            reply = reply.pop(0) if isinstance(reply, list) else reply
+            reply = (reply.pop(0) if len(reply) > 1 else reply[0]) if isinstance(reply, list) else reply
             if isinstance(reply, Exception):
                 raise reply
             if finish is not None:
@@ -247,3 +254,67 @@ def test_a_second_recording_replaces_the_transcript(lecturer, lecture, jobs, mon
     db.delete(db.get(models.Session, lecture))
     db.commit()
     assert db.query(models.Transcript).count() == 0
+
+
+# ---- headings, language and the limits of Google
+
+def test_the_headings_are_ours_and_in_the_language_of_the_lecture():
+    """The instructions once came out as a heading: "In short: two to four sentences on the main idea"."""
+    text = "## SHORT\nמחסנית היא מבנה נתונים.\n\n## LECTURE: \n### מחסנית [00:10]\nהסבר\n## **EXAMPLES**\n\n## ANNOUNCEMENTS\nתרגיל ביום ראשון"
+    assert recording.with_headings(text) == ("## בקצרה\nמחסנית היא מבנה נתונים.\n\n## מהלך ההרצאה\n### מחסנית [00:10]\nהסבר\n"
+                                             "## הודעות\nתרגיל ביום ראשון")
+    assert recording.with_headings("## SHORT: A stack.\n## LECTURE\nMore") == "## In short\nA stack.\n## The lecture\nMore"
+    assert recording.with_headings("No marks at all") == "No marks at all"
+
+
+@pytest.mark.parametrize("text, language", [("היום נלמד על Stack ועל Queue", "Hebrew"), ("Today: stacks", ""), ("Сегодня стек", "Russian"),
+                                            ("מחסנית\n```\nclass Stack: def push(self, item): self.items.append(item)\n```", "Hebrew"), ("", "")])
+def test_the_language_of_a_text(text, language):
+    assert recording.language_of(text) == language
+
+
+def test_a_summary_in_another_language_is_written_again(lecturer, lecture, jobs, monkeypatch, steps):
+    """A Hebrew lecture once got an English summary."""
+    steps.transcript, steps.summary, steps.checked = "[00:01] מחסנית היא מבנה נתונים", ["A stack is a structure", "מחסנית היא מבנה"], "A stack is a structure again"
+    assert run(lecturer, lecture, jobs, monkeypatch, steps) == "מחסנית היא מבנה"  # a check that changes the language is not used
+    assert [step for step, *_ in steps.asked] == ["transcript", "summary", "summary", "checked"]
+    assert "write everything in Hebrew" in steps.asked[1][1]
+
+
+def test_a_full_quota_waits_and_goes_on_from_the_transcript_alone(lecturer, lecture, jobs, monkeypatch, steps, waited):
+    """A lecture of 67 minutes once lost its summary, because Google limits what is sent in a minute."""
+    steps.summary = [ai.GeminiError("quota", 429), "Draft about stacks"]
+    assert run(lecturer, lecture, jobs, monkeypatch, steps) == "Checked summary about stacks"
+    assert [options["video"] for step, _, options in steps.asked if step == "summary"] == [True, False] and waited == [65]
+
+
+def test_a_transcript_without_its_end_does_not_replace_the_recording(monkeypatch, steps):
+    steps.summary = [ai.GeminiError("busy", 503), "Draft"]
+    monkeypatch.setattr(ai, "generate", steps.answer)
+    recording.write({"file_data": {}}, "A stack", [], wait=lambda seconds: None, complete=False)
+    assert [options["video"] for *_, options in steps.asked] == [True, True]
+
+
+def test_other_errors_do_not_wait(monkeypatch, steps, waited):
+    steps.summary = ai.GeminiError("bad key", 403)
+    monkeypatch.setattr(ai, "generate", steps.answer)
+    with pytest.raises(ai.GeminiError):
+        recording.write({"file_data": {}}, "A stack", [], waited.append)
+    assert not waited and len(steps.asked) == 1
+
+
+def test_a_failed_summary_is_written_later_from_the_saved_transcript(lecturer, student, other_lecturer, lecture, jobs, monkeypatch, steps):
+    url = f"/api/sessions/{lecture}/summarize-transcript"
+    assert lecturer.post(url).status_code == 400  # no transcript yet
+    steps.summary = ai.GeminiError("quota", 429)
+    monkeypatch.setattr(ai, "generate", steps.answer)
+    start(lecturer, lecture)
+    jobs.pop()()
+    assert "transcript was saved" in lecturer.get(f"/api/sessions/{lecture}/summary-job").json()["error"]
+    assert [client.post(url).status_code for client in (student, other_lecturer)] == [403, 403] and not jobs
+    steps.asked.clear()
+    steps.summary = "Draft about stacks"
+    assert lecturer.post(url).status_code == 200 and lecturer.post(url).status_code == 409
+    jobs.pop()()
+    assert summary(lecturer, lecture) == "Checked summary about stacks"
+    assert [(step, options["video"]) for step, _, options in steps.asked] == [("summary", False), ("checked", False)]

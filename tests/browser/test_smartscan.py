@@ -13,7 +13,7 @@ from .conftest import Server, open_lecture, sideways
 
 # window.cam moves the drawn classroom: x and y as shares of the picture, near = parallax of the first rows, mode = how it opens.
 CAMERA = """(() => {
-  const cam = window.cam = Object.assign({x: 0, y: 0, near: 0, w: 1280, h: 720, mode: 'ok', zoom: null, zoomFails: false, facing: 'environment', opened: 0, asked: [], tracks: []}, window.camStart || {});
+  const cam = window.cam = Object.assign({x: 0, y: 0, near: 0, w: 1280, h: 720, mode: 'ok', zoom: null, zoomFails: false, facing: 'environment', devices: [['one', 'Built-in camera']], opened: 0, asked: [], tracks: []}, window.camStart || {});
   const film = document.createElement('canvas'), c = film.getContext('2d'), HAIR = ['#3a2417', '#1d1d24', '#8a5a2b', '#5b3a29', '#c08a4b', '#2f2f3d'],
     SHIRT = ['#4f7cac', '#c8553d', '#588157', '#e0a458', '#7d5ba6', '#3d8c8c', '#b56576'], SKIN = ['#f1c9a5', '#d9a47a', '#a9714b', '#7c4f35'];
   const noise = n => { const v = Math.sin(n * 91.7) * 43758.5; return v - Math.floor(v); };
@@ -52,13 +52,17 @@ CAMERA = """(() => {
     cam.opened += 1; cam.asked.push(wanted);
     if (cam.mode === 'wait') await new Promise(resolve => { cam.allow = resolve; });
     else if (cam.mode !== 'ok') throw new DOMException('no', cam.mode);
+    const id = wanted.video.deviceId?.exact ?? cam.devices[0][0];
+    if (!cam.devices.some(device => device[0] === id)) throw new DOMException('no', 'OverconstrainedError');
+    if (cam.busy === id) throw new DOMException('no', 'NotReadableError');
     const stream = film.captureStream(20), track = stream.getVideoTracks()[0];
-    track.getSettings = () => ({width: film.width, height: film.height, ...(cam.facing && {facingMode: cam.facing}), ...(cam.zoom && {zoom: cam.zoom.now})});
+    track.getSettings = () => ({deviceId: id, width: film.width, height: film.height, ...(cam.facing && {facingMode: cam.facing}), ...(cam.zoom && {zoom: cam.zoom.now})});
     track.getCapabilities = () => (cam.zoom ? {zoom: {min: cam.zoom.min, max: cam.zoom.max, step: cam.zoom.step}} : {});
     track.applyConstraints = async ({advanced}) => { if (cam.zoomFails) throw new DOMException('no', 'OverconstrainedError'); cam.zoom.now = advanced[0].zoom; };
     cam.tracks.push(track);
     return stream;
   };
+  media.enumerateDevices = async () => [...cam.devices.map(([deviceId, label]) => ({kind: 'videoinput', deviceId, label})), {kind: 'audioinput', deviceId: 'mic', label: 'Microphone'}];
   // Every address of a photo that is still held.
   const made = window.madeUrls = new Set(), make = URL.createObjectURL, drop = URL.revokeObjectURL;
   URL.createObjectURL = blob => { const url = make.call(URL, blob); made.add(url); return url; };
@@ -156,6 +160,8 @@ def phone(people, api, server, classroom):
         path = link or api(classroom.lecturer, "GET", f"/api/sessions/{classroom.id}/photo-link")["path"]
         page = people(phone=True)
         prepare(page, detector, **start)
+        page.add_init_script("""{ const real = window.matchMedia.bind(window);  // a finger, and not a mouse
+            window.matchMedia = query => (query === '(pointer: coarse)' ? {matches: true} : real(query)); }""")
         page.goto(server.url + path)
         if hebrew:
             page.evaluate("SC_I18N.toggle()")
@@ -354,15 +360,88 @@ def test_a_camera_that_refuses_the_widest_view_still_works(phone):
     scan_and_review(page)
 
 
-def test_the_preview_is_a_mirror_only_for_a_front_camera(board):
-    page = board(facing="user")
+MIRROR = "getComputedStyle(document.querySelector('#smartscan video')).transform"
+
+
+@pytest.mark.parametrize("facing", ["user", None, "environment"])
+def test_a_camera_of_a_computer_is_never_a_mirror(board, facing):
+    """It points at the class, also when the browser does not know where it looks. A mirror would turn the instructions around."""
+    page = board(facing=facing, detector=DETECTOR)
+    page.evaluate("person => { window.seenPeople = [person]; }", PERSON)  # cut off on the left of the picture
     begin(page)
-    assert "matrix(-1" in page.evaluate("getComputedStyle(document.querySelector('#smartscan video')).transform")
-    page.keyboard.press("Escape")
-    page.evaluate("cam.facing = 'environment'")
-    begin(page)
-    assert page.evaluate("getComputedStyle(document.querySelector('#smartscan video')).transform") == "none"
+    assert page.evaluate(MIRROR) == "none"
+    page.wait_for_selector(f"{SCAN} .ss-cue[data-direction=left]")
     assert page.evaluate("getComputedStyle(document.querySelector('#smartscan video')).objectFit") == "contain"
+
+
+def test_the_front_camera_of_a_phone_is_a_mirror(phone):
+    page = phone(facing="user")
+    begin(page)
+    assert "matrix(-1" in page.evaluate(MIRROR)
+
+
+# ---- more than one camera
+
+TWO = [["one", "Built-in camera"], ["two", "USB camera (046d:0825)"]]
+CHOSEN = "[cam.asked.at(-1).video.deviceId?.exact ?? null, document.querySelector('#smartscan select').value, cam.tracks.filter(track => track.readyState === 'live').length]"
+
+
+def picker(page):
+    return page.locator(f"{SCAN} .ss-picker")
+
+
+def test_the_lecturer_chooses_a_camera_and_it_is_remembered(board):
+    page = board(devices=TWO, detector=DETECTOR)
+    page.evaluate("person => { window.seenPeople = [person]; }", PERSON)
+    begin(page)
+    picker(page).wait_for()
+    assert picker(page).locator("option").all_inner_texts() == ["Built-in camera", "USB camera"]
+    assert page.evaluate(CHOSEN) == [None, "one", 1]
+    page.select_option(f"{SCAN} select", "two")
+    page.wait_for_function("cam.opened === 2 && SmartScan.state === 'scanning'")
+    assert page.evaluate(CHOSEN) == ["two", "two", 1]  # the first camera is off
+    page.keyboard.press("Escape")
+    begin(page)
+    picker(page).wait_for()
+    assert page.evaluate(CHOSEN) == ["two", "two", 1]
+    page.evaluate("window.seenPeople = [{x: .4, y: .4, w: .08, h: .1, score: .9}]")
+    shoot(page)
+    assert page.evaluate("cam.tracks.every(track => track.readyState === 'ended')")
+
+
+def test_one_camera_needs_no_choice_until_another_is_connected(board):
+    page = board(detector=DETECTOR)
+    page.evaluate("person => { window.seenPeople = [person]; }", PERSON)
+    begin(page)
+    page.wait_for_timeout(500)
+    assert picker(page).is_hidden()
+    page.evaluate("two => { cam.devices = two; navigator.mediaDevices.dispatchEvent(new Event('devicechange')); }", TWO)
+    picker(page).wait_for()
+    page.evaluate("cam.devices = cam.devices.slice(0, 1); navigator.mediaDevices.dispatchEvent(new Event('devicechange'))")
+    picker(page).wait_for(state="hidden")
+
+
+def test_a_phone_does_not_ask_which_camera(phone):
+    page = phone(devices=[["one", "back"], ["two", "front"], ["three", "wide"]])
+    begin(page)
+    page.wait_for_timeout(500)
+    assert picker(page).is_hidden()
+
+
+def test_a_chosen_camera_that_is_gone_or_busy(board):
+    """Gone: another one opens by itself. Busy: the page says so, and Try again opens another one."""
+    page = board(devices=TWO, detector=DETECTOR)
+    page.evaluate("person => { window.seenPeople = [person]; localStorage.setItem('smartclass-class-camera', 'unplugged'); }", PERSON)
+    begin(page)
+    picker(page).wait_for()
+    assert page.evaluate(CHOSEN) == [None, "one", 1]
+    page.evaluate("cam.busy = 'two'")
+    page.select_option(f"{SCAN} select", "two")
+    in_state(page, "recovery")
+    key(page, "Try again").click()
+    in_state(page, "scanning")
+    picker(page).wait_for()
+    assert page.evaluate(CHOSEN) == [None, "one", 1]
 
 
 def hide(page):

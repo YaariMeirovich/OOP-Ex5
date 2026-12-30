@@ -10,7 +10,7 @@ The lecturer takes **one photo of the whole class**, and Gemini marks everyone i
 
 ## מדריך קצר
 
-1. לחצו על **סגירת הרישום**, פתחו את **ספירה מצילום** ולחצו על **צילום הכיתה**. במחשב אפשר לבחור **צילום בטלפון** ולסרוק את הקוד בטלפון.
+1. לחצו על **סגירת הרישום**, פתחו את **ספירה מצילום** ולחצו על **צילום הכיתה**. במחשב אפשר לבחור **צילום בטלפון** ולסרוק את הקוד בטלפון, או **צילום במצלמת המחשב**. אם מחוברת יותר ממצלמה אחת, בוחרים אותה ברשימה שמתחת לתמונה.
 2. ודאו מראש שיש לכם אישור מהמוסד. ספרו לכיתה שמצלמים, למה, ושהתמונה נשלחת ל-Google.
 3. עמדו במקום שרואים ממנו את **כל** הכיתה, לחצו על **פתיחת המצלמה** ואשרו לדפדפן להשתמש בה.
 4. כל עוד המסגרת אדומה כתוב מה לתקן, למשל "התמונה מטושטשת" או "לא כל הכיתה בתמונה". כשהיא הופכת לירוקה אל תזוזו, והתמונה תצולם לבד.
@@ -35,6 +35,12 @@ The lecturer takes **one photo of the whole class**, and Gemini marks everyone i
 - **Take the photo anyway** is there all the time. The lecturer may know better than the camera.
 - Some things cannot be fixed. When somebody stays cut off for 12 seconds, or the room stays dark or too bright for 15 seconds, the frame turns green anyway and the review says what may be wrong.
 - **Only a person can say that the whole class is in the picture,** because the camera misses small and distant people. So the review asks before sending.
+
+## Which camera
+
+- **On a phone** the rear camera opens. The lecturer scans a QR code on the computer, and the phone needs no sign-in.
+- **On a computer** with more than one camera, such as its own and one on a cable, a list under the picture chooses between them. The browser remembers the choice. With one camera there is no list.
+- A camera of a computer is not shown like a mirror, because it should point at the class. So "turn left" is the left of the camera.
 
 ## The count
 
@@ -145,6 +151,7 @@ The browser tests use Chromium with a drawn classroom, so they cannot check thes
 | The photo is taken without a press, also with an unsteady hand | ☐ | ☐ |
 | The dots are on the heads | ☐ | ☐ |
 | After a phone call or a locked screen, **Open the camera again** works | ☐ | ☐ |
+| On a computer with a camera on a cable: the list shows both cameras, and the choice is remembered | ☐ (computer) | – |
 | The camera light turns off in the review and after **Close** | ☐ | ☐ |
 | All buttons can be reached, also with large text | ☐ | ☐ |
 | TalkBack or VoiceOver reads each instruction once | ☐ | ☐ |

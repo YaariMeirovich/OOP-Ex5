@@ -78,6 +78,7 @@ Every requirement leads to its use case, code and tests in the [traceability tab
 | FR-73 | Opening check-in again needs a new headcount. The lecturer sees who asked from home and then scanned. | S ● |
 | FR-124 | Optional: a [guided camera](../smartscan/how-it-works.md) (SmartScan) takes one photo by itself when the picture is good. | C ● |
 | FR-125 | A thin frame is red while something is wrong, with one reason in words, such as a blurred picture or a class that is cut off. It turns green when the picture is approved. | C ● |
+| FR-140 | On a computer with more than one camera the lecturer chooses which one takes the photo, and the choice is remembered. With one camera, or on a phone, there is nothing to choose. | C ● |
 | FR-126 | The lecturer can take the photo anyway. After a time the camera also accepts a room that stays dark or somebody who stays cut off, and the review says so. The number of people never chooses the moment. | C ● |
 | FR-127 | Nothing leaves the device before the lecturer checks the photo and presses **Send**. The estimate changes no attendance. | C ● |
 | FR-128 | A missing camera, HTTPS, connection or detector is explained. Closing the window in any way turns the camera off, and a photo file can always be chosen. | C ● |

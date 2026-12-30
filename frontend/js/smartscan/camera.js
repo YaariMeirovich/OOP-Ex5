@@ -27,16 +27,22 @@ function createScanCamera(video, {ended = () => {}} = {}) {
     if (zoom && zoom.max > zoom.min && now > zoom.min + (zoom.step || 0) / 2) await applyZoom(zoom.min, zoom.step || 0);
   }
 
+  const open = video => navigator.mediaDevices.getUserMedia({audio: false, video: {...video, width: {ideal: 2560}, height: {ideal: 1440}}});
+  const any = {facingMode: {ideal: 'environment'}};
+
   const camera = {
-    async start() {
+    // wanted: the camera that was chosen before, or null. When it is not connected any more, another one opens.
+    async start(wanted = null) {
       camera.stop();
       const mine = run;
       if (!window.isSecureContext) throw problem('insecure');
       if (!navigator.mediaDevices?.getUserMedia) throw problem('missing');
       let opened;
       try {
-        opened = await navigator.mediaDevices.getUserMedia({audio: false,
-          video: {facingMode: {ideal: 'environment'}, width: {ideal: 2560}, height: {ideal: 1440}}});
+        opened = await (wanted ? open({deviceId: {exact: wanted}}).catch(error => {
+          if (ERRORS[error?.name] !== 'missing' || mine !== run) throw error;
+          return open(any);
+        }) : open(any));
       } catch (error) { throw problem(ERRORS[error?.name] || 'failed'); }
       if (mine !== run) { opened.getTracks().forEach(one => one.stop()); throw problem('stopped'); }  // closed while the browser was asking
       stream = opened;
@@ -59,11 +65,15 @@ function createScanCamera(video, {ended = () => {}} = {}) {
       video.srcObject = null;
     },
 
-    // A camera that looks at the person is shown like a mirror. The still itself is never turned over.
-    get mirrored() {
-      const {facingMode} = settings();
-      return facingMode ? facingMode === 'user' : Boolean(track) && !matchMedia('(pointer: coarse)').matches;
+    get id() { return settings().deviceId || null; },
+    // Every camera that is connected. Browsers tell the names only after the person allowed a camera.
+    async list() {
+      const devices = await navigator.mediaDevices?.enumerateDevices?.() || [];
+      return devices.filter(({kind, deviceId}) => kind === 'videoinput' && deviceId).map(({deviceId, label}) => ({id: deviceId, label}));
     },
+    // The front camera of a phone is shown like a mirror. A camera of a computer points at the class, so left has to stay left.
+    // The still itself is never turned over.
+    get mirrored() { return settings().facingMode === 'user' && matchMedia('(pointer: coarse)').matches; },
     // The whole picture of the camera in its own size, exactly what the screen shows. null when judge(canvas) refuses it.
     async still(judge = () => true) {
       const mine = run, canvas = document.createElement('canvas');

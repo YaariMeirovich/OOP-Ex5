@@ -14,6 +14,7 @@
   <link rel="stylesheet" href="/static/css/tour.css?v=13" />
   <link rel="stylesheet" href="/static/css/motion.css?v=13" />
   <link rel="stylesheet" href="/static/css/smartscan.css?v=13" />
+  <link rel="stylesheet" href="/static/css/review.css?v=13" />
   <link rel="stylesheet" href="/static/css/area-help.css?v=13" />
   <link rel="stylesheet" href="/theme.css?v=13" />
   <script src="/static/js/look.js?v=13"></script>
@@ -340,28 +341,28 @@ Documentation: 15%"></textarea><span class="hint needs-ai">The AI suggests feedb
             </form>
             <p id="class-photo-message" class="sc-feedback" aria-live="polite"></p>
             <details id="photo-estimate" class="photo-estimate" data-toggle="updateScanEntry">
-              <summary><span>Count with a photo</span> <small>Gemini counts from up to three angles</small></summary>
+              <summary><span>Count with a photo</span> <small>Gemini counts from one photo</small></summary>
               <p class="sc-hint no-ai-only photo-off">This starts to work when the site has a Gemini key. Until then, count by hand.</p>
               <div id="smartscan-entry" class="ss-entry hidden">
-                <button id="smartscan-open" class="ss-btn ss-main" type="button" data-click="openSmartScan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3"/><circle cx="12" cy="12" r="3.5"/></svg><span>Smart scan</span></button>
-                <p>The camera guides you and takes the photos by itself.</p>
+                <button id="smartscan-open" class="ss-btn ss-main" type="button" data-click="openSmartScan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3"/><circle cx="12" cy="12" r="3.5"/></svg><span>Take a photo of the class</span></button>
+                <p>One photo. The frame turns green when the picture is good.</p>
               </div>
-              <p class="sc-hint">Take the whole room from the front, the left and the right. Another angle can show people who were hidden. One photo is enough.</p>
-              <ol id="room-photos" class="photo-steps"></ol>
+              <div id="class-photo" class="photo-step"></div>
               <input class="sr-file" type="file" id="class-photo-camera" accept="image/jpeg,image/png,image/webp" capture="environment" tabindex="-1" aria-hidden="true" data-change="takeRoomPhoto" />
+              <div id="photo-send" class="hidden">
               <label class="photo-consent"><input type="checkbox" id="photo-consent" data-change="updateEstimateButton" /> <span>The class was told about the photo and agreed to it.</span></label>
               <button id="photo-estimate-button" class="btn btn-ink" type="button" data-click="estimateFromPhotos" disabled>Estimate the number of people</button>
+              </div>
               <div id="class-photo-progress" class="hidden"></div>
               <p id="photo-message" class="sc-feedback" aria-live="polite"></p>
               <div id="photo-estimate-result" class="photo-result hidden" aria-live="polite">
                 <p id="photo-counts"></p>
-                <dl id="photo-numbers"><div><dt>Range</dt><dd id="photo-range" dir="ltr">—</dd></div><div><dt>Median</dt><dd id="photo-median">—</dd></div></dl>
-                <strong id="photo-verdict"></strong>
+                <strong>Count by hand to check it.</strong>
               </div>
-              <p class="sc-hint photo-notice">Estimates can be wrong. No face recognition. Photos are sent to Gemini, and SmartClass does not store them.</p>
+              <p class="sc-hint photo-notice">Estimates can be wrong. No face recognition. The photo is sent to Gemini, and SmartClass does not store it.</p>
               <div class="phone-route">
                 <button type="button" class="qr-zoom-btn" data-click="showPhoneQrLarge" title="Show larger" aria-label="Show the phone QR code larger"><img id="mobile-photo-qr" alt="QR link to phone photo uploader"/></button>
-                <div><strong>Taking them with your phone?</strong><p>Scan this code to open the upload page on the phone.</p>
+                <div><strong>Taking it with your phone?</strong><p>Scan this code to open the upload page on the phone.</p>
                   <p id="phone-local-note" class="hidden">This address opens only on this computer. Open SmartClass at its network address, or set PUBLIC_URL, to use a phone.</p>
                   <div class="sc-photo-actions"><button class="btn btn-ink btn-sm" type="button" data-click="showPhoneQrLarge">Show larger</button><button class="btn btn-quiet btn-sm" type="button" data-click="copyMobilePhotoLink">Copy phone link</button><a id="mobile-photo-link" class="btn btn-quiet btn-sm" href="#" target="_blank" rel="noopener noreferrer">Open upload page</a></div></div>
               </div>
@@ -420,6 +421,12 @@ Documentation: 15%"></textarea><span class="hint needs-ai">The AI suggests feedb
             <p class="session-helper">Key sentences selected automatically from the transcript. Not written by AI.</p>
             <div id="transcript-summary-text" class="sc-summary-body" data-no-translate></div>
           </section>
+          <details id="lecture-transcript" class="summary-source hidden">
+            <summary>Full transcript</summary>
+            <p class="session-helper">Only you see it. Written by AI, so check a quote in the recording before you use it.</p>
+            <p id="transcript-partial" class="session-helper hidden">The end of the recording is missing here.</p>
+            <div id="transcript-text" data-no-translate dir="auto"></div>
+          </details>
           <div id="summary-editor-box" class="summary-tools hidden">
             <div class="summary-tool sc-ai-card needs-ai">
               <h4>Write the summary from a recording (AI)</h4>
@@ -488,6 +495,12 @@ Documentation: 15%"></textarea><span class="hint needs-ai">The AI suggests feedb
           <section id="lecturer-assignment-tools" class="assignment-detail-card hidden">
             <div class="panel-head"><h3 aria-level="2">Student submissions</h3><button class="secondary-btn future-hidden" type="button" data-click="loadAssignmentSubmissions">↻ Refresh</button></div>
             <section id="assignment-progress" class="hw-progress hidden" aria-label="Who submitted"></section>
+            <div class="import-box">
+              <button id="import-button" class="btn btn-quiet btn-sm" type="button" data-click="chooseImportFile">↑ Import submissions from Excel</button>
+              <input id="import-file" class="sr-file" type="file" accept=".xlsx,.csv" tabindex="-1" aria-hidden="true" data-change="importSubmissions" />
+              <p class="assignment-help">An Excel or CSV file with a line for each student: name or email, and a link to a public GitHub repository.</p>
+              <div id="import-result" class="hidden" aria-live="polite"></div>
+            </div>
             <p class="assignment-help">Read the submitted files before approving a final grade. Comparisons are visible only to the lecturer.</p>
             <div id="lecturer-submissions-container" class="dynamic-list"></div>
           </section>
@@ -617,6 +630,7 @@ Documentation: 15%"></textarea><span class="hint needs-ai">The AI suggests feedb
 <script src="/static/js/polls.js?v=13"></script>
 <script src="/static/js/summary.js?v=13"></script>
 <script src="/static/js/homework.js?v=13"></script>
+<script src="/static/js/import-submissions.js?v=13"></script>
 <script src="/static/js/grading.js?v=13"></script>
 <script src="/static/js/live.js?v=13"></script>
 <script src="/static/js/drafts.js?v=13"></script>

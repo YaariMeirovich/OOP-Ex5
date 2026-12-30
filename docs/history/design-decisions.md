@@ -90,6 +90,21 @@ How the project got from Ex2 to its present form: what we wanted, what we decide
 
 **Learned:** it is still not known if the estimate is better. It has to be [measured in real rooms](../smartscan/evaluation.md).
 
+## Round 12: what our lecturer said
+A real lecturer looked at the project, and these are the first opinions here that are not of an AI agent.
+
+**Wanted:** a much simpler photo of the class, submissions from an Excel file with links to repositories, and more accuracy in summaries, reviews and the photo.
+
+**Decided:**
+- One photo instead of four. The four stops, the zoom and the map were taken out. What stayed is the check of the picture: a red frame with a reason, and a green one.
+- Gemini marks heads and does not say a number, so a person can check it.
+- The import has no fixed form. A lecturer already has a table, and should not have to change it.
+- When the lecturer imports a work and the student hands in too, the two are compared. The same content: whoever was first stays. Other content: the one of the lecturer counts, in both orders. The other one is kept on the server. When the lecturer was first, the student sees that this work is the one that will be graded. When the student was first, nobody is told. The price: that student does not know that another work counts.
+- Accuracy comes from checks that do not trust the AI: a summary is compared with a transcript, and quotes are looked for by our own code.
+- No training of a model now. [Why, and what a dataset is good for](../smartscan/evaluation.md#two-models-and-what-a-dataset-does-for-each).
+
+**Not known yet:** whether the results are really better. It has to be tried with the real Gemini.
+
 ## Rejected ideas
 
 | Idea | Why not |
@@ -106,10 +121,10 @@ How the project got from Ex2 to its present form: what we wanted, what we decide
 ## What we do not claim
 - **Learning:** a change between two votes describes answers, not knowledge.
 - **Accuracy of Gemini:** [one small trial](../project/testing-strategy.md#one-trial-with-the-real-gemini) is not a measurement.
-- **Better counting:** nothing shows that three photos or SmartScan are better than one photo.
+- **Better counting:** we did not measure the photo count, before the change or after it.
 - **Presence:** a QR code can be shared for up to 20 seconds, so the lecturer's count is the check.
 
 ## Next steps
 1. Try the site with a real class, with permission, real accounts and HTTPS.
-2. Try SmartScan on real phones, by the [list of checks](../smartscan/how-it-works.md#check-on-a-real-phone).
+2. Measure the photo count [with a dataset](../smartscan/evaluation.md), and try the guided photo on real phones, by the [list of checks](../smartscan/how-it-works.md#check-on-a-real-phone).
 3. Support several server processes, and one administrator for each institution.

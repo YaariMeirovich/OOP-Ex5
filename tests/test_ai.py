@@ -160,3 +160,13 @@ def test_a_quick_answer_comes_from_the_light_model_first(google):
     google.replies = [failure(503), answer("ok")]
     assert ai.generate([], tries=1, quick=True) == "ok"
     assert models_called(google) == [ai.DEFAULT_FALLBACK_MODEL, ai.DEFAULT_MODEL]
+
+
+def test_an_answer_that_was_cut_says_so(google):
+    def reply(reason):
+        return httpx.Response(200, json={"candidates": [{"finishReason": reason, "content": {"parts": [{"text": "x"}]}}]})
+    google.replies, finish = [reply("MAX_TOKENS"), reply("STOP")], {}
+    ai.generate([], finish=finish)
+    assert finish == {"cut": True}
+    ai.generate([], finish=finish)
+    assert finish == {"cut": False}

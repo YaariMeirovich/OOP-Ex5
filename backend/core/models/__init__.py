@@ -5,10 +5,10 @@ from backend.core.models.base import Base, utcnow
 from backend.core.models.accounts import User, Member, LoginChallenge, MailCount, LoginSession
 from backend.core.models.courses import Course, StudentCourse, JoinRequest, CourseInvite, CourseLink, Notification
 from backend.core.models.drafts import LectureDraft, DraftPoll
-from backend.core.models.homework import Assignment, Submission, HeldGrade, EmailUpdate, EmailOptOut
+from backend.core.models.homework import Assignment, Submission, HeldGrade, SetAsideWork, EmailUpdate, EmailOptOut
 from backend.core.models.institutions import Institution, ManagedAccount, AdminSession, AdminAction
 from backend.core.models.learning import SlideFlag, UnderstoodSlide, UnclearReport, CoursePage
-from backend.core.models.lectures import Session, AttendanceRecord, ClassList, AttendanceException
+from backend.core.models.lectures import Session, AttendanceRecord, ClassList, Transcript, AttendanceException
 from backend.core.models.polls import Poll, PollVote, PollComment
 from backend.core.models.practice import (PracticeQuestion, ChoiceQuestion, CodeQuestion, TextQuestion, MathQuestion,
                                           PracticeAnswer, PracticeHint, TutorMessage)
@@ -19,9 +19,9 @@ __all__ = ["Base", "utcnow",
            "Institution", "ManagedAccount", "AdminSession", "AdminAction",
            "Course", "StudentCourse", "JoinRequest", "CourseInvite", "CourseLink", "Notification",
            "LectureDraft", "DraftPoll",
-           "Assignment", "Submission", "HeldGrade", "EmailUpdate", "EmailOptOut",
+           "Assignment", "Submission", "HeldGrade", "SetAsideWork", "EmailUpdate", "EmailOptOut",
            "SlideFlag", "UnderstoodSlide", "UnclearReport", "CoursePage",
            "PracticeQuestion", "ChoiceQuestion", "CodeQuestion", "TextQuestion", "MathQuestion", "PracticeAnswer", "PracticeHint", "TutorMessage",
-           "Session", "AttendanceRecord", "ClassList", "AttendanceException",
+           "Session", "AttendanceRecord", "ClassList", "Transcript", "AttendanceException",
            "Poll", "PollVote", "PollComment",
            "ForumPost", "ForumReply", "QuestionSupport"]

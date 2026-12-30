@@ -1,4 +1,4 @@
-"""The engine of the smart scan (measure.js and guide.js) in a real browser, on frames that are drawn here: a large classroom seen through a moving window.
+"""The engine of the guided photo (measure.js and guide.js) in a real browser, on frames that are drawn here: a large classroom seen through a moving window.
 Drawn frames and invented times: this checks the rules, not how well they fit a real phone in a real classroom."""
 import pytest
 
@@ -90,7 +90,7 @@ function depth({turn = 0, walk = 0, ahead = 0, w = 160, h = 120, light = 1, nois
   for (let i = 0; i < data.length; i += 4) data[i] = data[i + 1] = data[i + 2] = data[i] * light + random() * 2 * noise;
   return {luma: ScanMeasure.luma(data, w, h), w, h, canvas};
 }
-const centred = walk => ({room: true, walk, turn: -Math.atan(walk / 6.5)}), HERE = {room: true};
+const HERE = {room: true};
 
 const FULL = {x: 400, y: 300, wide: 1600};          // the whole class in this story
 const box = (x, y, w, h, score = .8) => ({x, y, w, h, score});
@@ -99,26 +99,19 @@ const CUT = {left: box(0, .4, .08, .2), right: box(.93, .4, .07, .2), top: box(.
 
 // One lecturer with a phone, four frames a second. `view` and `people` may be functions of the share of the time that has passed.
 class Scan {
-  constructor(options) { Object.assign(this, {guide: createScanGuide(options), time: 1000, tick: 1, shots: [], views: [], taken: [], auto: true, pausedUntil: 0, detecting: true, zoomable: true}); }
-  frame(view = FULL, people = null, zoomed = false) {
-    const seen = this.last = this.guide.see({time: this.time, ...(view.room ? depth : picture)({...view, tick: ++this.tick}), people, zoomed, detecting: this.detecting, zoomable: this.zoomable, paused: this.time < this.pausedUntil});
+  constructor(options) { Object.assign(this, {guide: createScanGuide(options), time: 1000, tick: 1, shots: [], views: [], taken: [], auto: true, detecting: true}); }
+  frame(view = FULL, people = null) {
+    const seen = this.last = this.guide.see({time: this.time, ...(view.room ? depth : picture)({...view, tick: ++this.tick}), people, detecting: this.detecting});
     this.views.push({time: this.time, ...seen});
-    if (seen.capture) { this.shots.push({view, time: this.time}); if (this.auto) { this.taken.push(this.guide.took()); this.pausedUntil = this.time + 1250; } }  // the page shows the photo for a second
+    if (seen.capture) { this.shots.push({view, time: this.time}); if (this.auto) this.taken.push(this.guide.took()); }
     this.time += 250;
     return seen;
   }
-  watch(ms, view = FULL, people = null, zoomed = false) {
+  watch(ms, view = FULL, people = null) {
     const from = this.views.length, frames = Math.round(ms / 250);
-    for (let i = 0; i < frames; i++) this.frame(typeof view === 'function' ? view(i / frames) : view, typeof people === 'function' ? people(i) : people, zoomed);
+    for (let i = 0; i < frames; i++) this.frame(typeof view === 'function' ? view(i / frames) : view, typeof people === 'function' ? people(i) : people);
     return this.views.slice(from);
   }
-  // The way of the lecturer: the middle, one step to the left, two to the right, and the back rows through the zoom.
-  sides() {
-    this.watch(3500, HERE, CLASS);
-    this.watch(1000, share => centred(-1.2 * share), CLASS); this.watch(3000, centred(-1.2), CLASS);
-    this.watch(1500, share => centred(-1.2 + 2.4 * share), CLASS); this.watch(3000, centred(1.2), CLASS);
-  }
-  walk() { this.sides(); this.watch(7000, {...FULL, wide: 800}, CLASS, true); }
 }
 // The cues in the order they appeared, without repeats.
 const cues = views => views.map(view => view.cue && view.cue.code + (view.cue.direction ? ':' + view.cue.direction : '')).filter((code, i, all) => code && code !== all[i - 1]);
@@ -222,19 +215,11 @@ def test_looking_at_a_full_photo_is_cheap(run):
                [1920, 1080, 0, 3, False]) < 100
 
 
-# --- guide.js: the four stops ---
+# --- guide.js: one photo, when the picture is good ---
 
-STOPS = ["middle", "left", "right", "back"]
-
-
-def test_the_whole_scan_without_one_press(run):
-    """The middle, a step to each side, and the back rows with the zoom of the camera."""
-    stops, plan, places, said, seconds, end = run("""const scan = new Scan(); scan.walk(); return [scan.taken.map(photo => photo.stop), scan.last.plan, scan.shots.map(shot => shot.view.walk ?? 0), cues(scan.views), (scan.time - 1000) / 1000, scan.last]""")
-    assert stops == STOPS and plan == dict.fromkeys(STOPS, "done")
-    assert places == [0, -1.2, 1.2, 0]  # each photo at the place it belongs to, and never on the way
-    assert list(dict.fromkeys(code for code in said if code not in ("hold", "steady", "slower", "look"))) == ["step:left", "step:right", "aim_back"]
-    assert end["done"] and end["stop"] is None and end["cue"] is None and end["taken"] == 4
-    assert seconds < 25
+def test_one_photo_and_then_nothing(run):
+    shots, end = run("""const scan = new Scan(); scan.watch(12000, HERE, CLASS); return [scan.shots.length, scan.last]""")
+    assert shots == 1 and end["done"] and end["cue"] is None and not end["capture"]
 
 
 def test_the_first_photo_waits_for_a_still_moment(run):
@@ -252,12 +237,17 @@ def test_a_bad_picture_is_not_taken_and_is_explained(run, view, cue):
 
 
 @pytest.mark.parametrize("view, mark", [({"light": .15}, "dark"), ({"glare": .3}, "bright")])
-def test_the_light_of_the_room_does_not_stop_the_scan(run, view, mark):
-    """A hall with a projector stays dark. The photo is taken late and the review says so, and the other stops do not wait again."""
-    first, taken = run("""const scan = new Scan(), at = walk => ({...centred(walk), ...value, glare: 0, light: .2}); scan.watch(20000, {...HERE, light: .15}, CLASS);
-      if (value.glare) { const other = new Scan(); other.watch(20000, {...FULL, ...value}, CLASS); return [other.shots[0].time - 1000, other.taken]; }
-      return [scan.shots[0].time - 1000, scan.taken]""", view)
-    assert 15000 <= first <= 18000 and taken == [{"stop": "middle", "marks": [mark]}]
+def test_the_light_of_the_room_does_not_stop_the_photo(run, view, mark):
+    """A hall with a projector stays dark. The photo is taken late and the review says so."""
+    first, taken = run("""const scan = new Scan(); scan.watch(20000, {...FULL, ...value}, CLASS); return [scan.shots[0].time - 1000, scan.taken]""", view)
+    assert 15000 <= first <= 18000 and taken == [{"marks": [mark]}]
+
+
+@pytest.mark.parametrize("view, people, marks", [({"blur": 2}, "CLASS", []), ({"light": .1}, "CLASS", ["dark"]), ({}, "[...CLASS, CUT.left]", ["left"])])
+def test_the_lecturer_can_take_it_anyway(run, view, people, marks):
+    """A red frame never holds the lecturer: one press takes the picture as it is, and what was wrong is remembered."""
+    assert run(f"""const scan = new Scan(); scan.watch(3000, {{...FULL, ...value}}, {people}); const before = scan.shots.length; scan.guide.force(); scan.frame({{...FULL, ...value}});
+      return [before, scan.shots.length, scan.taken]""", view) == [0, 1, [{"marks": marks}]]
 
 
 def test_a_room_of_equal_rows_is_still_when_it_is_still(run):
@@ -287,105 +277,16 @@ def test_the_camera_gets_time_to_focus(run):
       const early = scan.shots.length; scan.watch(2500, FULL, CLASS); return [early, scan.shots.length]""") == [0, 1]
 
 
-@pytest.mark.parametrize("view, same", [
-    ("{}", True), ("{light: .75}", True), ("{shake: .015}", True), ("{fidget: .1}", True), ("{turn: .063}", True), ("{turn: -.13}", True), ("{turn: .21}", True), ("{turn: -.21}", True),
-    ("centred(1)", False), ("centred(-1)", False), ("centred(1.25)", False), ("centred(1.5)", False), ("centred(-1.5)", False)])
-@pytest.mark.parametrize("h", [120, 284])
-def test_turning_in_place_is_the_same_view_and_walking_is_a_new_one(run, view, same, h):
-    """A drawn room with rows from 3 to 10 m: a pan of 5 to 17% of the picture (more in the tall one), or a walk that keeps the class in the middle."""
-    shots, cue = run(f"""const h = {h}, first = {{...HERE, h}}, second = {{...HERE, ...{view}, h}}, scan = new Scan(); scan.watch(3500, first, CLASS);
-      scan.watch(6000, second, CLASS); return [scan.shots.length, scan.last.cue]""")
-    assert shots == (1 if same else 2)
-    assert cue == {"code": "step", "direction": "left" if same else "right"}
-
-
-def test_the_right_side_is_not_the_middle_again(run):
-    """From the left the lecturer walks back past the middle. Stopping there gives no photo."""
-    assert run("""const scan = new Scan(); scan.watch(3500, HERE, CLASS); scan.watch(4000, centred(-1.2), CLASS); scan.watch(6000, centred(.02), CLASS);
-      const there = scan.shots.length; scan.watch(4000, centred(1.2), CLASS); return [there, scan.shots.length, scan.last.stop]""") == [2, 3, "back"]
-
-
-@pytest.mark.parametrize("h", [90, 120, 284])
-@pytest.mark.parametrize("ms", [750, 1500, 3000])
-def test_the_wrong_side_gives_no_photo(run, h, ms):
-    """Near rows move more than far ones, so the guide knows on which side of the first photo the phone is. A long tall picture may be lost on a fast walk."""
-    right_first, further_left = run("""const [h, ms] = value, at = walk => ({...centred(walk), h}), go = (scan, from, to) => { scan.watch(ms, share => at(from + (to - from) * share), CLASS); scan.watch(5000, at(to), CLASS); };
-      const one = new Scan(); one.watch(3500, at(0), CLASS); go(one, 0, 1.2); const two = new Scan(); two.watch(3500, at(0), CLASS); go(two, 0, -.9); go(two, -.9, -1.8);
-      return [one.shots.length, two.shots.length]""", [h, ms])
-    assert further_left == 2 or (h == 284 and ms < 3000)
-    assert right_first == 1 or (h == 284 and ms < 3000)
-
-
-@pytest.mark.parametrize("h, turns", [(90, [.1, .2, .3, -.3, -.2]), (120, [.1, .2, .3, -.3, -.2]), (284, [.1, .2, .3, -.3])])
-def test_turning_in_place_is_not_a_step(run, h, turns):
-    assert run("""const [h, turns] = value; return turns.map(turn => { const scan = new Scan(), at = share => ({...HERE, h, turn: turn * share}); scan.watch(3000, at(0), CLASS);
-      scan.watch(1500, at, CLASS); scan.watch(5000, at(1), CLASS); return scan.shots.length; })""", [h, turns]) == [1] * len(turns)
-
-
-def test_a_turned_phone_is_not_a_step(run):
-    assert run("""const scan = new Scan(); scan.watch(3500, HERE, CLASS); scan.watch(6000, {...HERE, h: 284}, CLASS); return [scan.shots.length, scan.last.cue.code]""") == [1, "rotate"]
-
-
-def test_a_front_camera_knows_its_sides(run):
-    assert run("""return [-1.2, 1.2].map(walk => { const scan = new Scan({mirrored: true}); scan.watch(3500, HERE, CLASS); scan.watch(1000, share => centred(walk * share), CLASS); scan.watch(4000, centred(walk), CLASS); return scan.shots.length; })""") == [1, 2]
-
-
-def test_a_side_that_does_not_work_out_is_skipped(run):
-    plan, seconds, done = run("""const scan = new Scan(); scan.watch(3500, HERE, CLASS); const from = scan.time; scan.zoomable = false; scan.watch(70000, HERE, CLASS);
-      return [scan.last.plan, (scan.views.find(view => view.done).time - from) / 1000, scan.last.done]""")
-    assert plan == {"middle": "done", "left": "skipped", "right": "skipped", "back": "skipped"} and done
-    assert 55 < seconds < 65
-
-
-def test_skipping_by_hand(run):
-    assert run("""const scan = new Scan(), out = [scan.guide.skip()]; scan.watch(500, HERE, CLASS); out.push(scan.guide.skip()); scan.watch(3000, HERE, CLASS);
-      out.push(scan.guide.skip(), scan.frame(HERE, CLASS).stop, scan.guide.skip(), scan.guide.skip(), scan.guide.skip(), scan.frame(HERE, CLASS).done); return out""") == [
-        False, False, True, "right", True, True, False, True]  # the middle cannot be left out
-
-
 def test_a_failed_photo_is_tried_again(run):
     assert run("""const scan = new Scan(); scan.auto = false; scan.watch(3000, HERE, CLASS);
       const once = scan.shots.length; scan.guide.missed(); scan.watch(4000, HERE, CLASS);
-      return [once, scan.shots.length, scan.last.taken, scan.guide.took(), scan.guide.took(), scan.frame().taken]""") == [1, 2, 0, {"stop": "middle", "marks": []}, None, 1]
+      return [once, scan.shots.length, scan.last.done, scan.guide.took(), scan.guide.took(), scan.frame().done]""") == [1, 2, False, {"marks": []}, None, True]
 
 
 def test_the_number_of_people_does_not_choose_the_photo(run):
     few, many = run("""const crowd = Array.from({length: 40}, (_, i) => box(.05 + i % 10 * .09, .2 + (i / 10 | 0) * .15, .06, .1));
-      return [CLASS, crowd].map(people => { const scan = new Scan(); scan.watch(4000, HERE, people); scan.watch(4000, centred(-1.2), people);
-        return scan.shots.map(shot => [shot.time, shot.view.walk ?? 0]); })""")
-    assert few == many and len(few) == 2
-
-
-# --- guide.js: the back rows ---
-
-def test_the_zoom_waits_for_the_last_rows(run):
-    """The camera moves closer by itself, and then the lecturer gets time to point it."""
-    wanted, wide, first, cue = run("""const scan = new Scan(); scan.sides(); const wanted = scan.last.closer; scan.watch(5000, centred(1.2), CLASS);
-      const wide = scan.shots.length, from = scan.time; scan.watch(6000, {...FULL, wide: 800}, CLASS, true);
-      return [wanted, wide, scan.shots[3]?.time - from, cues(scan.views.filter(view => view.stop === 'back'))]""")
-    assert wanted and wide == 3  # nothing is taken before the camera moved
-    assert 2500 <= first <= 5000 and "aim_back" in cue
-
-
-def test_without_zoom_the_lecturer_walks_closer(run):
-    same, shots, said, closer = run("""const scan = new Scan(); scan.zoomable = false; scan.sides(); const closer = scan.last.closer; scan.watch(5000, centred(1.2), CLASS);
-      const same = scan.shots.length; scan.watch(6000, {...HERE, ahead: 2.5}, CLASS); return [same, scan.shots.length, cues(scan.views), closer]""")
-    assert same == 3 and shots == 4 and "walk_back" in said and "aim_back" not in said and not closer
-
-
-def test_a_zoom_that_fails_asks_to_walk(run):
-    assert run("""const scan = new Scan(); scan.sides(); scan.watch(1000, centred(1.2), CLASS); const before = scan.last.cue.code; scan.zoomable = false; scan.watch(3000, centred(1.2), CLASS);
-      return [before, scan.last.cue.code]""") == ["aim_back", "walk_back"]
-
-
-def test_one_tall_person_does_not_hide_small_back_rows(run):
-    assert run("""const people = [box(.4, .1, .15, .5), ...Array.from({length: 8}, (_, i) => box(.1 + i * .1, .3, .02, .04))], scan = new Scan(); scan.watch(3500, HERE, people);
-      scan.guide.skip(); scan.guide.skip(); return scan.frame(HERE, people).stop""") == "back"
-
-
-def test_near_back_rows_need_no_closer_look(run):
-    assert run("""const near = Array.from({length: 7}, (_, i) => box(.1 + i * .1, .2, .08, .25)), scan = new Scan(); scan.watch(3500, HERE, near); scan.watch(4000, centred(-1.2), near); scan.watch(4000, centred(1.2), near);
-      return [scan.shots.length, scan.last.plan.back, scan.last.done]""") == [3, "skipped", True]
+      return [CLASS, crowd].map(people => { const scan = new Scan(); scan.watch(4000, HERE, people); return scan.shots.map(shot => shot.time); })""")
+    assert few == many and len(few) == 1
 
 
 # --- guide.js: people at the edges ---
@@ -395,7 +296,7 @@ def test_people_cut_at_one_edge(run, edge, cue):
     shots, said, clipped, then = run("""const scan = new Scan(); scan.watch(6000, HERE, [...CLASS, CUT[value]]);
       const seen = [scan.shots.length, cues(scan.views), scan.last.clipped]; scan.watch(4000, HERE, CLASS); return [...seen, scan.taken]""", edge)
     assert shots == 0 and said[-1] == cue and [side for side, cut in clipped.items() if cut] == [edge]
-    assert then == [{"stop": "middle", "marks": []}]
+    assert then == [{"marks": []}]
 
 
 def test_a_front_camera_turns_the_words_and_not_the_picture(run):
@@ -411,16 +312,11 @@ def test_a_class_that_does_not_fit_asks_to_step_back(run, people):
 
 def test_no_room_to_step_back_gives_a_photo_that_says_so(run):
     first, taken = run("const scan = new Scan(); scan.watch(18000, HERE, [...CLASS, CUT.left, CUT.right]); return [scan.shots[0].time - 1000, scan.taken]")
-    assert 12000 <= first <= 16000 and taken == [{"stop": "middle", "marks": ["left", "right"]}]
+    assert 12000 <= first <= 16000 and taken == [{"marks": ["left", "right"]}]
 
 
 def test_very_near_people_are_marked_too(run):
-    assert run("const scan = new Scan(); scan.watch(18000, HERE, [box(.1, .1, .7, .8)]); return scan.taken") == [{"stop": "middle", "marks": ["close"]}]
-
-
-def test_a_cut_side_photo_is_not_worth_it(run):
-    """Only the first photo has to exist. A cut one from the side is left out."""
-    assert run("""const scan = new Scan(); scan.watch(4000, HERE, CLASS); scan.watch(30000, centred(-1.2), [...CLASS, CUT.right]); return [scan.shots.length, scan.last.plan.left]""") == [1, "skipped"]
+    assert run("const scan = new Scan(); scan.watch(18000, HERE, [box(.1, .1, .7, .8)]); return scan.taken") == [{"marks": ["close"]}]
 
 
 def test_the_first_row_behind_its_desks_is_not_cut(run):
@@ -447,9 +343,9 @@ def test_detections_that_come_and_go_do_not_flicker(run):
 
 # --- guide.js: trouble on the way ---
 
-def test_an_interruption_keeps_the_photos_and_the_plan(run):
-    assert run("""const scan = new Scan(); scan.watch(4000, HERE, CLASS); scan.guide.interrupted(); const seen = scan.frame(HERE, CLASS); scan.watch(5000, HERE, CLASS);
-      return [seen.taken, seen.stop, scan.shots.length, scan.last.cue.code]""") == [1, "left", 1, "step"]
+def test_after_an_interruption_the_moment_starts_again(run):
+    assert run("""const scan = new Scan(); scan.watch(1500, HERE, CLASS); scan.guide.interrupted(); scan.watch(1000, HERE, CLASS); const early = scan.shots.length; scan.watch(3000, HERE, CLASS);
+      return [early, scan.shots.length]""") == [0, 1]
 
 
 def test_turning_the_phone_starts_the_moment_again(run):
@@ -458,15 +354,16 @@ def test_turning_the_phone_starts_the_moment_again(run):
 
 
 def test_a_long_pause_of_the_page_is_not_a_long_wait_of_the_lecturer(run):
-    assert run("""const scan = new Scan(); scan.watch(4000, HERE, CLASS); scan.time += 60000; scan.watch(3000, HERE, CLASS); return scan.last.stop""") == "left"
+    """Somebody is cut off, and the page slept for a minute: that minute does not count as patience."""
+    assert run("""const scan = new Scan(), cut = [...CLASS, CUT.left]; scan.watch(3000, HERE, cut); scan.time += 60000; scan.watch(4000, HERE, cut); return scan.shots.length""") == 0
 
 
 def test_there_is_always_something_on_the_screen(run):
     """The lecturer sees all the time what the scan waits for, and every instruction stays long enough to be read."""
-    silent, shortest = run("""const scan = new Scan(); scan.watch(5000, HERE, [...CLASS, CUT.left]); scan.watch(3000, {...HERE, light: .1}, CLASS); scan.walk();
-      const live = scan.views.slice(5).filter(view => view.stop); let shortest = 1e9, from = 0;
-      live.forEach((view, i) => { const same = i && JSON.stringify(view.cue) === JSON.stringify(live[i - 1].cue); if (!same) { if (i && !['hold', 'look', 'steady'].includes(live[i - 1].cue?.code) && view.cue?.code !== 'hold' && live[i - 1].stop === view.stop) shortest = Math.min(shortest, view.time - from); from = view.time; } });
-      return [live.filter((view, i) => !view.cue && live[i - 1]?.stop === view.stop).length, shortest]""")
+    silent, shortest = run("""const scan = new Scan(); scan.watch(5000, HERE, [...CLASS, CUT.left]); scan.watch(3000, {...HERE, light: .1}, CLASS); scan.watch(4000, {...HERE, blur: 2}, CLASS);
+      const live = scan.views.slice(5); let shortest = 1e9, from = 0;
+      live.forEach((view, i) => { const same = i && JSON.stringify(view.cue) === JSON.stringify(live[i - 1].cue); if (!same) { if (i && !['hold', 'look', 'steady'].includes(live[i - 1].cue?.code) && view.cue?.code !== 'hold') shortest = Math.min(shortest, view.time - from); from = view.time; } });
+      return [live.filter(view => !view.cue).length, shortest]""")
     assert silent == 0 and shortest >= 1500
 
 
@@ -474,7 +371,7 @@ def test_the_memory_does_not_grow(page, run):
     """A long scan holds a few reduced pictures, never the frames it was given."""
     alive = run("""const real = ScanMeasure.reduce, made = []; let kept = 0;
       const scan = new Scan(), refs = []; ScanMeasure.reduce = (grey, w, h) => { const small = real(grey, w, h); if (small !== grey) refs.push(new WeakRef(small)), made.push(new WeakRef(grey)); return small; };
-      scan.walk(); if (scan.last.taken !== 4) return 0; scan.guide.reset(); scan.walk(); scan.watch(20000); ScanMeasure.reduce = real; scan.views = [];
+      const cut = [...CLASS, CUT.left]; scan.watch(9000, HERE, cut); scan.guide.reset(); scan.watch(9000, HERE, cut); scan.watch(6000); ScanMeasure.reduce = real; scan.views = [];
       window.held = {scan, refs, made}; return refs.length""")
     assert alive > 80
     session = page.context.new_cdp_session(page)
@@ -482,4 +379,4 @@ def test_the_memory_does_not_grow(page, run):
     session.send("HeapProfiler.collectGarbage")
     small, frames = run("return [held.refs, held.made].map(all => all.filter(ref => ref.deref()).length)")
     session.detach()
-    assert small <= 7 and frames <= 1
+    assert small <= 3 and frames <= 1

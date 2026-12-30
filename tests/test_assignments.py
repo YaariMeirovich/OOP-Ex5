@@ -282,7 +282,7 @@ def test_zip_bombs_are_not_unpacked(tmp_path):
     assert text == "" and note
     nested = packed({"inner.zip": packed({"a.txt": "deep"}, zipfile.ZIP_STORED)}, zipfile.ZIP_STORED)
     assert extract(tmp_path, "nested.zip", nested)[0] == ""
-    many = packed({f"{i}.txt": f"file{i}" for i in range(200)}, zipfile.ZIP_STORED)
+    many = packed({f"{i}.txt": f"file{i}" for i in range(uploads.ZIP_ENTRIES + 10)}, zipfile.ZIP_STORED)
     assert extract(tmp_path, "many.zip", many)[0].count("###") == uploads.ZIP_ENTRIES
 
 
@@ -377,7 +377,7 @@ def test_odd_fields_are_cleaned():
     result = review.clean_assessment('{"score": 80.4, "review": "ok", "criteria": [1, {"name": 5, "score": NaN}],'
                                           '"strengths": "no", "improvements": [1, "yes"]}')
     assert result == {"score": 80, "review": "ok", "strengths": [], "improvements": ["yes"],
-                      "criteria": [{"name": "5", "score": None, "max_score": None, "notes": ""}]}
+                      "criteria": [{"name": "5", "score": None, "max_score": None, "notes": "", "evidence": []}]}
 
 
 def test_stale_review_does_not_touch_a_newer_submission(lecturer, student, assignment, gemini):

@@ -125,6 +125,9 @@
     'Delete lecture': 'מחיקת הרצאה',
     // ---- progress labels
     'Uploading': 'מעלים', 'Uploading video': 'מעלים את הסרטון', 'Gemini is working': 'Gemini עובד',
+    'Gemini is writing the transcript': 'Gemini כותב את התמלול', 'Gemini is checking the summary': 'Gemini בודק את הסיכום מול התמלול',
+    'Full transcript': 'התמלול המלא', 'Only you see it. Written by AI, so check a quote in the recording before you use it.': 'רק אתם רואים אותו. ה-AI כתב אותו, אז בדקו ציטוט בהקלטה לפני שמשתמשים בו.',
+    'The end of the recording is missing here.': 'סוף ההקלטה חסר כאן.',
     'Starting': 'מתחילים', 'Sending the video to Gemini': 'שולחים את הסרטון ל-Gemini', 'Gemini is processing the video': 'Gemini מעבד את הסרטון', 'Gemini is writing the summary': 'Gemini כותב את הסיכום',
     'Done': 'הסתיים', 'Submitted ': 'הוגש', 'Summary ready': 'הסיכום מוכן',
     'Network error — check your connection and try again': 'שגיאת רשת. בדקו את החיבור ונסו שוב', 'The server took too long to answer. Try again': 'השרת לא ענה בזמן. נסו שוב',
@@ -155,7 +158,6 @@
     "Show the phone QR code larger": "הגדלת ה-QR לטלפון",
     "Large QR code for the phone upload page": "קוד QR גדול לעמוד ההעלאה בטלפון",
     "The phone link is still loading. Try again in a moment.": "הקישור לטלפון עדיין נטען. נסו שוב בעוד רגע.",
-    "Take a photo of the class": "צלמו את הכיתה",
     "Point the camera at the room so everyone is in the picture.": "ודאו שרואים את כולם בתמונה.",
     "Starting the camera…": "מפעילים את המצלמה…",
     "Switch camera": "החלפת מצלמה",

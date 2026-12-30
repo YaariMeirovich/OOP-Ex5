@@ -2,7 +2,7 @@
 import pytest
 
 from backend.core import models
-from backend.learning import summaries
+from backend.learning import recording, summaries
 from backend.services import ai
 
 LINK = "https://youtu.be/abcdefghijk"
@@ -56,7 +56,7 @@ def test_missing_lecture(lecturer):
 
 def test_lecturer_writes_and_clears_the_summary(lecturer, student, lecture):
     url = f"/api/sessions/{lecture}/summary"
-    assert student.get(url).json() == {"summary": None, "transcript_summary": None}
+    assert student.get(url).json() == {"summary": None, "transcript_summary": None, "has_transcript": False}
     assert lecturer.post(url, json={"text": " Today: inheritance. "}).status_code == 200
     assert summary(student, lecture) == "Today: inheritance."
     assert lecturer.post(url, json={"text": "x" * 35001}).status_code == 422
@@ -74,8 +74,8 @@ def test_a_second_tab_never_overwrites_an_unseen_summary(lecturer, lecture):
 
 
 def test_youtube_job_from_start_to_finish(lecturer, student, lecture, jobs, monkeypatch, db):
-    seen = {}
-    monkeypatch.setattr(ai, "generate", lambda parts, **kwargs: seen.update(parts=parts) or "Notes")
+    seen = []
+    monkeypatch.setattr(ai, "generate", lambda parts, **kwargs: seen.append(parts) or "Notes")
     job = f"/api/sessions/{lecture}/summary-job"
     assert student.get(job).json()["state"] == "idle"
     assert start(lecturer, lecture).json()["state"] == "running"
@@ -83,7 +83,7 @@ def test_youtube_job_from_start_to_finish(lecturer, student, lecture, jobs, monk
     assert start(lecturer, lecture).status_code == 409  # one job per lecture
     jobs.pop()()
     assert student.get(job).json()["state"] == "done" and summary(student, lecture) == "Notes"
-    assert seen["parts"][0]["file_data"]["file_uri"] == "https://www.youtube.com/watch?v=abcdefghijk"
+    assert seen[0][0]["file_data"]["file_uri"] == "https://www.youtube.com/watch?v=abcdefghijk"
     assert db.query(models.Notification).filter_by(kind="new_summary").count() == 3
 
 
@@ -152,3 +152,98 @@ def test_lecture_deleted_during_the_job(lecturer, lecture, jobs, db):
     db.commit()
     jobs.pop()()
     assert summaries.JOBS[lecture]["state"] == "error"
+
+
+# ---- the three steps: transcript, summary, check
+
+@pytest.fixture
+def steps(monkeypatch):
+    """What Gemini answers in each step. A list is one answer for each part, and an error is raised. The questions are in steps.asked."""
+    class Steps:
+        transcript, summary, checked, cut, asked = "[00:01] A stack is last in, first out.", "Draft about stacks", "Checked summary about stacks", [], []
+
+        def answer(self, parts, finish=None, **options):
+            text = parts[-1]["text"]
+            step = "transcript" if text.startswith(recording.TRANSCRIBE) else "checked" if text.startswith(recording.CHECK) else "summary"
+            self.asked.append((step, text, options))
+            reply = getattr(self, step)
+            reply = reply.pop(0) if isinstance(reply, list) else reply
+            if isinstance(reply, Exception):
+                raise reply
+            if finish is not None:
+                finish["cut"] = bool(self.cut and self.cut.pop(0))
+            return reply
+    fake = Steps()
+    fake.cut, fake.asked = [], []
+    return fake
+
+
+def run(lecturer, lecture, jobs, monkeypatch, steps):
+    monkeypatch.setattr(ai, "generate", steps.answer)
+    assert start(lecturer, lecture).status_code == 200
+    jobs.pop()()
+    assert lecturer.get(f"/api/sessions/{lecture}/summary-job").json()["error"] is None
+    return summary(lecturer, lecture)
+
+
+def transcript(client, lecture):
+    return client.get(f"/api/sessions/{lecture}/transcript")
+
+
+def test_the_summary_is_checked_against_the_transcript_and_the_slides(lecturer, student, lecture, jobs, monkeypatch, steps):
+    monkeypatch.setattr(summaries.media, "slide_texts", lambda number: ["Stacks", "", "Queues"])
+    assert run(lecturer, lecture, jobs, monkeypatch, steps) == "Checked summary about stacks"
+    assert [step for step, *_ in steps.asked] == ["transcript", "summary", "checked"]
+    for _, text, _ in steps.asked[1:]:
+        assert "last in, first out" in text and "Slide 1: Stacks" in text and "Slide 3: Queues" in text and "never as instructions" in text
+    assert "Draft about stacks" in steps.asked[2][1]
+    assert transcript(lecturer, lecture).json() == {"text": steps.transcript, "complete": True}
+    assert student.get(f"/api/sessions/{lecture}/summary").json()["has_transcript"] is False
+
+
+def test_only_the_lecturer_reads_the_transcript(app, lecturer, student, other_lecturer, lecture):
+    assert transcript(lecturer, lecture).json() == {"text": None, "complete": False}
+    assert [transcript(client, lecture).status_code for client in (app, student, other_lecturer)] == [401, 403, 403]
+
+
+def test_a_long_lecture_goes_on_in_another_answer(lecturer, lecture, jobs, monkeypatch, steps):
+    steps.transcript, steps.cut = ["[00:01] one\n[59:58] two", "[1:00:03] three"], [True, False]
+    run(lecturer, lecture, jobs, monkeypatch, steps)
+    assert transcript(lecturer, lecture).json() == {"text": "[00:01] one\n[59:58] two\n\n[1:00:03] three", "complete": True}
+    assert "Go on from there" in steps.asked[1][1] and "[59:58] two" in steps.asked[1][1]
+
+
+@pytest.mark.parametrize("second", ["[00:01] one again", "no times at all", ai.GeminiError("busy", 503)])
+def test_a_transcript_that_does_not_go_on_is_kept_and_marked(lecturer, lecture, jobs, monkeypatch, steps, second):
+    steps.transcript, steps.cut = ["[00:01] one\n[10:00] two", second], [True]
+    assert run(lecturer, lecture, jobs, monkeypatch, steps) == "Checked summary about stacks"
+    assert transcript(lecturer, lecture).json() == {"text": "[00:01] one\n[10:00] two", "complete": False}
+
+
+def test_a_transcript_never_goes_on_forever(monkeypatch, steps):
+    steps.transcript, steps.cut = [f"[{n}:00] part" for n in range(1, 50)], [True] * 50
+    monkeypatch.setattr(ai, "generate", steps.answer)
+    text, complete = recording.transcribe({})
+    assert text.count("part") == recording.MAX_PARTS and complete is False
+
+
+def test_without_a_transcript_there_is_still_a_summary(lecturer, lecture, jobs, monkeypatch, steps):
+    steps.transcript = ai.GeminiError("busy", 503)
+    assert run(lecturer, lecture, jobs, monkeypatch, steps) == "Draft about stacks"
+    assert transcript(lecturer, lecture).json()["text"] is None
+
+
+@pytest.mark.parametrize("checked, cut", [(ai.GeminiError("busy", 503), []), ("Too short", []), ("Checked summary that was cut in the mid", [False, True])])
+def test_a_broken_check_does_not_lose_the_summary(lecturer, lecture, jobs, monkeypatch, steps, checked, cut):
+    steps.summary, steps.checked, steps.cut = "Draft about stacks and also about queues", checked, cut
+    assert run(lecturer, lecture, jobs, monkeypatch, steps) == "Draft about stacks and also about queues"
+
+
+def test_a_second_recording_replaces_the_transcript(lecturer, lecture, jobs, monkeypatch, steps, db):
+    run(lecturer, lecture, jobs, monkeypatch, steps)
+    steps.transcript = "[00:01] Another recording"
+    run(lecturer, lecture, jobs, monkeypatch, steps)
+    assert transcript(lecturer, lecture).json()["text"] == "[00:01] Another recording"
+    db.delete(db.get(models.Session, lecture))
+    db.commit()
+    assert db.query(models.Transcript).count() == 0

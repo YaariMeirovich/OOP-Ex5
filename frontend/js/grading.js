@@ -73,6 +73,7 @@ async function loadAssignmentSubmissions() {
         sub.ai_status==='review_failed'?'AI review failed':sub.ai_status==='pending_content'?'File unreadable':
         sub.ai_status==='pending_configuration'?'Waiting for your grade':'AI review pending';
       if (isLate(sub)) who.append(el('span','sub-late','Submitted late'));
+      if (sub.imported) who.append(el('span','sub-imported','From the Excel file'));
       const score=document.createElement('div');score.className='sub-score';
       score.innerHTML=`<strong>${escapeHtml(sub.llm_grade??'—')}</strong><span>${st==='approved'?'Final grade':sub.llm_grade!=null&&sub.llm_review?'AI grade':'No grade yet'}</span>`;
       header.append(face,who,chip,score);card.append(header);
@@ -83,7 +84,7 @@ async function loadAssignmentSubmissions() {
       card.append(review);
       if (parsed && sub.ai_status==='review_failed' && sub.ai_error) card.append(el('p','cmp-note',sub.ai_error));
       if (sub.previous) card.append(versionsPanel(sub));
-      if (parsed) card.append(...reviewLists(parsed,'sub-lists'));
+      if (parsed) card.append(...reviewLists(parsed,'sub-lists'),...criteriaTable(parsed,true));
       if (sub.ai_status!=='reviewed' && !sub.final_grade_approved) {
         const rerun=document.createElement('button');rerun.type='button';rerun.className='btn btn-quiet btn-sm';
         rerun.classList.add('needs-ai');rerun.textContent='↻ Re-run AI review';rerun.style.marginBottom='8px';

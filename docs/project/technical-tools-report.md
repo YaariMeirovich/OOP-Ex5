@@ -46,9 +46,13 @@ Every phone gets the same images, but animations are lost.
 
 In this project we made [one small trial](testing-strategy.md#one-trial-with-the-real-gemini) and **measured no accuracy**. The lecturer's headcount decides, and the photos are advice.
 
-**Do several angles help?** We do not know. Another angle can show hidden people, but bad angles can also spoil a good count. `python manage.py evaluate-counts` compares the methods once we have [real counts](../smartscan/evaluation.md).
+**One photo.** We built a scan with up to four photos, and nothing showed that it counted better. Our lecturer asked for something simpler, so it is one photo again.
 
-**SmartScan** finds people on the phone itself with ONNX Runtime Web and YOLOX-Nano, only to guide the camera. We rejected MediaPipe because it sends usage metrics to Google ([details](../smartscan/model.md)).
+**Marks instead of a number.** Gemini gives the place of every head and our server counts the places. A person can then see who was missed, which a number alone does not show.
+
+**The guided camera** finds people on the phone itself with ONNX Runtime Web and YOLOX-Nano, only to see if somebody is cut off. We rejected MediaPipe because it sends usage metrics to Google ([details](../smartscan/model.md)).
+
+**Can we train it with a dataset?** Two models are involved, and [the answer is different for each](../smartscan/evaluation.md#two-models-and-what-a-dataset-does-for-each). The Gemini API offers no training. A labelled dataset first tells us how much the count is wrong: `python manage.py evaluate-counts`.
 
 ## 5. Sign-in
 | Tool | Used for |
@@ -69,6 +73,9 @@ In this project we made [one small trial](testing-strategy.md#one-trial-with-the
 |---|---|
 | Topics, practice questions, checking answers, syllabus | Gemini. Our own code counts how many students did not understand a slide |
 | Practice chat and hints | On the live site `gemini-3.5-flash` took from 9 to over 35 seconds, so here the lite model answers first (1 to 6 seconds in 5 tries) |
+| Summary of a recording | Three questions: a transcript with times, the summary, and a check of the summary against the transcript and the slides. It costs more than one question, and we chose accuracy |
+| Homework review | Points for each criterion with quotes. Our own code looks for every quote in the work and adds up the points. The whole repository is sent, up to 400,000 characters |
+| Submissions from a table | `openpyxl` reads the file. The repositories come from GitHub's own ZIP address, so no key and no `git` are needed |
 | Summary of a Zoom transcript | No AI. A small function copies the sentences whose words repeat most |
 
 ## 8. Alternatives we did not take
@@ -101,6 +108,6 @@ We wrote this comparison at the end of the project, to explain the choices. **We
 | QR | qrcode.js, html5-qrcode |
 | Slides | PDFium, optional LibreOffice |
 | AI | Gemini API (optional) |
-| SmartScan guide | ONNX Runtime Web, YOLOX-Nano |
+| Guided photo | ONNX Runtime Web, YOLOX-Nano |
 | Reports | openpyxl |
 | Tests | pytest, Playwright, zxing-cpp, our own load test |

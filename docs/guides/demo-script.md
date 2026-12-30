@@ -26,8 +26,8 @@ The slide the class is on now
 ```
 The third answer is correct.
 
-**One more minute:** [SmartScan in 60 seconds](../smartscan/how-it-works.md#demo-in-60-seconds), after **Close check-in**.
+**One more minute:** [the guided photo in 60 seconds](../smartscan/how-it-works.md#demo-in-60-seconds), after **Close check-in**.
 
 **Alone:** `python manage.py demo --with-students`, and the [steps in the README](../../README.md#try-it).
 
-**SmartScan, Gemini and Zoom** need keys. Try them before class. They are off in `manage.py demo`, which ignores keys.
+**The guided photo, Gemini and Zoom** need keys. Try them before class. They are off in `manage.py demo`, which ignores keys.

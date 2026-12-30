@@ -28,14 +28,17 @@ FORM_OVERHEAD = 2 * 1024 * 1024  # form fields and multipart headers
 MAX_BODY = 510 * 1024 * 1024  # for upload routes, whose own limit is smaller and applied by read_form
 MAX_TEXT = 45_000
 # ZIP limits: a small archive must not be able to fill the memory.
-ZIP_ENTRIES, ZIP_TEXT, ZIP_TOTAL = 90, 600_000, 60_000_000
+ZIP_ENTRIES, ZIP_TEXT, ZIP_TOTAL = 300, 600_000, 60_000_000
 ZIP_TEXT_ENTRY, ZIP_DOCUMENT_ENTRY, ZIP_RATIO = 220_000, 15_000_000, 80
 ZIP_DOCUMENTS = 10       # PDF and DOCX files opened inside one ZIP; reading them is the slow part
 DOCX_XML = 5_000_000     # the part of a DOCX that is read
 # Text, or the end of a paragraph, line or cell. Read as plain tokens: building a document tree takes seconds
 # for a tiny file with a million empty paragraphs.
 DOCX_TOKEN = re.compile(r"<w:t(?: [^<>]*)?>([^<]*)</w:t>|<w:(?:br|cr|tab)(?: [^<>]*)?/>|</w:p>")
-SKIPPED_FOLDERS = {"__MACOSX", "node_modules", ".git", ".venv", "venv", "__pycache__"}
+# Files that a tool wrote. They would push the student's own code out of what the reviewer reads.
+GENERATED = re.compile(r"(^|/)(package-lock\.json|npm-shrinkwrap\.json)$|\.min\.(js|css)$", re.IGNORECASE)
+DATA_FILES = {".json", ".csv", ".xml", ".css"}  # read last, after code and documents
+SKIPPED_FOLDERS = {"__MACOSX", "node_modules", ".git", ".venv", "venv", "__pycache__", ".idea", ".vscode", ".gradle"}
 
 log = logging.getLogger("smartclass.uploads")
 
@@ -124,6 +127,26 @@ def store(files: list[UploadFile], prefix: str) -> tuple[str, str, str, str | No
     return stored, shown[:240], text, note
 
 
+def store_archive(stream, prefix: str) -> tuple[str, str, str | None]:
+    """Save a ZIP that the server downloaded. Returns (stored name, text, note)."""
+    ROOT.mkdir(parents=True, exist_ok=True)
+    stored = f"{prefix}-{uuid.uuid4().hex}.zip"
+    try:
+        with (ROOT / stored).open("wb") as target:
+            shutil.copyfileobj(stream, target)
+        return stored, *extract_text(ROOT / stored)
+    except Exception:
+        remove(stored)
+        raise
+
+
+def rename(stored: str, prefix: str) -> str:
+    """Another first word in the name of a stored file."""
+    name = f"{prefix}-{uuid.uuid4().hex}{Path(stored).suffix}"
+    (ROOT / stored).rename(ROOT / name)
+    return name
+
+
 def store_text(text: str, prefix: str, suffix: str) -> str:
     """A file of our own, for the examples."""
     ROOT.mkdir(parents=True, exist_ok=True)
@@ -165,7 +188,7 @@ def pictures_in(stored: str | None, limit: int = 8) -> list[bytes]:
 
 
 # ---- Text extraction ----
-def _decode(raw: bytes) -> str:
+def decode(raw: bytes) -> str:
     if raw[:2] in (b"\xff\xfe", b"\xfe\xff"):
         return raw.decode("utf-16", errors="replace")
     try:  # incremental: a character cut in half by the size limit is not an error
@@ -201,15 +224,21 @@ def _readable(entry: zipfile.ZipInfo) -> bool:
     extension = Path(entry.filename).suffix.lower()
     limit = ZIP_DOCUMENT_ENTRY if extension in (".pdf", ".docx") else ZIP_TEXT_ENTRY
     return (not entry.is_dir() and extension in ALLOWED_FILES - PICTURES - {".zip"}  # nested archives are not opened
-            and not SKIPPED_FOLDERS & set(Path(entry.filename).parts)
+            and not SKIPPED_FOLDERS & set(Path(entry.filename).parts) and not GENERATED.search(entry.filename)
             and entry.compress_type in (zipfile.ZIP_STORED, zipfile.ZIP_DEFLATED)
             and entry.file_size <= limit and entry.file_size <= ZIP_RATIO * max(1, entry.compress_size))
+
+
+def _reading_order(entry: zipfile.ZipInfo) -> tuple[bool, bool]:
+    """The README first and data last, so a limit on the length cuts what matters least."""
+    path = Path(entry.filename)
+    return path.suffix.lower() in DATA_FILES, not path.stem.lower().startswith("readme")
 
 
 def _zip(stream) -> str:
     parts, characters, unpacked, documents = [], 0, 0, 0
     with zipfile.ZipFile(stream) as archive:
-        for entry in [e for e in archive.infolist() if _readable(e)][:ZIP_ENTRIES]:
+        for entry in sorted(filter(_readable, archive.infolist()), key=_reading_order)[:ZIP_ENTRIES]:
             unpacked += entry.file_size  # zipfile never returns more than this declared size
             if characters > ZIP_TEXT or unpacked > ZIP_TOTAL:
                 break
@@ -220,7 +249,7 @@ def _zip(stream) -> str:
             try:
                 raw = archive.read(entry)
                 content = {".pdf": _pdf, ".docx": _docx}[extension](io.BytesIO(raw)) if extension in (
-                    ".pdf", ".docx") else _decode(raw)
+                    ".pdf", ".docx") else decode(raw)
             except Exception:  # one damaged or encrypted file does not hide the others
                 continue
             content = content[:ZIP_TEXT_ENTRY]
@@ -229,7 +258,7 @@ def _zip(stream) -> str:
     return "\n".join(parts)
 
 
-def extract_text(path: Path) -> tuple[str, str | None]:
+def extract_text(path: Path, limit: int = MAX_TEXT) -> tuple[str, str | None]:
     """Returns (text, note). The note explains why there is no text."""
     extension = path.suffix.lower()
     if extension in PICTURES:
@@ -239,10 +268,10 @@ def extract_text(path: Path) -> tuple[str, str | None]:
             if extension in (".pdf", ".docx", ".zip"):
                 text = {".pdf": _pdf, ".docx": _docx, ".zip": _zip}[extension](stream)
             else:
-                text = _decode(stream.read(MAX_TEXT * 4))
+                text = decode(stream.read(limit * 4))
     except Exception as exc:
         return "", f"Could not extract document text: {type(exc).__name__}"
-    text = text.replace("\x00", "").strip()[:MAX_TEXT]
+    text = text.replace("\x00", "").strip()[:limit]
     return text, None if text or pictures_in(path.name) else "No machine-readable text found; scanned PDFs or binary files need conversion"
 
 

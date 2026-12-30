@@ -35,6 +35,8 @@ class Submission(Base):
     __tablename__ = "submissions"
     __table_args__ = (UniqueConstraint("assignment_id", "student_email"), {"sqlite_autoincrement": True})
     MAX_HISTORY = 10  # approved versions that are remembered
+    IMPORTED = "import"  # how the name of a file starts when the lecturer brought it from a table (homework/imports.py)
+    IMPORTED_SECOND = "import-second"  # the same, when the student had handed in before the lecturer. No new column, so older databases open
     id = Column(Integer, primary_key=True)
     assignment_id = Column(Integer, ForeignKey("assignments.id"), nullable=False)
     student_email = Column(String(254), nullable=False)
@@ -56,6 +58,33 @@ class Submission(Base):
 
     assignment = relationship("Assignment", back_populates="submissions")
     held = relationship("HeldGrade", back_populates="submission", uselist=False, cascade="all, delete-orphan", lazy="selectin")
+    aside = relationship("SetAsideWork", back_populates="submission", uselist=False, cascade="all, delete-orphan")
+
+    @property
+    def imported(self) -> bool:
+        """The lecturer brought it from a table. We do not know when the student finished, so it is never called late."""
+        return (self.stored_path or "").startswith(self.IMPORTED + "-")
+
+    @property
+    def lecturer_decides(self) -> bool:
+        """The lecturer brought this work and its grade is not out, so other work of the student does not take its place.
+
+        After the grade is out the student may hand in a new version, for example after a revision request."""
+        return self.imported and not self.published
+
+    @property
+    def lecturer_was_first(self) -> bool:
+        """The student is told that this work is already here. When the student was first, nobody is told anything."""
+        return self.lecturer_decides and not self.stored_path.startswith(self.IMPORTED_SECOND + "-")
+
+    def set_aside(self, filename: str, stored_path: str, submitted_at: datetime) -> str | None:
+        """Keep work of the student that does not count, because the lecturer brought other work. Only the newest one is kept.
+
+        Returns a file that nobody needs any more."""
+        unused = self.aside.stored_path if self.aside else None
+        self.aside = self.aside or SetAsideWork()
+        self.aside.filename, self.aside.stored_path, self.aside.submitted_at = filename, stored_path, submitted_at
+        return unused
 
     @property
     def published(self) -> bool:
@@ -140,6 +169,18 @@ class HeldGrade(Base):
     approved_at = Column(DateTime, nullable=False, default=utcnow)
 
     submission = relationship("Submission", back_populates="held")
+
+
+class SetAsideWork(Base):
+    """What a student handed in when the lecturer brought other work for the same assignment. No page shows it. It is kept
+    so that nothing of a student is lost. A table of its own, so older databases still open."""
+    __tablename__ = "set_aside_works"
+    submission_id = Column(Integer, ForeignKey("submissions.id"), primary_key=True)
+    filename = Column(String(255), nullable=False)
+    stored_path = Column(Text, nullable=False)
+    submitted_at = Column(DateTime, nullable=False)
+
+    submission = relationship("Submission", back_populates="aside")
 
 
 class EmailUpdate(Base):

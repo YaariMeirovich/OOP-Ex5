@@ -63,7 +63,7 @@ html[dir="rtl"] .title-row h1 { text-align: right; }
 .course-assignment-due, .sc-checkin-row small, .versions-answer a, .sub-who a { font-family: var(--mono); font-size: 13px; font-weight: 400; }
 
 /* Codes and counts, built from squares */
-.lecture-mark, .sc-live-number strong, .sc-qr-code, .tally-cell strong, .my-grade strong, .student-submission-card .sub-score strong, .cmp-stats strong, .photo-result dd, .pj-code, #otp-input, #scan-qr-token,
+.lecture-mark, .sc-live-number strong, .sc-qr-code, .tally-cell strong, .my-grade strong, .student-submission-card .sub-score strong, .cmp-stats strong, .pj-code, #otp-input, #scan-qr-token,
 #manual-people-count, .grade-input { font-family: var(--num); font-weight: 500; letter-spacing: .01em; }
 
 /* ---------- 3. Buttons: capsules ---------- */
@@ -346,7 +346,6 @@ html[dir="rtl"] .join-dialog h2 { letter-spacing: 0; }
 
 /* ---------- 13. Room photos on a phone ---------- */
 .photo-step { border-color: var(--rule-2); border-radius: var(--r-lg); background: var(--sheet); }
-.photo-step-number { border: 0; background: var(--tint); font: 500 20px var(--num); }
 
 /* ---------- 14. The projector ---------- */
 body.projector { grid-template-columns: minmax(0, 1fr); background: var(--board); }

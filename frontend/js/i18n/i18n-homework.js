@@ -1,5 +1,28 @@
 /* Hebrew for the homework revision flow. Read by t() in i18n.js. */
 Object.assign((window.SC_HE = window.SC_HE || {}), {
+  // ---- import-submissions.js and imports.py
+  "↑ Import submissions from Excel": "↑ ייבוא הגשות מאקסל",
+  "An Excel or CSV file with a line for each student: name or email, and a link to a public GitHub repository.": "קובץ Excel או CSV עם שורה לכל סטודנט: שם או אימייל, וקישור לריפו ציבורי ב-GitHub.",
+  "Waiting": "ממתין", "Downloading…": "מורידים…", "✓ Added": "✓ נוסף", "Not replaced": "לא הוחלף", "Not added": "לא נוסף", "From the Excel file": "מקובץ האקסל",
+  "Your lecturer already submitted this assignment for you, and that submission is the one that will be graded.": "המרצה כבר הגיש עבורך את המטלה הזאת, וההגשה הזאת היא שתיבדק.",
+  "Your lecturer added your submission": "המרצה הוסיף את ההגשה שלכם",
+  "No link to a GitHub repository": "אין קישור לריפו ב-GitHub",
+  "No student of this course was found in this line": "לא נמצא בשורה הזאת סטודנט מהקורס",
+  "This student already has an earlier line in the file": "הסטודנט כבר מופיע בשורה קודמת בקובץ",
+  "The repository was not found. It may be private, or the link is wrong": "הריפו לא נמצא. ייתכן שהוא פרטי, או שהקישור שגוי",
+  "The repository is larger than 50 MB": "הריפו גדול מ-50MB",
+  "GitHub did not answer. Import the file again in a few minutes": "GitHub לא ענה. ייבאו את הקובץ שוב בעוד כמה דקות",
+  "This submission already has a grade, so it was not replaced": "להגשה הזאת כבר יש ציון, ולכן היא לא הוחלפה",
+  "The assignment or the student is no longer in the course": "המטלה או הסטודנט כבר לא בקורס",
+  "This line could not be saved. Import the file again": "השורה הזאת לא נשמרה. ייבאו את הקובץ שוב",
+  "Use an Excel file (.xlsx) or a CSV file": "השתמשו בקובץ Excel ‏(.xlsx) או CSV",
+  "The file could not be read. Save it again as Excel (.xlsx) or CSV": "אי אפשר לקרוא את הקובץ. שמרו אותו שוב כ-Excel ‏(.xlsx) או CSV",
+  "The file is empty": "הקובץ ריק", "Choose an Excel or CSV file": "בחרו קובץ Excel או CSV", "The file is too large. It can be up to 5 MB": "הקובץ גדול מדי. אפשר עד 5MB",
+  "No links to GitHub repositories were found in the file": "לא נמצאו בקובץ קישורים לריפו ב-GitHub",
+  "Add students to the course first": "הוסיפו קודם סטודנטים לקורס",
+  "Another file is being imported now. Wait until it ends": "קובץ אחר מיובא עכשיו. חכו שיסתיים",
+  // ---- the points and their quotes
+  "⚠ The quote of the AI was not found in the work. Check this one yourself.": "⚠ הציטוט שה-AI הביא לא נמצא בעבודה. בדקו את הסעיף הזה בעצמכם.",
   "Revision requested": "נדרש תיקון",
   "The revision must be due after the student can see it": "מועד התיקון צריך להיות אחרי שהסטודנט יראה את הבקשה",
   "A revision that waits with a grade is due before this date. Change its date first": "ביקשתם תיקון שמועד ההגשה שלו מוקדם מהתאריך הזה. שנו קודם את מועד התיקון",
@@ -67,4 +90,11 @@ Object.assign((window.SC_HE = window.SC_HE || {}), {
   [/^Revision due (.+?)\. (.*)$/, (m, date, rest) => `הגשת התיקון עד ${SC_I18N.day(date)}. ${SC_I18N.t(rest)}`],
   [/^Original due date · (.+)$/, (m, date) => `תאריך ההגשה המקורי · ${SC_I18N.day(date)}`],
   [/^Original due date: (.+)$/, (m, date) => `תאריך ההגשה המקורי: ${SC_I18N.day(date)}`],
+);
+(window.SC_HE_PATTERNS = window.SC_HE_PATTERNS || []).push(
+  [/^Importing: (\d+) of (\d+)$/, (m, n, all) => `מייבאים: ${n} מתוך ${all}`],
+  [/^Added (\d+) of (\d+)$/, (m, n, all) => `נוספו ${n} מתוך ${all}`],
+  [/^Line (\d+)$/, (m, n) => `שורה ${n}`],
+  [/^The file can have up to (\d+) lines$/, (m, n) => `בקובץ יכולות להיות עד ${n} שורות`],
+  [/^The test account can import up to (\d+) lines$/, (m, n) => `חשבון הבדיקה יכול לייבא עד ${n} שורות`]
 );

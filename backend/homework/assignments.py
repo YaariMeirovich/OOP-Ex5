@@ -16,7 +16,7 @@ from starlette.concurrency import run_in_threadpool
 
 from backend.accounts import auth, sandbox
 from backend.core import models
-from backend.homework import email_updates, review
+from backend.homework import email_updates, review, same_work
 from backend.homework.due import due_moment, due_utc
 from backend.homework.publishing import publish_grades
 from backend.homework.views import lecturer_view, student_view
@@ -170,7 +170,8 @@ async def update_assignment(assignment_id: int, request: Request, user: auth.Cur
 def stored_files(assignment: models.Assignment) -> list[str]:
     names = [assignment.reference_path]
     for submission in assignment.submissions:
-        names += [submission.stored_path, *(version["stored_path"] for version in submission.history)]
+        names += [submission.stored_path, submission.aside and submission.aside.stored_path,
+                  *(version["stored_path"] for version in submission.history)]
     return [name for name in names if name]
 
 
@@ -254,8 +255,9 @@ def save_submission(form, db: Session, assignment_id: int, user: models.User) ->
     files = uploads.form_files(form, "files", "file")
     require(files, 400, "Attach at least one file")
     stored, name, text, note = uploads.store(files, "submission")
-    old_path = None
+    old_path, counts = None, True
     try:
+        same_work.prepare(db, assignment_id, user.email, stored)
         begin_write(db)
         assignment = assignment_for_student(db, assignment_id, user)
         publish_grades(db, assignment)  # the date may have passed a moment ago: a grade that waited is kept in the history
@@ -267,20 +269,24 @@ def save_submission(form, db: Session, assignment_id: int, user: models.User) ->
         if first:
             submission = models.Submission(assignment_id=assignment_id, student_email=user.email)
             db.add(submission)
-        old_path = submission.put_version(name, stored, text, note, revision_answer(form, asked))
-        submission.ai_status, submission.ai_error = review.first_status(submission)
+        if submission.lecturer_decides:  # the other direction of the same rule is in imports.py
+            counts = False
+            old_path = stored if same_work.same(submission.stored_path, stored) else submission.set_aside(name, stored, models.utcnow())
+        else:
+            old_path = submission.put_version(name, stored, text, note, revision_answer(form, asked))
+            submission.ai_status, submission.ai_error = review.first_status(submission)
         db.flush()
         if first:
             tell_when_everyone_submitted(db, assignment)
         answer = {"message": "Submission uploaded and saved", "submission_id": submission.id,
-                  **{key: student_view(submission)[key] for key in ("ai_status", "ai_error", "final_grade_approved")}}
+                  **{key: student_view(submission)[key] for key in ("ai_status", "ai_error", "final_grade_approved", "lecturer_was_first")}}
         db.commit()
     except BaseException:
         db.rollback()
         uploads.remove(stored)
         raise
     uploads.remove(old_path)
-    if answer["ai_status"] == "pending":
+    if counts and answer["ai_status"] == "pending":
         ai.background(review.review_in_background, answer["submission_id"], stored)
     return answer
 
@@ -291,7 +297,8 @@ async def submit(assignment_id: int, request: Request, user: auth.CurrentUser, d
 
     Resubmitting replaces a version that is not approved. An approved one moves to the history, and its grade
     counts until the new one is approved. After a revision request: checklist (JSON list of the items the student saw),
-    done (item numbers in it, from 0) and note. 409 REVISION_CHANGED when the request is not the same any more."""
+    done (item numbers in it, from 0) and note. 409 REVISION_CHANGED when the request is not the same any more.
+    While work that the lecturer imported waits for a grade, other work of the student is kept aside and does not count."""
     await run_in_threadpool(allow, db, assignment_for_student, assignment_id, user)
     async with upload_form(request, MAX_FILES) as form:
         with one_at_a_time("homework", user.email):  # reading files is slow: one student cannot fill the server

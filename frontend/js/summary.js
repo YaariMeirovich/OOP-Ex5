@@ -1,8 +1,10 @@
 const SUMMARY_STAGES = {  // [start %, end %, label]
-  queued:      [35, 38, 'Starting'],
-  sending:     [38, 55, 'Sending the video to Gemini'],
-  processing:  [55, 72, 'Gemini is processing the video'],
-  summarizing: [72, 97, 'Gemini is writing the summary']
+  queued:       [35, 38, 'Starting'],
+  sending:      [38, 50, 'Sending the video to Gemini'],
+  processing:   [50, 60, 'Gemini is processing the video'],
+  transcribing: [60, 80, 'Gemini is writing the transcript'],
+  summarizing:  [80, 91, 'Gemini is writing the summary'],
+  checking:     [91, 98, 'Gemini is checking the summary']
 };
 let summaryPollTimer = null;
 
@@ -28,7 +30,7 @@ function resetSummaryPanel() {
   savedSummaryText = '';
   byId('summary-editor').value = '';
   byId('ai-summary-text').textContent = 'Loading summary…';
-  ['transcript-summary-box', 'video-summary-progress'].forEach(id => byId(id).classList.add('hidden'));
+  ['transcript-summary-box', 'video-summary-progress', 'lecture-transcript'].forEach(id => byId(id).classList.add('hidden'));
   byId('video-summary-status').textContent = '';
   byId('summarize-video-button').disabled = serverFeatures.gemini === false;
 }
@@ -43,6 +45,7 @@ async function loadSessionSummary() {
     else byId('ai-summary-text').textContent = currentUser.role === 'lecturer' ? 'Write a summary below and press “Save summary” so that students see it.'
       : 'The summary will appear here after the lecturer publishes it.';
     SCAfter.figure('summary', summary ? '✓' : '–');
+    showTranscript(sessionId, data.has_transcript);
     const editor = byId('summary-editor');
     if (editor.value === savedSummaryText) {  // never replace text the lecturer is typing
       const draft = summaryDrafts[lectureKey()] || {text: summary, base: summary};
@@ -55,6 +58,29 @@ async function loadSessionSummary() {
   } catch (error) {
     if (sessionId === currentSessionId && !savedSummaryText) byId('ai-summary-text').textContent = 'Unable to load summary.';
   }
+}
+
+// It can be long, so it is loaded only when the lecturer opens it.
+function showTranscript(sessionId, exists) {
+  const box = byId('lecture-transcript'), text = byId('transcript-text');
+  box.classList.toggle('hidden', !exists);
+  box.open = false;
+  text.replaceChildren();
+  box.ontoggle = async () => {
+    if (!box.open || text.childElementCount) return;
+    try {
+      const data = await api(`/api/sessions/${sessionId}/transcript`);
+      if (sessionId !== currentSessionId) return;
+      byId('transcript-partial').classList.toggle('hidden', data.complete);
+      text.dir = directionOf(data.text);
+      text.replaceChildren(...(data.text || '').split(/\n+/).filter(Boolean).map(line => {
+        const [, time, words] = /^\[([\d:]+)\]\s*(.*)$/.exec(line) || [null, '', line], row = makeNode('p');
+        if (time) row.append(Object.assign(userText('time', '', time), {dir: 'ltr'}));
+        row.append(userText('span', '', words));
+        return row;
+      }));
+    } catch (error) { showToast(error.message, true); }
+  };
 }
 
 async function generateVideoSummary() {
@@ -85,7 +111,7 @@ function pollSummaryJob(sessionId, bar = null) {
       const job = await api(`/api/sessions/${sessionId}/summary-job`);
       if (job.state === 'running') {
         const [from, to, label] = SUMMARY_STAGES[job.stage] || SUMMARY_STAGES.queued;
-        const expected = job.stage === 'summarizing' ? 90 : 40;   // seconds; longer videos take longer
+        const expected = {transcribing: 180, summarizing: 90}[job.stage] || 40;   // seconds; longer videos take longer
         const pct = from + (to - from) * (1 - Math.exp(-(job.stage_elapsed || 0) / expected));
         bar.set(pct, `${label}… ${Math.round(pct)}% · ${Math.floor(job.elapsed / 60)}:${String(Math.round(job.elapsed % 60)).padStart(2,'0')} elapsed`);
         summaryPollTimer = setTimeout(tick, 2000);
@@ -154,20 +180,37 @@ function directionOf(text) {
   return hebrew + latin === 0 ? 'auto' : hebrew * 2 >= latin ? 'rtl' : 'ltr';
 }
 
-// Lecture summaries come from Gemini as light Markdown: headings, bullets, bold. Escape first, then format.
+/* Lecture summaries come from Gemini as light Markdown: headings of two sizes with a time, lists, tables, code, and > for a definition.
+   Every part is escaped first, so nothing in the text becomes a tag of its own. */
 function renderSummaryText(text) {
-  const inline = (s) => escapeHtml(s).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>').replace(/`([^`]+)`/g, '<code>$1</code>');
-  const out = [], dir = directionOf(text); let list = null;
+  const inline = part => escapeHtml(part).split(/(`[^`]+`)/).map(piece => (/^`[^`]+`$/.test(piece) ? `<code dir="ltr">${piece.slice(1, -1)}</code>`
+    : piece.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>').replace(/\[((?:\d{1,2}:)?\d{1,3}:\d{2})\]/g, '<time dir="ltr">$1</time>'))).join('');
+  const out = [], dir = directionOf(text), lines = String(text || '').split(/\r?\n/);
+  const cells = line => line.trim().replace(/^\||\|$/g, '').split('|').map(cell => cell.trim());
+  const isRow = line => /^\|.*\|$/.test((line || '').trim()), isRule = line => isRow(line) && cells(line).every(cell => /^:?-+:?$/.test(cell));
+  let list = null;
   const closeList = () => { if (list) { out.push(`</${list}>`); list = null; } };
-  String(text || '').split(/\r?\n/).forEach(raw => {
-    const line = raw.trim();
+  const item = (kind, words) => { if (list !== kind) { closeList(); out.push(`<${kind} dir="${dir}">`); list = kind; } out.push(`<li>${inline(words)}</li>`); };
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i].trim();
     let m;
-    if (!line) { closeList(); return; }
-    if ((m = line.match(/^#{1,6}\s+(.*)$/))) { closeList(); out.push(`<h4 dir="${dir}">${inline(m[1])}</h4>`); return; }
-    if ((m = line.match(/^[-*•]\s+(.*)$/))) { if (list !== 'ul') { closeList(); out.push(`<ul dir="${dir}">`); list = 'ul'; } out.push(`<li>${inline(m[1])}</li>`); return; }
-    if ((m = line.match(/^\d+[.)]\s+(.*)$/))) { if (list !== 'ol') { closeList(); out.push(`<ol dir="${dir}">`); list = 'ol'; } out.push(`<li>${inline(m[1])}</li>`); return; }
-    closeList(); out.push(`<p dir="${dir}">${inline(line)}</p>`);
-  });
+    if (line.startsWith('```')) {
+      const code = [];
+      while (++i < lines.length && !lines[i].trim().startsWith('```')) code.push(lines[i]);
+      closeList(); out.push(`<pre dir="ltr"><code>${escapeHtml(code.join('\n'))}</code></pre>`);
+    } else if (!line) closeList();
+    else if ((m = line.match(/^(#{1,6})\s+(.*)$/))) { const size = m[1].length > 2 ? 'h5' : 'h4'; closeList(); out.push(`<${size} dir="${dir}">${inline(m[2])}</${size}>`); }
+    else if ((m = line.match(/^>\s?(.*)$/))) { closeList(); out.push(`<blockquote dir="${dir}">${inline(m[1])}</blockquote>`); }
+    else if (isRow(line) && isRule(lines[i + 1])) {
+      const row = (tag, source) => `<tr>${cells(source).map(cell => `<${tag}>${inline(cell)}</${tag}>`).join('')}</tr>`, body = [];
+      i++;
+      while (isRow(lines[i + 1])) body.push(row('td', lines[++i]));
+      closeList(); out.push(`<div class="summary-table"><table dir="${dir}"><thead>${row('th', line)}</thead><tbody>${body.join('')}</tbody></table></div>`);
+    }
+    else if ((m = line.match(/^[-*•]\s+(.*)$/))) item('ul', m[1]);
+    else if ((m = line.match(/^\d+[.)]\s+(.*)$/))) item('ol', m[1]);
+    else { closeList(); out.push(`<p dir="${dir}">${inline(line)}</p>`); }
+  }
   closeList();
   return out.join('');
 }

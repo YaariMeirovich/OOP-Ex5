@@ -123,7 +123,8 @@ def grades_report(assignment_id: int, user: auth.CurrentUser, db: auth.Db,
         cells = [safe_cell(names[email]), safe_cell(email), state_of(row)]
         if row:
             sent, grade = f"{row.submitted_at + timedelta(minutes=utc_offset):%Y-%m-%d %H:%M}", row.grade_that_counts
-            cells += [sent, "Yes" if is_late(row.submitted_at, row.due, utc_offset) else "No", int(grade) if grade else ""]
+            late = "" if row.imported else "Yes" if is_late(row.submitted_at, row.due, utc_offset) else "No"  # unknown for work that the lecturer brought
+            cells += [sent, late, int(grade) if grade else ""]
         rows.append(cells)
     rows.sort(key=lambda row: (row[0] or row[1]).lower())
     head = ["Student Name", "Institutional Email", "Status", "Submitted at", "Late", "Grade"]

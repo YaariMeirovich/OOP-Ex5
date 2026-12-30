@@ -21,7 +21,7 @@ class Session(Base):
     attendance_open = Column(Boolean, nullable=False, default=True)
     attendance_round = Column(Integer, nullable=False, default=1)  # grows when check-in is restarted
     photo_token = Column(String(64))              # capability link for the lecturer's phone
-    photo_counts = Column(JSON)                   # one AI estimate per photo, e.g. [31, 29, 33]; never summed
+    photo_counts = Column(JSON)                   # the AI estimate, e.g. [31]. Older rows have one for each photo
     photo_counted_at = Column(DateTime)
     headcount = Column(Integer)                   # number typed or confirmed by the lecturer
     approved_at = Column(DateTime)
@@ -47,6 +47,7 @@ class Session(Base):
     unclear_report = relationship("UnclearReport", back_populates="session", uselist=False, cascade="all, delete-orphan")
     class_list = relationship("ClassList", back_populates="session", uselist=False, cascade="all, delete-orphan")
     exceptions = children("AttendanceException", "session")
+    transcript = relationship("Transcript", back_populates="session", uselist=False, cascade="all, delete-orphan")
     draft = relationship("LectureDraft", back_populates="session", uselist=False, cascade="all, delete-orphan")
 
     @property
@@ -155,6 +156,17 @@ class ClassList(Base):
     saved_at = Column(DateTime, nullable=False, default=utcnow)
 
     session = relationship("Session", back_populates="class_list")
+
+
+class Transcript(Base):
+    """What was said in the recording, with times. Only the lecturer sees it. A table of its own, so older databases still open."""
+    __tablename__ = "transcripts"
+    session_id = Column(Integer, ForeignKey("sessions.id"), primary_key=True)
+    text = Column(Text, nullable=False)
+    complete = Column(Boolean, nullable=False)    # False: the end of a long recording is missing
+    written_at = Column(DateTime, nullable=False, default=utcnow)
+
+    session = relationship("Session", back_populates="transcript")
 
 
 class AttendanceException(Base):

@@ -57,11 +57,28 @@ class Submission(Base):
 
     assignment = relationship("Assignment", back_populates="submissions")
     held = relationship("HeldGrade", back_populates="submission", uselist=False, cascade="all, delete-orphan", lazy="selectin")
+    aside = relationship("SetAsideWork", back_populates="submission", uselist=False, cascade="all, delete-orphan")
 
     @property
     def imported(self) -> bool:
         """The lecturer brought it from a table. We do not know when the student finished, so it is never called late."""
-        return self.stored_path.startswith(self.IMPORTED + "-")
+        return (self.stored_path or "").startswith(self.IMPORTED + "-")
+
+    @property
+    def lecturer_decides(self) -> bool:
+        """The lecturer brought this work and its grade is not out, so other work of the student does not take its place.
+
+        After the grade is out the student may hand in a new version, for example after a revision request."""
+        return self.imported and not self.published
+
+    def set_aside(self, filename: str, stored_path: str, submitted_at: datetime) -> str | None:
+        """Keep work of the student that does not count, because the lecturer brought other work. Only the newest one is kept.
+
+        Returns a file that nobody needs any more."""
+        unused = self.aside.stored_path if self.aside else None
+        self.aside = self.aside or SetAsideWork()
+        self.aside.filename, self.aside.stored_path, self.aside.submitted_at = filename, stored_path, submitted_at
+        return unused
 
     @property
     def published(self) -> bool:
@@ -146,6 +163,18 @@ class HeldGrade(Base):
     approved_at = Column(DateTime, nullable=False, default=utcnow)
 
     submission = relationship("Submission", back_populates="held")
+
+
+class SetAsideWork(Base):
+    """What a student handed in when the lecturer brought other work for the same assignment. No page shows it. It is kept
+    so that nothing of a student is lost. A table of its own, so older databases still open."""
+    __tablename__ = "set_aside_works"
+    submission_id = Column(Integer, ForeignKey("submissions.id"), primary_key=True)
+    filename = Column(String(255), nullable=False)
+    stored_path = Column(Text, nullable=False)
+    submitted_at = Column(DateTime, nullable=False)
+
+    submission = relationship("Submission", back_populates="aside")
 
 
 class EmailUpdate(Base):

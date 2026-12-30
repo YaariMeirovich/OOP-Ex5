@@ -12,7 +12,6 @@ Object.assign((window.SC_HE = window.SC_HE || {}), {
   "The repository is larger than 50 MB": "הריפו גדול מ-50MB",
   "GitHub did not answer. Import the file again in a few minutes": "GitHub לא ענה. ייבאו את הקובץ שוב בעוד כמה דקות",
   "This submission already has a grade, so it was not replaced": "להגשה הזאת כבר יש ציון, ולכן היא לא הוחלפה",
-  "The student already submitted, so that work was kept": "הסטודנט כבר הגיש, ולכן ההגשה שלו נשארה",
   "The assignment or the student is no longer in the course": "המטלה או הסטודנט כבר לא בקורס",
   "This line could not be saved. Import the file again": "השורה הזאת לא נשמרה. ייבאו את הקובץ שוב",
   "Use an Excel file (.xlsx) or a CSV file": "השתמשו בקובץ Excel ‏(.xlsx) או CSV",

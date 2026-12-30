@@ -23,7 +23,7 @@ from backend.accounts import auth
 from backend.core import invites, models
 from backend.core.common import begin_write, course_members, notify, refuse, require
 from backend.core.database import SessionLocal
-from backend.homework import review
+from backend.homework import review, same_work
 from backend.homework.assignments import allow, assignment_for_lecturer
 from backend.homework.publishing import publish_grades
 from backend.services import ai, uploads
@@ -171,47 +171,56 @@ def download(repository: tuple[str, str, str], target):
 
 
 # ---- Saving ----
-def keep_reason(submission: models.Submission | None) -> str | None:
-    """Why the work that is already here stays. Only an earlier import that has no grade yet is replaced."""
-    if submission is None:
-        return None
-    if submission.final_grade_approved or submission.history:
-        return "This submission already has a grade, so it was not replaced"
-    return None if submission.imported else "The student already submitted, so that work was kept"
-
-
 def save(assignment_id: int, email: str, name: str, archive) -> str | None:
-    """One student gets the repository as a submission. Returns why not, or None."""
+    """One student gets the repository as a submission. Returns why not, or None.
+
+    The student may have handed in too, a moment ago or at this very moment. The same work: nothing changes. Other work: the one
+    of the lecturer counts, and the one of the student is kept aside. save_submission() has the same rule for a student who
+    comes second, and the database lets only one of them in at a time, so the result does not depend on who was first."""
     archive.seek(0)
     stored, text, note = uploads.store_archive(archive, models.Submission.IMPORTED)
-    unused = stored
+    unused, asks_ai = stored, False
     try:
         with SessionLocal() as db:
+            same_work.prepare(db, assignment_id, email, stored)
             begin_write(db)
             assignment = db.get(models.Assignment, assignment_id)
             if not assignment or email not in course_members(db, assignment.course_id):
                 return "The assignment or the student is no longer in the course"
             publish_grades(db, assignment)
             submission = db.query(models.Submission).filter_by(assignment_id=assignment_id, student_email=email).first()
-            if reason := keep_reason(submission):
+            if submission and (submission.final_grade_approved or submission.history):
                 db.commit()
-                return reason
-            if not submission:
-                submission = models.Submission(assignment_id=assignment_id, student_email=email)
+                return "This submission already has a grade, so it was not replaced"
+            if submission and same_work.same(submission.stored_path, stored):
+                db.commit()
+                return None
+            if submission and not submission.imported:
+                old = submission.set_aside(submission.filename, submission.stored_path, submission.submitted_at)
+                submission.put_version(shown_name(name), stored, text, note)  # the file it returns is the one that was kept aside
+                log.info("Submission %s: the work of the lecturer counts, and the other one was kept aside", submission.id)
+            elif submission:
+                old = submission.put_version(shown_name(name), stored, text, note)
+            else:
+                submission, old = models.Submission(assignment_id=assignment_id, student_email=email), None
                 db.add(submission)
-            old = submission.put_version(f"github.com/{name}"[:255], stored, text, note)
+                submission.put_version(shown_name(name), stored, text, note)
+                notify(db, [email], assignment.course_id, "submission_added", "Your lecturer added your submission", assignment.title,
+                       "assignment", assignment_id)
             submission.ai_status, submission.ai_error = review.first_status(submission)
             db.flush()
-            notify(db, [email], assignment.course_id, "submission_added", "Your lecturer added your submission", assignment.title,
-                   "assignment", assignment_id)
             number, asks_ai = submission.id, submission.ai_status == "pending"
             db.commit()
-            unused = old
+            unused = old  # only now: until the commit it is the new file that would be left over
     finally:
         uploads.remove(unused)
     if asks_ai:
         ai.background(review.review_in_background, number, stored)
     return None
+
+
+def shown_name(repository: str) -> str:
+    return f"github.com/{repository}"[:255]
 
 
 def import_row(assignment_id: int, row: dict):

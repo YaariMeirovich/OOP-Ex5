@@ -261,7 +261,7 @@ Everything is fictional and shared by all visitors. The number of courses, files
 2. The server downloads the repositories in the background. The page shows the state of every line.
 3. Every repository becomes a submission, with an AI review like any other. The lecturer approves the grades as in UC-6.
 
-**Other cases:** two students in one line → each gets the submission. A private repository, a wrong link or an unknown student → the line says so, and the others go on. The student already handed in → that work stays. Importing the same file again → the newest version, until there is a grade.
+**Other cases:** two students in one line → each gets the submission. A private repository, a wrong link or an unknown student → the line says so, and the others go on. The student handed in too → the same content changes nothing, and with other content the work of the lecturer counts and the other one is kept aside. Importing the same file again → the newest version, until there is a grade.
 
 ## 4. Main software components
 
@@ -340,7 +340,7 @@ flowchart LR
 | **admin/** | The admin portal. `guard.py`: the permission check and the activity log |
 | **courses/** | `courses.py`: courses, joining, notifications. `links.py`: invitation links. `page.py`: the course page |
 | **classroom/** | `attendance.py`: QR, headcount, approval. `count.py`: photo estimate. `exceptions.py`: home, late, no phone. `live.py`: WebSocket and slides. `discussion.py`: questions. `polls.py`: polls. `drafts.py`: lectures in preparation. `unclear.py`: what was not understood. `media.py`: slide images and Zoom |
-| **homework/** | `assignments.py`: assignments and submissions. `grading.py`: approval, revision, comparing versions. `publishing.py`: when a grade reaches the student. `views.py`: what each side may see of a submission. `review.py`: the AI review. `imports.py`: submissions from an Excel file with links to GitHub. `comparison.py`: comparison for the lecturer. `deadlines.py`: looks every minute which due dates have passed. `email_updates.py`: updates to students |
+| **homework/** | `assignments.py`: assignments and submissions. `grading.py`: approval, revision, comparing versions. `publishing.py`: when a grade reaches the student. `views.py`: what each side may see of a submission. `review.py`: the AI review. `imports.py`: submissions from an Excel file with links to GitHub. `same_work.py`: whether two submissions hold the same work. `comparison.py`: comparison for the lecturer. `deadlines.py`: looks every minute which due dates have passed. `email_updates.py`: updates to students |
 | **learning/** | `practice.py`: practice questions. `practice_ai.py`: what it asks of Gemini. `tutor.py`: the chat with the AI. `summaries.py`: summaries of recordings, and `recording.py`: the transcript, the summary and its check |
 | **services/** | `ai.py`: all calls to Gemini, with retries and a backup model. `mail.py`: Brevo, Resend or SMTP. `uploads.py`: checks, stores and reads uploaded files. `pictures.py`: removes metadata from photos. `excel.py`: Excel files |
 

@@ -107,7 +107,7 @@ The guides, the guided photo and the history of our decisions are in the [full l
 
 ## Results
 
-All 861 unit and API tests pass (30 December 2026), and a load test with 100 students in one lecture lost no message. [All results](docs/project/testing-strategy.md#results).
+All 889 unit and API tests pass (30 December 2026), and a load test with 100 students in one lecture lost no message. [All results](docs/project/testing-strategy.md#results).
 
 Main things we learned:
 - Fewer features are better. We built many, saw that a new user got lost, and took the less important ones out.

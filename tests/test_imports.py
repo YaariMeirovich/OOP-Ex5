@@ -1,14 +1,16 @@
 """Submissions from a table of the lecturer. GitHub is always replaced: no test asks it."""
 import io
 import json
+import threading
 import zipfile
+from concurrent.futures import ThreadPoolExecutor
 
 import httpx
 import openpyxl
 import pytest
 
 from backend.core import models
-from backend.homework import imports, review
+from backend.homework import imports, review, same_work
 from backend.services import ai, uploads
 from conftest import COURSE, STUDENT, STUDENT2
 from test_assignments import create, gemini  # noqa: F401  (gemini is a fixture)
@@ -174,11 +176,127 @@ def test_a_repository_that_is_too_large(lecturer, homework, github, now, monkeyp
     assert rows(lecturer, homework)[0]["message"] == "The repository is larger than 50 MB"
 
 
-def test_the_work_of_a_student_is_never_replaced(lecturer, student, homework, github, now, db):
-    student.post(f"/api/assignments/{homework}/submissions", files={"files": ("mine.py", b"mine = 1")})
-    send(lecturer, homework, excel([[NOA, "https://github.com/noa/stack"]]))
-    assert rows(lecturer, homework)[0]["message"] == "The student already submitted, so that work was kept"
-    assert db.query(models.Submission).one().filename == "mine.py"
+# ---- the lecturer and the student both brought work
+
+LINE = [[NOA, "https://github.com/noa/stack"]]
+MAIN = b"class Stack:\n    pass\n"  # what is in the repository
+
+
+def hand_in(client, homework, *files):
+    return client.post(f"/api/assignments/{homework}/submissions", files=[("files", file) for file in files])
+
+
+def by_hand(**files):
+    """A ZIP that the student made: another folder, and what Git, Python and the Mac leave behind."""
+    output = io.BytesIO()
+    with zipfile.ZipFile(output, "w", zipfile.ZIP_DEFLATED) as archive:
+        for name, text in {"my work/.git/HEAD": "ref", "my work/__pycache__/main.pyc": "x", "my work/.DS_Store": "x", "my work/empty/__init__.py": "", **files}.items():
+            archive.writestr(name, text)
+    return output.getvalue()
+
+
+SAME = [("main.py", MAIN), ("other_name.py", MAIN.replace(b"\n", b"\r\n")), ("work.zip", repository()), ("work.zip", by_hand(**{"my work/src/main.py": MAIN}))]
+OTHER = [("main.py", b"class Queue: pass"), ("work.pdf", b"%PDF-1.4 another form of the work"), ("work.zip", by_hand(**{"main.py": MAIN, "more.py": "x = 1"})),
+         ("broken.zip", b"PK not really"), ("work.zip", by_hand())]
+
+
+def files_of(homework):
+    return {path.name for kind in ("import", "submission") for path in uploads.ROOT.glob(f"{kind}-*")}
+
+
+@pytest.mark.parametrize("file", SAME, ids=["file", "windows", "github-zip", "own-zip"])
+@pytest.mark.parametrize("student_first", [True, False])
+def test_the_same_work_changes_nothing(lecturer, student, homework, github, now, db, file, student_first):
+    before = files_of(homework)
+    steps = [lambda: hand_in(student, homework, file), lambda: send(lecturer, homework, excel(LINE))]
+    for step in steps if student_first else reversed(steps):
+        assert step().status_code == 200
+    row = db.query(models.Submission).one()
+    assert row.imported is not student_first  # whoever was first stays, with the real time
+    assert row.aside is None and len(files_of(homework) - before) == 1
+    assert rows(lecturer, homework)[0]["state"] == "saved" and rows(lecturer, homework)[0]["message"] == ""
+
+
+@pytest.mark.parametrize("file", OTHER, ids=lambda file: file[0])
+@pytest.mark.parametrize("student_first", [True, False])
+def test_other_work_and_the_one_of_the_lecturer_counts(lecturer, student, homework, github, now, db, file, student_first):
+    """The same result in both orders. The work of the student does not count, and it is not lost."""
+    before = files_of(homework)
+    steps = [lambda: hand_in(student, homework, file), lambda: send(lecturer, homework, excel(LINE))]
+    for step in steps if student_first else reversed(steps):
+        assert step().status_code == 200
+    row = db.query(models.Submission).one()
+    assert row.imported and row.filename == "github.com/noa/stack" and "class Stack" in row.extracted_text
+    assert row.aside.filename == file[0] and uploads.path_of(row.aside.stored_path).read_bytes() == file[1]
+    assert len(files_of(homework) - before) == 2
+
+
+def test_nobody_is_told_about_two_works(lecturer, student, homework, github, now, db):
+    """It is settled behind the scenes: no page and no message mentions it."""
+    hand_in(student, homework, OTHER[0])
+    send(lecturer, homework, excel(LINE))
+    assert hand_in(student, homework, OTHER[1]).json()["message"] == "Submission uploaded and saved"
+    assert rows(lecturer, homework)[0]["message"] == ""
+    assert db.query(models.Notification).filter_by(kind="submission_added").count() == 0
+    seen = [submissions(lecturer, homework)[NOA], student.get(f"/api/assignments/{homework}/my-submission").json()]
+    assert not any("aside" in str(answer) or "work.pdf" in str(answer) for answer in seen)
+
+
+@pytest.mark.parametrize("attempt", range(6))
+def test_both_at_the_same_moment(lecturer, student, homework, github, now, db, attempt):
+    together = threading.Barrier(2, timeout=20)
+
+    def go(step):
+        together.wait()
+        return step().status_code
+    with ThreadPoolExecutor(2) as pool:
+        done = list(pool.map(go, [lambda: hand_in(student, homework, OTHER[0]), lambda: send(lecturer, homework, excel(LINE))]))
+    row = db.query(models.Submission).one()
+    assert done == [200, 200] and row.imported and row.aside.filename == "main.py"
+    assert uploads.path_of(row.stored_path) and uploads.path_of(row.aside.stored_path)
+
+
+def test_only_the_newest_work_is_kept_aside_and_it_goes_with_the_assignment(lecturer, student, homework, github, now, db):
+    before = files_of(homework)
+    send(lecturer, homework, excel(LINE))
+    for text in (b"one = 1", b"two = 2", b"three = 3"):
+        hand_in(student, homework, ("a.py", text))
+    aside = db.query(models.SetAsideWork).one()
+    assert uploads.path_of(aside.stored_path).read_bytes() == b"three = 3" and len(files_of(homework) - before) == 2
+    assert lecturer.delete(f"/api/assignments/{homework}").status_code == 200
+    assert files_of(homework) == before and db.query(models.SetAsideWork).count() == 0
+
+
+def test_the_ai_reads_only_the_work_that_counts(lecturer, student, homework, github, gemini):  # noqa: F811
+    hand_in(student, homework, OTHER[0])  # its review waits, and by the time it runs another work counts
+    send(lecturer, homework, excel(LINE))
+    function, args = next(job for job in gemini.jobs if job[0] is imports.run_import)
+    function(*args)
+    hand_in(student, homework, OTHER[0])
+    gemini.jobs = [job for job in gemini.jobs if job[0] is not imports.run_import]
+    gemini.run()
+    assert len(gemini.prompts) == 1 and "class Stack" in gemini.prompts[0][0]["text"]
+
+
+def test_after_the_grade_the_student_may_hand_in_a_new_version(lecturer, student, homework, github, now, db):
+    """The lecturer brought the first version, and asked for a revision. The answer to it is from the student."""
+    send(lecturer, homework, excel(LINE))
+    work = submissions(lecturer, homework)[NOA]
+    asked = {"grade": 70, "approved": True, "version": work["version"], "revision": {"items": ["Add tests"]}}
+    assert lecturer.post(f"/api/submissions/{work['id']}/grade", json=asked).status_code == 200
+    assert hand_in(student, homework, ("better.py", b"better = 1")).status_code == 200
+    row = db.query(models.Submission).one()
+    assert row.filename == "better.py" and row.aside is None and len(row.history) == 1
+    send(lecturer, homework, excel(LINE))  # and an old table does not bring the first version back
+    assert db.query(models.Submission.filename).scalar() == "better.py"
+
+
+def test_a_work_that_unpacks_to_too_much_is_not_compared(lecturer, student, homework, github, now, db, monkeypatch):
+    monkeypatch.setattr(same_work, "MAX_UNPACKED", 5)
+    hand_in(student, homework, ("work.zip", repository()))
+    send(lecturer, homework, excel(LINE))
+    row = db.query(models.Submission).one()
+    assert row.imported and row.aside.filename == "work.zip"
 
 
 def test_importing_again_brings_the_newest_version_until_there_is_a_grade(lecturer, homework, github, now, db):

@@ -35,7 +35,7 @@ Which test checks which requirement is in the [traceability table](traceability.
 | Questions and polls | "Me too", two rounds, results only after a vote | [discussion](../../tests/test_discussion.py) | [learning](../../tests/browser/test_learning.py) |
 | After class | What was not understood, without names. Transcript, summary and its check | [unclear](../../tests/test_unclear.py), [summaries](../../tests/test_summaries.py) | [after_class](../../tests/browser/test_after_class.py), [course_tools](../../tests/browser/test_course_tools.py) |
 | Homework | Nothing visible before approval and the due date, revisions, late work, names removed, updates by email | [assignments](../../tests/test_assignments.py), [deadlines](../../tests/test_deadlines.py), [edge_cases](../../tests/test_edge_cases.py) | [class_notes](../../tests/browser/test_class_notes.py), [work](../../tests/browser/test_work.py), [everyday](../../tests/browser/test_everyday.py) |
-| Import and quotes | Tables in many forms, only GitHub is asked, nothing of a student is replaced, invented quotes are removed | [imports](../../tests/test_imports.py) | [import_and_quotes](../../tests/browser/test_import_and_quotes.py) |
+| Import and quotes | Tables in many forms, only GitHub is asked, two works for one student in both orders and at the same moment, invented quotes are removed | [imports](../../tests/test_imports.py) | [import_and_quotes](../../tests/browser/test_import_and_quotes.py) |
 | Practice and course page | Each kind of answer, hints, private chat, a page from a syllabus | [practice](../../tests/test_practice.py), [tutor](../../tests/test_tutor.py), [course_page](../../tests/test_course_page.py) | [practice_topics](../../tests/browser/test_practice_topics.py), [practice_chat](../../tests/browser/test_practice_chat.py) |
 | Gemini client | Retries, backup model, clear errors | [ai](../../tests/test_ai.py) |  |
 | Public site and demo | Settings, daily limits, test accounts, the ready example in both languages | [hosting](../../tests/test_hosting.py), [public_instructor](../../tests/test_public_instructor.py), [smoke](../../tests/test_smoke.py), [demo](../../tests/test_demo.py), [example](../../tests/test_example.py), [example_hebrew](../../tests/test_example_hebrew.py) | [invite](../../tests/browser/test_invite.py), [hebrew_demo](../../tests/browser/test_hebrew_demo.py) |
@@ -76,7 +76,7 @@ These are the 23 most instructive ones. The others are in the tests. "Simulated 
 ## Results
 | Check | Last result |
 |---|---|
-| Unit and API tests | **861 of 861 passed** on 30 December 2026 (Linux, Python 3.13) |
+| Unit and API tests | **889 of 889 passed** on 30 December 2026 (Linux, Python 3.13) |
 | Browser tests | 405 tests. All passed in the light look on 30 December 2026 (Linux, Python 3.13). In the future and classic looks only the screens that changed that day were run again (guided photo, import, quotes, summary), and they passed. GitHub runs all of them in the three looks on every push |
 | Load test, 100 students | **Pass**, nothing lost ([times](#load-test)) |
 | Public site | On 25 December we uploaded slides, a syllabus and homework with test accounts, handed in a file and deleted it all |

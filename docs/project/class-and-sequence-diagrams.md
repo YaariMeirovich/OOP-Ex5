@@ -378,11 +378,18 @@ classDiagram
         +json history
         +published() bool
         +imported() bool
+        +lecturer_decides() bool
+        +set_aside(filename, stored_path, submitted_at)
         +archive(answer)
         +put_version(filename, stored_path, text, note, answer)
         +approve(grade, due)
         +save_draft(grade)
         +ask_for_revision(items, due_date)
+    }
+    class SetAsideWork {
+        +int submission_id
+        +str filename
+        +datetime submitted_at
     }
     class HeldGrade {
         +int submission_id
@@ -400,6 +407,7 @@ classDiagram
     Course "1" *-- "*" Assignment : assignments
     Assignment "1" *-- "*" Submission : submissions
     Submission "1" *-- "0..1" HeldGrade : waits for the due date
+    Submission "1" *-- "0..1" SetAsideWork : aside
     Assignment "1" *-- "*" EmailUpdate : email_updates
 ```
 
@@ -725,8 +733,11 @@ sequenceDiagram
     loop Every good line, three at a time in the background
         I->>H: Download the repository (only from codeload.github.com)
         H-->>I: A ZIP, up to 50 MB
-        alt The student handed in, or there is a grade
-            I->>I: Keep the old work
+        alt There is a grade, or the same work is already here
+            I->>I: Change nothing
+        else The student handed in other work
+            I->>DB: Keep it aside, and save the repository as the submission
+            I->>R: Review in the background
         else
             I->>DB: Save an ordinary submission
             I->>R: Review in the background

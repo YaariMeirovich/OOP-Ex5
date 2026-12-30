@@ -428,13 +428,26 @@ async function loadRealSessionsForCourse() {
         const tile = document.createElement('button');
         tile.type = 'button';
         tile.className = `lecture-tile${isLive ? ' live' : ''}`;
-        tile.innerHTML = `<span class="lecture-tile-main"><span class="lecture-mark">${isLive ? '●' : Number(session.number)}</span><span class="lecture-tile-text"><strong dir="auto"${session.title ? ' data-no-translate' : ''}>${session.title ? escapeHtml(session.title) : `Lecture #${Number(session.number)}`}</strong><small>${isLive ? 'Click to enter' : `<span data-no-translate>${escapeHtml(new Date(session.started_at).toLocaleDateString(pageLocale(), {dateStyle: 'medium'}))}</span>${session.has_summary ? ' · <span>With a summary</span>' : ''}`}</small></span></span><span class="lecture-end">${session.missed ? '<span class="assignment-chip todo">Missed</span>' : ''}${isLive ? '' : '<span class="lecture-status">Finished</span>'}<span class="lecture-chevron">›</span></span>`;
+        const mark = makeNode('span', 'lecture-mark', isLive ? '●' : String(session.number)), text = makeNode('span', 'lecture-tile-text');
+        const name = session.title ? userText('strong', '', session.title) : makeNode('strong', '', `Lecture #${session.number}`);
+        const line = makeNode('small', '', isLive ? 'Click to enter' : '');
+        if (!isLive) {
+          line.append(userText('span', '', new Date(session.started_at).toLocaleDateString(pageLocale(), {dateStyle: 'medium'})));
+          if (session.has_summary) line.append(' · ', makeNode('span', '', 'With a summary'));
+        }
+        text.append(name, line);
+        const main = makeNode('span', 'lecture-tile-main'), end = makeNode('span', 'lecture-end');
+        main.append(mark, text);
+        if (session.missed) end.append(makeNode('span', 'assignment-chip todo', 'Missed'));
+        if (!isLive) end.append(makeNode('span', 'lecture-status', 'Finished'));
+        end.append(makeNode('span', 'lecture-chevron', '›'));
+        tile.append(main, end);
         tile.addEventListener('click', () => openSessionView(session.id, isLive));
         row.appendChild(tile);
         if (!isLive && currentUser.role === 'lecturer') {
-          const name = session.title || `Lecture #${session.number}`, remove = makeButton('row-remove lecture-remove', '', () => deleteLecture(session.id, session.title));
+          const remove = makeButton('row-remove lecture-remove', '', () => deleteLecture(session.id, session.title));
           remove.title = 'Delete lecture';
-          remove.setAttribute('aria-label', `Delete ${name}`);
+          remove.setAttribute('aria-label', `Delete ${session.title || `Lecture #${session.number}`}`);
           row.appendChild(remove);
         }
         container.appendChild(row);

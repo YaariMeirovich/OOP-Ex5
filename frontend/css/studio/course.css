@@ -162,7 +162,17 @@ html[dir="rtl"] .join-request-who > * { justify-self: start; }
 @media (max-width: 640px) {
   .assignment-studio-header, .assignment-studio-footer { flex-direction: column; align-items: stretch; }
   .assignment-close { align-self: flex-start; order: -1; }
-  .assignment-form-grid { grid-template-columns: minmax(0, 1fr); }
   .join-request-who { flex-basis: 100%; }
   .lecture-mark { width: 48px; }
+}
+@media (max-width: 900px) { .assignment-form-grid { grid-template-columns: minmax(0, 1fr); } }
+.course-place > .assignment-studio:not(.hidden) ~ .panel { display: none; }  /* one thing at a time */
+@media (max-width: 1023px) {
+  .course-place > .panel > .panel-top { align-items: center; }
+  html:has(.pr-chat:not(.hidden)) #app-toast { bottom: 156px; }  /* above the field where the next question is written */
+}
+@media (max-width: 1023px) and (max-height: 500px) {
+  .course-tabs { position: static; }
+  .studio .chat-form { bottom: 0; }
+  #course-view-section { padding-bottom: 0; }
 }

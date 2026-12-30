@@ -74,7 +74,7 @@ Object.assign((window.SC_HE = window.SC_HE || {}), {
   "The class list was not saved in this lecture, so we cannot tell who was absent.": "רשימת הכיתה לא נשמרה בהרצאה הזאת, ולכן אי אפשר לדעת מי נעדר.",
   "Retrying…": "מנסים שוב…",
   "Loading…": "טוענים…",
-  "Count with a photo": "ספירה מצילום", "Gemini counts from up to three angles": "Gemini סופר מעד שלוש זוויות",
+  "Count with a photo": "ספירה מצילום", "Gemini counts from up to three angles": "Gemini סופר לפי תמונה אחת עד שלוש",
   "This starts to work when the site has a Gemini key. Until then, count by hand.": "הספירה מצילום תתחיל לעבוד כשיוגדר באתר מפתח Gemini. עד אז ספרו ידנית.",
   "The test accounts used all their AI for today. Try again tomorrow": "חשבונות הבדיקה ניצלו את מכסת ה-AI להיום. נסו שוב מחר",
   "Optional": "לא חובה",

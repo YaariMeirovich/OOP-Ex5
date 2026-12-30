@@ -159,7 +159,7 @@
     return form;
   }
 
-  window.SCExceptions = {drawStudent, drawLecturer, byHand, byHandText, waiting: state => state.exceptions.entries.filter(isWaiting).length};
+  window.SCExceptions = {drawStudent, stopAsking: () => { asking = false; }, drawLecturer, byHand, byHandText, waiting: state => state.exceptions.entries.filter(isWaiting).length};
   document.addEventListener('sc:lecture', ({detail}) => {
     byId('my-attendance').classList.add('hidden');
     byId('attendance-exceptions').classList.add('hidden');

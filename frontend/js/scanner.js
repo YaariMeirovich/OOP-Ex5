@@ -242,7 +242,7 @@ async function scaledPicture(file, scale) {
 /* While check-in is open it has the page for itself. A student who cannot check in may go on, and come back to it. */
 let skippedFor = null;
 function letIn(inside) { byId('session-view-section').classList.toggle('checking-in', !inside); }
-function skipCheckin() { skippedFor = currentSessionId; refreshSessionStatus(); }
+function skipCheckin() { skippedFor = currentSessionId; SCExceptions.stopAsking(); refreshSessionStatus(); }
 function returnToCheckin() { skippedFor = null; refreshSessionStatus(); }
 
 /* ---- status from the server (every refresh) ---- */

@@ -1,0 +1,200 @@
+"""What two reviews of the screens found: a page that was cut, a message that was wrong, a button that was covered."""
+import os
+
+import pytest
+from playwright.sync_api import expect
+
+from .conftest import COURSE, make_pdf, open_checkin, open_lecture, sideways
+from .test_course_tools import open_tab, questions  # noqa: F401  (questions is a fixture)
+from .test_drafts import prepare
+
+STUDENT = "student@example.com"
+STUDIO = os.getenv("TEST_THEME", "light") == "light"
+LONG_LINE = "def is_empty(stack): return len(stack) == 0  # an ordinary long line of code"
+
+
+def picture(page, name):
+    """With POLISH_PICTURES=folder every test also keeps a picture for the eye."""
+    if folder := os.getenv("POLISH_PICTURES"):
+        page.wait_for_timeout(500)
+        page.screenshot(path=f"{folder}/{name}.png")
+
+
+def publish(lecturer, api, due):
+    lecturer.request.post(lecturer.url.split("/#")[0].rstrip("/") + f"/api/courses/{COURSE}/assignments",
+                          multipart={"title": "Build a stack", "description": "Write it in Python", "due_date": due})
+    return api(lecturer, "GET", f"/api/courses/{COURSE}/assignments")[0]["id"]
+
+
+def hand_in(page, api, server, assignment, name="stack.py"):
+    answer = page.request.post(f"{server.url}/api/assignments/{assignment}/submissions", multipart={
+        "files": {"name": name, "mimeType": "text/plain", "buffer": b"class Stack: pass"}})
+    assert answer.ok, answer.text()
+
+
+# ---- Slides that are on their way ----
+def test_a_new_name_during_the_upload_does_not_lose_the_slides(people):
+    lecturer = people("lecturer@example.com", hebrew=True)
+    lecturer.evaluate("id => openCourseView(id)", COURSE)
+    lecturer.click("#btn-new-lecture")
+    waiting = []
+    lecturer.route("**/api/drafts/*/slides", lambda route: waiting.append(route))
+    lecturer.set_input_files("#draft-slides-file", files=[{"name": "s.pdf", "mimeType": "application/pdf", "buffer": make_pdf(3)}])
+    expect(lecturer.locator(".draft-deck .sc-feedback")).not_to_be_empty()
+    lecturer.click("#btn-rename-draft")
+    lecturer.fill("#draft-view-section .title-edit input", "Stacks")
+    lecturer.keyboard.press("Enter")
+    expect(lecturer.locator("#draft-title")).to_have_text("Stacks")
+    expect(lecturer.locator(".draft-choose")).to_be_disabled()  # the new page knows that a file is on its way
+    lecturer.click("#btn-start-draft")
+    expect(lecturer.locator("#app-toast")).to_have_text("המצגת עדיין בהכנה. אפשר להתחיל כשהיא מוכנה.")
+    assert not lecturer.is_visible("#sure-overlay")
+    waiting[0].continue_()
+    expect(lecturer.locator(".draft-slides img")).to_have_count(3)
+
+
+def test_slides_that_were_refused_can_be_chosen_again(people):
+    lecturer = people("lecturer@example.com")
+    prepare(lecturer)
+    lecturer.set_input_files("#draft-slides-file", files=[{"name": "s.pdf", "mimeType": "application/pdf", "buffer": b"not a pdf"}])
+    expect(lecturer.locator(".draft-deck .ls-error")).not_to_be_empty()
+    expect(lecturer.locator(".draft-choose")).to_be_enabled()
+    expect(lecturer.locator(".draft-slides img")).to_have_count(3)
+
+
+# ---- The phone of a student ----
+def test_a_long_line_of_code_scrolls_inside_its_box(people, questions):  # noqa: F811
+    phone = people(STUDENT, phone=True, hebrew=True)
+    open_tab(phone, "practice")
+    phone.locator(".pr-step").nth(1).click()
+    phone.fill(".pr-code", LONG_LINE)
+    phone.click(".pr-answer button[type=submit]")
+    phone.wait_for_selector(".pr-result pre")
+    picture(phone, "code-result")
+    assert sideways(phone) <= 0
+
+
+def test_an_answer_stays_on_its_side_after_the_choice(people, questions):  # noqa: F811
+    phone = people(STUDENT, phone=True, hebrew=True)
+    open_tab(phone, "practice")
+
+    def sides(options):
+        return phone.locator(options).evaluate_all("all => all.map(one => getComputedStyle(one).direction)")
+    before = sides(".pr-option")
+    phone.locator(".pr-option").first.click()
+    phone.wait_for_selector(".pr-options li")
+    assert sides(".pr-options li") == before == ["rtl", "rtl"]
+
+
+@pytest.mark.skipif(not STUDIO, reason="The other looks have no bar at the bottom")
+def test_a_phone_held_sideways_shows_the_slide(people, classroom):
+    classroom.slides()
+    phone = people(STUDENT, phone=True, hebrew=True)
+    phone.set_viewport_size({"width": 844, "height": 390})
+    open_lecture(phone, classroom.id)
+    slide = phone.locator(".ls-board img")
+    slide.wait_for()
+    assert slide.bounding_box()["height"] > 250
+    slide.evaluate("node => scrollBy({top: node.getBoundingClientRect().top - 5, behavior: 'instant'})")
+    picture(phone, "sideways-lecture")
+    assert slide.evaluate("""node => { const {left, top, width, height} = node.getBoundingClientRect();
+        return [top + 5, top + height - 5].every(y => document.elementFromPoint(left + width / 2, y) === node); }""")
+    assert phone.evaluate("getComputedStyle(document.querySelector('.session-tabs')).position") == "static" and sideways(phone) <= 0
+
+
+def test_the_opening_page_sideways_starts_with_words(people):
+    phone = people(phone=True, hebrew=True)
+    phone.set_viewport_size({"width": 844, "height": 390})
+    picture(phone, "sideways-opening")
+    title = phone.locator(".login-board h1").bounding_box()
+    assert title["y"] + title["height"] < 390
+
+
+def test_without_checking_in_the_slide_stays_high(people, classroom):
+    classroom.slides()
+    phone = people(STUDENT, phone=True, hebrew=True)
+    open_checkin(phone, classroom.id)
+    phone.click(".ax-open")
+    phone.click(".ax-ask button[type=submit]")
+    expect(phone.locator(".ax-problem")).not_to_be_empty()
+    phone.click("#checkin-later")
+    expect(phone.locator(".ax-ask")).to_have_count(0)  # the form and its red words do not follow into the lecture
+    picture(phone, "without-check-in")
+    if STUDIO:
+        back, home = phone.locator("#checkin-return").bounding_box(), phone.locator(".ax-open").bounding_box()
+        assert abs(back["y"] - home["y"]) < 6
+    assert sideways(phone) <= 0
+
+
+def test_late_work_is_not_promised_a_date_that_passed(people, api, server):
+    lecturer, student = people("lecturer@example.com"), people(STUDENT, phone=True, hebrew=True)
+    assignment = publish(lecturer, api, "2020-01-01")
+    hand_in(student, api, server, assignment)
+    student.evaluate("id => openAssignmentView(id, 'Build a stack')", assignment)
+    expect(student.locator(".my-waiting p")).to_have_text("הציון והמשוב יופיעו כאן אחרי שהמרצה יאשר אותם.")
+
+
+def test_an_empty_list_of_news_has_nothing_to_delete(people):
+    student = people(STUDENT, phone=True, hebrew=True)
+    student.request.delete(student.url.split("/#")[0].rstrip("/") + "/api/notifications")
+    student.click(".notice-button")
+    student.wait_for_selector(".notice-empty")
+    picture(student, "no-news")
+    if STUDIO:
+        assert not student.is_visible(".notice-delete")
+
+
+# ---- The desk of the lecturer ----
+def test_the_work_comes_before_the_comparison_and_names_are_names(people, api, server):
+    lecturer = people("lecturer@example.com", hebrew=True)
+    assignment = publish(lecturer, api, "2030-01-01")
+    for email in (STUDENT, "student2@example.com"):
+        page = people(email)
+        for _ in range(2 if email == STUDENT else 1):
+            hand_in(page, api, server, assignment)
+    lecturer.evaluate("id => openAssignmentView(id, 'Build a stack')", assignment)
+    lecturer.wait_for_selector(".comparison-panel")
+    picture(lecturer, "homework")
+    order = lecturer.locator("#lecturer-submissions-container > *").evaluate_all("all => all.map(one => one.className.split(' ')[0])")
+    assert order == ["student-submission-card", "student-submission-card", "comparison-panel"]
+    names = lecturer.locator(".student-submission-card .sub-who strong").all_inner_texts()
+    assert all(name in lecturer.inner_text(".cmp-pair") for name in names)
+
+
+def test_a_window_is_never_covered_by_an_older_message(people, api):
+    lecturer = people("lecturer@example.com")
+    assignment = publish(lecturer, api, "2030-01-01")
+    lecturer.evaluate("id => openAssignmentView(id, 'Build a stack')", assignment)
+    lecturer.wait_for_function("currentAssignmentDetails !== null")
+    lecturer.evaluate("showToast('Something went wrong', true); openEditAssignment()")
+    picture(lecturer, "edit-homework")
+    assert "show" not in lecturer.get_attribute("#app-toast", "class").split()
+    lecturer.set_input_files("#edit-assignment-file", files=[{"name": "rules.txt", "mimeType": "text/plain", "buffer": b"Rules"}])
+    expect(lecturer.locator("#edit-assignment-file-name")).to_have_text("rules.txt")
+    lecturer.click("#edit-assignment-save")
+    expect(lecturer.locator("#edit-assignment-overlay")).to_be_hidden()
+    assert api(lecturer, "GET", f"/api/assignments/{assignment}")["reference_name"] == "rules.txt"
+
+
+def test_a_corrected_headcount_takes_the_error_away(classroom):
+    lecturer = classroom.lecturer
+    open_lecture(lecturer, classroom.id)
+    lecturer.click("#qr-toggle-button")
+    lecturer.fill("#manual-people-count", "")
+    lecturer.click(".sc-correct-row button")
+    expect(lecturer.locator("#app-toast.show.error")).to_have_count(1)
+    lecturer.fill("#manual-people-count", "3")
+    lecturer.click(".sc-correct-row button")
+    expect(lecturer.locator("#live-headcount")).to_have_text("3")
+    expect(lecturer.locator("#app-toast.show.error")).to_have_count(0)
+
+
+def test_the_slide_stands_in_the_middle_in_every_look(classroom):
+    lecturer = classroom.lecturer
+    classroom.slides()
+    open_lecture(lecturer, classroom.id)
+    lecturer.wait_for_function("document.querySelector('.ls-board img')?.naturalWidth > 0")
+    picture(lecturer, "slide")
+    left, right = lecturer.evaluate("""() => { const [stage, slide] = ['#live-stage', '.ls-board img'].map(name => document.querySelector(name).getBoundingClientRect());
+        return [slide.left - stage.left, stage.right - slide.right]; }""")
+    assert abs(left - right) < 3

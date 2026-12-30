@@ -337,7 +337,7 @@ def test_little_motion_and_a_window_that_changes(people):
     at_stop(frame, 4)
     for width, height in ((360, 640), (844, 390), (700, 1000), (1300, 850)):
         page.set_viewport_size({"width": width, "height": height})
-        frame.wait_for_function(f"({PLACES})().lit && ({PLACES})().inside")
+        frame.wait_for_function(f"Object.entries(({PLACES})()).every(([name, value]) => value === !['hidden', 'over'].includes(name))")  # the page finds its place again
         assert frame.evaluate(PLACES) == GOOD, (width, height)
     page.mouse.wheel(0, 300)
     page.wait_for_timeout(200)

@@ -188,7 +188,7 @@ html:has(.ls-vote-bar:not(.hidden)) #app-toast { bottom: 92px; }
 .ax-list li > div:first-child { display: grid; justify-items: start; min-width: 0; overflow-wrap: anywhere; }
 .ax-list small { color: var(--soft); font-size: 15px; }
 .ax-both { color: var(--teal-ink); font-weight: 600; }
-.ax-list li.ax-waiting { margin-inline: -10px; padding-inline: 10px; border: 0; border-radius: var(--sheet); }
+.ax-list li.ax-waiting { padding-inline: 12px; border: 0; border-radius: var(--sheet); }
 .ax-list li.ax-waiting small { color: var(--ink); }
 .ax-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .ax-add { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; }
@@ -313,6 +313,7 @@ html:has(.ls-vote-bar:not(.hidden)) #app-toast { bottom: 92px; }
   .lecture-head .page-actions { width: 100%; }
   .lecture-head .page-actions .btn { flex: 1; }
   .live-stage { padding: 0 0 18px; }
+  .ls-reached { margin-block: 12px; }
   .live-stage > :not(.ls-body), .ls-main > :not(.ls-board), .ls-side, .ls-upload { margin-inline: var(--gap); }
   .live-stage > .ls-head:has(.ls-zoom > *, .ls-replace) { margin-top: 14px; }
   .ls-board img { width: 100%; border-radius: 0; }
@@ -364,3 +365,30 @@ html:has(.ls-vote-bar:not(.hidden)) #app-toast { bottom: 92px; }
 #session-view-section.checking-in > .ax-mine { max-width: 508px; margin: 0 auto; background: none; text-align: center; }
 .checking-in > .ax-mine .ax-ask { text-align: start; }
 #session-view-section > .checkin-card.is-skipped { padding: 10px 24px; }
+
+/* The panel of attendance starts at the same place as questions and polls */
+#session-view-section:not(.after-class) .session-attendance { padding: 0; }
+.sc-live-tools { padding-top: 24px; }
+.sc-card-head .btn, .sc-card-head .secondary-btn { white-space: nowrap; }
+#draft-view-section .ls-upload { margin-inline: 0; }
+
+@media (max-width: 1179px) {
+  /* Went on without checking in: the two ways back stand in one row, so the slide stays high */
+  #session-view-section:not(.checking-in) > .checkin-card.is-skipped { display: inline-flex; padding-block: 8px; padding-inline: var(--gap) 0; background: none; }
+  #session-view-section:not(.checking-in) > .checkin-card.is-skipped + .ax-mine:not(.hidden, :has(form, .ax-receipt)) { display: inline-flex; padding: 8px; background: none; }
+}
+@media (max-width: 640px) {
+  /* Said once, over the slide, so nothing jumps when the connection goes and comes */
+  .ls-offline { position: fixed; top: calc(var(--bar) + 8px); inset-inline: 16px; margin-inline: auto !important; }
+  #session-view-section:has(#live-stage:not(.hidden) .ls-offline:not(.hidden)) .live-connection.lost { display: none; }
+}
+/* A phone that is held sideways: the slide gets the height, and the tabs come after it */
+@media (max-width: 1023px) and (max-height: 500px) {
+  :root { --dock: 0px; }
+  .session-tabs { position: static; }
+  .session-tabs button { min-height: 60px; }
+  .topbar { position: static; }
+  .lecture-head { padding-block: 0 8px; }
+  .live-stage { padding-block: 10px; }
+  .ls-board img { max-height: calc(100dvh - 20px); }
+}

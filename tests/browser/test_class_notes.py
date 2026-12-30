@@ -99,6 +99,7 @@ def test_the_file_opens_and_the_grade_waits_for_the_due_date(people, api, server
     student.evaluate("id => openAssignmentView(id, 'HW2')", assignment)
     view = student.locator("#assignment-reference-view")
     expect(view).to_have_text("צפייה בקובץ" if hebrew else "View the file")
+    expect(view).to_be_visible()  # its address arrives with the details of the assignment
     picture(student, f"assignment-{hebrew}-{phone}")
     shown = student.request.get(server.url + view.get_attribute("href"))
     assert shown.headers["content-disposition"].startswith("inline") and view.get_attribute("target") == "_blank"

@@ -101,6 +101,10 @@ html[dir="rtl"] .role-btn { background-position: -140px 0; }
   .login:has(#otp-box:not(.hidden)) .login-brand { padding-bottom: 14px; }
   .login:has(#otp-box:not(.hidden)) .login-brand::after { display: none; }
 }
+@media (max-width: 860px) and (max-height: 500px) {
+  .login-brand { --stage: 0px; padding-bottom: 14px; }
+  .login-brand::after { display: none; }
+}
 @media (max-width: 640px) {
   .input-wrap .form-input { padding-inline-end: 18px; }
   #otp-request { align-self: stretch; margin: 10px 0 0; }

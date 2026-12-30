@@ -139,6 +139,7 @@ html[dir="rtl"] :is(.empty-state, .forum-empty)::before { transform: scaleX(-1);
 .join-dialog h2 { margin-bottom: 8px; padding-inline-end: 52px; font-size: 28px; overflow-wrap: anywhere; }
 .join-dialog > p, .join-dialog form > p { margin-bottom: 16px; color: var(--soft); }
 .join-dialog label { display: block; margin: 16px 0 7px; font-size: 15px; font-weight: 600; }
+.join-dialog .assignment-upload { display: flex; margin: 8px 0 0; background: var(--mist-2); }
 #join-course-id { font-size: 20px; font-weight: 600; letter-spacing: .04em; }
 .join-error { margin-top: 10px; }
 .join-buttons { display: flex; align-items: center; justify-content: flex-start; flex-direction: row-reverse; gap: 10px; margin-top: 24px; }
@@ -161,6 +162,7 @@ html[dir="rtl"] :is(.empty-state, .forum-empty)::before { transform: scaleX(-1);
 /* Text of people keeps its own reading order and starts at the side of the page */
 html[dir="ltr"] :is(.forum-post, .poll-card, .pj-poll) > [dir="auto"], html[dir="ltr"] :is(.forum-reply, .sc-poll-comment) [dir="auto"] { text-align: left; }
 html[dir="rtl"] :is(.forum-post, .poll-card, .pj-poll) > [dir="auto"], html[dir="rtl"] :is(.forum-reply, .sc-poll-comment) [dir="auto"] { text-align: right; }
+html[dir="ltr"] :is(.lecture-tile-text strong, .course-assignment-title, button.course-title) { text-align: left; }
 html[dir="rtl"] :is(.lecture-tile-text strong, .course-assignment-title, .title-row h1, #assignment-view-title, #assignment-rubric-text, #assignment-instructions, button.course-title, #submit-popup-title) { text-align: right; }
 :is(.roster-email, #course-code-value, .sc-qr-code, #badge-name, .forum-post > p, .forum-reply, .feedback-item p, .my-review-text, .my-review-cols li, .sub-review, .sub-lists li, #session-forum-input) { unicode-bidi: plaintext; }
 html[dir="rtl"] :is(#current-course-title, #course-description-text, #assignment-view-title, #assignment-instructions, #assignment-rubric-text, .course-title, .course-assignment-title, .poll-card > strong, .sc-poll-option > span:first-child, .sc-poll-comment span, .my-criteria td, .roster-name, .sc-checkin-row, .side-link span, #session-course-name) { unicode-bidi: plaintext; }

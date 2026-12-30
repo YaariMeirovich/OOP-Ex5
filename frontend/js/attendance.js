@@ -354,6 +354,7 @@ function nameGroups({approved, class_list_saved, absent, waiting, unknown, prese
 const downloadCourseAttendance = button => downloadExcel(button,
   `/api/courses/${encodeURIComponent(currentCourseId)}/attendance-report`, `attendance_${currentCourseId}.xlsx`);
 
+const WRONG_COUNT = 'Enter a valid people count, 0–1000.';
 const COUNT_NOW = 'Check-ins closed. Now count the students, without yourself.';
 function applyAttendanceStage(state) {
   const tools = byId('lecturer-active-tools');
@@ -634,12 +635,13 @@ async function confirmHeadcount(people) {
 async function submitManualCount() {
   const raw = byId('manual-people-count').value.trim();
   const count = Number(raw);
-  if (raw === '' || !Number.isInteger(count) || count < 0 || count > 1000) return showToast('Enter a valid people count, 0–1000.', true);
+  if (raw === '' || !Number.isInteger(count) || count < 0 || count > 1000) return showToast(WRONG_COUNT, true);
   if (!await confirmHeadcount(count)) return recountRoom();
   try {
     await api(`/api/sessions/${currentSessionId}/headcount`, {method: 'POST', json: {people: count}});
     byId('class-photo-message').textContent = '✓ Headcount saved';
     hideToast(COUNT_NOW);
+    hideToast(WRONG_COUNT);
     await loadLecturerLiveState();
     document.querySelector('.sc-verify-card').scrollIntoView({behavior: 'smooth', block: 'nearest'});
   } catch (error) { showToast(error.message, true); }

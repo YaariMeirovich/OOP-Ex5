@@ -96,7 +96,7 @@
     .session-tabs button.active { background: var(--tone); color: var(--on-tone); }
     .session-tabs button.active::after { content: none; }
     .tab-figure { display: block; font: 700 29px/1 var(--text); font-variant-numeric: tabular-nums; }
-    .tab-badge { inset-block: 12px auto; inset-inline: auto 14px; min-width: 12px; width: 12px; height: 12px; padding: 0; overflow: hidden; border-radius: 50%; background: var(--burnt); color: transparent; }
+    .tab-badge { inset-block: 28px auto; inset-inline: 3px auto; min-width: 12px; width: 12px; height: 12px; padding: 0; overflow: hidden; border-radius: 50%; background: var(--burnt); color: transparent; }
 
     /* All the slides stand on the wall. A slide that was hard carries its number. */
     .live-stage { padding-inline: 24px; }

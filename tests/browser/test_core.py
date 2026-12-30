@@ -7,6 +7,7 @@ import time
 
 import pytest
 from PIL import Image
+from playwright.sync_api import TimeoutError, expect
 
 from .conftest import COURSE, ROOT, agree, open_checkin, open_lecture, read_qr, sideways
 
@@ -155,6 +156,14 @@ def test_lecturer_page_hides_names_and_ends_once(people, api, classroom):
     window.value.wait_for_selector("text=The lecture has ended")
 
 
+def to_the_top(page):
+    """The site scrolls smoothly, so a scroll that still runs would carry the page away again."""
+    before = None
+    while before != (before := page.evaluate("scrollY")):
+        page.wait_for_timeout(250)
+    page.evaluate("window.scrollTo({top: 0, behavior: 'instant'})")
+
+
 @pytest.mark.parametrize("hebrew", [False, True], ids=["en", "he"])
 def test_open_poll_calls_for_a_vote(people, api, classroom, hebrew):
     api(classroom.lecturer, "POST", f"/api/sessions/{classroom.id}/polls",
@@ -174,7 +183,7 @@ def test_open_poll_calls_for_a_vote(people, api, classroom, hebrew):
         return answer.top > 60 && answer.bottom < innerHeight - 80;
     }""")
     student.wait_for_selector("#vote-bar.hidden", state="attached")  # the answers themselves are on the screen
-    student.evaluate("window.scrollTo({top: 0, behavior: 'instant'})")
+    to_the_top(student)
     student.wait_for_selector("#vote-bar:not(.hidden)")
     student.click("#tab-forum")
     student.focus("#session-forum-input")
@@ -189,7 +198,7 @@ def test_open_poll_calls_for_a_vote(people, api, classroom, hebrew):
     assert student.locator(".sc-poll-comments").is_hidden()
     option.click()
     student.wait_for_selector("#session-polls-list button.sc-poll-option[aria-pressed=true]")
-    student.evaluate("window.scrollTo({top: 0, behavior: 'instant'})")
+    to_the_top(student)
     student.wait_for_timeout(300)
     assert not bar.is_visible()  # the vote is done
     api(classroom.lecturer, "POST", f"/api/polls/{poll_id}/revote")
@@ -455,9 +464,15 @@ def test_picture_of_the_qr_checks_in(people, api, classroom):
     choose(board.locator("h1:visible").first.screenshot())
     student.wait_for_selector("#checkin-result .problem >> text=No QR code found")
     read_qr(board, "#live-qr-img")
-    choose(board.locator("#live-qr-img").screenshot(style="#live-qr-img { outline: 24px solid white; }"))
-    student.wait_for_selector("#checkin-result .problem", state="detached")
-    student.wait_for_selector("#student-active-tools .ok, .checkin-card-msg.ok")
+    ready = student.locator("#student-active-tools .ok, .checkin-card-msg.ok").first
+    for _ in range(3):  # a slow computer may read the picture after its code has changed, and then the student takes a new one
+        choose(board.locator("#live-qr-img").screenshot(style="#live-qr-img { outline: 24px solid white; }"))
+        expect(student.locator("#checkin-result .problem >> text=No QR code found")).to_have_count(0)
+        expect(ready.or_(student.locator("#checkin-result .problem"))).to_be_visible(timeout=20_000)
+        if ready.is_visible():
+            break
+        assert "not valid now" in student.inner_text("#checkin-result")
+    assert ready.is_visible()
     assert "student@example.com" in str(api(board, "GET", f"/api/sessions/{classroom.id}/live-state"))
 
 
@@ -465,16 +480,25 @@ def test_scanner_in_the_page_reads_the_board(people, api, classroom):
     """The scanner and the decoding are real. Only the camera is replaced, by a film of the code on the board."""
     student = people("student@example.com", phone=True)
     open_checkin(student, classroom.id)
-    code = api(classroom.lecturer, "GET", f"/api/sessions/{classroom.id}/qr")
+
+    def on_the_board():
+        code = api(classroom.lecturer, "GET", f"/api/sessions/{classroom.id}/qr")
+        return next(value for value in code.values() if "#checkin=" in str(value))
     student.evaluate("""link => {
         const film = document.createElement('canvas'); film.width = film.height = 640;
-        const picture = new Image(); picture.src = qrImageUrl(link);
+        const picture = window.board = new Image(); picture.src = qrImageUrl(link);
         setInterval(() => { const c = film.getContext('2d'); c.fillStyle = '#fff'; c.fillRect(0, 0, 640, 640);
                             if (picture.complete) c.drawImage(picture, 120, 120, 400, 400); }, 50);
         navigator.mediaDevices.getUserMedia = async () => film.captureStream(20);
-    }""", next(value for value in code.values() if "#checkin=" in str(value)))
+    }""", on_the_board())
     student.click("button[onclick*=startCameraScanner]")
-    student.wait_for_selector("#student-active-tools .ok, .checkin-card-msg.ok")
+    done = student.locator("#student-active-tools .ok, .checkin-card-msg.ok").first
+    for _ in range(10):  # the code on the board keeps changing, also while a busy computer still starts the camera
+        try:
+            done.wait_for(timeout=3000)
+            break
+        except TimeoutError:
+            student.evaluate("link => { board.src = qrImageUrl(link); }", on_the_board())
     assert student.locator("#camera-container").is_hidden()
     assert "student@example.com" in str(api(classroom.lecturer, "GET", f"/api/sessions/{classroom.id}/live-state"))
 

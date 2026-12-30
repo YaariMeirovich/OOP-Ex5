@@ -106,7 +106,8 @@ html[dir="rtl"] .pending-files .file-name { text-align: right; }
 .sub-head > .avatar { grid-row: 1 / span 2; align-self: start; width: 48px; height: 48px; font-size: 16px; }
 .sub-who { display: grid; min-width: 0; }
 .sub-who strong { justify-self: start; max-width: 100%; overflow: hidden; font-size: 18px; text-overflow: ellipsis; white-space: nowrap; }
-.sub-who a, .versions-answer .file-link { display: inline-flex; justify-self: start; gap: 5px; max-width: 100%; white-space: nowrap; }
+.sub-who a, .versions-answer .file-link { display: inline-flex; align-items: center; justify-self: start; gap: 5px; max-width: 100%; min-height: 36px; margin: 4px 0; padding: 0 12px; border-radius: var(--press); background: var(--mist-2); font-size: 15px; font-weight: 600; text-decoration: none; white-space: nowrap; }
+.sub-who a:hover, .versions-answer .file-link:hover { text-decoration: underline; }
 .sub-chip { grid-column: 2; grid-row: 2; justify-self: start; }
 .sub-chip.review { background: var(--apricot); color: var(--ink); }
 .sub-chip.approved { background: var(--foam); color: var(--teal-ink); }

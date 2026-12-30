@@ -178,6 +178,7 @@ def test_a_clicker_moves_the_slides_on_the_page_of_the_lecturer(people, classroo
     classroom.slides(3)
     open_lecture(lecturer, classroom.id)
     lecturer.wait_for_selector(".ls-board img")
+    lecturer.wait_for_function("SCLive.connected")  # before the first message there is no slide to move
     for key, slide in (("PageDown", 2), ("PageDown", 3), ("PageDown", 3), ("PageUp", 2)):
         lecturer.keyboard.press(key)
         lecturer.wait_for_function("slide => SCLive.view().slide === slide", arg=slide)

@@ -10,7 +10,7 @@
 :root:root :is(h1, h2, h3):has(+ .area-help), #courses-heading:has(+ .area-help) { margin-block: 0 14px; }
 .area-help { margin-block: 0 14px; }
 :root:root :is(.panel-top, .panel-head, .ls-head, .ac-band, .page-head-main) > :is(h1, h2, h3):has(+ .area-help) { flex: 0 1 auto; align-self: center; margin-block: 0; }
-:root:root .course-place > .panel > .panel-top > h2:has(+ .area-help) { align-self: auto; }  /* the band of a course puts both at its end */
+@media (min-width: 1024px) { :root:root .course-place > .panel > .panel-top > h2:has(+ .area-help) { align-self: auto; } }  /* the band of a course puts both at its end */
 :is(.panel-top, .panel-head, .ls-head, .ls-nav, .ac-band, .page-head-main, .title-row) > .area-help { margin-block: 0; }
 :is(.panel-top, .panel-head, .ls-head) > .area-help { margin-inline: 0 auto; }
 .ls-nav > .area-help { margin-inline: 0; }

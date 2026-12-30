@@ -1,6 +1,8 @@
 /* Hebrew for the homework revision flow. Read by t() in i18n.js. */
 Object.assign((window.SC_HE = window.SC_HE || {}), {
   "Revision requested": "נדרש תיקון",
+  "The revision must be due after the student can see it": "מועד התיקון צריך להיות אחרי שהסטודנט יראה את הבקשה",
+  "A revision that waits with a grade is due before this date. Change its date first": "ביקשתם תיקון שמועד ההגשה שלו מוקדם מהתאריך הזה. שנו קודם את מועד התיקון",
   "New version waiting": "גרסה חדשה מחכה",
   "Your new version is waiting for your lecturer": "הגרסה החדשה מחכה למרצה",
   "Your approved grade below counts until your lecturer approves the new version.": "הציון הקודם נשאר עד שהמרצה יאשר את הגרסה החדשה.",

@@ -93,7 +93,7 @@
 .pr-step[aria-current] { background: var(--p-main); color: var(--p-on-main); }
 .pr-step.is-new { position: relative; box-shadow: inset 0 0 0 2px var(--p-main); }
 .pr-step.is-new::after { content: ""; position: absolute; top: 0; inset-inline-end: 0; width: 12px; height: 12px; border: 2px solid var(--p-page); border-radius: 50%; background: var(--p-main); }
-.pr-card, .pr-answer, .pr-result { display: grid; gap: 14px; min-width: 0; }
+.pr-card, .pr-answer, .pr-result { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; min-width: 0; }
 .pr-card { padding: 24px; border-radius: var(--p-round); background: var(--p-page); box-shadow: 0 0 0 1px var(--p-line); }
 .pr-from { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 14px; color: var(--p-quiet); font-size: 15px; }
 .pr-card h3 { font: 400 26px/1.28 var(--p-title); white-space: pre-wrap; overflow-wrap: anywhere; }
@@ -115,7 +115,7 @@
 .pr-sign { min-width: 44px; height: 44px; padding: 0 8px; border: 0; border-radius: 8px; background: var(--p-soft); color: inherit; font-size: 19px; }
 .pr-sign:hover { background: var(--p-good); color: var(--p-good-ink); }
 .pr-window { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; min-height: 46px; padding-inline: 16px 6px; background: #17414f; font-weight: 600; }
-.pr-wide { min-height: 40px; padding: 0 12px; border: 0; border-radius: 8px; background: none; color: inherit; font: inherit; }
+.pr-wide { min-height: 44px; padding: 0 12px; border: 0; border-radius: 8px; background: none; color: inherit; font: inherit; }
 .pr-wide:hover { background: #0b2430; }
 .pr-editor { display: grid; grid-template-columns: auto minmax(0, 1fr); overflow: hidden; border-radius: var(--p-round); background: #0b2430; color: #eef4f7; }
 .pr-editor:focus-within { outline: 3px solid var(--p-main); outline-offset: 2px; }
@@ -261,7 +261,7 @@ html:not(.studio) .my-marks { margin-top: 18px; }
 .prepared-polls h4 { margin: 0; }
 .prepared-polls:not(.hidden) ~ #session-polls-list > .course-empty { display: none; }
 .prepared-poll { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px 16px; padding: 12px 16px; border-radius: var(--p-round); background: var(--p-soft); }
-.prepared-poll span { flex: 1 1 180px; min-width: 0; font-weight: 600; overflow-wrap: anywhere; }
+.prepared-poll span { flex: 1 1 100%; min-width: 0; font-weight: 600; overflow-wrap: anywhere; }
 
 /* ---- Check-in is closed: one line ---- */
 #session-view-section > .checkin-card.is-closed { max-width: none; padding: 0; border: 0; background: none; box-shadow: none; }
@@ -430,3 +430,9 @@ html:not(.studio) {
 .email-updates span { display: grid; gap: 2px; }
 .email-updates small { font-size: 14px; }
 .grade-held { flex-basis: 100%; margin: 0; }
+
+/* ---- Small things that all three looks share ---- */
+.poll-options-list + button { margin-top: 10px; }
+.sc-progress.failed .sc-progress-track { display: none; }  /* the reason is enough, an empty line says nothing */
+.checkin-card:has(#camera-container:not(.hidden)) #student-checkin-controls > .btn-live { display: none; }  /* the camera is open already */
+@media (pointer: coarse) { .submit-paste { display: none; } }

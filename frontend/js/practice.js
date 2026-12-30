@@ -429,7 +429,11 @@ const PRACTICE_DRAFTS = 'smartclass-practice';
     }
     answered({options, answer, correct_option}) {
       const list = makeNode('ul', 'pr-options');
-      options.forEach((text, index) => list.append(userText('li', index === correct_option ? 'right' : index === answer.option ? 'wrong' : '', text)));
+      options.forEach((text, index) => {
+        const item = makeNode('li', index === correct_option ? 'right' : index === answer.option ? 'wrong' : '');
+        item.append(userText('span', '', text));
+        list.append(item);
+      });
       return [list];
     }
   }

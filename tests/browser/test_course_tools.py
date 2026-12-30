@@ -6,7 +6,6 @@ import sqlite3
 from pathlib import Path
 
 import pytest
-from playwright.sync_api import expect
 
 from tests.browser.conftest import COURSE, agree, open_lecture, sideways
 

@@ -5,6 +5,7 @@ const dialogOpeners = new Map();  // a question can stand on another window, and
 let openedAt = 0;
 function openDialog(id, focusId) {
   openedAt = performance.now();
+  byId('app-toast')?.classList.remove('show');  // an earlier message would cover the buttons of the window
   dialogOpeners.set(id, document.activeElement);
   byId(id).classList.remove('hidden');
   byId(focusId).focus();
@@ -12,7 +13,7 @@ function openDialog(id, focusId) {
 function closeDialog(id) {
   if (byId(id).classList.contains('hidden')) return;
   byId(id).classList.add('hidden');
-  if (dialogOpeners.get(id)?.isConnected) dialogOpeners.get(id).focus();
+  if (dialogOpeners.get(id)?.isConnected) dialogOpeners.get(id).focus({preventScroll: true});  // a smooth scroll would still run while the next page opens
   dialogOpeners.delete(id);
 }
 // The second press of a double press lands beside the window that the first one opened. It must not close it.

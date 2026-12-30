@@ -7,9 +7,10 @@
 .ls-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .ls-zoom:empty { display: none; }
 .ls-two { display: grid; grid-template-columns: minmax(0, 1fr) 250px; gap: 22px; align-items: start; }
+.ls-two:not(.ls-student) { grid-template-columns: minmax(0, 1fr); }  /* the notes of the class come under the slide: it stays in the middle, and its buttons never move */
 .ls-board { display: grid; place-items: center; min-height: 200px; padding: 14px; border-radius: var(--r); border-bottom: 10px solid var(--tray); background: radial-gradient(ellipse at 30% 0%, rgba(255,255,255,.07), transparent 60%), var(--board); }
 .ls-board img { display: block; max-width: 100%; max-height: 62vh; border-radius: 4px; }
-.ls-nav { display: flex; align-items: center; justify-content: center; gap: 14px; margin-top: 14px; }
+.ls-nav { display: flex; align-items: center; justify-content: center; gap: 14px; margin-block: 14px; }
 .ls-nav .btn { min-width: 120px; }
 .ls-nav .btn[aria-disabled="true"] { opacity: .45; cursor: default; }
 html[dir="rtl"] .ls-nav .btn svg { transform: scaleX(-1); }

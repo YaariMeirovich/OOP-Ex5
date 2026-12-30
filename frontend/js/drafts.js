@@ -10,6 +10,7 @@ const SCDrafts = (function () {
     all: polls => ['new', ...polls.map(poll => poll.id)],
     first: ({id, polls}) => typed.all(polls).find(poll => typed.get(id, poll)) ?? null
   };
+  const uploading = new Set();  // lectures whose slides are on their way, whatever is drawn again meanwhile
   let draft = null, course = null, editing = null;  // editing: the number of a poll, 'new' or null
   const staff = () => currentUser?.role === 'lecturer';
   const onScreen = id => draft?.id === id && !byId('draft-view-section').classList.contains('hidden');
@@ -110,6 +111,7 @@ const SCDrafts = (function () {
       redrawPolls('.draft-poll-form input');
       return showToast('A poll is not saved yet. Save it or cancel it, and then start the lecture.', true);
     }
+    if (uploading.has(id)) return showToast('The slides are still being prepared. Start when they are ready.', true);
     if (!await sure('Start the lecture now? It opens on the screens of the students, and check-in begins.', 'Start the lecture')) return;
     button.disabled = true;
     try {
@@ -126,26 +128,41 @@ const SCDrafts = (function () {
     const input = Object.assign(makeNode('input', 'sr-file'), {type: 'file', accept: '.pdf,.pptx', id: 'draft-slides-file', tabIndex: -1});
     input.setAttribute('aria-label', 'Choose slides');
     const button = makeButton(count ? 'btn btn-quiet btn-sm' : 'btn btn-ink', count ? 'Replace the slides' : 'Choose slides', () => input.click());
+    button.classList.add('draft-choose');
     const status = makeNode('p', 'sc-feedback');
     status.setAttribute('aria-live', 'polite');
-    const upload = async file => {
-      if (!file || button.disabled) return;
+    const showWork = () => {
       button.disabled = true;
       status.classList.remove('ls-error');
       status.textContent = 'Preparing the slides. This can take a minute.';
+    };
+    const upload = async file => {
+      if (!file || uploading.has(id)) return;
+      uploading.add(id);
+      showWork();
       const form = new FormData();
       form.append('file', file);
       try {
         const fresh = await api(`/api/drafts/${id}/slides`, {method: 'POST', form});
+        uploading.delete(id);
         if (!onScreen(id)) return;
         Object.assign(draft, {slide_count: fresh.slide_count, slides_rev: fresh.slides_rev});
-        box.replaceWith(slidesPanel());  // the polls stay as they are: somebody may be writing one
+        // The panel of this moment: a new name draws the page again. The polls stay, because somebody may be writing one.
+        body.querySelector('.draft-deck').replaceWith(slidesPanel());
         showToast('✓ Slides are ready');
-      } catch (error) { status.classList.add('ls-error'); status.textContent = error.message; }
-      button.disabled = false;
+      } catch (error) {
+        uploading.delete(id);
+        if (!onScreen(id)) return showToast(error.message, true);
+        const deck = body.querySelector('.draft-deck'), said = deck.querySelector('.sc-feedback');
+        said.classList.add('ls-error');
+        said.textContent = error.message;
+        deck.querySelector('.draft-choose').disabled = false;
+      }
     };
     input.addEventListener('change', () => { const file = input.files[0]; input.value = ''; upload(file); });
     const box = panel('Slides', ...(count ? [button] : []));
+    box.classList.add('draft-deck');
+    if (uploading.has(id)) showWork();
     if (count) {
       const slides = makeNode('ol', 'draft-slides');
       slides.append(...Array.from({length: count}, (_, index) => {

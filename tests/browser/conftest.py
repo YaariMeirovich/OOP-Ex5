@@ -15,7 +15,7 @@ import pypdfium2
 import pytest
 import zxingcpp
 from PIL import Image, ImageDraw
-from playwright.sync_api import Error, sync_playwright
+from playwright.sync_api import Error, Frame, Page, TimeoutError, sync_playwright
 
 ROOT = Path(__file__).resolve().parents[2]
 COURSE = "CRS-101"
@@ -25,6 +25,27 @@ outsider@example.com,Not Enrolled,CRS-202,Another course,student
 extra1@example.com,Extra One,CRS-202,Another course,student
 extra2@example.com,Extra Two,CRS-202,Another course,student
 """
+
+
+def wait_for_function(view, expression, arg=None, timeout=10_000):
+    """Playwright's own wait uses eval() inside the page, and our Content-Security-Policy refuses eval() for everybody.
+    This one asks from outside, so the pages are tested with the same policy that visitors get."""
+    end = time.monotonic() + timeout / 1000
+    while True:
+        try:
+            if view.evaluate(expression, arg):
+                return
+            problem = "it stayed false"
+        except TimeoutError:
+            raise
+        except Error as error:  # the page is changing, or the element is not there yet
+            problem = error.message
+        if time.monotonic() > end:
+            raise TimeoutError(f"Waited {timeout} ms for {expression}: {problem}")
+        (view if isinstance(view, Page) else view.page).wait_for_timeout(30)
+
+
+Page.wait_for_function = Frame.wait_for_function = wait_for_function
 
 
 class Server:

@@ -1,7 +1,6 @@
 """Learning during a lecture in real browsers: voting twice, looking back at a slide, and questions."""
 import re
 
-import pytest
 
 from .conftest import COURSE, open_lecture
 

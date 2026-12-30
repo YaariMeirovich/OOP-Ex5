@@ -21,7 +21,7 @@ class Session(Base):
     attendance_open = Column(Boolean, nullable=False, default=True)
     attendance_round = Column(Integer, nullable=False, default=1)  # grows when check-in is restarted
     photo_token = Column(String(64))              # capability link for the lecturer's phone
-    photo_counts = Column(JSON)                   # one AI estimate per photo, e.g. [31, 29, 33]; never summed
+    photo_counts = Column(JSON)                   # the AI estimate, e.g. [31]. Older rows have one for each photo
     photo_counted_at = Column(DateTime)
     headcount = Column(Integer)                   # number typed or confirmed by the lecturer
     approved_at = Column(DateTime)

@@ -1,17 +1,16 @@
-/* The live camera of the smart scan: opening it, moving closer with its own zoom, and one full still picture.
+/* The live camera of the class photo: opening it at its widest view, and one full still picture.
    It never records and it never asks for the microphone. */
 function createScanCamera(video, {ended = () => {}} = {}) {
   const MAX_BYTES = 12 * 1024 * 1024;  // the limit of the server for one photo
-  const CLOSER = 2, LEAST = 1.4, ERRORS = {NotAllowedError: 'blocked', SecurityError: 'blocked', NotFoundError: 'missing',
+  const ERRORS = {NotAllowedError: 'blocked', SecurityError: 'blocked', NotFoundError: 'missing',
     OverconstrainedError: 'missing', NotReadableError: 'busy', AbortError: 'busy'};
   let stream = null, track = null, run = 0;
-  let base = null, closest = null, step = 0;  // base = the widest view, closest = the zoom for the back rows or null
   const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
   const problem = code => Object.assign(new Error(code), {code});
   const settings = () => track?.getSettings?.() || {};
 
   // The camera may need a moment until it reports the new zoom. The answer is what it really does, not what was asked.
-  async function applyZoom(value) {
+  async function applyZoom(value, step) {
     const mine = track;
     if (!mine) return false;
     try { await mine.applyConstraints({advanced: [{zoom: value}]}); } catch (error) { return false; }
@@ -22,16 +21,10 @@ function createScanCamera(video, {ended = () => {}} = {}) {
     return false;
   }
 
-  async function readZoom() {
-    base = closest = null; step = 0;
+  // Counting needs the widest view. A camera that refuses stays as it is.
+  async function widest() {
     const {zoom} = track.getCapabilities?.() || {}, now = settings().zoom;
-    if (!zoom || !(zoom.max > zoom.min) || !Number.isFinite(now)) return;
-    step = zoom.step || 0;
-    base = now;
-    if (now > zoom.min + step / 2 && await applyZoom(zoom.min)) base = zoom.min;  // counting needs the widest view
-    if (!track) return;
-    const wanted = Math.min(zoom.max, base * CLOSER), value = step ? zoom.min + Math.floor((wanted - zoom.min) / step + 1e-6) * step : wanted;
-    if (value >= base * LEAST) closest = Number(value.toFixed(4));  // less than that shows nothing new
+    if (zoom && zoom.max > zoom.min && now > zoom.min + (zoom.step || 0) / 2) await applyZoom(zoom.min, zoom.step || 0);
   }
 
   const camera = {
@@ -55,7 +48,7 @@ function createScanCamera(video, {ended = () => {}} = {}) {
       for (let i = 0; i < 100 && mine === run && !video.videoWidth; i++) await wait(50);
       if (mine !== run) throw problem('stopped');
       if (!video.videoWidth) { camera.stop(); throw problem('failed'); }
-      await readZoom().catch(() => { closest = null; });
+      await widest().catch(() => {});
       if (mine !== run) throw problem('stopped');
     },
 
@@ -63,7 +56,6 @@ function createScanCamera(video, {ended = () => {}} = {}) {
       run += 1;
       stream?.getTracks().forEach(one => one.stop());
       stream = track = null;
-      base = closest = null;
       video.srcObject = null;
     },
 
@@ -72,18 +64,6 @@ function createScanCamera(video, {ended = () => {}} = {}) {
       const {facingMode} = settings();
       return facingMode ? facingMode === 'user' : Boolean(track) && !matchMedia('(pointer: coarse)').matches;
     },
-    get canZoom() { return closest !== null; },
-    get zoomed() { return base !== null && settings().zoom > base + Math.max(step / 2, 0.01); },
-
-    // Closer to the back rows. After a zoom that did not work the camera is not asked again: the person walks closer instead.
-    async zoomIn() {
-      const mine = run, worked = closest !== null && await applyZoom(closest);
-      if (mine === run && !worked) closest = null;
-      return worked;
-    },
-
-    giveUpZoom() { closest = null; },
-
     // The whole picture of the camera in its own size, exactly what the screen shows. null when judge(canvas) refuses it.
     async still(judge = () => true) {
       const mine = run, canvas = document.createElement('canvas');

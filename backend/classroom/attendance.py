@@ -203,7 +203,7 @@ def live_state(session_id: int, user: auth.CurrentUser, db: auth.Db):
     can_come = {**enrolled_now(db, lecture.course_id), **people}
     photo = None
     if lecture.photo_counts:
-        photo = {**count.summarize(lecture.photo_counts), "counted_at": iso(lecture.photo_counted_at)}
+        photo = {"people": count.people_in(lecture.photo_counts), "counted_at": iso(lecture.photo_counted_at)}
     return {"session_id": session_id, "is_active": lecture.is_active, "qr_enabled": lecture.check_in_open,
             "attendance_round": lecture.attendance_round,
             "checked_in_count": len(records), "student_count": len(people),

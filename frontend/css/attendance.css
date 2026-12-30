@@ -29,29 +29,17 @@
 .photo-estimate summary { min-height: 44px; padding: 10px 0; color: var(--ink-2); font-weight: 600; cursor: pointer; }
 .photo-estimate summary small { margin-inline-start: 6px; color: var(--ink-3); font-weight: 400; }
 .photo-estimate .photo-notice { margin-top: 12px; }
-.photo-steps { display: grid; gap: 8px; margin: 12px 0 0; padding: 0; list-style: none; }
 .photo-step { position: relative; display: flex; align-items: center; flex-wrap: wrap; gap: 10px 12px; padding: 12px; border: 1px solid var(--rule-2); border-radius: 12px; background: var(--paper); }
 .photo-step.filled { border-color: var(--live); }
 .photo-step.dragging { border-color: var(--marker); background: var(--tint); }
-.photo-step img, .photo-step-number { flex: 0 0 64px; width: 64px; height: 48px; border-radius: 8px; object-fit: cover; }
-.photo-step-number { display: grid; place-items: center; flex-basis: 36px; width: 36px; height: 36px; border-radius: 50%; border: 1.5px solid var(--rule-2); font-weight: 700; }
-.photo-step-text { display: grid; flex: 1 1 150px; min-width: 0; }
-.photo-step-text strong { font-size: 15.5px; }
-.photo-step-text span { color: var(--ink-3); font-size: 14px; }
-.photo-step-text b { color: var(--live-dark); font-size: 14px; }
+.photo-step img { flex: 0 0 64px; width: 64px; height: 48px; border-radius: 8px; object-fit: cover; }
 .photo-step-actions { display: flex; gap: 8px; }
 .photo-step-actions .btn { min-height: 44px; }
 .photo-consent { display: flex; align-items: flex-start; gap: 10px; margin: 14px 0; font-size: 14.5px; cursor: pointer; }
 @media (max-width: 640px), (pointer: coarse) { .photo-consent { align-items: center; min-height: 44px; margin-block: 8px; } }
 .photo-consent input { flex: 0 0 auto; width: 22px; height: 22px; margin: 0; accent-color: var(--marker); }
 .photo-result { margin-top: 12px; padding: 14px 16px; border: 1px solid var(--rule); border-radius: var(--r); background: var(--tint); }
-.photo-result.disagree { border-color: var(--amber-ink); background: var(--amber-tint); }
-.photo-result.disagree strong { color: var(--amber-ink); }
 .photo-result p { font-size: 14px; color: var(--ink-2); }
-.photo-result dl { display: flex; gap: 32px; margin: 10px 0; }
-.photo-result dl.hidden { display: none; }
-.photo-result dt { color: var(--ink-3); font-size: 14px; }
-.photo-result dd { margin: 0; font-family: var(--serif); font-size: 28px; font-weight: 700; }
 #phone-local-note { color: var(--amber-ink); }
 @media (max-width: 520px) {
   .headcount-form .sc-correct-row { flex-direction: column; }

@@ -155,7 +155,6 @@
     "Show the phone QR code larger": "הגדלת ה-QR לטלפון",
     "Large QR code for the phone upload page": "קוד QR גדול לעמוד ההעלאה בטלפון",
     "The phone link is still loading. Try again in a moment.": "הקישור לטלפון עדיין נטען. נסו שוב בעוד רגע.",
-    "Take a photo of the class": "צלמו את הכיתה",
     "Point the camera at the room so everyone is in the picture.": "ודאו שרואים את כולם בתמונה.",
     "Starting the camera…": "מפעילים את המצלמה…",
     "Switch camera": "החלפת מצלמה",

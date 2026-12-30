@@ -6,6 +6,7 @@ from PIL import Image, ImageOps
 
 from backend.core.rules import refuse, require
 
+SIDE = 1600  # pixels of the longer side: enough for a page of a notebook
 MAX_BYTES = 12 * 1024 * 1024
 MAX_PIXELS = 100_000_000
 FORMATS = ["JPEG", "PNG", "WEBP"]
@@ -23,12 +24,12 @@ def can_open(stream) -> bool:
         stream.seek(0)
 
 
-def for_gemini(stream) -> dict:
+def for_gemini(stream, side: int = SIDE) -> dict:
     """Shrink and re-encode a picture, which drops GPS and all other metadata. Answers a part of a request to Gemini."""
     try:
         with Image.open(stream, formats=FORMATS) as image:
             require(image.width * image.height <= MAX_PIXELS, 422, "Photo resolution is too large")
-            image.thumbnail((1600, 1600))
+            image.thumbnail((side, side))
             pixels = ImageOps.exif_transpose(image).convert("RGB")
         pixels.info.clear()
         output = BytesIO()
@@ -38,8 +39,8 @@ def for_gemini(stream) -> dict:
     return {"inline_data": {"mime_type": "image/jpeg", "data": base64.b64encode(output.getvalue()).decode()}}
 
 
-def from_upload(file) -> dict:
+def from_upload(file, side: int = SIDE) -> dict:
     """The same for a file that has just arrived."""
     if not file.size or file.size > MAX_BYTES:
-        refuse(413, "PHOTO_SIZE", "Each photo must be a non-empty file of up to 12 MB")
-    return for_gemini(file.file)
+        refuse(413, "PHOTO_SIZE", "The photo must be a non-empty file of up to 12 MB")
+    return for_gemini(file.file, side)

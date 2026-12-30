@@ -1,70 +1,61 @@
-/* Three photo steps, used by the lecturer page and by the phone page.
-   They are three views of the same room and not three parts of it, so one photo is enough. */
-const PHOTO_STEPS = ['Front', 'Left side', 'Right side'];
+/* The photo of the class that is chosen as a file, used by the lecturer page and by the phone page. */
 const PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp'], MAX_PHOTO_BYTES = 12 * 1024 * 1024;
 
-// takePhoto(step) is optional: without it the file button also offers the phone's camera.
-function createPhotoSteps(list, {takePhoto = null, changed, problem}) {
-  let photos = [null, null, null], locked = false;  // each: {file, url, count}
+// takePhoto() is optional: without it the file button also offers the phone's camera. canTake() says whether to show its button now.
+function createClassPhoto(box, {takePhoto = null, canTake = () => Boolean(takePhoto), changed, problem}) {
+  let photo = null, locked = false;  // photo: {file, url, points}
   const button = (className, text, action) => { const b = makeNode('button', className, text); b.type = 'button'; b.disabled = locked; b.onclick = action; return b; };
-  const forgetCounts = () => photos.forEach(photo => { if (photo) photo.count = null; });  // they belonged to the previous set
+  const forget = () => { if (photo) URL.revokeObjectURL(photo.url); photo = null; };
 
-  const steps = {
-    chosen: () => photos.filter(Boolean),
-    choose: index => list.querySelectorAll('input')[index].click(),
-    set(index, file) {
+  const chosen = {
+    get file() { return photo?.file ?? null; },
+    choose: () => box.querySelector('input').click(),
+    set(file) {
       if (locked || !file) return;
       if (!PHOTO_TYPES.includes(file.type)) return problem('Use JPEG, PNG or WebP photos');
       if (file.size > MAX_PHOTO_BYTES) return problem('Use a photo under 12 MB.');
       problem('');
-      if (photos[index]) URL.revokeObjectURL(photos[index].url);
-      photos[index] = {file, url: URL.createObjectURL(file), count: null};
-      forgetCounts();
+      forget();
+      photo = {file, url: URL.createObjectURL(file), points: null};
       render();
     },
-    remove(index) { URL.revokeObjectURL(photos[index].url); photos[index] = null; forgetCounts(); render(); },
-    clear() { steps.chosen().forEach(photo => URL.revokeObjectURL(photo.url)); photos = [null, null, null]; render(); },
+    clear() { forget(); render(); },
     lock(value) { locked = value; render(); },
-    showCounts(counts) { steps.chosen().forEach((photo, i) => { photo.count = counts[i] ?? null; }); render(); }
+    showPoints(points) { if (photo) photo.points = points; render(); },
+    render
   };
 
   function render() {
-    list.replaceChildren(...PHOTO_STEPS.map((name, index) => {
-      const photo = photos[index], item = makeNode('li', `photo-step${photo ? ' filled' : ''}`);
-      const title = makeNode('strong', '', name);
-      const picture = photo ? makeNode('img') : makeNode('span', 'photo-step-number', String(index + 1));
-      if (photo) { picture.src = photo.url; picture.alt = ''; }
-      const text = makeNode('div', 'photo-step-text');
-      text.append(title, makeNode('span', '', 'Each photo must show the whole room'));
-      if (photo && photo.count !== null) text.append(makeNode('b', '', `Estimate: ${photo.count}`));
-      const input = makeNode('input', 'sr-file');
-      input.type = 'file'; input.accept = PHOTO_TYPES.join(); input.tabIndex = -1; input.setAttribute('aria-hidden', 'true');
-      input.onchange = () => steps.set(index, input.files[0]);
-      const actions = makeNode('div', 'photo-step-actions');
-      if (photo) actions.append(button('btn btn-quiet btn-sm row-remove', 'Remove', () => steps.remove(index)));
-      else {
-        if (takePhoto) actions.append(button('btn btn-quiet btn-sm', 'Take photo', () => takePhoto(index)));
-        actions.append(button('btn btn-quiet btn-sm', takePhoto ? 'Choose photo' : 'Add photo', () => input.click()));
-      }
-      // A photo can also be dropped on its step.
-      item.ondragover = event => { event.preventDefault(); item.classList.add('dragging'); };
-      item.ondragleave = () => item.classList.remove('dragging');
-      item.ondrop = event => { event.preventDefault(); item.classList.remove('dragging'); steps.set(index, event.dataTransfer.files[0]); };
-      item.append(picture, text, actions, input);
-      return item;
-    }));
+    box.classList.toggle('filled', Boolean(photo));
+    const input = makeNode('input', 'sr-file'), actions = makeNode('div', 'photo-step-actions');
+    input.type = 'file'; input.accept = PHOTO_TYPES.join(); input.tabIndex = -1; input.setAttribute('aria-hidden', 'true');
+    input.onchange = () => chosen.set(input.files[0]);
+    if (photo) actions.append(button('btn btn-quiet btn-sm row-remove', 'Remove', chosen.clear));
+    else {
+      if (takePhoto && canTake()) actions.append(button('btn btn-quiet btn-sm', 'Take photo', takePhoto));
+      actions.append(button('btn btn-quiet btn-sm', 'Choose a photo file', () => input.click()));
+    }
+    const parts = [actions, input];
+    if (photo?.points) parts.unshift(countedPicture(photo.url, photo.points));
+    else if (photo) { const picture = makeNode('img'); picture.src = photo.url; picture.alt = ''; parts.unshift(picture); }
+    box.replaceChildren(...parts.flat());
     changed();
   }
-  return steps;
+  // A photo can also be dropped here.
+  box.ondragover = event => { event.preventDefault(); box.classList.add('dragging'); };
+  box.ondragleave = () => box.classList.remove('dragging');
+  box.ondrop = event => { event.preventDefault(); box.classList.remove('dragging'); chosen.set(event.dataTransfer.files[0]); };
+  return chosen;
 }
 
-// Only numbers: the server does not know from which side a photo was taken.
-// One number is one photo, or a whole smart scan.
-const photoCountsText = counts => (counts.length === 1 ? `Estimate: ${counts[0]}` : counts.map((n, i) => `Photo ${i + 1}: ${n}`).join(' · '));
-
-// The numbers are compared and never added. photo: {counts, median, min, max, disagree}
-function photoVerdict(photo) {
-  return photo.disagree ? '⚠ The photos disagree. Count by hand.'
-    : photo.counts.length === 1 ? 'This is one estimate, so there is nothing to compare it with. Count by hand to check it.'
-      : 'The photos are close to each other. They can still miss people, so count by hand.';
+// The photo with a dot on everyone who was counted, so the lecturer sees who was missed. points: [x, y] in thousandths of the picture.
+function countedPicture(url, points) {
+  const figure = makeNode('figure', 'counted'), image = makeNode('img');
+  image.src = url; image.alt = 'The photo with a dot on everyone who was counted';
+  figure.append(image, ...(points || []).map(([x, y]) => {
+    const dot = makeNode('i');
+    dot.style.left = `${x / 10}%`; dot.style.top = `${y / 10}%`;
+    return dot;
+  }));
+  return [figure, makeNode('p', 'sc-hint', 'A dot marks everyone who was counted. Look for people without a dot.')];
 }

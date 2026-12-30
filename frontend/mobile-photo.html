@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#ffffff" />
-  <title>SmartClass Live | Room photos</title>
+  <title>SmartClass Live | Class photo</title>
   <link class="old-look" rel="stylesheet" href="/static/css/style.css?v=13" />
   <link class="old-look" rel="stylesheet" href="/static/css/attendance.css?v=13" />
   <link rel="stylesheet" href="/static/css/smartscan.css?v=13" />
@@ -17,19 +17,21 @@
     <header><span class="brand-name" data-no-translate>SmartClass<b class="future-only"> Live</b></span>
       <button class="lang-toggle" type="button" id="phone-language"><span class="lang-icon">עב</span><span class="lang-label">עברית</span></button></header>
     <section class="phone-card">
-      <h1>Photos of the room</h1>
-      <p>The same room from up to three angles. One photo is enough. The estimate appears on the lecturer's screen.</p>
+      <h1>Photo of the class</h1>
+      <p>One photo of everyone. The estimate appears on the lecturer's screen.</p>
       <div id="phone-form">
         <div id="smartscan-entry" class="ss-entry hidden">
-          <button id="smartscan-open" class="ss-btn ss-main" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3"/><circle cx="12" cy="12" r="3.5"/></svg><span>Smart scan</span></button>
-          <p id="smartscan-note">The camera guides you and takes the photos by itself.</p>
+          <button id="smartscan-open" class="ss-btn ss-main" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3"/><circle cx="12" cy="12" r="3.5"/></svg><span>Take a photo of the class</span></button>
+          <p id="smartscan-note">One photo. The frame turns green when the picture is good.</p>
         </div>
-        <ol id="phone-photos" class="photo-steps"></ol>
+        <div id="phone-photo" class="photo-step"></div>
+        <div id="phone-send-box" class="hidden">
         <label class="photo-consent"><input type="checkbox" id="phone-consent" /> <span>The class was told about the photo and agreed to it.</span></label>
         <button id="phone-send" class="btn btn-ink btn-lg" type="button" disabled>Estimate the number of people</button>
+        </div>
       </div>
       <div id="phone-message" aria-live="polite"></div>
-      <p class="sc-hint photo-notice">Estimates can be wrong. No face recognition. Photos are sent to Gemini, and SmartClass does not store them.</p>
+      <p class="sc-hint photo-notice">Estimates can be wrong. No face recognition. The photo is sent to Gemini, and SmartClass does not store it.</p>
     </section>
   </main>
 <script src="/static/js/i18n/i18n.js?v=13"></script>

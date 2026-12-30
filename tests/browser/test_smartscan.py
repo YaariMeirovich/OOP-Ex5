@@ -70,7 +70,7 @@ DETECTOR = """function createPersonDetector() {
   return {get state() { return state; }, reason: null, async load() { state = 'ready'; return true; },
           async detect(bitmap) { bitmap.close(); return {people: window.seenPeople || [], ms: 5}; }, close() { state = 'idle'; window.detectorClosed = true; }};
 }"""
-ANSWER = {"counts": [31], "median": 31, "min": 31, "max": 31, "disagree": None}
+ANSWER = {"people": 31, "points": [[30 * n + 20, 400 + 10 * (n % 7)] for n in range(31)]}
 SCAN = "#smartscan"
 ALLOWED_LATIN = re.compile(r"SmartClass|Gemini|HTTPS|\bQR\b")
 
@@ -173,36 +173,22 @@ def begin(page):
 
 
 def photos(page):
-    return page.locator(f"{SCAN} .ss-taken i[style*=blob]").count()
+    """How many photos were taken: the one that waits for the review, or that is already there."""
+    return int(page.evaluate("SmartScan.state") in ("captured", "review"))
 
 
-def shoot(page, wanted=1):
-    """Wait for so many photos without pressing anything. The lecturer walks one step to the left and then to the right."""
-    for number in range(photos(page) + 1, wanted + 1):
-        if number in (2, 3):
-            page.evaluate("side => cam.walk(.05 * side, 3 * side)", -1 if number == 2 else 1)
-        try:
-            page.wait_for_function("n => SmartScan.state === 'review' || document.querySelectorAll('#smartscan .ss-taken i[style*=blob]').length >= n", arg=number, timeout=25_000)
-        except Error as error:
-            raise AssertionError(f"No photo {number}: {page.inner_text(SCAN)}") from error
+def shoot(page):
+    """Wait for the photo without pressing anything."""
+    in_state(page, "review", timeout=25_000)
 
 
-def review(page):
-    """The photos that were taken are enough: the other stops are skipped."""
-    while page.evaluate("SmartScan.state") != "review":
-        in_state(page, "scanning", "review")
-        page.evaluate("[...document.querySelectorAll('#smartscan button')].find(button => button.checkVisibility() && /Skip this step|דילוג/.test(button.textContent))?.click()")
-        page.wait_for_timeout(100)
-
-
-def scan_and_review(page, wanted=1):
+def scan_and_review(page):
     begin(page)
-    shoot(page, wanted)
-    review(page)
+    shoot(page)
 
 
 ZOOM = {"min": 1, "max": 4, "step": 0.1, "now": 1}
-SEND = "Everyone is in the first photo. Send"
+SEND = "Everyone is in the photo. Send"
 
 
 def everything_off(page):
@@ -211,42 +197,30 @@ def everything_off(page):
     assert page.locator(SCAN).count() == 0
     assert page.evaluate("document.querySelectorAll('[inert]').length") == 0
     assert not page.evaluate("document.documentElement.classList.contains('ss-open')")
-    assert page.evaluate("madeUrls.size - (typeof steps === 'undefined' ? roomPhotos : steps).chosen().length") == 0  # the page keeps its own
+    assert page.evaluate("madeUrls.size - Number(Boolean(classPhoto.file))") == 0  # the page keeps its own
 
 
 # ---- the whole way
 
 def test_lecturer_from_the_button_to_the_estimate(board, api, classroom):
-    """Four photos without one press, one look, and one press to send."""
+    """One photo without a press, one look, and one press to send."""
     page = board(detector=DETECTOR, zoom=ZOOM)
     page.evaluate("window.seenPeople = [{x: .3, y: .4, w: .06, h: .1, score: .9}]")
     before = api(page, "GET", f"/api/sessions/{classroom.id}/live-state")
     begin(page)
     asked = page.evaluate("cam.asked[0]")
     assert asked["audio"] is False and asked["video"]["facingMode"] == {"ideal": "environment"}
-    assert page.locator(f"{SCAN} .ss-actions button:visible").all_inner_texts() == ["Count by hand"]  # no button takes a photo
-    assert page.inner_text(f"{SCAN} .ss-step") == "Step 1 of 4: the whole class from the middle"
-    shoot(page, 1)
-    page.wait_for_selector(f"{SCAN} .ss-cue[data-direction=left] p:has-text('one step to the left')")
-    assert page.locator(f"{SCAN} .ss-map [data-now=done]").get_attribute("data-stop") == "middle"
-    shoot(page, 2)
-    page.wait_for_selector(f"{SCAN} .ss-cue[data-direction=right] p:has-text('two steps to the right')")
-    shoot(page, 3)
-    page.wait_for_function("cam.zoom.now === 2")  # the camera moves closer by itself
-    page.wait_for_selector(f"{SCAN} .ss-cue p:has-text('Point it at the last rows')")
-    in_state(page, "review")
+    shoot(page)
     assert page.evaluate("cam.tracks.every(track => track.readyState === 'ended')")
     assert page.gemini.sent == [] and page.gemini.others == []
-    assert page.locator(f"{SCAN} .ss-photos h4").all_inner_texts() == ["The whole class", "From the left", "From the right", "The back rows"]
+    assert page.locator(f"{SCAN} .ss-picture img").count() == 1
     key(page, SEND).click()
     in_state(page, "result")
     words = page.inner_text(f"{SCAN} .ss-page")
-    assert "One number, from 4 photos together. The numbers were not added." in words and "Checked in" in words and "Scan: " in words and "Count: " in words
+    assert "Checked in" in words and "Photo: " in words and "Count: " in words and "without a dot" in words
     assert page.inner_text(f"{SCAN} .ss-number strong") == "31"
     parts = page.gemini.parts()
-    assert [part[:2] for part in parts] == [("files", "image/jpeg")] * 4 + [("consent", None), ("views", None), ("round", None)]
-    assert b"middle,side,side,back" in page.gemini.sent[0].post_data_buffer
-    assert all(size > 20_000 for name, _, size in parts if name == "files")
+    assert [part[:2] for part in parts] == [("files", "image/jpeg"), ("consent", None), ("round", None)] and parts[0][2] > 20_000
     key(page, "Finish").click()
     page.wait_for_selector(SCAN, state="detached")
     assert page.evaluate("document.activeElement.id") == "manual-people-count" and page.input_value("#manual-people-count") == ""
@@ -256,15 +230,30 @@ def test_lecturer_from_the_button_to_the_estimate(board, api, classroom):
     everything_off(page)
 
 
+@pytest.mark.parametrize("hebrew", [False, True], ids=["en", "he"])
+def test_every_counted_person_has_a_dot_in_the_right_place(phone, hebrew):
+    """The dots are places in the picture, so Hebrew does not turn them to the other side."""
+    page = phone(hebrew=hebrew)
+    page.gemini.answers = [{"people": 2, "points": [[100, 250], [900, 750]]}]
+    scan_and_review(page)
+    page.locator(f"{SCAN} .ss-row .ss-main").first.click()
+    in_state(page, "result")
+    page.wait_for_function("document.querySelector('#smartscan .counted img').complete")
+    picture = page.locator(f"{SCAN} .counted img").bounding_box()
+    places = [dot.bounding_box() for dot in page.locator(f"{SCAN} .counted i").all()]
+    found = [((dot["x"] + dot["width"] / 2 - picture["x"]) / picture["width"], (dot["y"] + dot["height"] / 2 - picture["y"]) / picture["height"]) for dot in places]
+    assert found == [pytest.approx((.1, .25), abs=.01), pytest.approx((.9, .75), abs=.01)]
+
+
 def test_phone_link_from_the_button_to_the_estimate(phone):
     page = phone()
-    scan_and_review(page, 2)
+    scan_and_review(page)
     key(page, SEND).click()
     in_state(page, "result")
     words = page.inner_text(f"{SCAN} .ss-page")
-    assert "from 2 photos together" in words and "on the lecturer's screen" in words and "Checked in" not in words
+    assert "on the lecturer's screen" in words and "Checked in" not in words
     assert page.gemini.sent[0].headers["x-photo-token"]
-    assert [part[:2] for part in page.gemini.parts()] == [("files", "image/jpeg")] * 2 + [("consent", None), ("views", None)]
+    assert [part[:2] for part in page.gemini.parts()] == [("files", "image/jpeg"), ("consent", None)]
     key(page, "Finish").click()
     page.wait_for_selector(SCAN, state="detached")
     assert "Sent to the lecturer" in page.inner_text("#phone-message")
@@ -273,24 +262,40 @@ def test_phone_link_from_the_button_to_the_estimate(phone):
     in_state(page, "intro")
 
 
-def test_the_screen_shows_what_happens(phone):
-    """The frame, the bar and the map follow the scan, and the frame is never green while something is wrong."""
+def test_the_frame_is_red_with_a_reason_and_then_green(phone):
+    """Never green while something is wrong, and the words always say what."""
     page = phone(detector=DETECTOR)
     page.evaluate("person => { window.seenPeople = [person]; }", PERSON)
     begin(page)
-    page.wait_for_selector(f"{SCAN} .ss-frame[data-kind=fix]")
+    frame = page.locator(f"{SCAN} .ss-frame")
+    page.wait_for_selector(f"{SCAN} .ss-cue p:has-text('Not the whole class is in the picture')")
+    page.wait_for_function("getComputedStyle(document.querySelector('#smartscan .ss-frame')).borderTopColor === 'rgb(255, 90, 82)'")
+    assert frame.evaluate("node => getComputedStyle(node).borderTopWidth") == "3px"
     page.wait_for_timeout(2500)
     assert photos(page) == 0 and page.locator(f"{SCAN} .ss-frame[data-kind=good]").count() == 0
     page.evaluate("window.seenPeople = [{x: .4, y: .4, w: .08, h: .1, score: .9}]")
     page.wait_for_selector(f"{SCAN} .ss-frame[data-kind=good]")
-    page.wait_for_selector(f"{SCAN} .ss-cue p:has-text('taking the photo')")
+    page.wait_for_selector(f"{SCAN} .ss-cue p:has-text('The picture is good')")
     shoot(page)
-    page.wait_for_function("document.querySelector('#smartscan .ss-step').textContent.startsWith('Step 2 of 4')")
-    states = page.evaluate("Object.fromEntries([...document.querySelectorAll('#smartscan .ss-map [data-stop]')].map(({dataset}) => [dataset.stop, dataset.now]))")
-    assert states == {"back": "todo", "left": "now", "middle": "done", "right": "todo"}
-    key(page, "Skip this step").click()
-    page.wait_for_selector(f"{SCAN} .ss-map [data-stop=left][data-now=skipped]")
-    page.wait_for_selector(f"{SCAN} .ss-cue p:has-text('Take one step to the right')")
+
+
+def test_a_blurred_picture_is_said(phone):
+    page = phone()
+    page.evaluate("ScanMeasure.problem = () => 'blur'")
+    begin(page)
+    page.wait_for_selector(f"{SCAN} .ss-cue p:has-text('The picture is blurred')")
+    assert page.locator(f"{SCAN} .ss-frame[data-kind=fix]").count() == 1 and photos(page) == 0
+
+
+def test_the_lecturer_can_take_it_anyway(phone):
+    """A red frame is advice: the lecturer may know better."""
+    page = phone(detector=DETECTOR)
+    page.evaluate("person => { window.seenPeople = [person]; }", PERSON)
+    begin(page)
+    page.wait_for_selector(f"{SCAN} .ss-cue p:has-text('Not the whole class is in the picture')")
+    key(page, "Take the photo anyway").click()
+    in_state(page, "review", timeout=5000)
+    assert "cut off on the left" in page.inner_text(f"{SCAN} .ss-page")
 
 
 # ---- the camera
@@ -310,7 +315,7 @@ def test_no_camera_says_why_and_the_rest_works(board, mode, title):
         in_state(page, "scanning", "captured")
     key(page, "Count by hand").click()
     assert page.evaluate("document.activeElement.id") == "manual-people-count"
-    assert page.locator("#room-photos button:visible").count() == 6 and page.gemini.others == []
+    assert page.locator("#class-photo button:visible").count() == 1 and page.gemini.others == []
     everything_off(page)
 
 
@@ -323,7 +328,7 @@ def test_a_page_without_https_offers_files(phone):
     assert "HTTPS" in page.inner_text(f"{SCAN} .ss-page") and page.evaluate("cam.opened") == 0
     key(page, "Close").click()
     everything_off(page)
-    assert page.locator("#phone-photos button:visible").count() == 3
+    assert page.locator("#phone-photo button:visible").count() == 1
 
 
 def test_closed_while_the_browser_asks(board):
@@ -338,40 +343,15 @@ def test_closed_while_the_browser_asks(board):
     everything_off(page)
 
 
-def to_the_back(page):
-    begin(page)
-    shoot(page)
-    for step in (3, 4):
-        key(page, "Skip this step").click()
-        page.wait_for_selector(f"{SCAN} .ss-step:has-text('Step {step} of 4')")
-
-
-@pytest.mark.parametrize("zoom,closer", [(None, None), ({"min": 1, "max": 1, "step": 0, "now": 1}, None), ({"min": 1, "max": 1.2, "step": 0.1, "now": 1}, None),
-                                         ({"min": 1, "max": 1.6, "step": 0.5, "now": 1}, 1.5), ({"min": 0.5, "max": 8, "step": 0.1, "now": 1}, 1)])
-def test_the_camera_moves_closer_only_where_it_can(phone, zoom, closer):
-    page = phone(zoom=zoom)
-    to_the_back(page)
-    if closer:
-        page.wait_for_function("closer => cam.zoom.now === closer", arg=closer)
-        page.wait_for_selector(f"{SCAN} .ss-cue p:has-text('Point it at the last rows')")
-        in_state(page, "review")
-        assert page.locator(f"{SCAN} .ss-photos li").count() == 2
-    else:
-        page.wait_for_selector(f"{SCAN} .ss-cue p:has-text('Walk a few steps closer')")
-
-
 def test_the_scan_starts_at_the_widest_view(phone):
     page = phone(zoom={"min": 0.5, "max": 8, "step": 0.1, "now": 1})
     begin(page)
     assert page.evaluate("cam.zoom.now") == 0.5
 
 
-def test_a_failed_zoom_asks_to_walk_closer(phone):
-    page = phone(zoom=ZOOM, zoomFails=True)
-    to_the_back(page)
-    page.wait_for_selector(f"{SCAN} .ss-cue p:has-text('Walk a few steps closer')")
-    key(page, "Skip this step").click()
-    in_state(page, "review")
+def test_a_camera_that_refuses_the_widest_view_still_works(phone):
+    page = phone(zoom={"min": 0.5, "max": 8, "step": 0.1, "now": 1}, zoomFails=True)
+    scan_and_review(page)
 
 
 def test_the_preview_is_a_mirror_only_for_a_front_camera(board):
@@ -385,22 +365,33 @@ def test_the_preview_is_a_mirror_only_for_a_front_camera(board):
     assert page.evaluate("getComputedStyle(document.querySelector('#smartscan video')).objectFit") == "contain"
 
 
-def test_background_and_resume_keep_the_photos(phone):
-    page = phone()
-    begin(page)
-    shoot(page)
+def hide(page):
     page.evaluate("""Object.defineProperty(document, 'hidden', {configurable: true, get: () => true});
                      document.dispatchEvent(new Event('visibilitychange'))""")
+
+
+def test_background_and_resume(phone):
+    page = phone()
+    begin(page)
+    hide(page)
     in_state(page, "recovery")
     assert page.evaluate("cam.tracks[0].readyState") == "ended"
     page.evaluate("Object.defineProperty(document, 'hidden', {configurable: true, get: () => false}); document.dispatchEvent(new Event('visibilitychange'))")
     page.wait_for_timeout(600)
     assert page.evaluate("[SmartScan.state, cam.opened]") == ["recovery", 1]  # it never opens by itself
-    assert page.inner_text(f"{SCAN} h3") == "The scan is paused"
-    key(page, "Continue scanning").click()
-    in_state(page, "scanning", "captured")
-    page.wait_for_selector(f"{SCAN} .ss-step:has-text('Step 2 of 4')")
-    assert photos(page) == 1
+    assert page.inner_text(f"{SCAN} h3") == "The camera is paused"
+    key(page, "Open the camera again").click()
+    shoot(page)
+
+
+def test_a_photo_that_was_taken_is_not_lost_when_the_page_hides(phone):
+    page = phone()
+    begin(page)
+    in_state(page, "captured")
+    hide(page)
+    in_state(page, "review")
+    everything = page.locator(f"{SCAN} .ss-picture img")
+    assert everything.count() == 1 and page.evaluate("cam.tracks[0].readyState") == "ended"
 
 
 def test_the_camera_is_taken_away(phone):
@@ -414,16 +405,16 @@ def test_the_camera_is_taken_away(phone):
 
 
 def test_turning_the_phone_keeps_every_button_on_the_screen(phone):
-    page = phone()
+    page = phone(detector=DETECTOR)
+    page.evaluate("person => { window.seenPeople = [person]; }", PERSON)
     begin(page)
-    shoot(page)
     page.set_viewport_size({"width": 780, "height": 375})
     page.evaluate("Object.assign(cam, {w: 720, h: 1280})")
-    page.wait_for_selector(f"{SCAN} button:has-text('Skip this step'):visible")
+    page.wait_for_selector(f"{SCAN} button:has-text('Take the photo anyway'):visible")
     for button in page.locator(f"{SCAN} button:visible").all():
         box = button.bounding_box()
         assert box["x"] >= 0 and box["y"] >= 0 and box["x"] + box["width"] <= 780 and box["y"] + box["height"] <= 375.5 and box["height"] >= 44, button.inner_text()
-    assert photos(page) == 1 and sideways(page) <= 0
+    assert sideways(page) <= 0
 
 
 # ---- people at the edge, and a device without the detector
@@ -454,8 +445,7 @@ def test_no_room_to_step_back(phone):
     begin(page)
     page.wait_for_selector(f"{SCAN} .ss-cue p:has-text('Step back a little')")
     shoot(page)
-    review(page)
-    assert "cut off on the left" in page.inner_text(f"{SCAN} .ss-photos") and "cut off on the right" in page.inner_text(f"{SCAN} .ss-photos")
+    assert "cut off on the left" in page.inner_text(f"{SCAN} .ss-page") and "cut off on the right" in page.inner_text(f"{SCAN} .ss-page")
 
 
 def test_without_the_detector_the_scan_still_works(phone):
@@ -484,10 +474,10 @@ def test_offline_then_one_more_try(phone):
     (refusal(403, "PHOTO_LINK_INVALID", "This photo link is no longer valid. Scan the new link"), "no longer valid", False),
     (refusal(409, "ENDED", "This lecture has ended"), "This lecture has ended", False),
     (refusal(409, "APPROVED", "Attendance is already approved"), "already approved", False),
-    (refusal(409, "REPLACED", "Newer photos were sent, so this count was dropped"), "this count was dropped", False),
-    (refusal(409, "RESTARTED", "Check-in was reopened during the count. Take new photos after it closes"), "reopened during the count", False),
+    (refusal(409, "REPLACED", "A newer photo was sent, so this count was dropped"), "this count was dropped", False),
+    (refusal(409, "RESTARTED", "Check-in was reopened during the count. Take a new photo after it closes"), "reopened during the count", False),
     ((429, {"detail": "The test accounts used all their AI for today. Try again tomorrow"}), "used all their AI", True),
-    (refusal(503, "AI_FAILED", "Gemini could not count the photos. Try again, or count the people yourself"), "could not count", True),
+    (refusal(503, "AI_FAILED", "Gemini could not count the photo. Try again, or count the people yourself"), "could not count", True),
     (refusal(503, "AI_NOT_CONFIGURED", "Photo estimates need a Gemini key on the server. Count the people yourself instead"), "need a Gemini key", False),
 ])
 def test_what_the_server_refuses(phone, reply, title, again):
@@ -525,7 +515,6 @@ def test_no_answer_in_time(phone):
     key(page, "Start camera").click()
     in_state(page, "scanning", "captured")
     shoot(page)
-    review(page)
     key(page, SEND).click()
     in_state(page, "recovery")
     assert page.inner_text(f"{SCAN} h3") == "No answer yet" and key(page, "Send again").is_visible()
@@ -566,20 +555,16 @@ def test_an_answer_after_closing_changes_nothing(phone):
 
 # ---- choosing the photos
 
-def test_look_remove_and_scan_again(phone):
+def test_look_and_take_again(phone):
     page = phone()
-    scan_and_review(page, 3)
-    page.locator(f"{SCAN} .ss-picture").first.click()
+    scan_and_review(page)
+    page.locator(f"{SCAN} .ss-picture").click()
     assert page.locator(f"{SCAN} .ss-large img").is_visible()
     page.keyboard.press("Escape")  # only the large picture closes
     assert page.evaluate("SmartScan.state") == "review" and page.locator(f"{SCAN} .ss-large").count() == 0
-    assert key(page, "Remove").count() == 2  # the first photo is the base of the count
-    key(page, "Remove").first.click()
-    assert page.locator(f"{SCAN} .ss-photos h4").all_inner_texts() == ["The whole class", "From the right"]
-    key(page, "Scan again").click()
+    key(page, "Take again").click()
     in_state(page, "scanning", "captured")
-    page.wait_for_selector(f"{SCAN} .ss-step:has-text('Step 1 of 4')")
-    assert photos(page) == 0 and page.gemini.others == []
+    assert page.gemini.others == []
     page.locator(f"{SCAN} .ss-round").first.click()
     everything_off(page)
 
@@ -592,26 +577,24 @@ def test_a_blurred_photo_is_taken_again_and_then_marked(phone):
     assert photos(page) == 0
     shoot(page)
     assert page.evaluate("asked") == 4
-    review(page)
-    assert "may be a little blurred" in page.inner_text(f"{SCAN} .ss-photos")
+    assert "may be a little blurred" in page.inner_text(f"{SCAN} .ss-page")
 
 
-def test_a_failed_scan_leaves_the_ordinary_steps_empty(board, phone):
+def test_a_failed_scan_leaves_the_file_empty(board, phone):
     for page in (board(), phone()):
-        page.gemini.answers = [refusal(503, "AI_FAILED", "Gemini could not count the photos. Try again, or count the people yourself"), "offline", ANSWER]
-        lists, consent = ("#room-photos", "#photo-consent") if page.locator("#room-photos").count() else ("#phone-photos", "#phone-consent")
+        page.gemini.answers = [refusal(503, "AI_FAILED", "Gemini could not count the photo. Try again, or count the people yourself"), "offline", ANSWER]
+        box, consent = ("#class-photo", "#photo-consent") if page.locator("#class-photo").count() else ("#phone-photo", "#phone-consent")
         scan_and_review(page)
         key(page, SEND).click()
         for _ in range(2):
             in_state(page, "recovery")
             page.wait_for_timeout(300)
-            assert page.locator(f"{lists} .filled").count() == 0 and not page.is_checked(consent)
-            assert page.locator(f"{lists} strong").first.inner_text() == "Front"
+            assert page.locator(f"{box}.filled").count() == 0 and not page.is_checked(consent)
             key(page, "Send again").click()
             page.wait_for_timeout(700)
         in_state(page, "result")
         key(page, "Finish").click()
-        assert page.locator(f"{lists} .filled").count() == 0 and not page.is_checked(consent)  # nothing of the scan stays in the page
+        assert page.locator(f"{box}.filled").count() == 0 and not page.is_checked(consent)  # nothing of the scan stays in the page
 
 
 # ---- leaving
@@ -622,7 +605,6 @@ def test_every_way_out_of_the_lecturer_page_turns_the_camera_off(board, way):
     begin(page)
     if way == "review":
         shoot(page)
-        review(page)
         page.locator(f"{SCAN} .ss-round").first.click()
     else:
         {"escape": lambda: page.keyboard.press("Escape"), "x": lambda: page.locator(f"{SCAN} .ss-round").first.click(),
@@ -674,7 +656,6 @@ def test_the_keyboard_stays_in_the_window(board):
 def test_a_new_round_closes_an_old_scan(board, api, classroom):
     page = board()
     begin(page)
-    shoot(page)
     api(classroom.lecturer, "POST", f"/api/sessions/{classroom.id}/reset-attendance", {"round": 1})
     page.wait_for_selector(SCAN, state="detached")
     page.wait_for_selector("#app-toast:has-text('The attendance changed')")
@@ -708,7 +689,7 @@ def test_the_reason_stays_when_the_round_changed_during_the_count(board, api, cl
     page.wait_for_timeout(200)
     api(classroom.lecturer, "POST", f"/api/sessions/{classroom.id}/reset-attendance", {"round": 1})
     page.wait_for_function("lastAttendanceState.attendance_round === 2")
-    waiting[0].fulfill(status=409, json={"detail": {"code": "RESTARTED", "message": "Check-in was reopened during the count. Take new photos after it closes"}})
+    waiting[0].fulfill(status=409, json={"detail": {"code": "RESTARTED", "message": "Check-in was reopened during the count. Take a new photo after it closes"}})
     in_state(page, "recovery")
     page.wait_for_timeout(1500)
     assert "reopened during the count" in page.inner_text(f"{SCAN} .ss-page") and key(page, "Send again").count() == 0
@@ -717,13 +698,14 @@ def test_the_reason_stays_when_the_round_changed_during_the_count(board, api, cl
 def test_the_ordinary_photos_know_their_round(board, api, classroom):
     page = board()
     picture = {"name": "a.jpg", "mimeType": "image/jpeg", "buffer": b"x" * 100}
-    page.locator("#room-photos input").first.set_input_files(picture)
+    assert page.is_hidden("#photo-consent")  # nothing to agree to before there is a photo
+    page.locator("#class-photo input").set_input_files(picture)
     page.check("#photo-consent")
     page.click("#photo-estimate-button")
-    page.wait_for_function("!estimateRunning && document.querySelector('#room-photos b')")
+    page.wait_for_function("!estimateRunning && document.querySelector('#class-photo .counted i')")
     assert b'name="round"\r\n\r\n1\r\n' in page.gemini.sent[0].post_data_buffer
     api(classroom.lecturer, "POST", f"/api/sessions/{classroom.id}/reset-attendance", {"round": 1})
-    page.wait_for_function("roomPhotos.chosen().length === 0")
+    page.wait_for_function("!classPhoto.file")
     assert not page.is_checked("#photo-consent")
 
 
@@ -762,10 +744,10 @@ def test_switched_off(people, api, server, classroom):
     page.click("#qr-toggle-button")
     page.wait_for_selector("#lecturer-active-tools[data-stage=verify]")
     page.click("#photo-estimate summary")
-    assert page.is_hidden("#smartscan-open") and page.locator("#room-photos button:visible").count() == 6
+    assert page.is_hidden("#smartscan-open") and page.locator("#class-photo button:visible").count() == 2
     other = people(phone=True, path=api(page, "GET", f"/api/sessions/{classroom.id}/photo-link")["path"])
     other.wait_for_timeout(500)
-    assert other.is_hidden("#smartscan-open") and other.locator("#phone-photos button:visible").count() == 3
+    assert other.is_hidden("#smartscan-open") and other.locator("#phone-photo button:visible").count() == 1
 
 
 @pytest.mark.parametrize("server", [{}], indirect=True)
@@ -798,24 +780,15 @@ def test_hebrew_on_every_screen(phone):
     no_english(page, "intro")
     page.locator(f"{SCAN} .ss-row button").last.click()
     in_state(page, "scanning", "captured")
-    no_english(page, "middle")
+    no_english(page, "camera")
+    hide(page)
+    if page.evaluate("SmartScan.state") == "recovery":
+        no_english(page, "paused")
+        page.evaluate("Object.defineProperty(document, 'hidden', {configurable: true, get: () => false})")
+        page.locator(f"{SCAN} .ss-row .ss-main").click()
     shoot(page)
-    no_english(page, "captured")
-    for name in ("left", "right", "back"):
-        page.wait_for_selector(f"{SCAN} .ss-map [data-stop={name}][data-now=now]")
-        page.wait_for_timeout(700)
-        no_english(page, name)
-        if name != "back":
-            page.locator(f"{SCAN} .ss-actions button:visible").click()
-    left, right = (page.locator(f"{SCAN} .ss-map [data-stop={name}]").bounding_box()["x"] for name in ("left", "right"))
-    assert left < right  # left stays on the left
-    page.evaluate("Object.defineProperty(document, 'hidden', {configurable: true, get: () => true}); document.dispatchEvent(new Event('visibilitychange'))")
-    in_state(page, "recovery")
-    no_english(page, "paused")
-    page.evaluate("Object.defineProperty(document, 'hidden', {configurable: true, get: () => false})")
-    page.locator(f"{SCAN} .ss-row button", has_text="צפייה בתמונות").click()
     no_english(page, "review")
-    page.gemini.answers = [refusal(503, "AI_FAILED", "Gemini could not count the photos. Try again, or count the people yourself")]
+    page.gemini.answers = [refusal(503, "AI_FAILED", "Gemini could not count the photo. Try again, or count the people yourself")]
     page.locator(f"{SCAN} .ss-row .ss-main").first.click()
     in_state(page, "recovery")
     no_english(page, "refused")
@@ -831,7 +804,7 @@ def test_every_sentence_has_hebrew(phone):
     code = "\n".join(line.split("//")[0] if "http" not in line else line for line in source.split("*/", 1)[1].splitlines())
     lines = {re.sub(r"\\(.)", r"\1", double or single) for double, single in re.findall(r'"([^"\n]+)"|\'((?:[^\'\\\n]|\\.)+)\'', code)}
     sentences = sorted(line for line in lines if re.match(r"[A-Z][a-z]+( [a-z']+|[.…]|$)", line) and not re.search(r"Error$|^(Tab|Escape)$|^Smart scan could", line))
-    assert len(sentences) > 80
+    assert len(sentences) > 60
     missing = page.evaluate("""lines => { SC_I18N.toggle(); return lines.filter(line => !/[\\u0590-\\u05FF]/.test(SC_I18N.t(line))); }""", sentences)
     assert missing == []
 

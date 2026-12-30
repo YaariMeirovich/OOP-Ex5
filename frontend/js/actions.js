@@ -56,7 +56,7 @@
     submitJoinCourse,
     sureNo: () => answerSure(false),
     sureYes: () => answerSure(true),
-    takeRoomPhoto: (event, input) => { roomPhotos.set(photoStep, input.files[0]); input.value = ''; },
+    takeRoomPhoto: (event, input) => { classPhoto.set(input.files[0]); input.value = ''; },
   };
 
   function run(event, element, action) {

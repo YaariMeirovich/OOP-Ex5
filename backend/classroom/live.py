@@ -10,10 +10,11 @@ from starlette.concurrency import run_in_threadpool
 from backend.accounts import auth, limits, sandbox
 from backend.core import config, hub, invites, models
 from backend.classroom import discussion, media, unclear
+from backend.classroom import polls as poll_rules
 from backend.core.common import (is_lecturer, lecture_for_lecturer, lecture_for_member,
                                  one_at_a_time, require, write_lock)
 from backend.core.database import SessionLocal
-from backend.homework import uploads
+from backend.services import uploads
 
 router = APIRouter(tags=["live lecture"])
 RECHECK_SECONDS = 15
@@ -41,15 +42,15 @@ def snapshot(session_id: int) -> dict | None:
                                        db.query(models.StudentCourse).filter_by(course_id=lecture.course_id).count()),
             "forum_rev": discussion.forum_revision(db, session_id),
             "summary_rev": revision(lecture.ai_summary, lecture.transcript_summary)}
-        polls = [discussion.poll_view(poll) for poll in discussion.find_polls(db, session_id)]
-        voters = discussion.voters_now(db, session_id)
+        polls = [poll_rules.poll_view(poll) for poll in poll_rules.find_polls(db, session_id)]
+        voters = poll_rules.voters_now(db, session_id)
         lost = unclear.lost_now(db, lecture)
         checked_in = db.query(models.AttendanceRecord).filter_by(session_id=session_id).count()
     counters = {"online": hub.online(session_id), "checked_in_count": checked_in}
-    safe = [discussion.student_safe(poll) for poll in polls]
+    safe = [poll_rules.student_safe(poll) for poll in polls]
     groups = {}  # the polls somebody voted in -> what these students see: also the results of these polls
     for voted in set(voters.values()):
-        groups[voted] = {**shared, "polls": [discussion.student_safe(poll, voted=poll["poll_id"] in voted) for poll in polls]}
+        groups[voted] = {**shared, "polls": [poll_rules.student_safe(poll, voted=poll["poll_id"] in voted) for poll in polls]}
     return {**{email: groups[voted] for email, voted in voters.items()},
             "lecturer": {**shared, "polls": polls, **counters, **lost},
             "student": {**shared, "polls": safe},

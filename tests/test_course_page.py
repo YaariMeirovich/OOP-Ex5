@@ -6,8 +6,7 @@ import pytest
 
 from backend.core import models
 from backend.courses import page
-from backend.homework import uploads
-from backend.services import ai
+from backend.services import ai, uploads
 from conftest import COURSE
 
 HERE = f"/api/courses/{COURSE}/page"

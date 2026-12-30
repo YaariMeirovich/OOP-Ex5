@@ -9,7 +9,7 @@ from backend.core import models
 from backend.core.common import begin_write, course_members
 from backend.core.database import SessionLocal
 from backend.homework import email_updates
-from backend.homework.assignments import publish_grades
+from backend.homework.publishing import publish_grades
 from backend.homework.due import due_utc
 
 log = logging.getLogger("smartclass.deadlines")
@@ -52,6 +52,6 @@ def remind(db):
         for email in members:
             asked = email in mine and mine[email].open_revision
             if asked and asked["due_date"] and is_soon(asked["due_date"]):
-                email_updates.add(db, assignment, email, "due_soon", asked["due_date"])
+                email_updates.add(db, assignment, email, "revision_soon", asked["due_date"])
             elif soon and email not in mine:
                 email_updates.add(db, assignment, email, "due_soon", assignment.due_date)

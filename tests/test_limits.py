@@ -5,10 +5,9 @@ import time
 import zipfile
 
 from backend.homework import review
-import main
 from backend.app import PrivateLog
 import pytest
-from backend.homework import uploads
+from backend.services import uploads
 from conftest import COURSE, STUDENT
 
 

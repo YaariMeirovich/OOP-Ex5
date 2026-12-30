@@ -1,5 +1,6 @@
 """Excel files for the lecturer, in English or in Hebrew."""
 import io
+import re
 
 import openpyxl
 from openpyxl.cell.cell import ILLEGAL_CHARACTERS_RE
@@ -18,7 +19,7 @@ def zone_name(offset: int) -> str:
 
 def safe_cell(text: str) -> str:
     """Excel runs text that starts with one of these characters as a formula. A leading ' keeps it text."""
-    text = ILLEGAL_CHARACTERS_RE.sub("", text)
+    text = re.sub("[\ufffe\uffff]", "", ILLEGAL_CHARACTERS_RE.sub("", text))
     return UserText("'" + text if text.startswith(("=", "+", "-", "@", "\t", "\r", "\n")) else text)
 
 

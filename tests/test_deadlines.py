@@ -6,8 +6,7 @@ import pytest
 
 from conftest import COURSE, LECTURER, STUDENT, STUDENT2
 from backend.core import models
-from backend.core.database import SessionLocal
-from backend.homework import deadlines, email_updates
+from backend.homework import deadlines
 from backend.homework.due import due_utc
 from backend.services import mail
 
@@ -197,7 +196,7 @@ def test_a_revision_has_a_reminder_of_its_own(lecturer, student, sent, db):
     submit(student, assignment)
     grade(lecturer, assignment, revision={"items": ["Add tests"], "due_date": at(hours=10)})
     deadlines.look()
-    assert ["תיקון" in subject for subject in to(sent, STUDENT)] == [True, False] and "תזכורת" in to(sent, STUDENT)[1]
+    assert ["נדרש תיקון" in subject for subject in to(sent, STUDENT)] == [True, False] and "תזכורת" in to(sent, STUDENT)[1]
 
 
 def test_no_email_after_turning_it_off_leaving_or_to_a_test_address(lecturer, student, student2, sent, db):

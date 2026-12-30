@@ -32,6 +32,8 @@ WORDS = {
     "new_assignment": ("מטלה חדשה: {title}", "פורסמה מטלה חדשה: {title}.", "New assignment: {title}."),
     "due_soon": ("תזכורת: מועד ההגשה של {title} מתקרב", "מועד ההגשה של {title} מתקרב, ועדיין לא הגשתם.",
                  "Reminder: {title} is due soon and you have not submitted it yet."),
+    "revision_soon": ("תזכורת: מועד הגשת התיקון של {title} מתקרב", "מועד הגשת התיקון של {title} מתקרב.",
+                      "Reminder: your revision of {title} is due soon."),
     "grade": ("פורסם ציון: {title}", "פורסם הציון שלכם ב{title}. הציון והמשוב מחכים לכם באתר.",
               "Your grade for {title} is out. The grade and the feedback are on the site."),
     "revision": ("פורסם ציון, ונדרש תיקון: {title}", "פורסם הציון שלכם ב{title}, והמרצה ביקש תיקון. הפרטים מחכים לכם באתר.",
@@ -40,8 +42,14 @@ WORDS = {
 
 
 def add(db: Session, assignment: models.Assignment, email: str, kind: str, about: str = "", state: str = "waiting"):
-    """In the open transaction of the caller, who holds the write lock. The same news is never added twice."""
-    if not db.query(models.EmailUpdate.id).filter_by(assignment_id=assignment.id, email=email, kind=kind, about=about).first():
+    """In the open transaction of the caller, who holds the write lock. The same news is never added twice.
+
+    A grade that was withdrawn before its email went out and is approved again gets its email after all."""
+    old = db.query(models.EmailUpdate).filter_by(assignment_id=assignment.id, email=email, kind=kind, about=about).first()
+    if old:
+        if old.state == "skipped" and kind in ("grade", "revision"):
+            old.state, old.tries, old.created_at = "waiting", 0, models.utcnow()
+    else:
         db.add(models.EmailUpdate(assignment_id=assignment.id, email=email, kind=kind, about=about, state=state))
         db.flush()
 
@@ -72,7 +80,7 @@ def due_now(update: models.EmailUpdate, submission: models.Submission | None) ->
         kind = "revision" if asked else "grade"
         return ((asked or {}).get("due_date") or "") if submission and submission.published and update.kind == kind else None
     due = (asked or {}).get("due_date") if submission else update.assignment.due_date
-    if not due or update.kind == "new_assignment" and submission or update.kind == "due_soon" and due != update.about:
+    if not due or update.kind == "new_assignment" and submission or update.kind in ("due_soon", "revision_soon") and due != update.about:
         return None
     return due if due_utc(due) > models.utcnow() else None
 

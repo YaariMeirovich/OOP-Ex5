@@ -46,9 +46,11 @@ def remove(session_id: int):
     shutil.rmtree(folder(session_id), ignore_errors=True)
 
 
-def move_to_lecture(draft_id: int, session_id: int):
-    """The slides that were prepared become the slides of the lecture."""
-    folder(DraftSlides(draft_id)).rename(folder(session_id))
+def copy_to_lecture(draft_id: int, session_id: int):
+    """The slides that were prepared become the slides of the lecture. A copy: if the server stops before the database is
+    saved, the prepared lecture is still whole."""
+    remove(session_id)
+    shutil.copytree(folder(DraftSlides(draft_id)), folder(session_id))
 
 
 def key_sentences(text: str, count=3, limit=350) -> str:

@@ -202,3 +202,12 @@ with database.SessionLocal() as db:
     env = {**os.environ, "DEMO": "1", "SMARTCLASS_DATA_DIR": str(tmp_path)}
     done = subprocess.run([sys.executable, "-c", script], cwd=ROOT, env=env, capture_output=True, text=True)
     assert done.stdout.strip() == "[(2,)] [(2,)]", done.stderr
+
+
+def test_every_page_limits_scripts_camera_and_microphone(app, monkeypatch):
+    headers = app.get("/").headers
+    assert "script-src 'self'" in headers["Content-Security-Policy"]
+    assert headers["Permissions-Policy"] == "camera=(self), microphone=(), geolocation=()"
+    assert "Strict-Transport-Security" not in headers  # a server on somebody's computer has no HTTPS
+    monkeypatch.setenv("RAILWAY_PROJECT_ID", "test")
+    assert "max-age" in app.get("/").headers["Strict-Transport-Security"]

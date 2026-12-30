@@ -1,4 +1,9 @@
-"""Assignments and submissions."""
+"""Assignments and submissions.
+
+What may happen to a submission is written here once: a new version arrives (put_version), and the lecturer approves its
+grade, saves a draft of it or asks for a revision. The routes in backend/homework check who asks and call these methods."""
+from datetime import datetime
+
 from sqlalchemy import JSON, Boolean, Column, DateTime, ForeignKey, Integer, String, Text, UniqueConstraint
 from sqlalchemy.orm import relationship
 
@@ -29,6 +34,7 @@ class Assignment(Base):
 class Submission(Base):
     __tablename__ = "submissions"
     __table_args__ = (UniqueConstraint("assignment_id", "student_email"), {"sqlite_autoincrement": True})
+    MAX_HISTORY = 10  # approved versions that are remembered
     id = Column(Integer, primary_key=True)
     assignment_id = Column(Integer, ForeignKey("assignments.id"), nullable=False)
     student_email = Column(String(254), nullable=False)
@@ -61,6 +67,69 @@ class Submission(Base):
         """The request the student should act on now: only while the published version is still the latest one."""
         return self.revision if self.published else None
 
+    @property
+    def answered_revision(self) -> dict | None:
+        """The request that the next version answers. It stays open while a version that answers it waits for a grade."""
+        if self.published:
+            return self.revision
+        return self.history[-1]["revision"] if self.history else None
+
+    @property
+    def due(self) -> str:
+        """When this version was due: the date of the revision it answers, or of the assignment."""
+        asked = self.history[-1]["revision"] if self.history else None
+        return (asked or {}).get("due_date") or self.assignment.due_date
+
+    @property
+    def grade_that_counts(self) -> str | None:
+        """While a new version waits, the last approved grade still counts."""
+        if self.final_grade_approved:
+            return self.llm_grade
+        return self.history[-1]["grade"] if self.history else None
+
+    def put_version(self, filename: str, stored_path: str, text: str, note: str | None, answer: dict | None = None) -> str | None:
+        """The student handed in. A published version moves to the history with the answer to its revision request, and any
+        other one is replaced. Returns a file that nobody needs any more.
+
+        The new version starts clean: no review, no grade, no approval."""
+        unused = self.stored_path
+        if self.published:
+            unused = self.archive(answer)
+        elif self.history:  # still answering the same request
+            self.history = self.history[:-1] + [{**self.history[-1], "revision": answer}]
+        self.held = None
+        self.filename, self.stored_path, self.extracted_text, self.extraction_note = filename, stored_path, text, note
+        self.submitted_at = utcnow()
+        self.llm_review = self.llm_grade = self.feedback = self.revision = None
+        self.final_grade_approved = False
+        return unused
+
+    def archive(self, answer: dict | None) -> str | None:
+        """Only the newest entry of the history keeps its text and file, because only that one is compared with the new version."""
+        older, unused = [dict(version) for version in self.history], None
+        if older:
+            unused = older[-1]["stored_path"]
+            older[-1].update(stored_path=None, text="")
+        self.history = (older + [{
+            "grade": self.llm_grade, "review": self.llm_review, "feedback": self.feedback, "text": self.extracted_text,
+            "filename": self.filename, "stored_path": self.stored_path,
+            "submitted_at": self.submitted_at.isoformat() + "Z", "revision": answer}])[-self.MAX_HISTORY:]
+        return unused
+
+    def approve(self, grade: int, due: datetime):
+        """Until the due date the student does not see the grade (HeldGrade). A grade that is already out never goes back."""
+        waits = not self.published and utcnow() <= due
+        self.llm_grade, self.final_grade_approved = str(grade), True
+        self.held = (self.held or HeldGrade()) if waits else None
+
+    def save_draft(self, grade: int):
+        """The lecturer keeps a grade without approving it, or takes an approval back."""
+        self.llm_grade, self.final_grade_approved = str(grade), False
+        self.held = self.revision = None
+
+    def ask_for_revision(self, items: list[str], due_date: str | None):
+        self.revision = {"items": [{"text": text, "done": False} for text in items], "due_date": due_date, "note": ""}
+
 
 class HeldGrade(Base):
     """An approved grade that the student does not see yet. The row is deleted when the due date passes, and the grade is out.
@@ -82,7 +151,7 @@ class EmailUpdate(Base):
     id = Column(Integer, primary_key=True)
     assignment_id = Column(Integer, ForeignKey("assignments.id"), nullable=False)
     email = Column(String(254), nullable=False)
-    kind = Column(String(20), nullable=False)     # new_assignment, due_soon, grade or revision
+    kind = Column(String(20), nullable=False)     # new_assignment, due_soon, revision_soon, grade or revision
     about = Column(String(40), nullable=False, default="")  # which date or version, so a later one is news again
     state = Column(String(10), nullable=False, default="waiting", index=True)  # waiting, sent, skipped or failed
     tries = Column(Integer, nullable=False, default=0)

@@ -16,9 +16,8 @@ from backend.accounts import auth, sandbox
 from backend.core import models
 from backend.core.common import (course_members, iso, lecturer_course, limited_text, member_course, notify, one_at_a_time, refuse, require,
                                  write_lock)
-from backend.homework import uploads
 from backend.homework.review import pdf_part
-from backend.services import ai
+from backend.services import ai, uploads
 
 router = APIRouter(prefix="/api", tags=["course page"])
 log = logging.getLogger("smartclass.page")
@@ -64,7 +63,7 @@ def split_item(line: str) -> dict:
     name, mark, detail = re.sub(BULLET, "", line).strip().partition(": ")
     if not mark:
         name, mark, detail = name.partition(" - ")
-    return {"name": name.strip()[:1500], "detail": detail.strip()[:1500]} if mark and len(name) <= 80 else {
+    return {"name": name.strip()[:1500], "detail": detail.strip()[:1500]} if mark and 0 < len(name.strip()) <= 80 else {
         "name": re.sub(BULLET, "", line).strip()[:1500], "detail": ""}
 
 
@@ -88,6 +87,8 @@ def by_rules(text: str) -> list[dict]:
         else:
             if not sections:
                 sections.append({"title": "About the course", "items": []})
+            if len(sections[-1]["items"]) == MAX_ITEMS and len(sections) < MAX_SECTIONS:  # a long list goes on in another section
+                sections.append({"title": sections[-1]["title"], "items": []})
             if len(sections[-1]["items"]) < MAX_ITEMS:
                 sections[-1]["items"].append(split_item(line))
         blank = False

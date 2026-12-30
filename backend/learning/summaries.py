@@ -19,7 +19,7 @@ from backend.services import ai
 from backend.core.common import (course_members, is_lecturer, lecture_for_lecturer, lecture_for_member,
                                  notify, refuse, require, write_lock)
 from backend.core.database import SessionLocal
-from backend.homework.uploads import MAX_BODY, form_files, form_text, read_form
+from backend.services.uploads import MAX_BODY, form_files, form_text, read_form
 
 router = APIRouter(tags=["summaries"])
 log = logging.getLogger("smartclass.summaries")

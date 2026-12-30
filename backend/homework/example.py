@@ -5,8 +5,7 @@ from datetime import timedelta
 
 from backend.core import models
 from backend.core.example_texts import EN
-from backend.homework import uploads
-from backend.homework.assignments import archive
+from backend.services import uploads
 
 
 def add(session_factory, course_id: str, students: list[str], words=EN):
@@ -22,7 +21,7 @@ def add(session_factory, course_id: str, students: list[str], words=EN):
             submit(db, homework, email, text, now - timedelta(days=4 - number))
             for number, (email, text) in enumerate(zip(students, (first, linked, first))))
         approve(corrected, "75", words.feedback_first)
-        archive(corrected, {"items": [{"text": point, "done": True, "note": ""} for point in words.checklist], "due_date": None})
+        corrected.archive({"items": [{"text": point, "done": True, "note": ""} for point in words.checklist], "due_date": None})
         corrected.stored_path = uploads.store_text(better, "submission", ".py")
         corrected.extracted_text, corrected.submitted_at = better, now - timedelta(days=2)
         approve(corrected, "95", words.feedback_better)

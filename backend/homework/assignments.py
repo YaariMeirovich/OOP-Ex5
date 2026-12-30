@@ -3,35 +3,30 @@ lists and the lecturer's overview are in overview.py.
 
 The AI only advises. A student sees neither the review nor the grade before the lecturer approves,
 and grading by hand always works without AI. A grade that is approved before the due date waits (HeldGrade) and comes
-out by itself when the date passes, for the whole class together: publish_grades here, called by deadlines.py.
+out by itself when the date passes, for the whole class together (publishing.py). What may happen to a submission is in its class, core/models/homework.py.
 """
 import json
-import re
-import zlib
 from contextlib import asynccontextmanager
-from difflib import SequenceMatcher
 from pathlib import Path
-from typing import Annotated
 
 from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import FileResponse
-from pydantic import BaseModel, Field, StringConstraints, field_validator
 from sqlalchemy.orm import Session
 from starlette.concurrency import run_in_threadpool
 
 from backend.accounts import auth, sandbox
 from backend.core import models
-from backend.homework import email_updates, review, uploads
+from backend.homework import email_updates, review
 from backend.homework.due import due_moment, due_utc
-from backend.services import ai
-from backend.core.common import (begin_write, course_members, find_course, iso, lecturer_course, member_course,
+from backend.homework.publishing import publish_grades
+from backend.homework.views import lecturer_view, student_view
+from backend.services import ai, uploads
+from backend.core.common import (begin_write, course_members, find_course, lecturer_course, member_course,
                                  notify, one_at_a_time, require)
 
 router = APIRouter(prefix="/api", tags=["homework"])
 
 MAX_FILES = 10
-MAX_HISTORY = 10  # approved versions remembered per submission
-DIFF_INPUT, DIFF_OUTPUT, DIFF_CONTEXT, DIFF_WIDTH = 1500, 400, 2, 300  # lines read, lines shown, around, characters
 
 
 # ---- Access ----
@@ -63,69 +58,6 @@ def submission_for_lecturer(db: Session, submission_id: int, user: models.User) 
     return submission
 
 
-# ---- JSON views ----
-def version_of(submission: models.Submission) -> str:
-    """Changes with a new upload, AI result, grade, feedback or revision request: nobody overwrites the unseen."""
-    seen = repr((submission.llm_review, submission.llm_grade, submission.final_grade_approved, submission.revision,
-                 submission.feedback))
-    return f"{iso(submission.submitted_at)}|{submission.ai_status}|{zlib.crc32(seen.encode())}"
-
-
-def without_score(review: str | None) -> str | None:
-    """A student's copy of the review: the final grade is the lecturer's, which may differ from the AI's."""
-    if not review:
-        return None
-    data = json.loads(review)
-    data.pop("score", None)
-    return json.dumps(data, ensure_ascii=False)
-
-
-def previous_view(submission: models.Submission, student: bool) -> dict | None:
-    """The last approved version before this one, with the revision request and the student's answer to it."""
-    if not submission.history:
-        return None
-    last = submission.history[-1]
-    return {"grade": last["grade"], "review": without_score(last["review"]) if student else last["review"],
-            "feedback": last.get("feedback"),
-            "file_url": last["filename"], "submitted_at": last["submitted_at"], "revision": last["revision"]}
-
-
-def due_date(submission: models.Submission) -> str:
-    """When this version was due, as due_moment reads it: the date of the revision it answers, or of the assignment."""
-    asked = submission.history[-1]["revision"] if submission.history else None
-    return (asked or {}).get("due_date") or submission.assignment.due_date
-
-
-def lecturer_view(submission: models.Submission, name: str | None) -> dict:
-    return {"id": submission.id, "student_email": submission.student_email,
-            "student_name": name or submission.student_email, "file_url": submission.filename,
-            "llm_grade": submission.llm_grade, "llm_review": submission.llm_review, "feedback": submission.feedback,
-            "final_grade_approved": submission.final_grade_approved, "held": submission.held is not None,
-            "ai_status": submission.ai_status,
-            "ai_error": submission.ai_error, "extraction_note": submission.extraction_note,
-            "submitted_at": iso(submission.submitted_at), "due_date": due_date(submission),
-            "version": version_of(submission),
-            "revision": submission.revision if submission.final_grade_approved else None,
-            "previous": previous_view(submission, student=False)}
-
-
-def student_view(submission: models.Submission) -> dict:
-    """Before the grade is published the student learns only that the work arrived, or that the file is unreadable."""
-    approved = submission.published
-    unreadable = submission.ai_status == "pending_content"
-    review = without_score(submission.llm_review) if approved else None
-    return {"submitted": True, "id": submission.id, "file_url": submission.filename,
-            "can_view": can_view(submission.stored_path),
-            "llm_grade": submission.llm_grade if approved else None,
-            "llm_review": review, "feedback": submission.feedback if approved else None,
-            "final_grade_approved": approved,
-            "ai_status": "pending_content" if unreadable else "reviewed" if review else "pending",
-            "ai_error": submission.ai_error if unreadable else None,
-            "submitted_at": iso(submission.submitted_at), "due_date": due_date(submission),
-            "revision": submission.open_revision,
-            "previous": previous_view(submission, student=True)}  # its grade counts until the new one is approved
-
-
 # ---- Assignments ----
 def assignment_fields(form) -> dict:
     title = uploads.form_text(form, "title", 200, "The title")
@@ -134,7 +66,7 @@ def assignment_fields(form) -> dict:
     try:
         due_moment(due_date)
     except ValueError:
-        raise HTTPException(400, "Enter a real due date and hour")
+        raise HTTPException(400, "Enter a real due date and hour") from None
     return {"title": title, "due_date": due_date,
             "description": uploads.form_text(form, "description", 20000, "The instructions"),
             "rubric": uploads.form_text(form, "rubric", 5000, "The rubric")}
@@ -165,6 +97,10 @@ def save_assignment(form, db: Session, user: models.User, course_id: str | None 
              assignment.reference_note) = new or (None, None, "", None)
         require(assignment.description or assignment.reference_text, 400,
                 "Provide readable assignment instructions or enter them as text")
+        for submission in assignment.submissions:
+            asked = submission.held and submission.revision and submission.revision["due_date"]
+            require(not asked or due_utc(asked) > due_utc(assignment.due_date), 400,
+                    "A revision that waits with a grade is due before this date. Change its date first")
         db.flush()
         notify(db, course_members(db, assignment.course_id), assignment.course_id,
                "new_assignment" if created else "assignment_updated",
@@ -218,7 +154,7 @@ def get_assignment(assignment_id: int, user: auth.CurrentUser, db: auth.Db):
     return {"id": a.id, "course_id": a.course_id, "title": a.title, "description": a.description,
             "due_date": a.due_date, "rubric": a.rubric, "reference_name": a.reference_name,
             "reference_text_available": bool(a.reference_text),
-            "reference_can_view": can_view(a.reference_path),
+            "reference_can_view": uploads.can_view(a.reference_path),
             # Technical extraction problems are only the lecturer's business.
             "extraction_note": a.reference_note if lecturer else None}
 
@@ -260,11 +196,6 @@ def delete_assignment(assignment_id: int, user: auth.CurrentUser, db: auth.Db):
     for name in names:
         uploads.remove(name)
     return {"message": "Assignment deleted", "deleted_submissions": count}
-
-
-def can_view(stored: str | None) -> bool:
-    """A browser shows such a file by itself, so nobody has to download it first."""
-    return Path(stored or "").suffix.lower() in uploads.VIEW_TYPES
 
 
 def download(stored: str | None, name: str, view: bool = False) -> FileResponse:
@@ -311,22 +242,6 @@ def revision_answer(form, revision: dict | None) -> dict | None:
                       for index, item in enumerate(revision["items"])]}
 
 
-def archive(submission: models.Submission, answer: dict | None) -> str | None:
-    """Move the approved version to the history. Returns a file that is no longer needed.
-
-    Only the newest entry keeps its text and file, because only that one is compared with the new version."""
-    older, unused = [dict(version) for version in submission.history], None
-    if older:
-        unused = older[-1]["stored_path"]
-        older[-1].update(stored_path=None, text="")
-    submission.history = (older + [{
-        "grade": submission.llm_grade, "review": submission.llm_review, "feedback": submission.feedback,
-        "text": submission.extracted_text,
-        "filename": submission.filename, "stored_path": submission.stored_path,
-        "submitted_at": iso(submission.submitted_at), "revision": answer}])[-MAX_HISTORY:]
-    return unused
-
-
 def tell_when_everyone_submitted(db: Session, assignment: models.Assignment):
     """The only news about submissions that the lecturer gets. Who submitted so far is always on the page of the assignment."""
     submitted = {email for email, in db.query(models.Submission.student_email).filter_by(assignment_id=assignment.id)}
@@ -343,30 +258,16 @@ def save_submission(form, db: Session, assignment_id: int, user: models.User) ->
     try:
         begin_write(db)
         assignment = assignment_for_student(db, assignment_id, user)
+        publish_grades(db, assignment)  # the date may have passed a moment ago: a grade that waited is kept in the history
         submission = db.query(models.Submission).filter_by(
             assignment_id=assignment_id, student_email=user.email).first()
         first = submission is None
-        check_seen_request(form, submission and (
-            submission.revision if submission.published else
-            submission.history[-1]["revision"] if submission.history else None))
-        if submission and submission.published:
-            old_path = archive(submission, revision_answer(form, submission.revision))
-        elif submission:
-            old_path = submission.stored_path  # the student never got a grade for it, so nobody needs it any more
-            submission.held = None
-            if submission.history:  # still answering the same request
-                last = submission.history[-1]
-                submission.history = submission.history[:-1] + [
-                    {**last, "revision": revision_answer(form, last["revision"])}]
-        else:
+        asked = submission and submission.answered_revision
+        check_seen_request(form, asked)
+        if first:
             submission = models.Submission(assignment_id=assignment_id, student_email=user.email)
             db.add(submission)
-        # A new version always starts clean: no review, no grade, no approval.
-        submission.filename, submission.stored_path = name, stored
-        submission.extracted_text, submission.extraction_note = text, note
-        submission.submitted_at = models.utcnow()
-        submission.llm_review = submission.llm_grade = submission.feedback = submission.revision = None
-        submission.final_grade_approved = False
+        old_path = submission.put_version(name, stored, text, note, revision_answer(form, asked))
         submission.ai_status, submission.ai_error = review.first_status(submission)
         db.flush()
         if first:
@@ -433,136 +334,3 @@ def download_previous(submission_id: int, user: auth.CurrentUser, db: auth.Db):
     ending = Path(last["stored_path"] or "").suffix
     name = last["filename"] if last["filename"].lower().endswith(ending) else f"previous-version{ending}"
     return download(last["stored_path"], name)
-
-
-def text_diff(old: str, new: str) -> dict | None:
-    """Changed lines with a little context: [sign, line], where sign is "+", "-", " " or "gap"."""
-    if not old.strip() or not new.strip():
-        return None
-    a, b = ([line.rstrip() for line in text.splitlines()] for text in (old, new))
-    truncated = max(len(a), len(b)) > DIFF_INPUT or max(len(old), len(new)) >= uploads.MAX_TEXT
-    a, b, lines = a[:DIFF_INPUT], b[:DIFF_INPUT], []
-    for group in SequenceMatcher(None, a, b).get_grouped_opcodes(DIFF_CONTEXT):
-        if lines:
-            lines.append(["gap", ""])
-        for kind, a1, a2, b1, b2 in group:
-            if kind == "equal":
-                lines += [[" ", line] for line in a[a1:a2]]
-            else:
-                lines += [["-", line] for line in a[a1:a2]] + [["+", line] for line in b[b1:b2]]
-    truncated |= len(lines) > DIFF_OUTPUT or any(len(line) > DIFF_WIDTH for _, line in lines)
-    return {"lines": [[sign, line[:DIFF_WIDTH]] for sign, line in lines[:DIFF_OUTPUT]], "truncated": truncated}
-
-
-@router.get("/submissions/{submission_id}/compare")
-def compare_versions(submission_id: int, user: auth.CurrentUser, db: auth.Db):
-    """Lecturer only: the last approved version next to the current one. diff is null without text on both sides."""
-    submission = submission_for_lecturer(db, submission_id, user)
-    require(submission.history, 404, "There is no earlier version")
-    return {"old": previous_view(submission, student=False),
-            "new": {"grade": submission.llm_grade, "review": submission.llm_review, "file_url": submission.filename,
-                    "submitted_at": iso(submission.submitted_at), "approved": submission.final_grade_approved},
-            "diff": text_diff(submission.history[-1]["text"], submission.extracted_text)}
-
-
-ItemText = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=300)]
-
-
-class Revision(BaseModel):
-    items: list[ItemText] = Field(min_length=1, max_length=5)
-    due_date: str | None = None
-
-    @field_validator("due_date")
-    @classmethod
-    def real_date(cls, value):
-        if value is not None:
-            due_moment(value)
-        return value
-
-
-class Grade(BaseModel):
-    grade: int = Field(ge=0, le=100)
-    approved: bool
-    version: str = Field(max_length=100)  # from the submission the lecturer is looking at
-    revision: Revision | None = None      # left out: an open request stays; null: it is withdrawn
-    # The lecturer's own words to this student. Left out: they stay as they are; empty: removed.
-    feedback: Annotated[str, StringConstraints(strip_whitespace=True, max_length=3000)] | None = None
-
-
-def tell_grade(db: Session, submission: models.Submission):
-    assignment, asked = submission.assignment, bool(submission.revision)
-    if submission.student_email not in course_members(db, assignment.course_id):
-        return
-    notify(db, [submission.student_email], assignment.course_id, "revision_requested" if asked else "grade_approved",
-           "Grade approved, revision requested" if asked else "Assignment grade approved",
-           f"Your grade for {assignment.title} is available", "assignment", assignment.id)
-    email_updates.add(db, assignment, submission.student_email, "revision" if asked else "grade", iso(submission.submitted_at))
-
-
-def publish_grades(db: Session, assignment: models.Assignment) -> bool:
-    """After the due date the approved grades that waited for it come out together. Grades nobody approved stay hidden."""
-    waiting = [submission for submission in assignment.submissions if submission.held]
-    if not waiting or models.utcnow() <= due_utc(assignment.due_date):
-        return False
-    for submission in waiting:
-        submission.held = None
-        tell_grade(db, submission)
-    return True
-
-
-@router.post("/submissions/{submission_id}/grade")
-def set_grade(submission_id: int, body: Grade, user: auth.CurrentUser, db: auth.Db):
-    require(body.approved or not body.revision, 400, "Approve the grade to ask for a revision")
-    begin_write(db)
-    submission = submission_for_lecturer(db, submission_id, user)
-    if body.version != version_of(submission):
-        raise HTTPException(409, {"code": "CHANGED", "message": "This submission changed: a new version, AI "
-                                  "review or grade. Check it before you save"})
-    assignment, was_published = submission.assignment, submission.published
-    submission.llm_grade, submission.final_grade_approved = str(body.grade), body.approved
-    if "feedback" in body.model_fields_set:
-        submission.feedback = body.feedback or None
-    if "revision" in body.model_fields_set or not body.approved:
-        submission.revision = body.revision and {
-            "items": [{"text": text, "done": False} for text in body.revision.items],
-            "due_date": body.revision.due_date, "note": ""}
-    if not body.approved:
-        submission.held = None
-    elif not was_published and models.utcnow() <= due_utc(assignment.due_date):
-        submission.held = submission.held or models.HeldGrade()
-    else:
-        submission.held = None
-        tell_grade(db, submission)
-    held = submission.held is not None
-    db.commit()
-    return {"message": "Grade updated", "approved": body.approved, "held": held}
-
-
-@router.post("/submissions/{submission_id}/rerun-review")
-def rerun_review(submission_id: int, user: auth.CurrentUser, db: auth.Db):
-    """For example after the Gemini key was added on the server, or after the requirements changed."""
-    submission = submission_for_lecturer(db, submission_id, user)
-    require(not submission.final_grade_approved, 409, "This grade is already approved, so its review stays as it is")
-    require(sandbox.may_ask_ai(submission.student_email), 429, sandbox.NO_AI_LEFT)
-    version = submission.stored_path
-    db.close()  # Gemini may take a minute
-    if review.review_once(submission_id, version, more_tries=True) == "retry":
-        ai.background(review.review_in_background, submission_id, version, review.RETRY_DELAYS)
-    submission = db.get(models.Submission, submission_id)
-    require(submission, 404, "Submission not found")
-    return {"ai_status": submission.ai_status, "ai_error": submission.ai_error, "llm_grade": submission.llm_grade}
-
-
-@router.get("/assignments/{assignment_id}/feedback")
-def class_feedback(assignment_id: int, user: auth.CurrentUser, db: auth.Db):
-    """Approved AI feedback without names or grades. The lecturer also sees what is not shared yet.
-
-    What the lecturer wrote to one student (feedback) is private and never appears here."""
-    assignment = assignment_for_member(db, assignment_id, user)
-    lecturer = find_course(db, assignment.course_id).lecturer_email == user.email
-    submissions = sorted(assignment.submissions, key=lambda s: s.id)
-    names = review.names_by_email(db, submissions).values()
-    return [{"label": f"Submission {number}", "review": review.redact(json.loads(s.llm_review)["review"], names),
-             "approved": s.published}
-            for number, s in enumerate(submissions, 1)
-            if s.llm_review and (lecturer or s.published)]

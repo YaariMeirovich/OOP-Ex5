@@ -17,8 +17,7 @@ from backend.accounts import auth, sandbox
 from backend.core import access, hub, models
 from backend.core.common import lecture_for_lecturer, refuse, require, write_lock
 from backend.core.database import SessionLocal
-from backend.homework import uploads
-from backend.services import ai, pictures
+from backend.services import ai, pictures, uploads
 
 router = APIRouter(tags=["photo estimate"])
 log = logging.getLogger("smartclass.count")

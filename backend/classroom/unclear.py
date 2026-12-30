@@ -49,6 +49,7 @@ def mark_slide(session_id: int, body: Flag, user: auth.CurrentUser, db: auth.Db)
             if not flag:
                 flag = models.SlideFlag(session_id=session_id, student_email=user.email, slide=slide)
                 db.add(flag)
+                db.query(models.UnderstoodSlide).filter_by(session_id=session_id, student_email=user.email, slide=slide).delete()
             if body.note is not None:
                 flag.note = body.note.strip()
         result = {"slide": slide, "lost": body.lost, "note": (flag.note or "") if body.lost else ""}

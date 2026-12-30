@@ -20,8 +20,7 @@ from backend.accounts import sandbox
 from backend.core import models
 from backend.core.common import begin_write, find_course, notify
 from backend.core.database import SessionLocal
-from backend.homework import uploads
-from backend.services import ai, pictures
+from backend.services import ai, pictures, uploads
 
 log = logging.getLogger("smartclass.review")
 

@@ -22,6 +22,17 @@ OVERLAP_NOTE = ("Text-token overlap is a limited lexical indicator, not proof of
 _comparing: set[int] = set()
 
 
+def overlaps(texts: dict[str, str]) -> list[dict]:
+    """How many different words every two texts share. Each word is one bit of a number, so a large class is quick too."""
+    bit: dict[str, int] = {}
+    words = {label: sum(1 << bit.setdefault(word, len(bit)) for word in set(re.findall(r"\w{3,}", text[:40000].lower())))
+             for label, text in texts.items()}
+    pairs = [{"student_a": a, "student_b": b,
+              "token_overlap_percent": round(100 * (words[a] & words[b]).bit_count() / (words[a] | words[b]).bit_count(), 1)}
+             for a, b in combinations(words, 2) if words[a] and words[b]]
+    return sorted(pairs, key=lambda pair: -pair["token_overlap_percent"])
+
+
 def readable(assignment: models.Assignment) -> list[tuple[str, models.Submission]]:
     """Readable submissions with stable labels: 'Student 1' is the first one who submitted."""
     ordered = sorted(assignment.submissions, key=lambda s: s.id)
@@ -68,11 +79,7 @@ def get_comparison(assignment_id: int, user: auth.CurrentUser, db: auth.Db):
     assignment = assignment_for_lecturer(db, assignment_id, user)
     submissions, items = assignment.submissions, readable(assignment)
     names = names_by_email(db, submissions)
-    words = {label: set(re.findall(r"\w{3,}", s.extracted_text[:40000].lower())) for label, s in items}
-    pairs = [{"student_a": a, "student_b": b,
-              "token_overlap_percent": round(100 * len(words[a] & words[b]) / len(words[a] | words[b]), 1)}
-             for a, b in combinations(words, 2) if words[a] and words[b]]
-    pairs.sort(key=lambda pair: -pair["token_overlap_percent"])
+    pairs = overlaps({label: s.extracted_text for label, s in items})
     # The AI's own suggestions, not grades the lecturer changed or typed.
     scores = [json.loads(s.llm_review)["score"] for s in submissions if s.llm_review]
     stored = json.loads(assignment.comparison_report) if assignment.comparison_report else None

@@ -296,7 +296,7 @@ def test_parallel_votes_count_once_per_student_and_round(lecture, lecturer, stud
         poll = new_poll(lecturer, lecture, options=["A", "B", "C", "D"], allow_multiple=allow_multiple
                         ).json()["poll_id"]
         with ThreadPoolExecutor(12) as pool:
-            codes = list(pool.map(lambda n: vote(student, poll, n % 4).status_code, range(24)))
+            codes = list(pool.map(lambda n, poll=poll: vote(student, poll, n % 4).status_code, range(24)))
         assert codes == [200] * 24
         view = polls(lecturer, lecture)[0]
         # Six taps on each option: an even number of toggles leaves nothing selected.

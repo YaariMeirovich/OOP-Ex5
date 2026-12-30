@@ -11,7 +11,8 @@ from backend.classroom import exceptions, media
 from backend.core import access, config, hub, invites, models
 from backend.core.common import (course_members, CourseRef, iso, lecturer_course, member_course, notify,
                                  refuse, require, same_world, valid_email, write_lock)
-from backend.homework import assignments, uploads
+from backend.homework import assignments
+from backend.services import uploads
 
 router = APIRouter(tags=["courses"])
 CourseTitle = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100)]

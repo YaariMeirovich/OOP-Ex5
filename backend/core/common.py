@@ -109,6 +109,14 @@ def course_members(db: Session, course_id: str) -> list[str]:
     return [email for (email,) in db.query(models.StudentCourse.student_email).filter_by(course_id=course_id)]
 
 
+def shorten(text: str, limit: int = 150) -> str:
+    """The start of a long text, cut between words."""
+    if len(text) <= limit:
+        return text
+    start = text[:limit]
+    return (start[:start.rfind(" ")] if " " in start[limit // 2:] else start).rstrip() + "…"
+
+
 def notify(db: Session, recipients, course_id: str, kind: str, title: str, message: str,
            target_type: str = "course", target_id: int | None = None, except_email: str | None = None):
     """Adds notifications to the open transaction; the caller commits."""

@@ -5,7 +5,6 @@ from io import BytesIO
 import pytest
 from PIL import Image
 
-from backend.classroom import count
 from backend.services import pictures
 from backend.core import models
 from backend.services import ai

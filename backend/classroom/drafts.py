@@ -8,10 +8,10 @@ from starlette.concurrency import run_in_threadpool
 from backend.accounts import auth, sandbox
 from backend.classroom import media
 from backend.classroom.attendance import LectureName, open_lecture
-from backend.classroom.discussion import NewPoll, PollText, add_poll
+from backend.classroom.polls import NewPoll, PollText, add_poll
 from backend.core import hub, models
 from backend.core.common import iso, lecture_for_lecturer, lecturer_course, one_at_a_time, refuse, require, write_lock
-from backend.homework import uploads
+from backend.services import uploads
 
 router = APIRouter(prefix="/api", tags=["preparing a lecture"])
 
@@ -174,8 +174,9 @@ def start(draft_id: int, user: auth.CurrentUser, db: auth.Db):
         lecture = open_lecture(db, draft.course, user, title=draft.title, slide_count=draft.slide_count)
         draft.session_id = lecture.id
         if draft.slide_count:
-            media.move_to_lecture(draft.id, lecture.id)
+            media.copy_to_lecture(draft.id, lecture.id)
         session_id = lecture.id
+    media.remove(media.DraftSlides(draft_id))
     return {"session_id": session_id}
 
 

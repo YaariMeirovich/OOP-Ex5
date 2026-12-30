@@ -1,7 +1,4 @@
 """Institutions and people in the admin portal: adding, editing, disabling, the numbers and the activity log."""
-import os
-import subprocess
-import sys
 
 import pytest
 from sqlalchemy import event
@@ -11,7 +8,7 @@ from admin_tools import ADMIN, LEARNER, PROF, can_sign_in, enter, find, institut
 from backend.accounts import members, roster
 from backend.admin import users
 from backend.core import database, models
-from conftest import COURSE, LECTURER, ROOT, STUDENT
+from conftest import COURSE, LECTURER, STUDENT
 from fastapi.testclient import TestClient
 
 

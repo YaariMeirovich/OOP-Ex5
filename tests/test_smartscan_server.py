@@ -80,7 +80,7 @@ def test_a_scan_that_outlives_its_link_is_refused(app, lecturer, lecture, gemini
 
 def test_photos_of_an_old_round_do_not_close_the_new_check_in(lecturer, lecture, gemini, monkeypatch):  # noqa: F811
     """The attendance starts again while the photos are still on their way to the server."""
-    from backend.homework import uploads
+    from backend.services import uploads
     read_form = uploads.read_form
 
     async def slow(*args):

@@ -13,11 +13,11 @@ from fastapi.staticfiles import StaticFiles
 
 from backend.accounts import auth, sync
 from backend.admin import institutions, portal, transfer, users
-from backend.core import config, database, hub, invites, theme
-from backend.classroom import attendance, attendance_report, count, discussion, drafts, example, exceptions, live, media, unclear
+from backend.core import backup, config, database, hub, invites, theme
+from backend.classroom import attendance, attendance_report, count, discussion, drafts, example, exceptions, live, media, polls, unclear
 from backend.core import models  # noqa: F401  (registers the tables)
 from backend.courses import courses, links, page
-from backend.homework import assignments, comparison, deadlines, email_updates, overview, review
+from backend.homework import assignments, comparison, deadlines, email_updates, grading, overview, review
 from backend.learning import practice, summaries, tutor
 from backend.services import ai, mail
 
@@ -33,9 +33,10 @@ async def lifespan(_app):
     sync.check()
     hub.start()
     review.requeue_reviews()
-    clock = asyncio.create_task(deadlines.run())
+    clocks = [asyncio.create_task(job()) for job in (deadlines.run, backup.run)]
     yield
-    clock.cancel()
+    for clock in clocks:
+        clock.cancel()
     await hub.stop()
 
 
@@ -80,21 +81,24 @@ async def protect(request: Request, call_next):
     response = await call_next(request)
     response.headers["X-Content-Type-Options"] = "nosniff"
     response.headers["Referrer-Policy"] = "no-referrer"
-    # The pages use inline handlers from Ex2, so scripts are not limited here; every user text is escaped instead.
+    # The pages use inline handlers from Ex2, so inline scripts stay allowed and every user text is escaped. Scripts of other
+    # sites are blocked. SmartScan compiles WebAssembly.
     # The quick tour is the only page that stands in a frame, only on this site, and it may not connect to anything.
     tour = request.url.path == "/tour"
     response.headers["X-Frame-Options"] = "SAMEORIGIN" if tour else "DENY"
-    response.headers["Content-Security-Policy"] = "object-src 'none'; base-uri 'none'; " + (
+    api_page = " https://cdn.jsdelivr.net" if app.openapi_url and request.url.path == "/docs" else ""  # only in the demo
+    response.headers["Content-Security-Policy"] = f"object-src 'none'; base-uri 'none'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'{api_page}; " + (
         "frame-ancestors 'self'; form-action 'none'; connect-src 'none'" if tour else "frame-ancestors 'none'; form-action 'self'")
-    if tour:
-        response.headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()"
+    response.headers["Permissions-Policy"] = f"camera=({'' if tour else 'self'}), microphone=(), geolocation=()"
+    if config.on_railway():
+        response.headers["Strict-Transport-Security"] = "max-age=31536000"
     if request.url.path.startswith("/api/"):
         response.headers.setdefault("Cache-Control", "no-store")
     return response
 
 
-for module in (auth, sync, courses, links, page, attendance, attendance_report, exceptions, count, discussion, drafts, unclear, live, media, summaries,
-               assignments, email_updates, overview, comparison, practice, tutor, theme, portal, institutions, users, transfer):
+for module in (auth, sync, courses, links, page, attendance, attendance_report, exceptions, count, discussion, polls, drafts, unclear, live, media, summaries,
+               assignments, grading, email_updates, overview, comparison, practice, tutor, theme, portal, institutions, users, transfer):
     app.include_router(module.router)
 
 

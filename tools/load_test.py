@@ -26,6 +26,8 @@ from websockets.asyncio.client import connect
 ROOT = Path(__file__).resolve().parents[1]
 LECTURER, COURSE = "lecturer@example.com", "CRS-LOAD"
 WAIT = 30
+# NFR-2 in docs/project/srs.md: 95 of 100 phones are up to date within this time, in milliseconds.
+LIMITS = {"Slide change": 500, "Poll appears": 500, "QR check-in: request": 2000}
 
 
 class Student:
@@ -60,6 +62,8 @@ def report(name: str, times: list[float]):
     p95 = ordered[math.ceil(0.95 * len(ordered)) - 1]
     print(f"{name:<42}{len(ordered):>4}  median {median(ordered):7.1f}  p95 {p95:7.1f}  max {ordered[-1]:7.1f} ms",
           flush=True)
+    if p95 > LIMITS.get(name, math.inf):
+        raise RuntimeError(f"{name} is too slow: {p95:.0f} ms, the limit is {LIMITS[name]} ms")
 
 
 async def everyone(name: str, tasks):

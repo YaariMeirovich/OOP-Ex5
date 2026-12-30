@@ -244,3 +244,8 @@ def extract_text(path: Path) -> tuple[str, str | None]:
         return "", f"Could not extract document text: {type(exc).__name__}"
     text = text.replace("\x00", "").strip()[:MAX_TEXT]
     return text, None if text or pictures_in(path.name) else "No machine-readable text found; scanned PDFs or binary files need conversion"
+
+
+def can_view(stored: str | None) -> bool:
+    """A browser shows such a file by itself, so nobody has to download it first."""
+    return Path(stored or "").suffix.lower() in VIEW_TYPES

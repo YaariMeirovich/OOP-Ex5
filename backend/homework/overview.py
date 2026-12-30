@@ -9,18 +9,11 @@ from sqlalchemy.orm import Session
 from backend.accounts import auth
 from backend.core import models
 from backend.core.common import Language, course_members, member_course
-from backend.homework.assignments import assignment_for_lecturer, due_date
+from backend.homework.assignments import assignment_for_lecturer
 from backend.homework.due import due_moment
 from backend.services.excel import EXCEL, excel_file, safe_cell, zone_name
 
 router = APIRouter(prefix="/api", tags=["homework"])
-
-
-def grade_now(submission: models.Submission) -> str | None:
-    """For the lecturer. While a new version waits, the last approved grade still counts."""
-    if submission.final_grade_approved:
-        return submission.llm_grade
-    return submission.history[-1]["grade"] if submission.history else None
 
 
 class Progress:
@@ -30,7 +23,7 @@ class Progress:
         self.members = members
         self.by_email = {row.student_email: row for row in assignment.submissions}
         self.missing = [email for email in members if email not in self.by_email]
-        self.waiting = sum(not row.final_grade_approved for row in self.by_email.values())
+        self.waiting = sum(email in self.by_email and not self.by_email[email].final_grade_approved for email in members)
 
     def numbers(self) -> dict:
         return {"students": len(self.members), "submitted": len(self.members) - len(self.missing), "waiting": self.waiting}
@@ -129,8 +122,8 @@ def grades_report(assignment_id: int, user: auth.CurrentUser, db: auth.Db,
         row = progress.by_email.get(email)
         cells = [safe_cell(names[email]), safe_cell(email), state_of(row)]
         if row:
-            sent, grade = f"{row.submitted_at + timedelta(minutes=utc_offset):%Y-%m-%d %H:%M}", grade_now(row)
-            cells += [sent, "Yes" if is_late(row.submitted_at, due_date(row), utc_offset) else "No", int(grade) if grade else ""]
+            sent, grade = f"{row.submitted_at + timedelta(minutes=utc_offset):%Y-%m-%d %H:%M}", row.grade_that_counts
+            cells += [sent, "Yes" if is_late(row.submitted_at, row.due, utc_offset) else "No", int(grade) if grade else ""]
         rows.append(cells)
     rows.sort(key=lambda row: (row[0] or row[1]).lower())
     head = ["Student Name", "Institutional Email", "Status", "Submitted at", "Late", "Grade"]

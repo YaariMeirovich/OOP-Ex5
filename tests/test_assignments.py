@@ -12,8 +12,8 @@ from PIL import Image
 
 from backend.core import models
 from backend.core.database import SessionLocal
-from backend.homework import assignments, review, uploads
-from backend.services import ai
+from backend.homework import assignments, grading, review, views
+from backend.services import ai, uploads
 from conftest import COURSE, LECTURER, STUDENT, STUDENT2
 
 CODE = b"class Stack:\n    pass\n"
@@ -81,7 +81,7 @@ def submitted(client, assignment, **kwargs):
 def grade(client, submission, value=88, approved=True, **extra):
     if "version" not in extra:  # what a lecturer sees now
         with SessionLocal() as db:
-            extra["version"] = assignments.version_of(db.get(models.Submission, submission))
+            extra["version"] = views.version_of(db.get(models.Submission, submission))
     return client.post(f"/api/submissions/{submission}/grade", json={"grade": value, "approved": approved, **extra})
 
 
@@ -571,12 +571,12 @@ def test_second_try_before_approval_keeps_one_history_entry(lecturer, student, a
 
 def test_history_keeps_only_the_files_it_compares_and_cleans_up(lecturer, student, assignment, db):
     submission = submitted(student, assignment)
-    for round_number in range(assignments.MAX_HISTORY + 2):
+    for round_number in range(models.Submission.MAX_HISTORY + 2):
         grade(lecturer, submission, round_number)
         submitted(student, assignment, content=b"v%d" % round_number)
         assert len(stored()) == 2
     history = db.get(models.Submission, submission).history
-    assert len(history) == assignments.MAX_HISTORY and [bool(h["text"]) for h in history[-2:]] == [False, True]
+    assert len(history) == models.Submission.MAX_HISTORY and [bool(h["text"]) for h in history[-2:]] == [False, True]
     lecturer.delete(f"/api/assignments/{assignment}")
     assert stored() == []
 
@@ -686,10 +686,10 @@ def test_compare_needs_two_versions_and_text(lecturer, student, assignment):
 
 
 def test_diff_limits():
-    assert assignments.text_diff("a\nb", "a\nb") == {"lines": [], "truncated": False}
-    long = assignments.text_diff("\n".join(map(str, range(3000))), "\n".join(f"x{n}" for n in range(3000)))
-    assert long["truncated"] and len(long["lines"]) == assignments.DIFF_OUTPUT
-    assert assignments.text_diff("a", "b" * 500)["lines"][1] == ["+", "b" * 300]
+    assert grading.text_diff("a\nb", "a\nb") == {"lines": [], "truncated": False}
+    long = grading.text_diff("\n".join(map(str, range(3000))), "\n".join(f"x{n}" for n in range(3000)))
+    assert long["truncated"] and len(long["lines"]) == grading.DIFF_OUTPUT
+    assert grading.text_diff("a", "b" * 500)["lines"][1] == ["+", "b" * 300]
 
 
 def test_same_status_new_review_changes_the_version(lecturer, student, assignment, gemini):

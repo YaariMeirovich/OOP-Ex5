@@ -14,7 +14,7 @@ from backend.classroom.attendance import check_in_count, enrolled_now
 from backend.core.common import (find_course, Language, lecture_for_lecturer, lecture_title, lecturer_course, refuse,
                                  require)
 from backend.services.excel import EXCEL, excel_file, safe_cell, zone_name
-from backend.services.report_words import in_language, UserText
+from backend.services.report_words import in_language
 
 router = APIRouter(tags=["lectures and attendance"])
 

@@ -13,6 +13,7 @@ Object.assign((window.SC_HE = window.SC_HE || {}), {
   "No face recognition.": "אין זיהוי פנים.",
   "Sending the photo also closes check-in.": "שליחת התמונה גם סוגרת את רישום הנוכחות.",
   "Start camera": "פתיחת המצלמה",
+  "Camera": "מצלמה",
   "Use my phone": "צילום בטלפון",
   "Use this computer's camera": "צילום במצלמת המחשב",
   // ---- one instruction at a time
@@ -88,6 +89,7 @@ Object.assign((window.SC_HE = window.SC_HE || {}), {
   "Type the number on the lecturer's screen.": "הקלידו את המספר במסך המרצה."
 });
 (window.SC_HE_PATTERNS = window.SC_HE_PATTERNS || []).push(
+  [/^Camera (\d+)$/, (m, n) => `מצלמה ${n}`],
   [/^Photo: (\d+) sec$/, (m, n) => `צילום: ${n === '1' ? 'שנייה אחת' : `${n} שניות`}`],
   [/^Count: (\d+) sec$/, (m, n) => `ספירה: ${n === '1' ? 'שנייה אחת' : `${n} שניות`}`]
 );

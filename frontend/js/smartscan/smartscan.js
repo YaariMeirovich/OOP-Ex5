@@ -10,7 +10,7 @@ const SmartScan = (() => {
     intro: ['permission', 'cancelled'],
     permission: ['warming', 'recovery', 'cancelled'],
     warming: ['scanning', 'recovery', 'cancelled'],
-    scanning: ['captured', 'recovery', 'cancelled'],
+    scanning: ['captured', 'permission', 'recovery', 'cancelled'],
     captured: ['review', 'cancelled'],
     review: ['permission', 'submitting', 'cancelled'],
     submitting: ['result', 'recovery', 'cancelled'],
@@ -105,12 +105,16 @@ const SmartScan = (() => {
     const keys = {now: key('ss-quiet', 'Take the photo anyway', () => { if (state === 'scanning' && !grabbing) { guide.force(); hint = null; look(); } }), hand: key('ss-quiet', 'Count by hand', byHand)};
     const actions = makeNode('div', 'ss-actions');
     actions.append(...Object.values(keys));
-    panel.append(cue, small, actions);
+    const picker = makeNode('label', 'ss-picker'), cameras = makeNode('select');
+    picker.hidden = true;
+    cameras.addEventListener('change', () => switchCamera(cameras.value));
+    picker.append(makeNode('span', '', 'Camera'), cameras);
+    panel.append(cue, small, picker, actions);
     cam.append(stage, panel);
     const sheet = makeNode('div', 'ss-sheet'), page = makeNode('div', 'ss-page');
     sheet.append(page);
     root.append(top, cam, sheet, live);
-    return {root, video, live, close, voice, stage, frame, bar, cue, arrow, words, small, keys, sheet, page, large: null};
+    return {root, video, live, close, voice, stage, frame, bar, cue, arrow, words, small, picker, cameras, keys, sheet, page, large: null};
   }
 
   // A page inside the window: intro, review, sending, result, and what went wrong.
@@ -195,8 +199,9 @@ const SmartScan = (() => {
     camera ||= createScanCamera(ui.video, {ended: () => lost('ended')});
     ui.root.focus({preventScroll: true});
     paint();
-    try { await camera.start(); }
+    try { await camera.start(chosenCamera()); }
     catch (error) {
+      if (mine === run && error.code !== 'blocked') rememberCamera(null);  // so that Try again is not stuck on a camera that does not work
       if (mine === run) lost(CAMERA_PROBLEMS[error.code] ? error.code : 'failed');
       return;
     }
@@ -209,8 +214,37 @@ const SmartScan = (() => {
     lastPicture = performance.now();
     watchTimer = setInterval(watch, 2000);
     go('scanning');
+    listCameras();
     paint();
     nextPicture();
+  }
+
+  /* A computer can have more than one camera, such as its own and one on a cable. A phone always opens the rear one. */
+  const CAMERA_KEY = 'smartclass-class-camera';
+  function chosenCamera() { try { return localStorage.getItem(CAMERA_KEY); } catch (error) { return null; } }
+  function rememberCamera(id) { try { if (id) localStorage.setItem(CAMERA_KEY, id); else localStorage.removeItem(CAMERA_KEY); } catch (error) { /* only a convenience */ } }
+
+  async function listCameras() {
+    if (!ui || !camera || !LIVE.includes(state) || matchMedia('(pointer: coarse)').matches) return;
+    const mine = run, found = await camera.list().catch(() => []);
+    if (mine !== run) return;
+    toggle(ui.picker, found.length > 1);
+    ui.cameras.replaceChildren(...found.map(({id, label}, index) => {
+      const option = makeNode('option', '', label.replace(/ \([0-9a-f]{4}:[0-9a-f]{4}\)$/i, '') || `Camera ${index + 1}`);  // Chrome adds the number of the model
+      if (label) option.dataset.noTranslate = '';
+      option.value = id;
+      return option;
+    }));
+    ui.cameras.value = camera.id;
+  }
+
+  function switchCamera(id) {
+    if (state !== 'scanning' || grabbing || id === camera.id) { ui.cameras.value = camera.id; return; }
+    rememberCamera(id);
+    keepTime();
+    stopCamera();
+    guide = null;  // another camera sees another picture
+    startCamera();
   }
 
   function stopCamera() {
@@ -520,6 +554,7 @@ const SmartScan = (() => {
     window[change]('pagehide', onGone);
     ['sc:leave', 'sc:lecture'].forEach(name => document[change](name, onLeave));
     window.speechSynthesis?.[change]?.('voiceschanged', offerVoice);
+    navigator.mediaDevices?.[change]?.('devicechange', listCameras);
   }
 
   /* Back closes the scan and the page stays. The lecturer page is one of many pages in the history, so its entry is put back

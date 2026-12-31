@@ -189,3 +189,36 @@ def test_an_email_that_was_not_added_is_shown_with_the_reason(people):
     assert "זו לא כתובת מייל מלאה" in text and "זה חשבון של מרצה" in text and "נוסף" not in text
     assert "סטודנט אחד נוסף" in lecturer.inner_text("#ask-done")  # good news is not red
     assert lecturer.input_value("#ask-lines").split() == ["wrong-address", "lecturer2@example.com"]  # only what is left to fix
+
+
+def test_back_to_an_assignment_that_was_deleted(people, server):
+    page = people("lecturer@example.com", hebrew=True)
+    number = page.request.post(f"{server.url}/api/courses/{COURSE}/assignments", multipart={
+        "title": "Stacks", "due_date": "2030-01-01T10:00Z", "description": "Write a stack"}).json()["assignment_id"]
+    page.evaluate("course => openCourseView(course, 'Course')", COURSE)
+    page.evaluate("id => openAssignmentView(id, 'Stacks')", number)
+    page.wait_for_selector("#assignment-instructions:has-text('Write a stack')")
+    page.click("#assignment-lecturer-actions [data-click=deleteCurrentAssignment]")
+    page.click("#sure-yes")
+    page.wait_for_selector("#course-view-section:visible")
+    page.go_back()
+    page.wait_for_selector("#app-toast:has-text('המטלה')")
+    page.wait_for_selector("#course-view-section:visible")
+    assert page.is_hidden("#assignment-view-section")
+
+
+def test_a_lecturer_without_courses_reads_hebrew(people, server):
+    page = people("lecturer@example.com", hebrew=True)
+    for course in page.request.get(f"{server.url}/api/courses").json():
+        assert page.request.delete(f"{server.url}/api/courses/{course['course_id']}").ok
+    page.reload()
+    assert page.locator(".empty-state p").inner_text() == 'צרו את הראשון בכפתור "קורס חדש".'
+
+
+def test_the_lecture_fits_a_very_narrow_phone(classroom):
+    classroom.slides(3)
+    page = classroom.lecturer
+    page.set_viewport_size({"width": 320, "height": 640})
+    open_lecture(page, classroom.id)
+    page.wait_for_selector(".ls-replace")
+    assert sideways(page) <= 0

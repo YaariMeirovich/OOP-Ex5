@@ -254,7 +254,11 @@ async function loadAssignmentDetails() {
     view.classList.toggle('hidden', !data.reference_name || !data.reference_can_view);
     view.href = `/api/assignments/${id}/reference?view=true`;
     showFileNote(data.extraction_note);
-  } catch(e) {if (id === currentAssignmentId && !currentAssignmentDetails) byId('assignment-instructions').textContent = e.message;}
+  } catch(e) {
+    if (id !== currentAssignmentId) return;
+    if (e.status === 404) leaveDeletedItem('This assignment was deleted by the lecturer.');  // for example Back, after it was deleted
+    else if (!currentAssignmentDetails) byId('assignment-instructions').textContent = e.message;
+  }
 }
 
 

@@ -183,3 +183,22 @@ def test_a_designed_summary_and_the_transcript_for_the_lecturer(people, server, 
     page.wait_for_selector("#transcript-text p")
     assert page.locator("#transcript-text time").all_inner_texts() == ["00:05", "12:30"]
     assert "<i>last in</i>" in page.inner_text("#transcript-text") and page.is_visible("#transcript-partial")
+
+
+def test_a_server_that_started_again_says_so(homework, classroom, api):
+    """The import and the summary run in the memory of the server, so an update of the site stops them."""
+    page, number = homework()
+    row = {"line": 2, "who": "Noa Student", "link": "noa/stack", "state": "waiting", "message": ""}
+    steps = [{"state": "running", "rows": [row]}, {"state": "idle", "rows": []}]
+    open_homework(page, number)
+    page.route("**/api/assignments/*/import", lambda route: route.fulfill(json=steps.pop(0) if steps else {"state": "idle", "rows": []}))
+    page.set_input_files("#import-file", table())
+    page.get_by_text("Import the same file again").wait_for()
+    assert not page.is_disabled("#import-button") and page.is_hidden("#import-result")
+    api(page, "POST", f"/api/sessions/{classroom.id}/close", {"approve_mismatch": True})
+    jobs = [{"state": "running", "stage": "transcribing", "error": None, "stage_elapsed": 1, "elapsed": 1}]
+    page.route("**/summary-job", lambda route: route.fulfill(json=jobs.pop() if jobs else {"state": "idle"}))
+    open_lecture(page, classroom.id)
+    page.evaluate("setSessionTab('summary')")
+    page.locator("#video-summary-progress", has_text="in the middle of the summary. Start it again").wait_for(state="attached")  # hidden: no key here
+    assert not page.is_disabled("#summarize-video-button")

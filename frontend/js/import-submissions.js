@@ -31,6 +31,10 @@ function showImport(id, {state, rows}) {
   if (id !== currentAssignmentId) return;
   const box = byId('import-result'), running = state === 'running', ready = rows.filter(row => !['waiting', 'downloading'].includes(row.state));
   const added = rows.filter(row => row.state === 'saved').length;
+  if (state === 'idle' && byId('import-button').disabled && box.dataset.ready?.startsWith(`${id}:`)) {  // the server started again, and it forgot the import
+    showToast('The site was updated in the middle of the import. Import the same file again.', true);
+    loadAssignmentSubmissions();
+  }
   byId('import-button').disabled = running;
   box.classList.toggle('hidden', !rows.length);
   if (rows.length) {

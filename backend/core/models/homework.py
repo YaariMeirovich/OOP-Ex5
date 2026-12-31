@@ -5,7 +5,7 @@ grade, saves a draft of it or asks for a revision. The routes in backend/homewor
 from datetime import datetime
 
 from sqlalchemy import JSON, Boolean, Column, DateTime, ForeignKey, Integer, String, Text, UniqueConstraint
-from sqlalchemy.orm import relationship
+from sqlalchemy.orm import deferred, relationship
 
 from backend.core.models.base import Base, children, utcnow
 
@@ -21,7 +21,7 @@ class Assignment(Base):
     rubric = Column(Text, nullable=False, default="")
     reference_name = Column(String(255))
     reference_path = Column(Text)
-    reference_text = Column(Text, nullable=False, default="")
+    reference_text = deferred(Column(Text, nullable=False, default=""))  # long, so a list of assignments does not read it
     reference_note = Column(Text)
     comparison_report = Column(Text)              # JSON, lecturer only
     comparison_at = Column(DateTime)
@@ -42,7 +42,7 @@ class Submission(Base):
     student_email = Column(String(254), nullable=False)
     filename = Column(String(255), nullable=False)
     stored_path = Column(Text, nullable=False)
-    extracted_text = Column(Text, nullable=False, default="")
+    extracted_text = deferred(Column(Text, nullable=False, default=""))  # the same, for the works of a whole class
     extraction_note = Column(Text)
     submitted_at = Column(DateTime, nullable=False, default=utcnow)
     ai_status = Column(String(32), nullable=False, default="pending")

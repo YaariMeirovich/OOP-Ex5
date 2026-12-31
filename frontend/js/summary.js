@@ -152,6 +152,9 @@ function pollSummaryJob(sessionId, bar = null) {
         bar.fail('✕ ' + job.error);
         await loadSessionSummary();  // the transcript may have been saved
         showToast(job.error, true);
+      } else {  // the server started again, and it forgot the work
+        bar.fail('✕ The site was updated in the middle of the summary. Start it again.');
+        await loadSessionSummary();
       }
     } catch (e) { if (currentUser) summaryPollTimer = setTimeout(tick, 4000); }
   };

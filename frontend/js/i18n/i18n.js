@@ -118,6 +118,7 @@
     'Lecture summary': 'סיכום ההרצאה',
     'Loading summary…': 'טוענים סיכום…',
     'Unable to load summary.': 'הסיכום לא נטען.',
+    '✕ The site was updated in the middle of the summary. Start it again.': '✕ האתר התעדכן באמצע הסיכום. התחילו אותו שוב.',
     'Write or paste lecture notes here…': 'כתבו או הדביקו כאן את הסיכום…', 'Save summary': 'שמירת הסיכום',
     'Choose a video or paste a public YouTube URL.': 'בחרו סרטון או הדביקו קישור YouTube ציבורי.',
     '✓ Summary saved. Students can read it now.': '✓ הסיכום נשמר. הסטודנטים רואים אותו.',

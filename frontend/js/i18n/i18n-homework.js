@@ -14,6 +14,7 @@ Object.assign((window.SC_HE = window.SC_HE || {}), {
   "GitHub did not answer. Import the file again in a few minutes": "GitHub לא ענה. ייבאו את הקובץ שוב בעוד כמה דקות",
   "This submission already has a grade, so it was not replaced": "להגשה הזאת כבר יש ציון, ולכן היא לא הוחלפה",
   "The assignment or the student is no longer in the course": "המטלה או הסטודנט כבר לא בקורס",
+  "The site was updated in the middle of the import. Import the same file again.": "האתר התעדכן באמצע הייבוא. ייבאו שוב את אותו הקובץ.",
   "This line could not be saved. Import the file again": "השורה הזאת לא נשמרה. ייבאו את הקובץ שוב",
   "Use an Excel file (.xlsx) or a CSV file": "השתמשו בקובץ Excel ‏(.xlsx) או CSV",
   "The file could not be read. Save it again as Excel (.xlsx) or CSV": "אי אפשר לקרוא את הקובץ. שמרו אותו שוב כ-Excel ‏(.xlsx) או CSV",

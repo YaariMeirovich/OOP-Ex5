@@ -231,7 +231,7 @@ def test_real_mode_emails_the_code_and_marks_the_cookie_secure(app, smtp):
     assert smtp.steps == [("smtp.test", 587), "tls", "login"]  # the password is sent only after TLS starts
     message, = smtp.sent
     assert message["To"] == STUDENT
-    code = message.get_content().split("code is ")[1][:8]
+    code = message.get_body(("plain",)).get_content().split("code is ")[1][:8]
     login = verify(app, code)
     assert login.status_code == 200 and "Secure" in login.headers["set-cookie"]
 

@@ -6,7 +6,7 @@ import pytest
 
 from conftest import COURSE, LECTURER, STUDENT, STUDENT2
 from backend.core import models
-from backend.homework import deadlines
+from backend.homework import deadlines, email_updates
 from backend.homework.due import due_utc
 from backend.services import mail
 
@@ -248,9 +248,19 @@ def test_what_the_mail_service_receives(monkeypatch):
     monkeypatch.setenv("EMAIL_FROM", "SmartClass <noreply@example.com>")
     monkeypatch.setattr(mail.httpx, "post", lambda url, **request: calls.append(request["json"]) or httpx.Response(201, request=httpx.Request("POST", url)))
     mail.send(STUDENT, "Subject", "text", "<p>text</p>")
+    mail.send(STUDENT, "Subject", "text")
     mail.send_code(STUDENT, "12345678")
     assert calls[0]["htmlContent"] == "<p>text</p>" and calls[0]["to"] == [{"email": STUDENT}]
-    assert "htmlContent" not in calls[1] and "12345678" in calls[1]["textContent"]
+    assert "htmlContent" not in calls[1]
+    for words in (calls[2]["textContent"], calls[2]["htmlContent"]):  # in both languages
+        assert "12345678" in words and "קוד הכניסה שלכם" in words and "It is valid for 5 minutes" in words
+
+
+def test_names_in_two_languages_keep_their_order_in_an_email(lecturer, db):
+    made = db.get(models.Assignment, create(lecturer, at(days=3), title="מטלה 3: <Lists>"))
+    update = models.EmailUpdate(assignment=made, email=STUDENT, kind="new_assignment")
+    _, text, page = email_updates.write(update, made.due_date)
+    assert page.count("<bdi>מטלה 3: &lt;Lists&gt;</bdi>") == 2 and '"מטלה 3: <Lists>"' in text and "<bdi>" not in text
 
 
 # ---- Reading the file without downloading it ----

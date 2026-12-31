@@ -75,13 +75,15 @@ These are the 23 most instructive ones. The others are in the tests. "Simulated 
 | In Firefox a Hebrew sentence that changed during the lecture was drawn backwards | First run in Firefox | `test_the_way_firefox_gets_its_hebrew_translates_the_whole_page_too` checks our side. The drawing itself was checked by eye |
 | In Firefox the hint inside an empty Hebrew text field was invisible | First run in Firefox | By eye |
 | In the engine of Safari the due time 23:59 was shown as 59:23 on a Hebrew page | First run in WebKitGTK | By eye |
+| In the high contrast mode of Windows buttons had no edges, and nothing showed which tab was open | Screens in that mode | `test_high_contrast_of_windows_keeps_edges_the_open_tab_and_icons` |
+| On paper the bars of the screen covered the text | Pages saved as PDF | `test_on_paper_only_the_open_part_without_the_bars` |
 
 ## Results
 | Check | Last result |
 |---|---|
 | Unit and API tests | **938 of 938 passed** on 31 December 2026 (Linux, Python 3.13) |
-| Browser tests | 443 tests. On 31 December 2026 GitHub ran them in the three looks for version `27fb53f`, and all passed. The tests that were added later the same day passed here. GitHub runs all of them again on every push |
-| Firefox and Safari | On 31 December 2026 a script opened the main screens in Firefox 162 and in WebKitGTK 2.52, the engine of Safari, in Hebrew and in the three looks. A lecturer and a student in two different browsers held one lecture: sign-in, check-in by code, slides, a poll, a question and the projector. The three faults that it found are fixed (last rows of the table above) |
+| Browser tests | 448 tests. On 31 December 2026 GitHub ran them in the three looks for version `3b07e3e`, and all passed. The tests that were added later the same day passed here. GitHub runs all of them again on every push |
+| Firefox and Safari | On 31 December 2026 a script opened the main screens in Firefox 162 and in WebKitGTK 2.52, the engine of Safari, in Hebrew and in the three looks. A lecturer and a student in two different browsers held one lecture: sign-in, check-in by code, slides, a poll, a question and the projector. Later runs covered homework with a grade and a revision, a summary, the practice chat and both cameras (with a drawn picture instead of a real camera). The three faults that it found are fixed (in the table above) |
 | Load test, 100 students | **Pass**, nothing lost ([times](#load-test)) |
 | Public site | On 25 December we uploaded slides, a syllabus and homework with test accounts, handed in a file and deleted it all |
 | Real Gemini | [One small trial](#one-trial-with-the-real-gemini) on 25 December |

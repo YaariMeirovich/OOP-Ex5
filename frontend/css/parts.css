@@ -443,3 +443,12 @@ html:not(.studio) {
 .sc-progress.failed .sc-progress-track { display: none; }  /* the reason is enough, an empty line says nothing */
 .checkin-card:has(#camera-container:not(.hidden)) #student-checkin-controls > .btn-live { display: none; }  /* the camera is open already */
 @media (pointer: coarse) { .submit-paste { display: none; } }
+
+/* On paper, or saved as a PDF: the words and the slides, without the bars and buttons of the screen. */
+@media print {
+  :root :is(.topbar, .course-tabs, .session-tabs, .area-help, .btn, .toast, #app-toast, #vote-bar, .new-version, .ls-nav, .cover-art, .lecture-danger) { display: none !important; }
+  :root :is(h2, h3, h4, h5) { break-after: avoid; }
+  :root :is(li, tr, pre, blockquote, .forum-post, .poll-card) { break-inside: avoid; }
+  :root :is(#course-view-section, #session-view-section, #assignment-view-section):not(.hidden) { display: block !important; }
+  :root :is(body, main, section, .panel) { min-height: 0 !important; margin-bottom: 0 !important; padding-bottom: 0 !important; }
+}

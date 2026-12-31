@@ -260,3 +260,27 @@ def test_the_way_firefox_gets_its_hebrew_translates_the_whole_page_too(people):
     expect(page.locator("#course-tabs [data-go=practice]")).to_have_text("Practice")
     page.evaluate("SC_I18N.toggle()")
     page.wait_for_function(f"text => {words} === text", arg=hebrew)
+
+
+def test_high_contrast_of_windows_keeps_edges_the_open_tab_and_icons(people, classroom):
+    """The browser removes every background there. Buttons looked like plain words, and nothing showed which tab was open."""
+    page = classroom.lecturer
+    page.emulate_media(forced_colors="active")
+    open_lecture(page, classroom.id)
+    page.wait_for_selector(".session-tabs [aria-current], .session-tabs [aria-selected=true], .session-tabs [aria-pressed=true]")
+    look = page.evaluate("""() => { const width = node => parseFloat(getComputedStyle(node).outlineWidth) || 0;
+        const tabs = [...document.querySelectorAll('.session-tabs button')].filter(tab => tab.offsetParent).map(width);
+        const plain = [...document.querySelectorAll('button.btn')].filter(button => button.offsetParent && button !== document.activeElement).map(width);
+        return {tabs, plain}; }""")
+    assert sorted(look["tabs"])[-1] == 3 and sorted(look["tabs"])[0] == 1
+    assert look["plain"] and min(look["plain"]) >= 1
+
+
+def test_on_paper_only_the_open_part_without_the_bars(people):
+    """A student prints the page of the course or saves it as a PDF. The fixed bars once covered the text."""
+    page = people("student@example.com")
+    open_tab(page, "page")
+    page.emulate_media(media="print")
+    for bar in (".topbar", "#course-tabs", ".course-place .area-help"):
+        assert page.locator(f"{bar}:visible").count() == 0, bar
+    assert page.locator(".course-place:visible").count() == 1 and page.is_visible("#course-page")

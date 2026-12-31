@@ -1,0 +1,22 @@
+/* High contrast mode of Windows. The browser takes away every background, so the edges, the choice and the bars are drawn here as lines.
+   Outlines take no room, so nothing on the page moves. Every page and every look loads this file last. */
+@media (forced-colors: active) {
+  :is(button, [class~="btn"], [role="button"], input, textarea, select, .file-link, .sc-poll-option, .pr-option, .poll-card, .forum-post, .course-card,
+    .student-submission-card, .join-dialog, .notice-panel, .notification-panel, .toast, .cp-part, dialog, [role="dialog"]):not(:focus-visible) {
+    outline: 1px solid; outline-offset: -1px;
+  }
+  /* What is chosen, or the place where a person is. */
+  :is([aria-current]:not([aria-current="false"]), [aria-pressed="true"], [aria-selected="true"], [aria-checked="true"], .sc-poll-option.selected):not(:focus-visible) {
+    outline: 3px solid Highlight; outline-offset: -3px;
+  }
+  :focus-visible { outline: 3px solid Highlight !important; outline-offset: 2px !important; }
+  /* Icons that are cut out of a background. */
+  :is(.pr-ask-hint, .course-tabs button, .ls-upload, .session-tabs button, .lang-toggle, #nav-home, #admin-link, #logout-btn,
+    button:is(.row-edit, .row-remove, [data-key^="edit"], [data-key^="remove"]))::before,
+  :is(.ax-card > summary, #account-button)::after,
+  .lecture-chevron, .tile-chevron, #refresh-btn > span:first-child { background-color: ButtonText !important; }
+  :disabled { color: GrayText; }
+  /* Bars and marks whose colour is the information. */
+  :is(.sc-poll-results, .sc-progress-track, .hw-bar, .pv-mark, .seats i) { outline: 1px solid; outline-offset: -1px; }
+  :is(.sc-poll-results, .sc-progress-track, .hw-bar) > *, .pv-mark.on, .seats .on { background: Highlight !important; forced-color-adjust: none; }
+}

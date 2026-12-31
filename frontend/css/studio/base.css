@@ -97,7 +97,7 @@ input::file-selector-button { margin-inline-end: 12px; padding: 7px 14px; border
 :is(.hint, .sc-hint, .sc-muted, .session-helper, .assignment-help, .cmp-note, .panel-sub) { color: var(--soft); font-size: 15px; line-height: 1.5; }
 .hint { display: block; margin-top: 7px; }
 /* An empty field has no text to take a direction from: its placeholder follows the page. */
-html[dir="rtl"] :is(input, textarea)[dir="auto"]:placeholder-shown { direction: rtl; text-align: right; }
+html[dir="rtl"] :is(input, textarea)[dir="auto"]:placeholder-shown { direction: rtl; unicode-bidi: normal; text-align: right; }  /* Firefox hides the placeholder of an RTL field with plaintext */
 
 /* ---- Small marks ---- */
 :is(.chip, .count-chip, .fq-chip, .assignment-chip, .my-status, .sub-chip, .lecture-status, .due) { display: inline-flex; align-items: center; gap: 6px; min-height: 28px; padding: 2px 11px; border-radius: 8px; background: var(--mist); color: var(--deep); font-size: 14px; font-weight: 600; white-space: nowrap; }
@@ -164,7 +164,7 @@ html[dir="ltr"] :is(.forum-post, .poll-card, .pj-poll) > [dir="auto"], html[dir=
 html[dir="rtl"] :is(.forum-post, .poll-card, .pj-poll) > [dir="auto"], html[dir="rtl"] :is(.forum-reply, .sc-poll-comment) [dir="auto"] { text-align: right; }
 html[dir="ltr"] :is(.lecture-tile-text strong, .course-assignment-title, button.course-title) { text-align: left; }
 html[dir="rtl"] :is(.lecture-tile-text strong, .course-assignment-title, .title-row h1, #assignment-view-title, #assignment-rubric-text, #assignment-instructions, button.course-title, #submit-popup-title) { text-align: right; }
-:is(.roster-email, #course-code-value, .sc-qr-code, #badge-name, .forum-post > p, .forum-reply, .feedback-item p, .my-review-text, .my-review-cols li, .sub-review, .sub-lists li, #session-forum-input) { unicode-bidi: plaintext; }
+:is(.roster-email, #course-code-value, .sc-qr-code, #badge-name, .forum-post > p, .forum-reply, .feedback-item p, .my-review-text, .my-review-cols li, .sub-review, .sub-lists li) { unicode-bidi: plaintext; }
 html[dir="rtl"] :is(#current-course-title, #course-description-text, #assignment-view-title, #assignment-instructions, #assignment-rubric-text, .course-title, .course-assignment-title, .poll-card > strong, .sc-poll-option > span:first-child, .sc-poll-comment span, .my-criteria td, .roster-name, .sc-checkin-row, .side-link span, #session-course-name) { unicode-bidi: plaintext; }
 
 /* A shared test account does not see what the server refuses, and a server without Gemini does not offer it */

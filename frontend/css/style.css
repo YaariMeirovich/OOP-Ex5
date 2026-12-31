@@ -915,7 +915,7 @@ html[dir="rtl"] .feedback-item { border-radius: var(--r) 0 0 var(--r); }
 .student-submission-card .sub-head > .avatar { grid-row: 1 / span 2; }
 /* Text written by users takes its direction from its own first letters (English in a Hebrew page and vice versa) */
 .forum-post > p, .forum-reply, .feedback-item p,
-.my-review-text, .my-review-cols li, .sub-review, .sub-lists li, #session-forum-input { unicode-bidi: plaintext; }
+.my-review-text, .my-review-cols li, .sub-review, .sub-lists li { unicode-bidi: plaintext; }
 
 /* Unread counts on the lecture tabs */
 .session-tabs button { position: relative; }
@@ -961,7 +961,7 @@ html[dir="rtl"] .join-request-who > * { justify-self: start; }
 @media (max-width: 640px) { .join-request-who { flex-basis: 100%; } }
 
 /* An empty field with dir="auto" has no text to take a direction from: its placeholder follows the page. */
-html[dir="rtl"] :is(input, textarea)[dir="auto"]:placeholder-shown { direction: rtl; text-align: right; }
+html[dir="rtl"] :is(input, textarea)[dir="auto"]:placeholder-shown { direction: rtl; unicode-bidi: normal; text-align: right; }  /* Firefox hides the placeholder of an RTL field with plaintext */
 
 .live-now .lecture-tile-text strong { white-space: normal; overflow-wrap: anywhere; }
 

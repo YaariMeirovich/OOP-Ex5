@@ -242,3 +242,21 @@ def test_a_phone_shows_the_whole_open_tab_and_a_wide_field_for_a_question(people
         teacher.evaluate("name => showCourseTab(name)", name)
         teacher.wait_for_timeout(50)
         assert teacher.locator("#course-tabs [aria-current]").evaluate(in_sight), name
+
+
+def test_the_way_firefox_gets_its_hebrew_translates_the_whole_page_too(people):
+    """Firefox draws a changed text backwards, so there every translated text is put in a new node (write() in i18n.js)."""
+    page = people("student@example.com", hebrew=True)
+    page.evaluate("id => openCourseView(id, 'Introduction to Computer Science')", COURSE)
+    expect(page.locator("#course-tabs [data-go=practice]")).to_have_text("אימונים")
+    words = "[...document.querySelectorAll('button, h1, h2, h3, label')].map(node => node.textContent).join('|')"
+    hebrew = page.evaluate(words)
+    firefox = """window.supports = CSS.supports; CSS.supports = (name, ...rest) => name === '-moz-orient' || supports.call(CSS, name, ...rest)"""
+    page.add_init_script(firefox)
+    page.reload()
+    expect(page.locator("#course-tabs [data-go=practice]")).to_have_text("אימונים")
+    page.wait_for_function(f"text => {words} === text", arg=hebrew)
+    page.evaluate("SC_I18N.toggle()")
+    expect(page.locator("#course-tabs [data-go=practice]")).to_have_text("Practice")
+    page.evaluate("SC_I18N.toggle()")
+    page.wait_for_function(f"text => {words} === text", arg=hebrew)

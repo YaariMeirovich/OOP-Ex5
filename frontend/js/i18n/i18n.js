@@ -415,6 +415,15 @@
   const ATTRS = ['placeholder', 'title', 'aria-label', 'alt'];
   let lang = 'en';
   const originals = new WeakMap();   // node → original English text (so switching back is exact)
+  // Firefox draws Hebrew letters in the reverse order when English words on the screen are changed to Hebrew in place.
+  // New text in place of the old makes it draw the line again.
+  const FIREFOX = CSS.supports('-moz-orient', 'inline');
+  function write(node, text) {
+    if (!FIREFOX) { node.nodeValue = text; return; }
+    const fresh = document.createTextNode(text);
+    originals.set(fresh, originals.get(node));
+    node.replaceWith(fresh);
+  }
   function translateTextNode(node) {
     const parent = node.parentElement;
     if (!parent || SKIP.has(parent.tagName) || parent.closest('[data-no-translate]')) return;
@@ -422,8 +431,8 @@
     let orig = originals.get(node);
     // If the app changed the text since we translated it, the new text is the new original.
     if (orig === undefined || (current !== orig.en && current !== orig.he)) orig = {en: current, he: null};
-    if (lang === 'he') { const he = t(orig.en); orig.he = he; originals.set(node, orig); if (current !== he) node.nodeValue = he; }
-    else { originals.set(node, orig); if (current !== orig.en) node.nodeValue = orig.en; }
+    if (lang === 'he') { const he = t(orig.en); orig.he = he; originals.set(node, orig); if (current !== he) write(node, he); }
+    else { originals.set(node, orig); if (current !== orig.en) write(node, orig.en); }
   }
   function translateAttrs(el) {
     if (el.closest('[data-no-translate]')) return;
@@ -441,7 +450,8 @@
     if (root.nodeType !== 1 || SKIP.has(root.tagName) && root.tagName !== 'INPUT' && root.tagName !== 'TEXTAREA') return;
     translateAttrs(root);
     const tw = document.createTreeWalker(root, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT);
-    let n; while ((n = tw.nextNode())) { if (n.nodeType === 3) translateTextNode(n); else translateAttrs(n); }
+    // The next one is found first, because write() can put another node in place of this one.
+    for (let n = tw.nextNode(), next; n; n = next) { next = tw.nextNode(); if (n.nodeType === 3) translateTextNode(n); else translateAttrs(n); }
   }
   let busy = false;
   const observer = new MutationObserver(records => {

@@ -65,12 +65,14 @@ def test_import_from_the_button_to_the_answer_of_every_line(homework, hebrew, ph
     steps = [{"state": "running", "rows": [{"line": 2, "who": "Noa Student", "link": "noa/stack", "state": "downloading", "message": ""},
                                            {"line": 3, "who": "Somebody", "link": "x/y", "state": "failed", "message": "No student of this course was found in this line"}]}]
     steps.append({"state": "done", "rows": [{**steps[0]["rows"][0], "state": "saved"}, steps[0]["rows"][1]]})
-    sent = []
+    sent, lost = [], []
 
     def answer(route):
         if route.request.method == "POST":
             sent.append(route.request.post_data_buffer)
             return route.fulfill(json=steps[0])
+        if sent and not lost:  # the internet is gone for a moment, and the page asks again
+            return lost.append(route.abort())
         route.fulfill(json=steps[1] if sent else {"state": "idle", "rows": []})
     page.route("**/api/assignments/*/import", answer)
     open_homework(page, number)

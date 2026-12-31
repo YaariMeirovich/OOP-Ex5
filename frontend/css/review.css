@@ -9,6 +9,7 @@
 .import-who small { overflow-wrap: anywhere; opacity: .8; font-size: 14px; }
 .import-who .import-problem { opacity: 1; font-weight: 600; }
 .import-who .import-problem:empty { display: none; }
+.import-rows .sub-chip { flex: none; white-space: nowrap; }
 .sub-chip.problem { background: #ffe3e0; color: #8f1d14; }
 .sub-imported { display: inline-block; margin-inline-start: 8px; opacity: .8; font-size: 14px; }
 

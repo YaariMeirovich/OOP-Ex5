@@ -21,7 +21,10 @@ async function loadImport() {
   const id = currentAssignmentId;
   clearTimeout(importTimer);
   try { showImport(id, await api(`/api/assignments/${id}/import`)); }
-  catch (error) { console.warn('Could not load the import:', error); }
+  catch (error) {
+    console.warn('Could not load the import:', error);
+    if (byId('import-button').disabled && id === currentAssignmentId && currentUser) importTimer = setTimeout(loadImport, 4000);  // the internet was gone for a moment
+  }
 }
 
 function showImport(id, {state, rows}) {

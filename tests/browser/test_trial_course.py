@@ -16,6 +16,7 @@ def test_create_paste_and_see_the_names(people, hebrew, phone):
     page.locator("#ask-submit").click()
     page.wait_for_selector("#course-trial:visible")
     assert ("קורס ניסיון" if hebrew else "Trial course") in page.locator("#course-trial").inner_text()
+    assert page.locator("#past-sessions-list .course-empty").is_visible()  # not an empty page
     page.locator('#course-tabs [data-go="students"]').click()
     assert not page.locator("#course-link").is_visible() and not page.locator("#course-code").is_visible()
     page.locator("#btn-add-student").click()

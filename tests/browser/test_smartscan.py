@@ -409,6 +409,19 @@ def test_the_lecturer_chooses_a_camera_and_it_is_remembered(board):
     assert page.evaluate("cam.tracks.every(track => track.readyState === 'ended')")
 
 
+def test_the_choice_of_a_camera_does_not_cut_the_way_of_the_keyboard(board):
+    page = board(devices=TWO, detector=DETECTOR)
+    page.evaluate("person => { window.seenPeople = [person]; }", PERSON)
+    begin(page)
+    picker(page).wait_for()
+    reached = set()
+    for _ in range(12):
+        page.keyboard.press("Tab")
+        reached.add(page.evaluate("[...document.querySelectorAll('#smartscan :is(button, input, select)')].filter(node => !node.disabled && node.offsetParent).indexOf(document.activeElement)"))
+    assert reached == set(range(len(reached))) and len(reached) == page.evaluate(
+        "[...document.querySelectorAll('#smartscan :is(button, input, select)')].filter(node => !node.disabled && node.offsetParent).length")
+
+
 def test_one_camera_needs_no_choice_until_another_is_connected(board):
     page = board(detector=DETECTOR)
     page.evaluate("person => { window.seenPeople = [person]; }", PERSON)

@@ -19,6 +19,7 @@ let qrRefreshing = false;
 let lastAttendanceState = null;
 
 let classPhoto = null;          // a photo that is chosen as a file (room-photos.js)
+let classPhotoButton = null;    // whether it has a camera button of its own now
 let classPhotoSession = null;   // the lecture it belongs to
 let estimateRunning = false;
 let scanRound = null;           // the attendance round in which the guided camera was opened
@@ -581,7 +582,8 @@ async function sendClassPhoto({signal, round, photo = null}) {
 function updateScanEntry() {
   byId('smartscan-entry').classList.toggle('hidden', serverFeatures.smartscan !== true || !lastAttendanceState);
   byId('smartscan-open').disabled = serverFeatures.gemini === false;
-  classPhoto?.render();
+  const own = serverFeatures.smartscan !== true;
+  if (classPhoto && own !== classPhotoButton) { classPhotoButton = own; classPhoto.render(); }  // only then: a new button under the finger loses the press
 }
 
 function openSmartScan(opener) {

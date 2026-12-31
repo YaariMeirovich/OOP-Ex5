@@ -255,7 +255,7 @@ html:not(.studio) .my-marks { margin-top: 18px; }
 .draft-poll-form > div:not(.hidden) > select { margin-top: 10px; }
 .draft-poll-form select { max-width: 100%; }
 .drafts { display: grid; gap: 10px; margin-bottom: 26px; }
-.panel.no-lectures:has(> .drafts.hidden), .no-lectures > #past-sessions-list { display: none; }  /* a new course */
+#course-view-section:not(.is-trial) :is(.panel.no-lectures:has(> .drafts.hidden), .no-lectures > #past-sessions-list) { display: none; }  /* a new course has the guide instead, a trial course has none */
 .drafts h3 { font-size: 18px; }
 .draft-poll { display: grid; gap: 10px; margin-bottom: 12px; padding: 18px 20px; border-radius: var(--p-round); background: var(--p-soft); }
 .draft-poll h3 { font: 400 21px/1.3 var(--p-title); overflow-wrap: anywhere; }

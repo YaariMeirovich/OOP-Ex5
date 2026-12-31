@@ -501,7 +501,7 @@ def test_scanner_in_the_page_reads_the_board(people, api, classroom):
             break
         except TimeoutError:
             student.evaluate("link => { board.src = qrImageUrl(link); }", on_the_board())
-    assert student.locator("#camera-container").is_hidden()
+    student.wait_for_selector("#camera-container", state="hidden")  # it closes a moment after the answer
     assert "student@example.com" in str(api(classroom.lecturer, "GET", f"/api/sessions/{classroom.id}/live-state"))
 
 

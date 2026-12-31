@@ -351,3 +351,9 @@ def test_a_long_lecture_is_read_in_pieces_so_that_no_fact_is_lost(lecturer, lect
 def test_a_short_lecture_needs_no_pieces(lecturer, lecture, jobs, monkeypatch, steps):
     run(lecturer, lecture, jobs, monkeypatch, steps)
     assert not steps.pieces and "FACTS OF THIS LECTURE" not in steps.asked[1][1]
+
+
+def test_one_very_long_paragraph_is_one_piece(steps, monkeypatch):
+    monkeypatch.setattr(ai, "generate", steps.answer)
+    recording.facts("word " * recording.PIECE)
+    assert len(steps.pieces) == 1 and "word" in steps.pieces[0]

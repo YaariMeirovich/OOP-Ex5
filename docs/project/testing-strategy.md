@@ -76,7 +76,7 @@ These are the 23 most instructive ones. The others are in the tests. "Simulated 
 ## Results
 | Check | Last result |
 |---|---|
-| Unit and API tests | **929 of 929 passed** on 31 December 2026 (Linux, Python 3.13) |
+| Unit and API tests | **934 of 934 passed** on 31 December 2026 (Linux, Python 3.13) |
 | Browser tests | 410 tests. 405 passed in the light look on 30 December 2026 (Linux, Python 3.13). After the rule for two works was added, only the homework tests were run again, with 2 new ones, and they passed. In the future and classic looks only the screens that changed that day were run again (guided photo, import, quotes, summary), and they passed. After the trial course was added, 255 tests ran again in the light look and passed, all but the guided photo. GitHub runs all of them in the three looks on every push |
 | Load test, 100 students | **Pass**, nothing lost ([times](#load-test)) |
 | Public site | On 25 December we uploaded slides, a syllabus and homework with test accounts, handed in a file and deleted it all |
@@ -92,7 +92,7 @@ These are the 23 most instructive ones. The others are in the tests. "Simulated 
 
 | Test | Reason | What we changed |
 |---|---|---|
-| `test_scanner_in_the_page_reads_the_board` | The filmed code grew old while a busy computer started the camera | The film shows the current code, like a real board |
+| `test_scanner_in_the_page_reads_the_board` | The filmed code grew old while a busy computer started the camera | The film shows the current code, like a real board. On 31 December also: it waits until the camera closes |
 | `test_picture_of_the_qr_checks_in` | Probably the same: the picture was read after its code changed | Like a student, the test then takes a new picture |
 | `test_little_motion_and_a_window_that_changes` | It looked while the page was still moving to its new place | It waits until the page stands, for at most 10 seconds |
 | `test_a_clicker_moves_the_slides_on_the_page_of_the_lecturer` | Probably the key was pressed before the live connection was ready | It waits for the connection |

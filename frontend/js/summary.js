@@ -5,7 +5,7 @@ const SUMMARY_STAGES = {  // [start %, end %, label]
   transcribing: [60, 80, 'Gemini is writing the transcript'],
   summarizing:  [80, 91, 'Gemini is writing the summary'],
   checking:     [91, 98, 'Gemini is checking the summary'],
-  waiting:      [80, 91, 'Gemini is busy. We try again in a minute']
+  waiting:      [0, 0, 'Gemini is busy. We try again in a minute']
 };
 let summaryPollTimer = null;
 
@@ -117,6 +117,7 @@ function pollSummaryJob(sessionId, bar = null) {
   bar = bar || createProgress(byId('video-summary-progress'));
   const button = byId('summarize-video-button');
   button.disabled = true;
+  let reached = 0;
   const tick = async () => {
     if (sessionId !== currentSessionId) { button.disabled = false; return; }
     try {
@@ -124,7 +125,8 @@ function pollSummaryJob(sessionId, bar = null) {
       if (job.state === 'running') {
         const [from, to, label] = SUMMARY_STAGES[job.stage] || SUMMARY_STAGES.queued;
         const expected = {transcribing: 180, summarizing: 90}[job.stage] || 40;   // seconds; longer videos take longer
-        const pct = from + (to - from) * (1 - Math.exp(-(job.stage_elapsed || 0) / expected));
+        // While we wait for Gemini, and when the stage begins again after that, the bar never goes back.
+        const pct = reached = Math.max(reached, job.stage === 'waiting' ? 0 : from + (to - from) * (1 - Math.exp(-(job.stage_elapsed || 0) / expected)));
         bar.set(pct, `${label}… ${Math.round(pct)}% · ${Math.floor(job.elapsed / 60)}:${String(Math.round(job.elapsed % 60)).padStart(2,'0')} elapsed`);
         summaryPollTimer = setTimeout(tick, 2000);
         return;

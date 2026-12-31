@@ -535,7 +535,7 @@ const SmartScan = (() => {
       event.preventDefault(); event.stopImmediatePropagation();
       if (!event.repeat) { if (ui.large) closeLarge(); else close('escape'); }
     } else if (event.key === 'Tab') {
-      const box = ui.large?.box || ui.root, items = [...box.querySelectorAll('button, input')].filter(node => !node.disabled && node.offsetParent);
+      const box = ui.large?.box || ui.root, items = [...box.querySelectorAll('button, input, select')].filter(node => !node.disabled && node.offsetParent);
       const at = items.indexOf(document.activeElement), next = event.shiftKey ? (at <= 0 ? items.length - 1 : null) : (at < 0 && document.activeElement !== ui.root && !ui.page.contains(document.activeElement) || at === items.length - 1 ? 0 : null);
       event.stopImmediatePropagation();
       if (next !== null && items.length) { event.preventDefault(); items[next].focus(); }

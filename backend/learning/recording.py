@@ -138,7 +138,7 @@ def facts(transcript: str, wait=time.sleep) -> str:
         return ""
     pieces, found = [""], []
     for paragraph in transcript.split("\n"):
-        if len(pieces[-1]) + len(paragraph) > PIECE:
+        if pieces[-1] and len(pieces[-1]) + len(paragraph) > PIECE:
             pieces.append("")
         pieces[-1] += paragraph + "\n"
     for piece in pieces:

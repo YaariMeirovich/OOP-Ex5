@@ -53,6 +53,12 @@ function userText(tag, className, text) {
   const node = makeNode(tag, className, readingOrder(text));
   node.dir = 'auto';
   node.setAttribute('data-no-translate', '');
+  return withLongWords(node);
+}
+// A long address of a website in a question must not push the page wider than the screen. Other words are never cut.
+function withLongWords(node) {
+  const long = /[^\s-]{25}/.test(node.textContent);
+  Object.assign(node.style, {overflowWrap: long ? 'anywhere' : '', minWidth: long ? '0' : ''});
   return node;
 }
 

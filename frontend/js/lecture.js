@@ -84,6 +84,7 @@ function openSessionView(sessionId, isActive) {
   setLectureTitle(null);
   byId('btn-rename-lecture').classList.toggle('hidden', currentUser.role !== 'lecturer');
   byId('session-course-name').textContent = currentCourseTitle || '';
+  withLongWords(byId('session-course-name'));
   const tabs = SESSION_TABS[currentUser.role][isActive ? 'live' : 'after'];
   showSessionTabs(tabs);
   // When the lecture ends, whoever is writing a question stays there.
@@ -168,6 +169,7 @@ function setLectureTitle(title) {
   currentLectureTitle = title || null;
   byId('view-session-id').textContent = lectureNumber(currentSessionId);
   byId('lecture-title-custom').textContent = title || '';
+  withLongWords(byId('lecture-title-custom'));
   byId('lecture-title-custom').classList.toggle('hidden', !title);
   byId('lecture-title-default').classList.toggle('hidden', Boolean(title));
   updateSideNav();

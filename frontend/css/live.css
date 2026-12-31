@@ -105,7 +105,7 @@ button.sc-poll-option .pv-label { flex-wrap: nowrap; }
 .pv-moves p { color: var(--ink-2); font-size: 14px; }
 
 /* ---------- Projector window ---------- */
-body.projector { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; height: 100vh; overflow: hidden; background: var(--board); color: var(--chalk); }
+body.projector { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; height: 100vh; overflow: hidden; background: var(--board); color: var(--chalk); }
 .pj-notice { grid-row: 1; padding: 10px 24px; background: var(--amber-ink); color: var(--board); font-size: clamp(16px, 1.6vw, 24px); font-weight: 700; text-align: center; }
 .pj-stage { grid-row: 2; display: grid; grid-template-columns: minmax(0, 1fr); min-height: 0; }
 .pj-with-checkin { grid-template-columns: minmax(0, 1fr) minmax(300px, 36vw); }
@@ -167,7 +167,7 @@ body.projector .pj-poll .pv-options:has(.pv-round) div.sc-poll-option { margin-t
   .live-stage { padding: 16px; }
   .ls-nav { gap: 6px; }
   .ls-nav .btn { min-width: 0; padding: 0 12px; }
-  .ls-position { min-width: 0; flex: 1; white-space: nowrap; }
+  .ls-position { min-width: 0; flex: 1; }
   .pv-round { padding-inline: 2px; }
 }
 

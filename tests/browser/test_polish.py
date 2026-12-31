@@ -7,6 +7,7 @@ from playwright.sync_api import expect
 from .conftest import COURSE, make_pdf, open_checkin, open_lecture, sideways
 from .test_course_tools import open_tab, questions  # noqa: F401  (questions is a fixture)
 from .test_drafts import prepare
+from .test_import_and_quotes import change
 
 STUDENT = "student@example.com"
 STUDIO = os.getenv("TEST_THEME", "light") == "light"
@@ -198,3 +199,23 @@ def test_the_slide_stands_in_the_middle_in_every_look(classroom):
     left, right = lecturer.evaluate("""() => { const [stage, slide] = ['#live-stage', '.ls-board img'].map(name => document.querySelector(name).getBoundingClientRect());
         return [slide.left - stage.left, stage.right - slide.right]; }""")
     assert abs(left - right) < 3
+
+
+def test_a_very_long_word_does_not_widen_the_screen(people, server, api, classroom):
+    word = "https://example.com/" + "address" * 11
+    change(server, "UPDATE courses SET title=?", word)
+    change(server, "UPDATE sessions SET title=?", word)
+    api(classroom.lecturer, "POST", f"/api/sessions/{classroom.id}/polls", {"question": word, "options": [word, "b"]})
+    page = people("lecturer@example.com", phone=True)
+    page.set_viewport_size({"width": 320, "height": 640})
+    api(page, "POST", f"/api/sessions/{classroom.id}/forum", {"message": word})
+    wide = "() => Math.max(...[...document.querySelectorAll('main, main *, .pj-foot *')].filter(e => e.checkVisibility()).map(e => Math.max(e.getBoundingClientRect().right - innerWidth, -e.getBoundingClientRect().left)))"
+    assert page.evaluate(wide) <= 1
+    open_lecture(page, classroom.id)
+    for tab in ("polls", "forum"):
+        page.evaluate("tab => setSessionTab(tab)", tab)
+        page.get_by_text(word).filter(visible=True).last.wait_for()
+        assert page.evaluate(wide) <= 1, tab
+    page.goto(f"{server.url}/projector#{classroom.id}")
+    page.locator(".pj-course", has_text="https").wait_for()
+    assert page.evaluate(wide) <= 1

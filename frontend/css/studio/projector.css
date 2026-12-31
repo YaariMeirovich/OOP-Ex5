@@ -1,5 +1,5 @@
 /* The wall of the room itself: read from the last row. And the page on the lecturer's phone that takes photos. */
-body.projector { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; height: 100vh; overflow: hidden; background: var(--ultra); color: #fff; }
+body.projector { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; height: 100vh; overflow: hidden; background: var(--ultra); color: #fff; }
 .pj-notice { grid-row: 1; padding: 10px 24px; background: var(--apricot); color: var(--ink); font-size: clamp(16px, 1.6vw, 28px); font-weight: 600; text-align: center; }
 .pj-stage { grid-row: 2; display: grid; grid-template-columns: minmax(0, 1fr); min-height: 0; }
 .pj-with-checkin { grid-template-columns: minmax(0, 1fr) minmax(300px, 36vw); }

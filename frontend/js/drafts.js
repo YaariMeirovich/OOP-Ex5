@@ -74,6 +74,7 @@ const SCDrafts = (function () {
   function draw() {
     const title = byId('draft-title');
     title.textContent = draft.title || 'Lecture without a name';
+    withLongWords(title);
     title.toggleAttribute('data-no-translate', Boolean(draft.title));
     showPageTitle();
     body.replaceChildren(slidesPanel(), pollsPanel());

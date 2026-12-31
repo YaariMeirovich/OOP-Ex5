@@ -237,6 +237,7 @@ async function loadAssignmentDetails() {
     if (id !== currentAssignmentId) return;
     currentAssignmentDetails = data;
     byId('assignment-view-title').textContent = data.title;  // the lecturer may have changed it
+    withLongWords(byId('assignment-view-title'));
     showPageTitle();
     updateSideNav();
     showDueDates();

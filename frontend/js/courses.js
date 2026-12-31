@@ -70,6 +70,7 @@ function showCourseDetails(title, description) {
   currentCourseTitle = title;
   currentCourseDescription = description || '';
   byId('current-course-title').textContent = byId('current-course-title').title = title;
+  withLongWords(byId('current-course-title'));
   byId('course-description-text').textContent = currentCourseDescription;
   byId('course-description-text').classList.toggle('hidden', !currentCourseDescription);
 }
@@ -305,6 +306,7 @@ function renderCoursesList(courses) {
     if (course.trial) card.querySelector('.course-title').after(makeNode('span', 'chip trial-chip', 'Trial course'));
     card.dataset.courseId = course.course_id || '';
     card.querySelector('.course-title').textContent = course.title || 'Untitled course';
+    withLongWords(card.querySelector('.course-title'));
     if (course.live) {
       const footer = card.querySelector('.course-card-footer'), name = document.createElement('bdi');
       const lecture = document.createElement('span');
@@ -312,6 +314,7 @@ function renderCoursesList(courses) {
       name.textContent = course.live.title || `Lecture #${course.live.number}`;
       if (course.live.title) name.setAttribute('data-no-translate', '');
       name.dir = 'auto';
+      withLongWords(name);
       lecture.append('Live now');
       footer.firstElementChild.replaceChildren(lecture, ' · ', name);
       [card.querySelector('.course-title'), footer].forEach(node => node.addEventListener('click', event => {

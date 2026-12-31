@@ -660,6 +660,7 @@ async function loadAssignmentFeedbackForum() {
     ? 'Students see the AI feedback on a submission here, without names or grades, only after you approve its grade. What you write to a student stays private.'
     : "AI feedback on classmates' submissions, without names or grades. Each one appears after the lecturer approves its grade.";
   const list=byId('assignment-feedback-list');
+  if (list.dataset.assignment!==String(id)) { list.dataset.assignment=id; list.replaceChildren(); }
   try {
     const items=await api(`/api/assignments/${id}/feedback`);
     if (id!==currentAssignmentId) return;
@@ -673,7 +674,7 @@ async function loadAssignmentFeedbackForum() {
       const text=document.createElement('p');text.setAttribute('data-no-translate','');text.textContent=item.review;
       node.append(label,text);list.appendChild(node);
     });
-  } catch(e){list.textContent=e.message;}
+  } catch(e) {if (id===currentAssignmentId && !list.childElementCount) list.replaceChildren(makeNode('div','course-empty',e.message));}
 }
 
 async function verifyCurrentAssignmentExists() {

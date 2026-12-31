@@ -280,3 +280,29 @@ def test_a_reload_without_a_connection_comes_back_by_itself(people, classroom):
     student.unroute("**/api/auth/me")
     expect(student.locator("#session-view-section")).to_be_visible()
     assert not student.locator("#login-msg").text_content()
+
+
+def test_the_submissions_stay_when_the_connection_drops_for_a_moment(homework, people, server):
+    lecturer, number = homework
+    student = people(STUDENT)
+    assert student.request.post(f"{server.url}/api/assignments/{number}/submissions", multipart={
+        "files": {"name": "work.py", "mimeType": "text/plain", "buffer": b"print(1)"}}).ok
+    lecturer.evaluate("id => openAssignmentView(id, 'Recursion exercise')", number)
+    lecturer.wait_for_selector(".student-submission-card")
+    lecturer.route(f"**/api/assignments/{number}/**", lambda route: route.abort())
+    lecturer.evaluate("Promise.all([loadAssignmentSubmissions(), loadAssignmentFeedbackForum()])")
+    expect(lecturer.locator(".student-submission-card .grade-input")).to_be_visible()
+    lecturer.unroute(f"**/api/assignments/{number}/**")
+    lecturer.evaluate("loadAssignmentSubmissions()")
+    expect(lecturer.locator(".student-submission-card")).to_have_count(1)
+
+
+def test_a_recording_that_is_sent_while_the_lecturer_goes_home(classroom, api):
+    page = classroom.lecturer
+    api(page, "POST", f"/api/sessions/{classroom.id}/close", {"approve_mismatch": True})
+    open_lecture(page, classroom.id)
+    asked = []
+    page.on("request", lambda request: asked.append(request.url) if "null" in request.url else None)
+    page.route("**/summarize-video", lambda route: (page.evaluate("goHome()"), route.fulfill(json={"state": "running"})))
+    page.evaluate("byId('summary-video-url').value = 'https://youtu.be/abc'; generateVideoSummary()")
+    assert not asked and page.evaluate("byId('summarize-video-button').disabled") is False

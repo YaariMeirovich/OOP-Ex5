@@ -7,6 +7,7 @@ async function loadAssignmentSubmissions() {
   if (typing && byId('lecturer-submissions-container').dataset.signature) return;
   const id=currentAssignmentId;
   const container=byId('lecturer-submissions-container');
+  if (container.dataset.assignment!==String(id)) { container.dataset.assignment=id; delete container.dataset.signature; container.replaceChildren(); }
   try {
     const [submissions,comparison]=await Promise.all([
       api(`/api/assignments/${id}/submissions`), api(`/api/assignments/${id}/comparison`)
@@ -105,7 +106,9 @@ async function loadAssignmentSubmissions() {
       card.append(request.node,grade);container.appendChild(card);
     });
     container.appendChild(insights);
-  } catch(e) {container.textContent=e.message;}
+  } catch(e) {  // the cards that are here stay during a short network problem
+    if (id===currentAssignmentId && !container.childElementCount) container.replaceChildren(makeNode('div','course-empty',e.message));
+  }
 }
 
 // ---- Feedback, revision request and comparison of versions, lecturer only ----

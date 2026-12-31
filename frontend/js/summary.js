@@ -104,12 +104,13 @@ async function generateVideoSummary() {
   const body=new FormData();
   body.append('video_url',url);
   if (video) body.append('file',video);
-  const button=byId('summarize-video-button');button.disabled=true;
+  const button=byId('summarize-video-button'), sessionId=currentSessionId;button.disabled=true;
   status.textContent='';
-  const {ok,data,bar}=await requestWithProgress({url:`/api/sessions/${currentSessionId}/summarize-video`, body,
+  const {ok,data,bar}=await requestWithProgress({url:`/api/sessions/${sessionId}/summarize-video`, body,
     holder:byId('video-summary-progress'), uploadLabel:'Uploading video', uploadOnly:true});
   if (!ok) { button.disabled=false; showToast(data.detail,true); return; }
-  pollSummaryJob(currentSessionId, bar);
+  if (sessionId===currentSessionId) pollSummaryJob(sessionId, bar);  // else the lecturer went on: the page shows the progress when it opens again
+  else button.disabled=false;
 }
 
 function pollSummaryJob(sessionId, bar = null) {

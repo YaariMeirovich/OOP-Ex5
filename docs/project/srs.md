@@ -177,7 +177,7 @@ Every requirement leads to its use case, code and tests in the [traceability tab
 |---|---|---|
 | FR-64 | Gemini summarizes a recording (500 MB) or a public YouTube link in the background. The lecturer can write or edit the summary. | M |
 | FR-138 | Before the summary Gemini writes a full transcript with times, and after it the summary is compared with the transcript and the slides, and corrected. Only the lecturer sees the transcript. | S ● |
-| FR-143 | The summary is in the language of the lecture, with fixed headings. When Google's limit for a minute is used, the app waits and goes on from the transcript. The lecturer can write the summary again from the saved transcript, without the recording. | S ● |
+| FR-143 | The summary is in the language of the lecture, with fixed headings. When Google's limit for a minute is used, the app waits and goes on from the transcript. A long lecture is first read in pieces, so that dates, points and rules are not lost, and code that nobody said is removed. The lecturer can write the summary again from the saved transcript, without the recording. | S ● |
 | FR-65 | Optional: create a Zoom meeting and show its link. | C ● |
 | FR-66 | Optional: a signed Zoom event adds key sentences from the transcript, chosen without AI and without speaker names. | C ● |
 | FR-67 | In-app notifications, private to each user. | S |

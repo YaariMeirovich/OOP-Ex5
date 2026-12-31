@@ -765,6 +765,11 @@ sequenceDiagram
         G-->>R: Paragraphs with times
     end
     S->>DB: Save the transcript, for the lecturer only
+    opt A long lecture
+        S->>R: facts
+        R->>G: Every piece of the transcript: what must a student not miss?
+        G-->>R: Dates, points, rules
+    end
     S->>R: write
     R->>G: Recording, transcript and text of the slides
     opt The limit of a minute is used

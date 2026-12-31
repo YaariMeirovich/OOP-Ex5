@@ -76,13 +76,13 @@ These are the 23 most instructive ones. The others are in the tests. "Simulated 
 ## Results
 | Check | Last result |
 |---|---|
-| Unit and API tests | **924 of 924 passed** on 31 December 2026 (Linux, Python 3.13) |
+| Unit and API tests | **929 of 929 passed** on 31 December 2026 (Linux, Python 3.13) |
 | Browser tests | 410 tests. 405 passed in the light look on 30 December 2026 (Linux, Python 3.13). After the rule for two works was added, only the homework tests were run again, with 2 new ones, and they passed. In the future and classic looks only the screens that changed that day were run again (guided photo, import, quotes, summary), and they passed. After the trial course was added, 255 tests ran again in the light look and passed, all but the guided photo. GitHub runs all of them in the three looks on every push |
 | Load test, 100 students | **Pass**, nothing lost ([times](#load-test)) |
 | Public site | On 25 December we uploaded slides, a syllabus and homework with test accounts, handed in a file and deleted it all |
 | Real Gemini | [One small trial](#one-trial-with-the-real-gemini) on 25 December |
 | Import from GitHub | On 30 December one public repository was really downloaded and became a submission |
-| Homework review, transcript and summary with the real Gemini | [Measured](#accuracy-of-the-review-and-the-summary) on 30 December with work that we wrote. The new summary was not tried yet |
+| Homework review, transcript and summary with the real Gemini | [Measured](#accuracy-of-the-review-and-the-summary) on 30 December and 31 December, with work and recordings that we wrote |
 | The new photo count with the real Gemini | **Not done yet** |
 | Real phones on the class network | **Not done yet** |
 | Guided photo with a real phone or class | **Not done yet** |
@@ -149,7 +149,17 @@ On 30 and 31 December 2026, on the live site, with test accounts and with work a
 - **The free plan of Google gives the main model 20 requests a day for the whole site.** So it writes one review for each work, and the light model writes the solution and the second review. After about 20 works in a day, or when Google is busy, the light model writes both. We learned about this limit on 30 December, and do not know which model wrote the reviews of "Before".
 - The code is still not run, and the lecturer is told so.
 - The work is ours and there is little of it. This is not a measurement of a real class.
-- **Summary, before FR-143:** the facts of two short recordings were right, but a Hebrew lecture got an English summary, headings held our instructions and some details were missing. A recording of 67 minutes got a full transcript and no summary, because of the limit for a minute. The voices were made by a computer.
+
+**The summary** (three recordings with computer voices, on the free plan):
+
+| Recording | Before | Now |
+|---|---|---|
+| Hebrew, 4 minutes | Written in English. 4 details missing | In Hebrew, with clean headings and the 4 details. One term that the lecturer invented is wrong, because the transcript already heard it wrong |
+| English, 4 minutes | Right facts. Our instructions in the headings | Right facts, clean headings. That an invented term will be in the exam is missing |
+| English, 67 minutes | A full transcript and no summary | A summary after a wait of a minute, with 9 of the 10 planted announcements and rules. Written again from the transcript it kept only about 4. After we made it read the transcript in pieces: 10 and 9 |
+
+- The first long summary held code that nobody said, from the memory of the model. Now such code is removed when the summary was written without the recording. The rule compares words, so it can miss some.
+- In both short recordings a sentence that was covered by noise is not in the summary, and nothing says so.
 
 ## One trial with the real Gemini
 This was before the changes of 30 December. The questions about counting, summaries and homework are different now.

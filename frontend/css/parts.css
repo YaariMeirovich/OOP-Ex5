@@ -424,6 +424,7 @@ html:not(.studio) {
 .due-fields > div { flex: 1 1 126px; min-width: 0; }
 .due-fields > div:first-child { flex: 1.2 1 146px; }
 .due-fields input:is([type="date"], [type="time"]) { width: 100%; max-width: none; padding-inline: 7px; }
+.due-fields input::-webkit-datetime-edit-fields-wrapper { direction: ltr; }  /* Safari turns 23:59 into 59:23 on a Hebrew page */
 .revision-fields .due-fields { max-width: 420px; }
 .revision-fields .due-fields label { display: block; margin-bottom: 6px; }
 @media (min-width: 821px) { .assignment-form-grid { grid-template-columns: minmax(0, 1fr) minmax(290px, .5fr) !important; } }

@@ -72,12 +72,16 @@ These are the 23 most instructive ones. The others are in the tests. "Simulated 
 | A late upload removed a grade that was already approved and only waited for the due date | Last review (AI agent) | `test_a_late_upload_keeps_the_grade_that_waited` |
 | A new name for the lecture during an upload lost the slides | Last review (AI agent) | `test_a_new_name_during_the_upload_does_not_lose_the_slides` |
 | A server that stopped exactly while a prepared lecture started lost its slides | Last review (AI agent) | `test_a_server_that_stops_while_a_lecture_starts_keeps_the_slides` |
+| In Firefox a Hebrew sentence that changed during the lecture was drawn backwards | First run in Firefox | `test_the_way_firefox_gets_its_hebrew_translates_the_whole_page_too` checks our side. The drawing itself was checked by eye |
+| In Firefox the hint inside an empty Hebrew text field was invisible | First run in Firefox | By eye |
+| In the engine of Safari the due time 23:59 was shown as 59:23 on a Hebrew page | First run in WebKitGTK | By eye |
 
 ## Results
 | Check | Last result |
 |---|---|
 | Unit and API tests | **938 of 938 passed** on 31 December 2026 (Linux, Python 3.13) |
-| Browser tests | 410 tests. 405 passed in the light look on 30 December 2026 (Linux, Python 3.13). After the rule for two works was added, only the homework tests were run again, with 2 new ones, and they passed. In the future and classic looks only the screens that changed that day were run again (guided photo, import, quotes, summary), and they passed. After the trial course was added, 255 tests ran again in the light look and passed, all but the guided photo. GitHub runs all of them in the three looks on every push |
+| Browser tests | 443 tests. On 31 December 2026 GitHub ran them in the three looks for version `27fb53f`, and all passed. The tests that were added later the same day passed here. GitHub runs all of them again on every push |
+| Firefox and Safari | On 31 December 2026 a script opened the main screens in Firefox 162 and in WebKitGTK 2.52, the engine of Safari, in Hebrew and in the three looks. A lecturer and a student in two different browsers held one lecture: sign-in, check-in by code, slides, a poll, a question and the projector. The three faults that it found are fixed (last rows of the table above) |
 | Load test, 100 students | **Pass**, nothing lost ([times](#load-test)) |
 | Public site | On 25 December we uploaded slides, a syllabus and homework with test accounts, handed in a file and deleted it all |
 | Real Gemini | [One small trial](#one-trial-with-the-real-gemini) on 25 December |
@@ -128,7 +132,7 @@ On 24 December it also passed on Windows with 16 processors, with faster check-i
 - **One worker and SQLite.** Enough for a class, not for a whole university. Do not start several workers. The load test covers one lecture at a time.
 - **Somebody who knows your email can block your sign-in for a few minutes** with wrong codes. People who are already signed in are not affected.
 - **On the public test site all visitors share one lecturer account.** They can see, change and delete each other's courses and files.
-- **Not tested:** real email and Zoom, Safari and Firefox, a screen reader, and a real class. So we have no evidence about learning.
+- **Not tested:** real email and Zoom, an iPhone or a Mac (only the engine of Safari, on Linux, without a camera), a screen reader, and a real class. So we have no evidence about learning.
 - **The permission tests find missing checks,** not every possible security problem.
 
 ## Accuracy of the review and the summary

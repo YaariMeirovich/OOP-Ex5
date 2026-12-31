@@ -32,12 +32,13 @@ Admin.list = ({url, params, columns, row, empty, nothing, label, onLoad, tools =
   const node = el('section', {class: 'list'}, el('div', {class: 'tools'},
     search && el('label', {class: 'search'}, Admin.icon('search'), search), ...selects, clear, el('span', {class: 'spring'}), ...tools, refresh), holder, pager);
 
-  const filtered = () => Boolean(params.q || filters.some(({name}) => params[name]));
+  const shown = () => filters.filter((_, i) => !selects[i].hidden);  // a hidden choice belongs to the open tab
+  const filtered = () => Boolean(params.q || shown().some(({name}) => params[name]));
   const query = () => new URLSearchParams(Object.entries(params).filter(([, value]) => value !== '' && value !== undefined && value !== null && value !== false)).toString();
   function reset() {
     params.q = ''; params.page = 1;
     if (search) search.value = '';
-    filters.forEach(({name}, i) => { params[name] = ''; selects[i].value = ''; });
+    shown().forEach(filter => { params[filter.name] = ''; selects[filters.indexOf(filter)].value = ''; });
     load();
   }
   function say(...children) { message.replaceChildren(...children); message.hidden = false; table.hidden = true; pager.hidden = true; }

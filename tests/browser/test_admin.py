@@ -309,3 +309,20 @@ def test_a_lost_connection_and_an_empty_name_in_the_portal(site, visit):
     page.get_by_role("button", name="Try again").wait_for()
     page.locator(".lang-toggle:visible").first.click()
     expect(page.locator(".message strong")).to_contain_text("אין חיבור")
+
+
+def test_clearing_a_search_keeps_the_tab_of_disabled_users(site, visit):
+    page = visit()
+    enter(site, page, ADMIN)
+    page.wait_for_url("**/admin")
+    place = page.request.post(site.url + "/api/admin/institutions", data={"name": "Ariel University"}).json()["id"]
+    page.request.post(site.url + "/api/admin/users", data={
+        "name": "Noa Levi", "email": NOA, "role": "student", "institution_id": place})
+    page.goto(site.url + "/admin/users")
+    page.click("[data-tab=disabled]")
+    expect(page.locator(".message strong")).to_have_text("No disabled users")
+    page.get_by_role("searchbox").fill("zzz")
+    expect(page.locator(".message strong")).to_have_text("No user matches")
+    page.locator(".message").get_by_role("button", name="Clear filters").click()
+    expect(page.locator(".message strong")).to_have_text("No disabled users")
+    expect(row(page, NOA)).to_have_count(0)

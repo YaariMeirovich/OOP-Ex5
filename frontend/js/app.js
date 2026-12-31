@@ -89,6 +89,15 @@ document.addEventListener('DOMContentLoaded', () => {
   restoreSession().then(sayInvited);  // whoever is signed in already goes straight into the course
 });
 
+// A file that is dropped beside its box would open instead of the page, and everything that was typed would be lost.
+for (const kind of ['dragover', 'drop']) {
+  window.addEventListener(kind, event => {
+    if (event.defaultPrevented || !event.dataTransfer?.types.includes('Files') || event.target.closest?.('input[type="file"]')) return;
+    event.preventDefault();
+    event.dataTransfer.dropEffect = 'none';
+  });
+}
+
 /* ---- Attendance link: the QR on the board is <site>/#checkin=<lecture>.<code>, so a phone's own camera can open it ---- */
 let pendingCheckin = null;
 function readCheckinLink() {

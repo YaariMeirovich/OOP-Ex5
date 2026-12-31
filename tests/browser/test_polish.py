@@ -284,3 +284,12 @@ def test_on_paper_only_the_open_part_without_the_bars(people):
     for bar in (".topbar", "#course-tabs", ".course-place .area-help"):
         assert page.locator(f"{bar}:visible").count() == 0, bar
     assert page.locator(".course-place:visible").count() == 1 and page.is_visible("#course-page")
+
+
+def test_a_file_dropped_beside_its_box_does_not_replace_the_page(people):
+    page = people("lecturer@example.com")
+    stopped = page.evaluate("""() => { const drop = (node, words) => { const data = new DataTransfer();
+        words ? data.setData('text/plain', words) : data.items.add(new File(['x'], 'slides.pdf'));
+        const event = new DragEvent('drop', {bubbles: true, cancelable: true, dataTransfer: data}); node.dispatchEvent(event); return event.defaultPrevented; };
+        return [drop(document.querySelector('h1, h2')), drop(document.body, 'words')]; }""")
+    assert stopped == [True, False]  # dragging words into a field still works

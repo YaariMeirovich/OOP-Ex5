@@ -182,7 +182,10 @@ window.SCLive = (() => {
       marks = new Map(mine.map(mark => [mark.slide, mark.note || '']));
       marksOf = opened;
       if (state) draw();
-    } catch (error) { console.warn('Could not load the marked slides:', error); }
+    } catch (error) {  // without them the button would say that nothing was marked
+      console.warn('Could not load the marked slides:', error);
+      setTimeout(() => { if (id === opened && marksOf !== opened) loadMarks(); }, 5000);
+    }
   }
 
   function close() {

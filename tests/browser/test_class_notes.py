@@ -150,3 +150,15 @@ def test_a_student_turns_the_emails_off_and_on(people, hebrew):
     student.click("#notification-button")
     student.click("#notification-button")
     expect(box).not_to_be_checked()
+
+
+def test_a_mark_that_was_not_loaded_is_asked_for_again(people, api, classroom):
+    """One request that fails when the lecture opens. The button said "I'm lost" about a slide that was already marked."""
+    classroom.slides(3)
+    student = people("student@example.com")
+    api(student, "POST", f"/api/sessions/{classroom.id}/lost", {"lost": True, "slide": 1})
+    failed = []
+    student.route("**/unclear", lambda route: (failed.append(1), route.abort()) if not failed else route.continue_())
+    open_lecture(student, classroom.id)
+    student.wait_for_selector(".ls-pulse.on", timeout=12_000)
+    assert failed

@@ -219,3 +219,26 @@ def test_a_very_long_word_does_not_widen_the_screen(people, server, api, classro
     page.goto(f"{server.url}/projector#{classroom.id}")
     page.locator(".pj-course", has_text="https").wait_for()
     assert page.evaluate(wide) <= 1
+
+
+@pytest.mark.parametrize("hebrew", [False, True])
+def test_a_phone_shows_the_whole_open_tab_and_a_wide_field_for_a_question(people, classroom, hebrew):
+    teacher = people("lecturer@example.com", phone=True, hebrew=hebrew)
+    teacher.set_viewport_size({"width": 360, "height": 740})
+    classroom.slides()  # then a question can be about a slide
+    in_sight = """tab => { const row = tab.parentElement.getBoundingClientRect(), box = tab.getBoundingClientRect();
+        return box.left >= row.left - 1 && box.right <= row.right + 1; }"""
+    open_lecture(teacher, classroom.id)
+    for name in ("attendance", "forum", "polls", "attendance"):
+        teacher.evaluate("name => setSessionTab(name)", name)
+        teacher.wait_for_timeout(50)
+        assert teacher.locator(f"#tab-{name}").evaluate(in_sight), name
+    teacher.evaluate("setSessionTab('forum')")
+    expect(teacher.locator("#forum-about")).to_be_visible()
+    field, form = (teacher.locator(name).bounding_box()["width"] for name in ("#session-forum-input", ".forum-composer"))
+    assert field > form * .8
+    teacher.evaluate("id => openCourseView(id, 'Introduction to Computer Science')", COURSE)
+    for name in ("students", "lectures"):
+        teacher.evaluate("name => showCourseTab(name)", name)
+        teacher.wait_for_timeout(50)
+        assert teacher.locator("#course-tabs [aria-current]").evaluate(in_sight), name

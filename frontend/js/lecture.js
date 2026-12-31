@@ -246,6 +246,7 @@ function setSessionTab(name) {
     tab.classList.toggle('active', selected);
     tab.tabIndex = selected ? 0 : -1;
   });
+  keepTabInSight(byId(`tab-${name}`));
   document.querySelectorAll('.session-extras-grid [data-panel]').forEach(panel => {
     panel.classList.toggle('tab-hidden', panel.dataset.panel !== name);
     panel.setAttribute('aria-labelledby', `tab-${panel.dataset.panel}`);

@@ -90,6 +90,16 @@ function syncChildren(parent, nodes) {
   nodes.forEach((node, i) => { if (parent.childNodes[i] !== node) parent.insertBefore(node, parent.childNodes[i] || null); });
 }
 
+/* A row of tabs that is wider than a phone moves sideways, so the open tab is never cut. The page itself does not move. */
+function keepTabInSight(tab) {
+  requestAnimationFrame(() => {
+    if (!tab?.offsetParent) return;
+    const row = tab.parentElement.getBoundingClientRect(), box = tab.getBoundingClientRect();
+    const by = box.left < row.left ? box.left - row.left - 8 : box.right > row.right ? box.right - row.right + 8 : 0;
+    if (by) tab.parentElement.scrollBy({left: by, behavior: 'instant'});
+  });
+}
+
 /* A button that is switched off while it works, or that goes away, drops the keyboard focus to the page. This puts it back. */
 function focusIfLost(node) {
   const now = document.activeElement;

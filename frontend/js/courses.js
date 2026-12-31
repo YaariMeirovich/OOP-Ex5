@@ -60,6 +60,7 @@ function showCourseTab(name) {
   document.querySelectorAll('#course-tabs button').forEach(button => {
     if (button.dataset.go === name) button.setAttribute('aria-current', 'true'); else button.removeAttribute('aria-current');
   });
+  keepTabInSight(document.querySelector('#course-tabs [aria-current]'));
   byId('course-view-section').dataset.place = name;
   const page = history.state?.page;  // a reload returns to this part
   if (page?.course && page.course === currentCourseId && page.tab !== name) history.replaceState({...history.state, page: {...page, tab: name}}, '');

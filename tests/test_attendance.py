@@ -429,6 +429,9 @@ def test_hebrew_files_have_no_english_words_of_ours(lecturer, student, lecture, 
     for file in (report(lecturer, lecture, language="he"), course_file(lecturer, language="he")):
         book = openpyxl.load_workbook(io.BytesIO(file.content))
         assert all(sheet.sheet_view.rightToLeft for sheet in book)
+        # An email stands under its own title and not at the edge of the next column, and a page has all the columns.
+        assert {(cell.alignment.horizontal, cell.alignment.readingOrder) for sheet in book for row in sheet.iter_rows() for cell in row} == {("right", 2)}
+        assert all(sheet.sheet_properties.pageSetUpPr.fitToPage and sheet.page_setup.fitToWidth == 1 for sheet in book)
         cells = [cell for sheet in book for row in sheet.values for cell in row if isinstance(cell, str)] + book.sheetnames
         assert not [cell for cell in cells if re.search("[A-Za-z]", cell.replace("UTC", "")) and "@" not in cell and cell not in own]
     assert report(lecturer, lecture, language="fr").status_code == 422

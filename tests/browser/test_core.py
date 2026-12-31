@@ -505,6 +505,20 @@ def test_scanner_in_the_page_reads_the_board(people, api, classroom):
     assert "student@example.com" in str(api(classroom.lecturer, "GET", f"/api/sessions/{classroom.id}/live-state"))
 
 
+def test_the_scanner_loads_again_after_the_connection_was_lost(people, classroom):
+    student = people("student@example.com", phone=True)
+    student.route("**/html5-qrcode*", lambda route: route.abort())
+    student.reload()
+    student.wait_for_selector("#dashboard-section:not(.hidden)")
+    open_checkin(student, classroom.id)
+    student.click("button[data-click=startCameraScanner]")
+    student.get_by_text("No connection to SmartClass").wait_for()
+    assert not student.locator("#camera-container").is_visible()
+    student.unroute("**/html5-qrcode*")
+    student.get_by_role("button", name="Try again").click()
+    student.locator("#qr-reader video").wait_for()
+
+
 @pytest.mark.parametrize("hebrew", [False, True], ids=["en", "he"])
 def test_every_check_in_problem_has_one_next_step(people, classroom, hebrew):
     student = people("student@example.com", phone=True, hebrew=hebrew)

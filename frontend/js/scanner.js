@@ -168,6 +168,13 @@ function showCheckinDone() {
   if (focused) { line.tabIndex = -1; line.focus({preventScroll: true}); focusIfLost(byId('my-attendance').querySelector('.ax-receipt')); }
 }
 
+// The library that reads a QR is the largest file of the page. It loads beside the others, so the page does not wait for it.
+const qrLibrary = () => window.Html5Qrcode ? Promise.resolve() : new Promise((ready, failed) => {
+  const now = byId('qr-library');
+  now.replaceWith(Object.assign(document.createElement('script'), {id: now.id, src: now.src, onload: ready, onerror: failed}));
+});
+const noLibrary = way => showCheckinCard({...checkinErrorCard({}), action: way});
+
 /* ---- live camera ---- */
 async function startCameraScanner() {
   clearCheckinCard();
@@ -176,6 +183,9 @@ async function startCameraScanner() {
   const container = byId('camera-container');
   container.classList.remove('hidden');
   let scanner = null, handled = false;
+  const ready = await qrLibrary().then(() => true, () => false);
+  if (request !== cameraRequest) return;  // closed meanwhile
+  if (!ready) { container.classList.add('hidden'); return noLibrary('camera'); }
   try {
     if (html5QrCode && html5QrCode.isScanning) await html5QrCode.stop();
     scanner = html5QrCode = new Html5Qrcode('qr-reader');
@@ -216,6 +226,7 @@ async function scanQrPicture(input) {
   input.value = '';
   if (!file) return;
   clearCheckinCard();
+  try { await qrLibrary(); } catch (error) { return noLibrary('picture'); }
   let text = null;
   // Phone photos are huge and the library reads them badly at full size, so try smaller copies.
   const {width, height} = await createImageBitmap(file).catch(() => ({width: 0, height: 0}));

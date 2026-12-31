@@ -70,11 +70,11 @@ function slideStep(event, clicker = false) {
 
 /* Moves the class to a slide. Fast presses show at once and are sent one at a time; only the last one matters. */
 function slideMover(sessionId, send, onChange) {
-  let wanted = null, sending = false;
+  let wanted = null, sent = null, sending = false;
   async function flush() {
     if (sending) return;
     sending = true;
-    let sent = null;
+    sent = null;
     try {
       while (wanted !== null && wanted !== sent) { sent = wanted; await send(`/api/sessions/${sessionId}/slide`, {slide: sent}); }
       // Another window may have moved the class meanwhile: then the server's slide is the right one.
@@ -85,7 +85,8 @@ function slideMover(sessionId, send, onChange) {
   return {
     get wanted() { return wanted; },
     go(slide) { wanted = slide; onChange(); flush(); },
-    confirmed(slide) { if (slide === wanted) wanted = null; }
+    // An old message can carry the same number: next, back, next. The last press still has to be sent then.
+    confirmed(slide) { if (slide === wanted && slide === sent) wanted = null; }
   };
 }
 

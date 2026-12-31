@@ -251,6 +251,60 @@ def test_late_work_and_changed_homework_are_shown(people, api, server):
     student.wait_for_selector(".late-note", state="detached")
 
 
+def test_words_of_the_lecturer_that_were_not_sent_survive_a_reload(people, api, server):
+    lecturer, student = people("lecturer@example.com"), people("student@example.com")
+    other = api(lecturer, "POST", "/api/courses", {"title": "Another course"})["course_id"]
+
+    def open_course(course):
+        lecturer.evaluate("id => openCourseView(id)", course)
+        lecturer.click("#course-tabs [data-go=work]")
+    open_course(COURSE)
+    lecturer.click("#btn-create-assignment")
+    lecturer.fill("#new-assignment-title", "Half a title")
+    lecturer.fill("#new-assignment-description", "Half of the instructions")
+    lecturer.fill("#new-assignment-date", "2030-01-03")
+    lecturer.reload()
+    lecturer.wait_for_selector("#course-view-section:not(.hidden)")
+    lecturer.click("#course-tabs [data-go=work]")
+    assert lecturer.is_visible("#assignment-studio") and lecturer.input_value("#new-assignment-title") == "Half a title"
+    assert lecturer.input_value("#new-assignment-description") == "Half of the instructions"
+    assert lecturer.input_value("#new-assignment-date") == "2030-01-03"
+    # The words belong to one course, and a form that was closed stays closed.
+    open_course(other)
+    assert lecturer.is_hidden("#assignment-studio")
+    lecturer.click("#btn-create-assignment")
+    assert lecturer.input_value("#new-assignment-title") == ""
+    open_course(COURSE)
+    lecturer.click("#assignment-studio .assignment-close")
+    lecturer.reload()
+    lecturer.wait_for_selector("#course-view-section:not(.hidden)")
+    lecturer.click("#course-tabs [data-go=work]")
+    assert lecturer.is_hidden("#assignment-studio")
+    lecturer.click("#btn-create-assignment")
+    assert lecturer.input_value("#new-assignment-title") == "Half a title"
+    lecturer.click("#assignment-publish-button")
+    lecturer.wait_for_selector("#assignments-list .course-assignment-tile:has-text('Half a title')")
+    assert "Half" not in lecturer.evaluate("JSON.stringify(sessionStorage)")
+    # The same for a grade and the words beside it, until they are sent.
+    homework = next(row["id"] for row in api(lecturer, "GET", "/api/assignments") if row["title"] == "Half a title")
+    sent = student.request.post(f"{server.url}/api/assignments/{homework}/submissions", multipart={
+        "files": {"name": "stack.py", "mimeType": "text/x-python", "buffer": FIRST}})
+    assert sent.ok, sent.text()
+    lecturer.evaluate("id => openAssignmentView(id)", homework)
+    lecturer.fill(".grade-input", "64")
+    lecturer.fill("[id^=feedback-]", "Half a sentence")
+    lecturer.reload()
+    lecturer.wait_for_selector(".student-submission-card")
+    assert lecturer.input_value(".grade-input") == "64" and lecturer.input_value("[id^=feedback-]") == "Half a sentence"
+    lecturer.click(".student-submission-card button:has-text('Approve grade')")
+    lecturer.wait_for_selector("#app-toast:has-text('Saved')")
+    assert "Half" not in lecturer.evaluate("JSON.stringify(sessionStorage)")
+    lecturer.fill("[id^=feedback-]", "Half a second one")
+    lecturer.evaluate("logout()")  # in one of the looks the button is inside a menu
+    lecturer.wait_for_selector("#login-section:not(.hidden)")
+    assert "Half" not in lecturer.evaluate("JSON.stringify(sessionStorage)")
+
+
 def test_the_due_hour_is_the_same_moment_in_every_time_zone(people, api, server):
     lecturer = people("lecturer@example.com", zone="Asia/Jerusalem")
     here, abroad = (people(email, phone=True, hebrew=True, zone=zone) for email, zone in (

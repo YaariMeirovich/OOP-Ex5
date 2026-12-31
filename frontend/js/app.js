@@ -49,7 +49,7 @@ function apiError(status, detail) {
 async function downloadExcel(button, path, name) {
   button.disabled = true;
   try {
-    const answer = await fetch(`${path}?utc_offset=${-new Date().getTimezoneOffset()}&language=${document.documentElement.lang}`);
+    const answer = await fetch(`${path}?utc_offset=${-new Date().getTimezoneOffset()}&language=${document.documentElement.lang}`).catch(() => { throw new Error(OFFLINE); });
     if (!answer.ok) {
       const {detail} = await answer.json().catch(() => ({}));
       throw new Error(detail?.message || detail || 'Could not download the file. Try again.');
@@ -88,15 +88,6 @@ document.addEventListener('DOMContentLoaded', () => {
   loadServerFeatures();
   restoreSession().then(sayInvited);  // whoever is signed in already goes straight into the course
 });
-
-// A file that is dropped beside its box would open instead of the page, and everything that was typed would be lost.
-for (const kind of ['dragover', 'drop']) {
-  window.addEventListener(kind, event => {
-    if (event.defaultPrevented || !event.dataTransfer?.types.includes('Files') || event.target.closest?.('input[type="file"]')) return;
-    event.preventDefault();
-    event.dataTransfer.dropEffect = 'none';
-  });
-}
 
 /* ---- Attendance link: the QR on the board is <site>/#checkin=<lecture>.<code>, so a phone's own camera can open it ---- */
 let pendingCheckin = null;

@@ -112,7 +112,11 @@ async function loadAssignmentSubmissions() {
 }
 
 // ---- Feedback, revision request and comparison of versions, lecturer only ----
-const revisionDrafts = new Map();   // submission id -> what the lecturer typed; survives a redraw of the cards
+// Person and submission -> what the lecturer typed. It survives a redraw of the cards and a reload of the page.
+const revisionDrafts = {
+  get: key => keptWords(WORK_DRAFTS[1])[key],
+  set: (key, words) => keepWords(WORK_DRAFTS[1], key, words)
+};
 
 function revisionRequest(sub, review, gradeInput) {
   const key = `${currentUser.email}/${sub.id}`;
@@ -141,7 +145,7 @@ function revisionRequest(sub, review, gradeInput) {
   [box, words, items, due, hour, gradeInput].forEach(input => input.addEventListener('input', remember));
   show();
   node.append(wordsLabel, words, el('p', 'cmp-note', 'Only this student sees it, together with the grade.'), toggle, fields);
-  return {node, feedback: () => words.value, focus: () => items.focus(), forget: () => revisionDrafts.delete(key),
+  return {node, feedback: () => words.value, focus: () => items.focus(), forget: () => revisionDrafts.set(key, null),
     value: () => box.checked ? {items: items.value.split('\n').map(x => x.trim()).filter(Boolean), due_date: due.value ? dueFrom(due.value, hour.value) : null} : null};
 }
 

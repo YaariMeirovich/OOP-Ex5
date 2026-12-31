@@ -97,6 +97,13 @@ Admin.window = ({title, about = '', wide = false, body, foot = []}) => {
   return dialog;
 };
 
+// The reason stands in the window. When it was closed before the answer came, the reason still has to be seen.
+Admin.refused = (dialog, problem, {message}) => {
+  if (!dialog.isConnected) return Admin.toast(message, true);
+  problem.textContent = message;
+  problem.scrollIntoView({block: 'nearest'});
+};
+
 /* A window with fields. fields: [{name, label, hint, value, choices, type, required, locked}]
    save(values, again) may throw: then the window stays open with everything that was typed, and the reason above the buttons. */
 Admin.form = ({title, about, fields, submit, again, save}) => {
@@ -147,7 +154,7 @@ Admin.form = ({title, about, fields, submit, again, save}) => {
     busy = main.disabled = true;
     if (more) more.disabled = true;
     try { await save(Object.fromEntries(Object.entries(inputs).map(([name, read]) => [name, read()])), another); if (!another) dialog.close(); }
-    catch (error) { problem.textContent = error.message; problem.scrollIntoView({block: 'nearest'}); }
+    catch (error) { Admin.refused(dialog, problem, error); }
     finally { busy = main.disabled = false; if (more) more.disabled = false; }
   };
   main.addEventListener('click', () => send(false));
@@ -164,7 +171,7 @@ Admin.confirm = ({title, who, lines, yes, danger = true, action}) => {
   const button = Admin.button(yes, {kind: danger ? 'danger' : 'main', onclick: async () => {
     button.disabled = true;
     problem.textContent = '';
-    try { await action(); dialog.close(); } catch (error) { problem.textContent = error.message; } finally { button.disabled = false; }
+    try { await action(); dialog.close(); } catch (error) { Admin.refused(dialog, problem, error); } finally { button.disabled = false; }
   }});
   const dialog = Admin.window({title, body: Admin.el('div', {class: 'question'}, who, ...lines.map(line => Admin.el('p', {}, line)), problem), foot: [button, cancel]});
   dialog.setAttribute('role', 'alertdialog');

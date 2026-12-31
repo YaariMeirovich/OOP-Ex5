@@ -48,9 +48,32 @@ def test_the_projector_window_moves_the_slides(people, classroom, hebrew):
     screen.keyboard.press("PageDown")
     expect(place).to_have_text(say.format(3))
     assert sideways(screen) <= 0
+    # A lost connection is said in the language of the page, and the message leaves when the next press works.
+    screen.wait_for_function("projector.state.slide === 3 && !projector.mover.wanted")  # the number changes before the server answers
+    screen.route("**/slide", lambda route: route.abort())
+    back.click()
+    expect(screen.locator("#pj-notice")).to_have_text("אין חיבור לשרת" if hebrew else "Could not reach the server")
+    screen.unroute("**/slide")
+    back.click()
+    expect(place).to_have_text(say.format(2))
+    expect(screen.locator("#pj-notice")).to_be_hidden()
     # With the check-in code beside the slide everything still fits on a small screen.
     screen.set_viewport_size({"width": 1024, "height": 600})
     assert screen.evaluate("document.documentElement.scrollHeight - innerHeight") <= 0
+
+
+def test_quick_presses_on_the_clicker_are_never_lost(people):
+    """Next, back, next: news about the first press arrives while the second one is on its way."""
+    sent = people("lecturer@example.com").evaluate("""async () => {
+        const sent = [], answers = [];
+        const mover = slideMover(1, (path, {slide}) => { sent.push(slide); return new Promise(done => answers.push(done)); }, () => {});
+        const answer = async () => { answers.shift()(); await new Promise(done => setTimeout(done)); };
+        mover.go(2); await answer();
+        mover.go(1); mover.go(2); mover.confirmed(2);  // the news is of the first press
+        await answer();
+        return sent;
+    }""")
+    assert sent == [2, 1, 2]
 
 
 @pytest.mark.parametrize("hebrew", [False, True])

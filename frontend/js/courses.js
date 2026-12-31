@@ -26,7 +26,7 @@ async function openCourseView(courseId, title, description = '') {
   hideAllSections();
   rememberPage({course: courseId, title: title || currentCourseTitle || '', about: description});
   byId('course-view-section').classList.remove('hidden');
-  byId('assignment-studio').classList.add('hidden');
+  returnNewAssignment();
   showCourseDetails(title || currentCourseTitle || '', description);
   showTrial(sideCourses.some(course => course.course_id === courseId && course.trial));
   byId('course-code-value').textContent = courseId;

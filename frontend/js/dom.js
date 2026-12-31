@@ -130,3 +130,12 @@ function qrImageUrl(text, dark = qrColor(), level = 'M') {
     if (qr.isDark(r, c)) ctx.fillRect((c + quiet) * scale, (r + quiet) * scale, scale, scale);
   return canvas.toDataURL('image/png');
 }
+
+// A file that is dropped beside its box would open instead of the page, and everything that was typed would be lost.
+for (const kind of ['dragover', 'drop']) {
+  window.addEventListener(kind, event => {
+    if (event.defaultPrevented || !event.dataTransfer?.types.includes('Files') || event.target.closest?.('input[type="file"]')) return;
+    event.preventDefault();
+    event.dataTransfer.dropEffect = 'none';
+  });
+}

@@ -5,9 +5,9 @@ const projector = {session: 0, state: null, mover: null, connection: null, showP
                    code: null, codeUntil: 0, codeTimer: null};
 
 async function projectorRequest(path, json) {
-  const options = {cache: 'no-store'};
+  const options = {cache: 'no-store', signal: AbortSignal.timeout(8000)};  // a dead connection gives no answer at all
   if (json) Object.assign(options, {method: 'POST', body: JSON.stringify(json), headers: {'Content-Type': 'application/json'}});
-  const response = await fetch(path, options);
+  const response = await fetch(path, options).catch(() => { throw new Error('Could not reach the server'); });
   const data = await response.json().catch(() => ({}));
   if (!response.ok) throw new Error((data.detail && data.detail.message) || data.detail || 'Could not reach the server');
   return data;
@@ -31,6 +31,7 @@ function startProjector() {
       const before = projector.state;
       projector.state = message;
       projector.mover.confirmed(message.slide);
+      setNotice('');  // the server answers again
       followPoll(before);
       if (message.attendance_open && !before?.attendance_open) refreshCode();
       drawProjector();

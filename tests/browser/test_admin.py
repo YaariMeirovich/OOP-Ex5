@@ -331,3 +331,24 @@ def test_clearing_a_search_keeps_the_tab_of_disabled_users(site, visit):
     page.wait_for_timeout(100)
     row_box, box = (page.locator(name).bounding_box() for name in (".tabs", "[data-tab=unassigned]"))
     assert box["x"] >= row_box["x"] - 1 and box["x"] + box["width"] <= row_box["x"] + row_box["width"] + 1  # the open tab is not cut
+
+
+def test_a_refusal_is_seen_also_after_its_window_was_closed(site, visit):
+    page = visit()
+    enter(site, page, ADMIN)
+    page.wait_for_url("**/admin")
+    page.request.post(site.url + "/api/admin/institutions", data={"name": "Ariel University"})
+    page.goto(site.url + "/admin/institutions/1")
+    waiting = []
+    page.route("**/deactivate", waiting.append)
+    page.locator("#page").get_by_role("button", name="Disable institution").click()
+    page.locator("dialog").get_by_role("button", name="Disable institution").click()
+    page.wait_for_function("document.querySelector('dialog .danger').disabled")
+    page.keyboard.press("Escape")
+    expect(page.locator("dialog")).to_have_count(0)
+    waiting[0].abort()
+    expect(page.locator("#toast.error")).to_contain_text("Unable to reach SmartClass")
+    # A file that misses its box does not open instead of the page.
+    assert page.evaluate("""() => { const data = new DataTransfer(); data.items.add(new File(['x'], 'people.csv'));
+        const event = new DragEvent('drop', {bubbles: true, cancelable: true, dataTransfer: data});
+        document.querySelector('h1').dispatchEvent(event); return event.defaultPrevented; }""")

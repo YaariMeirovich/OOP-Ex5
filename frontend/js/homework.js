@@ -126,6 +126,38 @@ function dueFrom(date, hour) {
 }
 const dueFields = due => (due ? {date: localDate(dueMoment(due)), hour: localHour(dueMoment(due))} : {date: '', hour: LAST_HOUR});
 
+/* Words that were typed and not sent survive a reload of the page. They stay in this tab only, until they are sent or
+   somebody signs out. The keys hold the email, so nobody sees the words of the person before. */
+const WORK_DRAFTS = ['smartclass-new-assignment', 'smartclass-grading'];
+const keptWords = name => { try { return JSON.parse(sessionStorage.getItem(name)) || {}; } catch (e) { return {}; } };
+function keepWords(name, key, words) {
+  const all = keptWords(name);
+  if (words) all[key] = words; else delete all[key];
+  try { sessionStorage.setItem(name, JSON.stringify(all)); } catch (e) {}
+}
+
+// The form of a new assignment is one for all the courses, and what was typed in it belongs to one course.
+const newAssignmentForm = byId('assignment-create-form');
+const newAssignmentFields = () => [...newAssignmentForm.querySelectorAll('input:not([type=file]), textarea')];
+const newAssignmentKey = () => `${currentUser.email}:${currentCourseId}`;
+function keepNewAssignment() {
+  const words = Object.fromEntries(newAssignmentFields().map(field => [field.id, field.value]));
+  const written = newAssignmentFields().some(field => !['date', 'time'].includes(field.type) && field.value.trim());
+  keepWords(WORK_DRAFTS[0], newAssignmentKey(), written && {words, open: !byId('assignment-studio').classList.contains('hidden')});
+}
+function returnNewAssignment() {
+  const key = newAssignmentKey(), kept = keptWords(WORK_DRAFTS[0])[key];
+  if (newAssignmentForm.dataset.of !== key) {
+    newAssignmentForm.dataset.of = key;
+    newAssignmentForm.reset();
+    updateAssignmentBriefName();
+    byId('assignment-create-feedback').textContent = '';
+    if (kept) newAssignmentFields().forEach(field => { field.value = kept.words[field.id] ?? field.value; });
+  }
+  byId('assignment-studio').classList.toggle('hidden', currentUser.role !== 'lecturer' || !kept?.open);
+}
+newAssignmentForm?.addEventListener('input', keepNewAssignment);
+
 function openCreateAssignmentUI(force = null) {
   const panel = byId('assignment-studio');
   const open = force === null ? panel.classList.contains('hidden') : Boolean(force);
@@ -135,6 +167,7 @@ function openCreateAssignmentUI(force = null) {
     panel.scrollIntoView({behavior:'smooth',block:'start'});
     byId('new-assignment-title').focus({preventScroll:true});
   }
+  keepNewAssignment();
 }
 
 function updateAssignmentBriefName() {
@@ -165,16 +198,19 @@ async function createCourseAssignment(event) {
   body.append('due_date',dueDate);
   body.append('rubric',rubric);
   if (file) body.append('file',file);
-  const btn = byId('assignment-publish-button');
+  const btn = byId('assignment-publish-button'), key = newAssignmentKey();
   btn.disabled = true;
   btn.textContent = 'Publishing…';
   status.textContent = 'Saving requirements and notifying students…';
   try {
     await api(`/api/courses/${encodeURIComponent(currentCourseId)}/assignments`,{method:'POST',form:body});
-    byId('assignment-create-form').reset();
-    updateAssignmentBriefName();
-    status.textContent = '';
-    openCreateAssignmentUI(false);
+    keepWords(WORK_DRAFTS[0], key, null);
+    if (newAssignmentForm.dataset.of === key) {  // not the words of a course that was opened meanwhile
+      newAssignmentForm.reset();
+      updateAssignmentBriefName();
+      status.textContent = '';
+      openCreateAssignmentUI(false);
+    }
     await Promise.all([loadAssignmentsForCourse(),loadNotifications()]);
     showToast('✓ Assignment published. Students notified.');
   } catch(e) {status.textContent = e.message;}

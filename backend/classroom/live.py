@@ -175,6 +175,7 @@ def replace_slides(db, lecture: models.Session, count: int):
     lecture.slide_count = count
     lecture.slide, lecture.max_slide = min(lecture.slide, count), min(lecture.furthest_slide, count)
     db.query(models.SlideFlag).filter(models.SlideFlag.session_id == lecture.id, models.SlideFlag.slide > count).delete()
+    db.query(models.UnderstoodSlide).filter(models.UnderstoodSlide.session_id == lecture.id, models.UnderstoodSlide.slide > count).delete()
     for table in (models.ForumPost, models.Poll, models.PracticeQuestion):
         db.query(table).filter(table.session_id == lecture.id, table.slide > count).update({"slide": None})
     report = lecture.unclear_report

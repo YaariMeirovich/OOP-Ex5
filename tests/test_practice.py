@@ -114,6 +114,28 @@ def test_slides_that_were_not_shown_stay_out(lecturer, student, lecture, gemini)
     assert "What is a stack?" in gemini.sent[0][0]["text"] and "What if the stack is empty?" not in gemini.sent[0][0]["text"]
 
 
+def test_one_odd_question_does_not_lose_the_others(ready, student, gemini):
+    gemini.reply = {"questions": [None, "text", new(kind=["choice"]), new(lecture=[1], slide={}), new(options=None)]}
+    questions = student.post(HERE, json={"count": 3}).json()["questions"]
+    assert [row["session_id"] for row in questions if row["mine"]] == [None]
+
+
+def test_no_answer_from_gemini_does_not_use_up_the_day(ready, student, monkeypatch, gemini):
+    monkeypatch.setattr(practice, "ROUNDS_PER_DAY", 1)
+    monkeypatch.setattr(practice, "HINTS_PER_DAY", 1)
+    monkeypatch.setattr(practice, "CHECKS_PER_DAY", 1)
+    path, works = f"/api/practice/{by_kind(student)['text']['id']}", ai.generate
+
+    def busy(*args, **options):
+        raise ai.GeminiError("busy", 503)
+    calls = (HERE, {}), (f"{path}/hint", {}), (f"{path}/answer", {"text": "x"})
+    monkeypatch.setattr(ai, "generate", busy)
+    assert [student.post(url, json=body).status_code for url, body in calls * 2] == [503] * 6
+    monkeypatch.setattr(ai, "generate", works)
+    gemini.reply = {"questions": [new()], "result": "right", "feedback": "Good"}
+    assert [student.post(url, json=body).status_code for url, body in calls * 2] == [200] * 3 + [429] * 3
+
+
 def test_failures_and_limits(ready, student, monkeypatch, gemini):
     gemini.reply = {"questions": []}
     assert student.post(HERE, json={}).json()["detail"]["code"] == "AI_INVALID"

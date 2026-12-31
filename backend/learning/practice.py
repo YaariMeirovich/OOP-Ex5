@@ -176,10 +176,9 @@ def create_round(course_id: str, body: NewRound, user: auth.CurrentUser, db: aut
     require(kept + body.count <= MAX_KEPT, 409, "There are many questions here already. Delete some to add new ones")
     with one_at_a_time("practice", user.email):
         sandbox.take_ai_call(user.email)
-        require(not limits.count_and_check("practice", user.email, ROUNDS_PER_DAY, 86400), 429,
-                "You reached today's limit of new questions. Try again tomorrow")
-        db.commit()  # release the connection while Gemini writes
-        questions = practice_ai.call(lambda: practice_ai.write_questions(texts, body.kind, body.count, stuck=body.source == "stuck"))
+        with limits.counted("practice", user.email, ROUNDS_PER_DAY, 86400, "You reached today's limit of new questions. Try again tomorrow"):
+            db.commit()  # release the connection while Gemini writes
+            questions = practice_ai.call(lambda: practice_ai.write_questions(texts, body.kind, body.count, stuck=body.source == "stuck"))
         with write_lock(db):
             course = member_course(db, course_id, user)  # the student may have left meanwhile
             alive = {row.id for row in course.sessions}
@@ -242,9 +241,8 @@ def give_answer(question_id: int, user, db, text: str, photo: dict | None) -> di
     row = find_question(db, question_id, user)
     question, solution = row.question, row.solution
     if ai.ready() and sandbox.may_ask_ai(user.email, count=True):
-        with one_at_a_time("practice check", user.email):
-            require(not limits.count_and_check("practice check", user.email, CHECKS_PER_DAY, 86400), 429,
-                    "You reached today's limit of checked answers. Try again tomorrow")
+        with one_at_a_time("practice check", user.email), limits.counted("practice check", user.email, CHECKS_PER_DAY, 86400,
+                                                                         "You reached today's limit of checked answers. Try again tomorrow"):
             db.commit()
             result, feedback = practice_ai.call(lambda: practice_ai.check_answer(question, solution, redact(text, [user.name]), photo))
         values = {"result": result, "feedback": feedback}
@@ -320,11 +318,11 @@ def give_hint(question_id: int, body: Stuck, user: auth.CurrentUser, db: auth.Db
     with one_at_a_time("practice hint", user.email):
         earlier = hints_of(row, user)
         require(len(earlier) < MAX_HINTS, 409, "You already have all the hints for this question")
-        require(not limits.count_and_check("practice hint", user.email, HINTS_PER_DAY, 86400), 429, "You reached today's limit of hints. Try again tomorrow")
-        sandbox.take_ai_call(user.email)
-        question, options, solution = row.question, row.options, row.solution
-        db.commit()  # release the connection while Gemini writes
-        hint = practice_ai.call(lambda: practice_ai.write_hint(question, options, solution, earlier, redact(body.text, [user.name])))
+        with limits.counted("practice hint", user.email, HINTS_PER_DAY, 86400, "You reached today's limit of hints. Try again tomorrow"):
+            sandbox.take_ai_call(user.email)
+            question, options, solution = row.question, row.options, row.solution
+            db.commit()  # release the connection while Gemini writes
+            hint = practice_ai.call(lambda: practice_ai.write_hint(question, options, solution, earlier, redact(body.text, [user.name])))
         with write_lock(db):
             row = find_question(db, question_id, user)
             row.hints.append(models.PracticeHint(student_email=user.email, text=hint))

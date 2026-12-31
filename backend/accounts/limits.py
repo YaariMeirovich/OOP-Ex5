@@ -1,10 +1,13 @@
 """Counts events in sliding time windows, in the memory of the one server process."""
 import time
 from collections import defaultdict, deque
+from contextlib import contextmanager
 
+from fastapi import HTTPException
 from starlette.requests import HTTPConnection
 
 from backend.core import config
+from backend.core.rules import require
 
 LONGEST_WINDOW = 86400
 _recent: dict[tuple, deque] = defaultdict(deque)
@@ -35,3 +38,15 @@ def count_and_check(kind: str, key: str, limit: int, window: int) -> bool:
 def is_over(kind: str, key: str, limit: int, window: int) -> bool:
     """The same question as count_and_check, without counting."""
     return sum(at > time.time() - window for at in list(_recent.get((kind, key), ()))) >= limit
+
+
+@contextmanager
+def counted(kind: str, key: str, limit: int, window: int, message: str):
+    """One call to a service, out of a limited number. A call that the service did not answer (503) is not counted."""
+    require(not count_and_check(kind, key, limit, window), 429, message)
+    try:
+        yield
+    except HTTPException as error:
+        if error.status_code == 503 and _recent[kind, key]:
+            _recent[kind, key].pop()
+        raise

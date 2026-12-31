@@ -12,7 +12,7 @@ from pydantic import BaseModel
 from backend.accounts import auth, limits, sandbox
 from backend.classroom import media
 from backend.core import models
-from backend.core.common import lecture_title, limited_text, member_course, one_at_a_time, refuse, require, write_lock
+from backend.core.common import lecture_title, limited_text, member_course, one_at_a_time, refuse, write_lock
 from backend.homework.review import instructions_of, redact
 from backend.learning.practice import shown, stuck_slides, student_course
 from backend.services import ai
@@ -89,14 +89,13 @@ def ask(course_id: str, body: Question, user: auth.CurrentUser, db: auth.Db):
     if not ai.ready():
         refuse(503, "AI_NOT_CONFIGURED", "This needs a Gemini key on the server")
     with one_at_a_time("practice chat", user.email):
-        require(not limits.count_and_check("practice chat", user.email, QUESTIONS_PER_DAY, 86400), 429,
-                "You reached today's limit of questions in the chat. Try again tomorrow")
         sandbox.take_ai_call(user.email)
         history = [{"role": "model" if row.by_ai else "user", "parts": [{"text": row.text if row.by_ai else redact(row.text, [user.name])}]}
                    for row in messages_of(db, course_id, user)[-REMEMBERED:]]
         background, question = background_of(db, course, user), redact(body.text, [user.name])
         db.commit()  # release the connection while Gemini writes
-        answer = ask_gemini(background, history, question)
+        with limits.counted("practice chat", user.email, QUESTIONS_PER_DAY, 86400, "You reached today's limit of questions in the chat. Try again tomorrow"):
+            answer = ask_gemini(background, history, question)
         with write_lock(db):
             member_course(db, course_id, user)  # the student may have left meanwhile
             db.add(models.TutorMessage(course_id=course_id, student_email=user.email, by_ai=False, text=body.text))

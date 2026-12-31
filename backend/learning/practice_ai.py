@@ -30,6 +30,8 @@ def clean_questions(reply: str, wanted: str, count: int, texts: list[dict]) -> l
     places = {(item["lecture"], slide["slide"]) for item in texts if "lecture" in item for slide in item["slides"]}
     good = []
     for item in json.loads(reply)["questions"]:
+        if not isinstance(item, dict) or not isinstance(item.get("kind"), str):  # one odd question does not lose the others
+            continue
         kind, text, solution = item.get("kind"), str(item.get("question") or "").strip(), str(item.get("solution") or "").strip()
         if kind not in models.PracticeQuestion.kinds() or wanted not in ("any", kind) or not text or not solution:
             continue
@@ -37,8 +39,7 @@ def clean_questions(reply: str, wanted: str, count: int, texts: list[dict]) -> l
             extra = models.PracticeQuestion.of_kind(kind).extra_fields(item)
         except ValueError:
             continue
-        place = item.get("lecture"), item.get("slide")
-        lecture, slide = place if place in places else (None, None)
+        lecture, slide = next((place for place in places if place == (item.get("lecture"), item.get("slide"))), (None, None))
         good.append({"kind": kind, "question": text[:3000], "solution": solution[:6000],
                      "session_id": lecture, "slide": slide, **extra})
     if not good:

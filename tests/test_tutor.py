@@ -88,6 +88,14 @@ def test_a_failure_saves_nothing(ready, student, gemini):
     assert ask(student).json()["detail"]["code"] == "AI_FAILED" and student.get(HERE).json()["messages"] == []
 
 
+def test_a_failure_does_not_count_for_the_day(ready, student, gemini, monkeypatch):
+    monkeypatch.setattr(tutor, "QUESTIONS_PER_DAY", 1)
+    gemini.reply = ai.GeminiError("busy", 503)
+    assert [ask(student).status_code for _ in range(2)] == [503, 503]
+    gemini.reply = "An answer"
+    assert [ask(student).status_code for _ in range(2)] == [200, 429]
+
+
 def test_without_a_key_nothing_is_invented(ready, student):
     assert ask(student).json()["detail"]["code"] == "AI_NOT_CONFIGURED"
     assert student.get(HERE).json() == {"messages": [], "can_ask": False}

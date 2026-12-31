@@ -245,6 +245,7 @@ def test_the_lecturer_replaces_the_slides(lecture, lecturer, student, db):
     for slide in (1, 3):
         post(student, f"{path}/lost", lost=True, slide=slide)
         post(student, f"{path}/forum", message=f"About {slide}", slide=slide)
+        db.add(models.UnderstoodSlide(session_id=lecture, student_email="student@example.com", slide=slide, understood=True))
     post(lecturer, f"{path}/polls", question="Clear?", options=["Yes", "No"])
     db.merge(models.UnclearReport(session_id=lecture, overview="x", topics=[{"title": "Stack", "slides": [1, 3], "why": "", "idea": ""}]))
     db.commit()
@@ -258,6 +259,7 @@ def test_the_lecturer_replaces_the_slides(lecture, lecturer, student, db):
     assert (seen["slide"], seen["max_slide"]) == (2, 2) and seen["slides_rev"] not in ("", old["slides_rev"])
     assert student.get(f"{path}/slides/3").status_code == 404
     assert [mark["slide"] for mark in student.get(f"{path}/unclear").json()["mine"]] == [1]
+    assert [row.slide for row in db.query(models.UnderstoodSlide)] == [1]
     assert {row["message"]: row["slide"] for row in student.get(f"{path}/forum").json()} == {"About 1": 1, "About 3": None}
     assert seen["polls"][0]["slide"] is None
     assert lecturer.get(f"{path}/unclear").json()["report"]["topics"][0]["slides"] == [1]

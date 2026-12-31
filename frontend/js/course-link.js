@@ -4,12 +4,15 @@
 /* ---- The student ---- */
 const JOIN_LINK = /#join=([\w-]{1,80})$/, JOIN_KEEP = 'smartclass-join';
 let pendingJoin = null;
+function keepJoinLink(token) {
+  pendingJoin = token;
+  try { sessionStorage.setItem(JOIN_KEEP, token); } catch (e) {}
+}
 function readJoinLink() {
   try { pendingJoin = sessionStorage.getItem(JOIN_KEEP); } catch (e) {}  // the page was loaded again before the sign-in
   const [, token] = JOIN_LINK.exec(location.hash) || [];
   if (!token) return;
-  pendingJoin = token;
-  try { sessionStorage.setItem(JOIN_KEEP, token); } catch (e) {}
+  keepJoinLink(token);
   history.replaceState(null, '', location.pathname);  // the link must not stay in the address bar
 }
 // On the sign-in page: why the person is here, and to which course.
@@ -40,7 +43,10 @@ async function openJoinLink() {
   sayInvited();  // not there any more after a sign-out
   if (!token) return;
   try { await joinByLink(token); }
-  catch (error) { showToast(error.message, true); }
+  catch (error) {
+    showToast(error.message, true);
+    if (!error.status || error.status >= 500) keepJoinLink(token);  // no connection: loading the page again tries again
+  }
 }
 async function joinByLink(token) {
   const course = await api('/api/courses/join-link', {method: 'POST', json: {token}});
@@ -52,7 +58,7 @@ window.addEventListener('hashchange', () => { if (JOIN_LINK.test(location.hash))
 /* ---- The lecturer ---- */
 (function () {
   const box = byId('course-link');
-  let shown = null;  // the course whose link is on the screen
+  let shown = null, drawn;  // the course whose link is on the screen, and that link
 
   async function load() {
     const course = currentCourseId;
@@ -60,13 +66,14 @@ window.addEventListener('hashchange', () => { if (JOIN_LINK.test(location.hash))
     if (shown !== course) box.replaceChildren();
     try {
       const {token} = await api(path(course));
-      if (course === currentCourseId) draw(course, token);
+      // The page asks again every few seconds: the same link is not drawn again under the keyboard.
+      if (course === currentCourseId && (shown !== course || drawn !== token)) draw(course, token);
     } catch (error) { console.warn('Could not load the invitation link:', error); }
   }
   const path = course => `/api/courses/${encodeURIComponent(course)}/link`;
 
   function draw(course, token) {
-    shown = course;
+    shown = course; drawn = token;
     const words = makeNode('div', 'cl-words'), actions = makeNode('div', 'cl-actions');
     words.append(makeNode('h3', '', 'Invite with a link'), makeNode('p', '', token
       ? 'Send it to the class. Whoever opens it and signs in as a student is in the course.'

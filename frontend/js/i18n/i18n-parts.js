@@ -144,6 +144,7 @@ Object.assign((window.SC_HE = window.SC_HE || {}), {
   'Choose a file or paste the syllabus': 'בחרו קובץ או הדביקו את הסילבוס', 'Use a PDF, Word or text file': 'השתמשו בקובץ PDF, Word או טקסט',
   'No text was found in this file. Paste the syllabus as text instead': 'לא מצאנו טקסט בקובץ. הדביקו את הסילבוס כטקסט', 'File not found': 'הקובץ לא נמצא',
   'About the course': 'על הקורס',
+  'Save or cancel the part that you are editing first.': 'קודם שמרו או בטלו את החלק שאתם עורכים.',
   'The syllabus is larger than 5 MB': 'הסילבוס גדול מ־5MB', 'Comments open after voting closes': 'אפשר להגיב אחרי שההצבעה נסגרת',
   'You have no courses yet': 'עוד אין לכם קורסים', 'Create the first one with the button “New course”.': 'צרו את הראשון בכפתור "קורס חדש".',
   'You are not in a course yet': 'עוד לא הצטרפתם לקורס',

@@ -124,3 +124,20 @@ def test_a_lecture_that_starts_comes_to_the_students(people, api):
     expect(home.locator("#dashboard-section")).to_be_visible()
     open_lecture(home, lecture)
     expect(home.locator(".session-tabs button:visible")).to_have_count(2)
+
+
+def test_the_link_waits_for_the_connection_and_is_not_drawn_again(people, api):
+    lecturer = people("lecturer@example.com")
+    link = link_of(lecturer, api)
+    lecturer.focus("#course-link .btn-ink")
+    with lecturer.expect_response("**/link"):  # the page asks again every few seconds
+        lecturer.evaluate("announceCourse()")
+    lecturer.wait_for_timeout(200)
+    assert lecturer.evaluate("document.activeElement.textContent") == "Copy the link"
+    student = people(STUDENT)
+    student.route("**/api/courses/join-link", lambda route: route.abort())
+    student.evaluate("hash => { location.hash = hash; }", link.split("#")[1])
+    expect(student.locator("#app-toast")).to_be_visible()
+    student.unroute("**/api/courses/join-link")
+    student.reload()
+    expect(student.locator("#course-view-section h1")).to_have_text("Networks")

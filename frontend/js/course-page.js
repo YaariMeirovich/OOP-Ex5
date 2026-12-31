@@ -23,6 +23,14 @@
     } catch (error) { if (!page && wanted === currentCourseId) body.replaceChildren(makeNode('p', 'course-empty', 'Could not load the course page.')); }
   }
 
+  // One part is edited at a time. What was typed in it is never thrown away by opening something else.
+  function free() {
+    const form = body.querySelector('.cp-edit'), changed = form && [...form.querySelectorAll('input, textarea')].find(field => field.value !== field.defaultValue);
+    if (!changed) return true;
+    showToast('Save or cancel the part that you are editing first.', true);
+    changed.focus();
+    return false;
+  }
   function draw() {
     const ready = page.sections.length > 0;
     tools.replaceChildren();
@@ -31,7 +39,7 @@
       Object.assign(file, {href: path('/syllabus'), download: ''});
       tools.append(file);
     }
-    if (staff() && ready) tools.append(makeButton('btn btn-quiet btn-sm', 'Replace the syllabus', () => { uploading = !uploading; draw(); }));
+    if (staff() && ready) tools.append(makeButton('btn btn-quiet btn-sm', 'Replace the syllabus', () => { if (free()) { uploading = !uploading; editing = null; draw(); } }));
     const parts = [];
     if (staff() && (!ready || uploading)) parts.push(uploadForm(ready));
     if (staff() && ready && !uploading) parts.push(state());
@@ -94,17 +102,17 @@
     const bar = makeNode('div', `cp-state${page.published ? ' published' : ''}`);
     bar.append(makeNode('p', '', page.published ? '✓ Students see this page' : page.by_ai ? 'Gemini made this page from the syllabus. Read it, correct what is needed, and publish.'
       : 'Only you see this page. Read it, correct what is needed, and publish.'));
-    bar.append(page.published ? makeButton('btn btn-quiet btn-sm', 'Hide from students', () => save(bar, page.sections, false, 'The page is hidden'))
-      : makeButton('btn btn-ink', 'Publish to students', () => save(bar, page.sections, true, '✓ The page is published')));
+    bar.append(page.published ? makeButton('btn btn-quiet btn-sm', 'Hide from students', () => free() && save(bar, page.sections, false, 'The page is hidden'))
+      : makeButton('btn btn-ink', 'Publish to students', () => free() && save(bar, page.sections, true, '✓ The page is published')));
     return bar;
   }
 
   function editForm(section, index) {
     const form = makeNode('form', 'cp-edit'), title = makeNode('input', 'field-control'), lines = makeNode('textarea', 'field-control');
-    Object.assign(title, {type: 'text', maxLength: 120, required: true, dir: 'auto', value: section.title});
+    Object.assign(title, {type: 'text', maxLength: 120, required: true, dir: 'auto', defaultValue: section.title});
     title.setAttribute('aria-label', 'Title of this part');
     const text = section.items.map(item => (item.detail ? `${item.name}: ${item.detail}` : item.name)).join('\n');
-    Object.assign(lines, {rows: Math.min(14, section.items.length + 2), dir: 'auto', required: true, value: text});
+    Object.assign(lines, {rows: Math.min(14, section.items.length + 2), dir: 'auto', required: true, defaultValue: text});
     lines.setAttribute('aria-label', 'Text of this part');
     const ok = makeNode('button', 'btn btn-ink btn-sm', 'Save'), row = makeNode('div', 'cp-tools');
     ok.type = 'submit';
@@ -131,7 +139,7 @@
     const node = makeNode('section', `cp-part cp-${section.kind}`), head = makeNode('div', 'cp-head');
     head.append(userText('h3', '', section.title));
     if (staff()) {
-      const edit = makeButton('btn btn-quiet btn-sm row-edit', 'Edit', () => { editing = index; draw(); body.querySelector('.cp-edit input').focus(); });
+      const edit = makeButton('btn btn-quiet btn-sm row-edit', 'Edit', () => { if (!free()) return; editing = index; draw(); body.querySelector('.cp-edit input').focus(); });
       edit.setAttribute('aria-label', `Edit ${section.title}`);
       head.append(edit);
     }

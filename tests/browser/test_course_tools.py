@@ -178,6 +178,8 @@ def test_a_syllabus_becomes_a_page_that_students_see_after_publishing(people, he
     assert "Stacks" not in student.inner_text("body")
     lecturer.click(".row-edit >> nth=0")
     lecturer.fill(".cp-edit textarea", "Week 1: Stacks and lists\nWeek 2: Queues")
+    lecturer.click(".row-edit >> nth=0")  # another part: what was typed here stays
+    assert lecturer.input_value(".cp-edit textarea").startswith("Week 1: Stacks and lists")
     lecturer.click(".cp-edit button[type=submit]")
     lecturer.click(".cp-state button:has-text('%s')" % ("פרסום" if hebrew else "Publish"))
     lecturer.wait_for_selector(".cp-state.published")

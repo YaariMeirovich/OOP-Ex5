@@ -37,7 +37,7 @@
 
 /* ---- The window. The camera part is dark in every look, because only the picture matters there ---- */
 html.ss-open { overflow: hidden; }
-html.ss-open #app-toast { top: calc(66px + env(safe-area-inset-top)); bottom: auto; }  /* never over the buttons of the scan */
+html.ss-open #app-toast { top: calc(66px + env(safe-area-inset-top)); bottom: auto !important; }  /* never over the buttons of the scan */
 #smartscan {
   position: fixed; inset: 0; z-index: 9500; display: flex; flex-direction: column; height: 100vh; height: 100dvh; overflow: hidden;
   padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);

@@ -7,7 +7,7 @@ import json
 import re
 
 import pytest
-from playwright.sync_api import Error
+from playwright.sync_api import Error, expect
 
 from .conftest import Server, open_lecture, sideways
 
@@ -916,3 +916,15 @@ def test_with_the_real_detector(phone):
     assert all(re.match(r"(blob:)?http://localhost:", url) for url in asked), asked
     page.keyboard.press("Escape")
     everything_off(page)
+
+
+def test_a_message_never_covers_the_scan(board):
+    """"Check-in is closed" is still on the screen when the lecturer opens the scan. The message once grew over the whole window."""
+    page = board(phone=True)
+    page.evaluate("showToast('An earlier message')")
+    page.click("#smartscan-open")
+    page.wait_for_selector("html.ss-open")
+    expect(page.locator("#app-toast")).not_to_have_class(re.compile("show"))
+    page.evaluate("showToast('A new message')")
+    page.wait_for_timeout(300)
+    assert page.locator("#app-toast").bounding_box()["height"] < 80

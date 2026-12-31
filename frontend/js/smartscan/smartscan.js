@@ -138,6 +138,7 @@ const SmartScan = (() => {
     guide = null; view = trouble = answer = null;
     photo = null; scanMs = sendMs = scanStarted = 0; said = toSay = note = '';
     go('intro');
+    document.getElementById('app-toast')?.classList.remove('show');  // an earlier message is about the page behind
     document.body.append(ui.root);
     document.documentElement.classList.add('ss-open');
     // Everything behind the window rests. A question of the page can still stand on top of it.

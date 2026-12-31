@@ -156,7 +156,7 @@ On 30 and 31 December 2026, on the live site, with test accounts and with work a
 |---|---|---|
 | Hebrew, 4 minutes | Written in English. 4 details missing | In Hebrew, with clean headings and the 4 details. One term that the lecturer invented is wrong, because the transcript already heard it wrong |
 | English, 4 minutes | Right facts. Our instructions in the headings | Right facts, clean headings. That an invented term will be in the exam is missing |
-| English, 67 minutes | A full transcript and no summary | A summary after a wait of a minute, with 9 of the 10 planted announcements and rules. Written again from the transcript it kept only about 4. After we made it read the transcript in pieces: 10 and 9 |
+| English, 67 minutes | A full transcript and no summary | A summary after a wait of a minute, with 9 of the 10 planted announcements and rules. Written again from the transcript it kept only half of them. After we made it read the transcript in pieces: 10 and 9 |
 
 - The first long summary held code that nobody said, from the memory of the model. Now such code is removed when the summary was written without the recording. The rule compares words, so it can miss some.
 - In both short recordings a sentence that was covered by noise is not in the summary, and nothing says so.

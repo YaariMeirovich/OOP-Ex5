@@ -316,7 +316,8 @@ function reviewDoubts(parsed) {
   if (parsed.solution) box.append(foldedPart('What the AI compared the work with',
     el('p', 'cmp-note', 'The AI wrote it before it saw the work. It can have mistakes.'), Object.assign(el('div', 'review-solution', parsed.solution, true), {dir: directionOf(parsed.solution)})));
   if (models.length) box.append(el('p', 'cmp-note', `Written by: ${[...new Set(models)].join(', ')}`));
-  if (parsed.instead) box.append(foldedPart('The backup model wrote this, because the main one did not answer', userText('p', 'cmp-note', parsed.instead)));
+  const instead = parsed.instead || second?.instead;
+  if (instead) box.append(foldedPart('The main model did not answer, so the backup one wrote both reviews', userText('p', 'cmp-note', instead)));
   return box.childElementCount ? [box] : [];
 }
 function foldedPart(title, ...content) {

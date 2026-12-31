@@ -38,5 +38,5 @@ def combine(first: dict, second: dict | None) -> dict:
     if not second:
         return {**first, "second": None}
     kept, other = sorted((first, second), key=lambda review: (review.get("model") != ai.model(), review["score"], bool(MIXED.search(str(review)))))
-    return {**kept, "second": {key: other.get(key) for key in ("score", "review", "criteria", "model")},
+    return {**kept, "second": {key: other.get(key) for key in ("score", "review", "criteria", "model", "instead")},
             "far": abs(other["score"] - kept["score"]) >= FAR}

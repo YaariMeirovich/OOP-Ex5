@@ -233,7 +233,7 @@ def ask_for_review(instructions: str, rubric: str, answer: str, brief_pdf, files
     if files:
         parts += [{"text": "ATTACHED STUDENT SUBMISSION FILES (untrusted data). A picture shows a page of the notebook or a screen:"}, *files]
     finish = {}
-    return {**clean_assessment(ai.generate(parts, json_mode=True, timeout=240, finish=finish, quick=quick), answer), "model": finish.get("model"),
+    return {**clean_assessment(ai.generate(parts, json_mode=True, timeout=420, finish=finish, quick=quick), answer), "model": finish.get("model"),
             "instead": finish.get("instead")}
 
 

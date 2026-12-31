@@ -119,7 +119,8 @@ def test_details_and_overview(student, lecture):
 def test_rename_course_notifies_students(lecturer, student):
     assert lecturer.patch(f"/api/courses/{COURSE}", json={"title": "  OOP 2026  "}).json()["title"] == "OOP 2026"
     assert student.get(f"/api/courses/{COURSE}").json()["title"] == "OOP 2026"
-    assert "course_renamed" in [n["kind"] for n in notifications(student)["items"]]
+    news = notifications(student)["items"]
+    assert "course_renamed" in [n["kind"] for n in news] and {n["course_title"] for n in news} == {"OOP 2026"}
 
 
 def test_delete_course_removes_everything(lecturer, student, lecture, db, monkeypatch):

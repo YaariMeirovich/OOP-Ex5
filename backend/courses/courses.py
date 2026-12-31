@@ -318,9 +318,10 @@ def mark_read(db, query):
 def list_notifications(user: auth.CurrentUser, db: auth.Db):
     by_course = Counter(course_id for (course_id,) in unread(db, user).with_entities(models.Notification.course_id))
     items = (db.query(models.Notification).filter_by(recipient_email=user.email)
-             .order_by(models.Notification.id.desc()).limit(60))
+             .order_by(models.Notification.id.desc()).limit(60).all())
+    titles = dict(db.query(models.Course.course_id, models.Course.title).filter(models.Course.course_id.in_({n.course_id for n in items})).all())
     return {"unread_total": sum(by_course.values()), "unread_by_course": by_course,
-            "items": [{"id": n.id, "course_id": n.course_id, "kind": n.kind, "title": n.title,
+            "items": [{"id": n.id, "course_id": n.course_id, "course_title": titles.get(n.course_id), "kind": n.kind, "title": n.title,
                        "message": n.message, "target_type": n.target_type, "target_id": n.target_id,
                        "created_at": iso(n.created_at), "read": n.read_at is not None} for n in items]}
 

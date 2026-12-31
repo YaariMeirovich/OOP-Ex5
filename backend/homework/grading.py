@@ -113,6 +113,7 @@ def set_grade(submission_id: int, body: Grade, user: auth.CurrentUser, db: auth.
 @router.post("/submissions/{submission_id}/rerun-review")
 def rerun_review(submission_id: int, user: auth.CurrentUser, db: auth.Db):
     """For example after the Gemini key was added on the server, or after the requirements changed."""
+    begin_write(db)  # an approval in another tab must not leave this work waiting for a review
     submission = submission_for_lecturer(db, submission_id, user)
     require(not submission.final_grade_approved, 409, "This grade is already approved, so its review stays as it is")
     require(sandbox.may_ask_ai(submission.student_email), 429, sandbox.NO_AI_LEFT)

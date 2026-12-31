@@ -136,28 +136,53 @@ async function useInvite() {
 // localStorage only remembers that someone signed in here, so a first visit does not ask (and get a 401) for nothing.
 async function restoreSession() {
   try { if (!localStorage.getItem('smartclass-signed-in')) return localStorage.getItem('smartclass-admin') && restoreAdmin(); } catch (e) {}
-  document.body.classList.add('restoring');
+  if (!restoreTries) document.body.classList.add('restoring');
+  let user;
+  try { user = await api('/api/auth/me'); }
+  catch (error) {
+    document.body.classList.remove('restoring');
+    if (error.status !== 401) return restoreLater(restoreSession);
+    localStorage.removeItem('smartclass-signed-in');
+    if (restoreTries) setLoginMessage('');
+    return;
+  }
+  if (currentUser) return;  // signed in by hand meanwhile
+  if (restoreTries) setLoginMessage('');
   try {
     const {page, place, who} = history.state || {}, lecture = sessionStorage.getItem('smartclass-lecture'), fromLink = Boolean(pendingCheckin || pendingJoin);
-    enterApp(await api('/api/auth/me'), true);
-    document.body.classList.remove('restoring');  // signed in: from here a slow page never hides the sign-in board
+    enterApp(user, true);
+    document.body.classList.remove('restoring');  // from here a slow page never hides the sign-in board
     if (who === currentUser.email && (page?.course || page?.assignment || page?.draft) && !fromLink) await openPage({page});
-    else if (lecture && !fromLink) await openLecture(Number(lecture)).then(() => { if (page?.lecture === Number(lecture)) returnToPlace(place); }, () => history.replaceState({page: {home: true}, who: currentUser?.email}, ''));  // deleted meanwhile: the course list stays
-  }
-  catch (error) {
-    if (error.status === 401) localStorage.removeItem('smartclass-signed-in');
-    else setLoginMessage('Unable to reach SmartClass. Please try again.', true);
-  }
-  finally { document.body.classList.remove('restoring'); }
+    else if (lecture && !fromLink) {
+      await openLecture(Number(lecture));
+      if (page?.lecture === Number(lecture)) returnToPlace(place);
+    }
+  } catch (error) {
+    if (![403, 404].includes(error.status)) showToast(error.message, true);  // else deleted meanwhile: the course list stays
+    history.replaceState({page: {home: true}, who: currentUser?.email}, '');
+  } finally { document.body.classList.remove('restoring'); }
+}
+
+// A page that was loaded in a moment without a connection: whoever is signed in gets in as soon as it is back.
+let restoreTries = 0;
+function restoreLater(again) {
+  setLoginMessage('No connection to SmartClass. Trying again…', true);
+  const go = () => {
+    clearTimeout(timer);
+    window.removeEventListener('online', go);
+    if (!currentUser && !otpEmail) again();
+  };
+  const timer = setTimeout(go, Math.min(15000, 1000 * 2 ** restoreTries++));
+  window.addEventListener('online', go);
 }
 
 // The administrator was here before. The mark in localStorage opens nothing: the server decides again.
 async function restoreAdmin() {
-  document.body.classList.add('restoring');
+  if (!restoreTries) document.body.classList.add('restoring');
   const answer = await fetch('/api/admin/me', {cache: 'no-store'}).catch(() => null);
   if (answer?.ok) return location.replace('/admin');
   document.body.classList.remove('restoring');
-  if (!answer) return;
+  if (!answer || answer.status >= 500) return restoreLater(restoreAdmin);
   localStorage.removeItem('smartclass-admin');
   setLoginMessage('Your session ended. Sign in again to continue.', true);
 }

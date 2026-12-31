@@ -269,3 +269,14 @@ def test_words_written_while_a_question_is_sent_stay(people, classroom):
     held[0].continue_()
     expect(student.locator(".forum-post")).to_have_count(1)
     assert student.input_value("#session-forum-input") == "And what is a stack?"
+
+
+def test_a_reload_without_a_connection_comes_back_by_itself(people, classroom):
+    student = people(STUDENT, hebrew=True)
+    open_lecture(student, classroom.id)
+    student.route("**/api/auth/me", lambda route: route.abort())
+    student.reload()
+    expect(student.locator("#login-msg")).to_have_text("אין חיבור ל-SmartClass. מנסים שוב…")
+    student.unroute("**/api/auth/me")
+    expect(student.locator("#session-view-section")).to_be_visible()
+    assert not student.locator("#login-msg").text_content()

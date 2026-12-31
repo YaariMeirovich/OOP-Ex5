@@ -137,6 +137,7 @@ Admin.form = ({title, about, fields, submit, again, save}) => {
     if (busy) return;
     problem.textContent = '';
     form.querySelectorAll('[aria-invalid]').forEach(node => node.removeAttribute('aria-invalid'));
+    form.querySelectorAll('input:not([type=radio], [type=checkbox])').forEach(input => { input.value = input.value.trim(); });  // only spaces is an empty field
     const wrong = [...form.elements].find(node => !node.checkValidity());
     if (wrong) {
       wrong.setAttribute('aria-invalid', 'true');

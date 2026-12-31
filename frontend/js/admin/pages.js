@@ -60,7 +60,7 @@
         ...(data.active ? [Admin.button('Add user', {icon: 'plus', kind: 'main', onclick: () => users.add()})] : []), ...Admin.institutions.buttons(data, saved => { if (saved.active !== data.active) show(); else draw(saved); }, false)),
       data.active ? '' : el('p', {class: 'notice off'}, 'This institution is disabled, so its users cannot sign in.'));
     };
-    const users = Admin.users.list({institution: data, onChange: async () => draw(await api(`/institutions/${id}`))});
+    const users = Admin.users.list({institution: data, onChange: () => api(`/institutions/${id}`).then(draw).catch(error => Admin.toast(error.message, true))});
     draw(data);
     page.replaceChildren(crumbs, top, users.node);
     await users.load();
@@ -134,7 +134,7 @@
   byId('menu-open').addEventListener('click', () => menu(!document.body.classList.contains('menu')));
   byId('shade').addEventListener('click', () => menu(false));
   document.addEventListener('keydown', event => { if (event.key === 'Escape' && document.body.classList.contains('menu')) menu(false); });
-  document.querySelectorAll('.lang-toggle').forEach(button => button.addEventListener('click', () => { SC_I18N.toggle(); show(); }));  // drawn again: dates have words
+  document.querySelectorAll('.lang-toggle').forEach(button => button.addEventListener('click', () => { SC_I18N.toggle(); if (Admin.me) show(); }));  // drawn again: dates have words
   byId('sign-out').addEventListener('click', async () => {
     try { await api('/logout', {method: 'POST'}); } catch (error) { return Admin.toast(error.message, true); }
     try { ['smartclass-signed-in', 'smartclass-admin'].forEach(name => localStorage.removeItem(name)); } catch (e) {}

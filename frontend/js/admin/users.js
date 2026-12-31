@@ -120,6 +120,7 @@ Admin.users = (() => {
     function open(name) {
       tab = name; chosen = new Set(); drawChosen();
       tabs.forEach(button => button.setAttribute('aria-pressed', button.dataset.tab === name));
+      keepTabInSight(tabs.find(button => button.dataset.tab === name));
       Object.assign(params, {role: '', status: '', unassigned: '', page: 1}, TABS.find(([key]) => key === name)[2]);
       const [status, place] = made.node.querySelectorAll('.tools select');
       status.hidden = name === 'disabled'; status.value = '';

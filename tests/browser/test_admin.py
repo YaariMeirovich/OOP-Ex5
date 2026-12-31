@@ -326,3 +326,8 @@ def test_clearing_a_search_keeps_the_tab_of_disabled_users(site, visit):
     page.locator(".message").get_by_role("button", name="Clear filters").click()
     expect(page.locator(".message strong")).to_have_text("No disabled users")
     expect(row(page, NOA)).to_have_count(0)
+    page.set_viewport_size(PHONE)
+    page.click("[data-tab=unassigned]")
+    page.wait_for_timeout(100)
+    row_box, box = (page.locator(name).bounding_box() for name in (".tabs", "[data-tab=unassigned]"))
+    assert box["x"] >= row_box["x"] - 1 and box["x"] + box["width"] <= row_box["x"] + row_box["width"] + 1  # the open tab is not cut

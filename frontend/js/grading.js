@@ -191,7 +191,7 @@ async function rerunSubmissionReview(submissionId, button) {
   const {ok,data}=await requestWithProgress({url:`/api/submissions/${submissionId}/rerun-review`,
     holder, expectedSeconds:70, aiLabel:'Gemini is reviewing', doneLabel:'Review finished'});
   if (!ok) { showToast(data.detail,true); button.disabled=false; return; }
-  showToast(data.ai_status==='reviewed'?'✓ AI review completed':(data.ai_error||'Review still pending'),data.ai_status!=='reviewed');
+  showToast(data.ai_status==='reviewed'?'✓ AI review completed':(data.ai_error||'The review takes longer than usual. It will appear here by itself'),data.ai_status!=='reviewed');
   setTimeout(async()=>{byId('lecturer-submissions-container').dataset.signature='';await loadAssignmentSubmissions();},900);
 }
 

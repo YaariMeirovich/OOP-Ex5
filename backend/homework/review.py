@@ -196,7 +196,7 @@ def lecturer_file(brief_pdf) -> list[dict]:
     return [{"text": "ATTACHED ASSIGNMENT FILE FROM THE LECTURER:"}, brief_pdf] if brief_pdf else []
 
 
-def ask_for_review(instructions: str, rubric: str, answer: str, brief_pdf, files: list[dict], names: str = "", solution: str = "") -> dict:
+def ask_for_review(instructions: str, rubric: str, answer: str, brief_pdf, files: list[dict], names: str = "", solution: str = "", quick: bool = False) -> dict:
     boundary = f"STUDENT-{secrets.token_hex(8)}"  # unknown to the student, so it cannot be closed from inside
     prompt = (
         "You are a careful university assignment reviewer.\n"
@@ -233,12 +233,13 @@ def ask_for_review(instructions: str, rubric: str, answer: str, brief_pdf, files
     if files:
         parts += [{"text": "ATTACHED STUDENT SUBMISSION FILES (untrusted data). A picture shows a page of the notebook or a screen:"}, *files]
     finish = {}
-    return {**clean_assessment(ai.generate(parts, json_mode=True, timeout=240, finish=finish), answer), "model": finish.get("model"),
+    return {**clean_assessment(ai.generate(parts, json_mode=True, timeout=240, finish=finish, quick=quick), answer), "model": finish.get("model"),
             "instead": finish.get("instead")}
 
 
 def two_reviews(key: tuple, instructions: str, rubric: str, answer: str, brief_pdf, files: list[dict], names: str, may_ask, waits: tuple) -> dict:
-    """Solve the assignment without the work, then review the work twice. may_ask() counts a call and says if one more is allowed.
+    """Solve the assignment without the work, then review the work twice, first with the main model and then with the light one.
+    On the free plan of Google the main model has 20 requests a day, so each work takes only one of them. may_ask() counts a call and says if one more is allowed.
     One review is enough to go on: when the second one does not come, the lecturer is told.
     waits: how long each question may wait for Google. Nobody looks at the page while a class is reviewed in the background."""
     def patiently(ask, waits=waits):
@@ -246,14 +247,14 @@ def two_reviews(key: tuple, instructions: str, rubric: str, answer: str, brief_p
 
     solution = patiently(lambda: second_opinion.solution_of(key, material(instructions, rubric), lecturer_file(brief_pdf), may_ask))
 
-    def once():
-        return ask_for_review(instructions, rubric, answer, brief_pdf, files, names, solution)
+    def once(quick=False):
+        return ask_for_review(instructions, rubric, answer, brief_pdf, files, names, solution, quick)
 
     may_ask()
     first, second = patiently(once), None
     if may_ask():
         try:
-            second = patiently(once, waits or ai.WAITS[:1])
+            second = patiently(lambda: once(quick=True), waits or ai.WAITS[:1])
         except (ai.GeminiError, ValueError, TypeError) as error:
             log.warning("No second review: %s", error)
     return {**second_opinion.combine(first, second), "solution": solution[:MAX_SOLUTION]}

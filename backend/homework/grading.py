@@ -3,6 +3,7 @@
 Nothing here publishes an AI grade by itself. The lecturer sends the version that was on the screen, and a version
 that changed meanwhile is refused (409)."""
 import json
+import threading
 from difflib import SequenceMatcher
 from typing import Annotated
 
@@ -21,6 +22,7 @@ from backend.services import ai, uploads
 
 router = APIRouter(prefix="/api", tags=["homework"])
 
+RERUN_WAIT = 90  # seconds that the page of the lecturer waits for a new review
 DIFF_INPUT, DIFF_OUTPUT, DIFF_CONTEXT, DIFF_WIDTH = 1500, 400, 2, 300  # lines read, lines shown, around, characters
 
 
@@ -115,9 +117,17 @@ def rerun_review(submission_id: int, user: auth.CurrentUser, db: auth.Db):
     require(not submission.final_grade_approved, 409, "This grade is already approved, so its review stays as it is")
     require(sandbox.may_ask_ai(submission.student_email), 429, sandbox.NO_AI_LEFT)
     version = submission.stored_path
-    db.close()  # Gemini may take a minute
-    if review.review_once(submission_id, version, more_tries=True) == "retry":
-        ai.background(review.review_in_background, submission_id, version, review.RETRY_DELAYS)
+    submission.ai_status, submission.ai_error = "pending", None  # also when the server stops meanwhile, the review starts again
+    db.commit()
+    db.close()  # Gemini may take a few minutes, and a request that is open for 5 minutes is cut. So the work goes on without it
+
+    def work():
+        if review.review_once(submission_id, version, more_tries=True) == "retry":
+            ai.background(review.review_in_background, submission_id, version, review.RETRY_DELAYS)
+
+    worker = threading.Thread(target=work, daemon=True)
+    worker.start()
+    worker.join(RERUN_WAIT)
     submission = db.get(models.Submission, submission_id)
     require(submission, 404, "Submission not found")
     return {"ai_status": submission.ai_status, "ai_error": submission.ai_error, "llm_grade": submission.llm_grade}

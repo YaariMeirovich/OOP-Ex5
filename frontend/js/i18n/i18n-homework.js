@@ -89,6 +89,7 @@ Object.assign((window.SC_HE = window.SC_HE || {}), {
   [/^Grade of your previous version: (\d+)$/, 'הציון של הגרסה הקודמת: $1'],
   [/^⚠ Two separate AI reviews are far apart: (\d+) and (\d+)\. Check this work yourself\.$/, '⚠ שתי סקירות נפרדות של ה-AI רחוקות זו מזו: $1 ו-$2. בדקו את העבודה הזאת בעצמכם.'],
   [/^Two separate AI reviews: (\d+) and (\d+)\. The lower one is shown\.$/, 'שתי סקירות נפרדות של ה-AI: $1 ו-$2. מוצגת הנמוכה.'],
+  [/^Two separate AI reviews: (\d+) and (\d+)\. The one of the main model is shown\.$/, 'שתי סקירות נפרדות של ה-AI: $1 ו-$2. מוצגת זו של המנוע הראשי.'],
   [/^Written by: (.+)$/, 'כתב: $1'],
   [/^Grade: (\d+)$/, 'ציון: $1'],
   [/^The student sees the grade after the due date: (.+)$/, (m, date) => `הסטודנט יראה את הציון אחרי מועד ההגשה: ${SC_I18N.day(date)}`],

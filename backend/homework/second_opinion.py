@@ -24,7 +24,7 @@ def solution_of(key: tuple, material: str, files: list[dict], count) -> str:
     """The reference for one assignment, or an empty text. key changes with the assignment. count() is called before Gemini is asked."""
     if key not in _solutions:
         count()
-        text = ai.generate([{"text": SOLVE + material}, *files], timeout=240)
+        text = ai.generate([{"text": SOLVE + material}, *files], timeout=240, quick=True)  # the light model is enough here, and leaves the strong one for the works
         while len(_solutions) >= KEPT:
             _solutions.pop(next(iter(_solutions)), None)
         _solutions[key] = "" if text.strip(" .*`\n").upper() == NOTHING else text
@@ -32,10 +32,11 @@ def solution_of(key: tuple, material: str, files: list[dict], count) -> str:
 
 
 def combine(first: dict, second: dict | None) -> dict:
-    """The stricter review is the one that is shown, because each point it takes has a reason that the lecturer can check.
+    """The review of the main model is the one that is shown: it found wrong functions that the light model gave full points.
+    When one model wrote both, the stricter one, because each point it takes has a reason that the lecturer can check.
     The other one stays beside it. Between two equal ones, the one without broken words."""
     if not second:
         return {**first, "second": None}
-    kept, other = sorted((first, second), key=lambda review: (review["score"], bool(MIXED.search(str(review)))))
+    kept, other = sorted((first, second), key=lambda review: (review.get("model") != ai.model(), review["score"], bool(MIXED.search(str(review)))))
     return {**kept, "second": {key: other.get(key) for key in ("score", "review", "criteria", "model")},
-            "far": other["score"] - kept["score"] >= FAR}
+            "far": abs(other["score"] - kept["score"]) >= FAR}

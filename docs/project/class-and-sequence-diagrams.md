@@ -962,7 +962,7 @@ sequenceDiagram
             R->>G: Review the work beside the solution
             G-->>R: Suggested review and grade
         end
-        R-->>L: The stricter one, and how far the other is
+        R-->>L: The one of the main model, and how far the other is
     end
     L->>A: Approve the grade (with the version that was opened), maybe with a checklist for a revision
     alt Student submitted again meanwhile

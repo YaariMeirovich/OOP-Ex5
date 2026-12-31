@@ -82,7 +82,7 @@
     'Enter a valid grade between 0 and 100.': 'הזינו ציון בין 0 ל-100.',
     '✓ Grade approved. Student notified.': '✓ הציון אושר. הסטודנט קיבל התראה.', '✓ Grade approved': '✓ הציון אושר',
     'No AI review yet.': 'אין עדיין משוב AI.', 'Submissions will appear here after students submit the assignment.': 'הגשות יופיעו כאן אחרי שהסטודנטים יגישו את המטלה.',
-    '↻ Re-run AI review': '↻ משוב AI חדש', 'Gemini is reviewing': 'Gemini בודק', 'Review finished': 'המשוב מוכן', 'Review still pending': 'המשוב עוד לא מוכן',
+    '↻ Re-run AI review': '↻ משוב AI חדש', 'Gemini is reviewing': 'Gemini בודק', 'Review finished': 'המשוב מוכן', 'The review takes longer than usual. It will appear here by itself': 'המשוב לוקח יותר זמן מהרגיל. הוא יופיע כאן לבד',
     '✓ AI review completed': '✓ משוב ה-AI מוכן',
     '✧ Generate AI comparative report': '✧ השוו הגשות עם AI', 'Comparing submissions with Gemini…': 'Gemini משווה בין ההגשות…',
     '✓ AI comparison generated for the lecturer': '✓ דוח ההשוואה מוכן', 'AI report': 'דוח AI', 'Outdated AI report — regenerate after new submissions': 'הדוח לא עדכני. צרו דוח חדש',

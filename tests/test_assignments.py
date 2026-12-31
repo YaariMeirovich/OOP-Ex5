@@ -2,6 +2,7 @@
 import io
 import json
 import re
+import threading
 import zipfile
 from datetime import datetime
 from pathlib import Path
@@ -25,9 +26,9 @@ REVIEW = {"score": 77, "review": "Clear code, add tests.", "criteria": [{"name":
 def gemini(monkeypatch):
     """A configured Gemini. Background jobs wait in gemini.jobs until gemini.run()."""
     class Fake:
-        jobs, prompts, solved, reply, solution, hook = [], [], [], None, "NONE", None
+        jobs, prompts, solved, reply, solution, hook, models = [], [], [], None, "NONE", None, ("model-a", "model-a")
 
-        def generate(self, parts, json_mode=False, timeout=90, config=None, finish=None):
+        def generate(self, parts, json_mode=False, timeout=90, config=None, finish=None, quick=False):
             if parts[0]["text"].startswith(second_opinion.SOLVE):
                 self.solved.append(parts)
                 return self.solution
@@ -38,7 +39,7 @@ def gemini(monkeypatch):
             if isinstance(reply, Exception):
                 raise reply
             if finish is not None:
-                finish["model"] = "model-a"
+                finish["model"] = self.models[quick]
             return reply
 
         def run(self):
@@ -407,6 +408,31 @@ def test_two_reviews_and_the_stricter_one_is_shown(lecturer, student, assignment
     grade(lecturer, submission, 80)
     published = json.loads(mine(student, assignment)["llm_review"])
     assert set(published) == {"review", "criteria", "strengths", "improvements"}  # doubts about the AI are for the lecturer
+
+
+def test_the_main_model_is_shown_and_not_the_light_one(lecturer, student, assignment, gemini):
+    """The light model once gave 100 to a work in which the main one found four wrong functions."""
+    gemini.models, gemini.reply = (ai.model(), ai.fallback_model()), [marked(60), marked(45)]
+    submitted(student, assignment)
+    gemini.run()
+    kept = saved_review(lecturer, assignment)
+    assert (kept["score"], kept["second"]["score"], kept["far"]) == (60, 45, True)
+    assert (kept["model"], kept["second"]["model"]) == (ai.model(), ai.fallback_model())
+
+
+def test_a_long_review_goes_on_without_the_request(lecturer, student, assignment, gemini, monkeypatch):
+    submission = submitted(student, assignment)
+    gemini.run()
+    goes_on = threading.Event()
+    monkeypatch.setattr(grading, "RERUN_WAIT", 0.05)
+    gemini.hook, gemini.reply = goes_on.wait, marked(55)
+    assert lecturer.post(f"/api/submissions/{submission}/rerun-review").json()["ai_status"] == "pending"
+    goes_on.set()
+    for _ in range(200):
+        if listing(lecturer, assignment)[0]["ai_status"] == "reviewed":
+            break
+        threading.Event().wait(0.02)
+    assert saved_review(lecturer, assignment)["score"] == 55
 
 
 def test_a_second_review_that_does_not_come_is_told(lecturer, student, assignment, gemini):

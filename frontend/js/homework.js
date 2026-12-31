@@ -310,7 +310,7 @@ function reviewDoubts(parsed) {
   const box = el('div', 'review-doubts'), {second} = parsed, models = [parsed.model, second?.model].filter(Boolean);
   if (parsed.not_run) box.append(el('p', 'review-doubt', '⚠ The code was not run. A high grade does not prove that it works.'));
   if (parsed.far) box.append(el('p', 'review-doubt', `⚠ Two separate AI reviews are far apart: ${parsed.score} and ${second.score}. Check this work yourself.`));
-  else if (second) box.append(el('p', 'cmp-note', `Two separate AI reviews: ${parsed.score} and ${second.score}. The lower one is shown.`));
+  else if (second) box.append(el('p', 'cmp-note', `Two separate AI reviews: ${parsed.score} and ${second.score}. ${parsed.model === second.model ? 'The lower one is shown.' : 'The one of the main model is shown.'}`));
   else if (second === null) box.append(el('p', 'review-doubt', '⚠ The second AI review did not arrive, so this one was not compared.'));
   if (second && second.score !== parsed.score) box.append(foldedPart('The other AI review', el('p', '', second.review || '', true), ...criteriaTable(second, true)));
   if (parsed.solution) box.append(foldedPart('What the AI compared the work with',

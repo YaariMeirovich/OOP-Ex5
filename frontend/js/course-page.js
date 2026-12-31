@@ -6,7 +6,8 @@
   heading.id = 'course-page-heading';
   top.append(heading, tools);
   box.append(top, body);
-  let page = null, course = null, uploading = false, editing = null, busy = false;
+  let page = null, course = null, uploading = false, editing = null;
+  const busy = new Set();  // the courses whose page is being made or saved now: a syllabus takes a minute, and another course can be opened meanwhile
   const staff = () => currentUser?.role === 'lecturer';
   const path = (rest = '') => `/api/courses/${encodeURIComponent(course)}/page${rest}`;
 
@@ -16,7 +17,7 @@
     const wanted = course;
     try {
       const fresh = await api(path());
-      if (wanted !== currentCourseId || busy) return;
+      if (wanted !== currentCourseId || (page && busy.has(wanted))) return;
       const changed = JSON.stringify(fresh) !== JSON.stringify(page);
       page = fresh;
       if (changed && editing === null) draw();  // never under somebody who writes
@@ -49,9 +50,9 @@
   }
 
   async function work(node, call, done) {
-    if (busy) return;
     const wanted = course;
-    busy = true;
+    if (busy.has(wanted)) return;
+    busy.add(wanted);
     node.querySelectorAll('button').forEach(button => { button.disabled = true; });
     try {
       const fresh = await call();
@@ -62,7 +63,7 @@
     } catch (error) {
       showToast(error.message, true);
       node.querySelectorAll('button').forEach(button => { button.disabled = false; });
-    } finally { busy = false; }
+    } finally { busy.delete(wanted); }
   }
   const save = (node, sections, published, done) => work(node, () => api(path(), {method: 'PUT', json: {published, sections: sections.map(({title, items}) => ({title, items}))}}), done);
 

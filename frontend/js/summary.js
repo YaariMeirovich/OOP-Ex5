@@ -130,9 +130,10 @@ function pollSummaryJob(sessionId, bar = null) {
   button.disabled = true;
   let reached = 0;
   const tick = async () => {
-    if (sessionId !== currentSessionId) { button.disabled = false; return; }
+    if (sessionId !== currentSessionId) return;
     try {
       const job = await api(`/api/sessions/${sessionId}/summary-job`);
+      if (sessionId !== currentSessionId) return;  // the page shows another lecture now
       if (job.state === 'running') {
         const [from, to, label] = SUMMARY_STAGES[job.stage] || SUMMARY_STAGES.queued;
         const expected = {transcribing: 180, summarizing: 90}[job.stage] || 40;   // seconds; longer videos take longer
@@ -219,7 +220,7 @@ function renderSummaryText(text) {
   const isRow = line => /^\|.*\|$/.test((line || '').trim()), isRule = line => isRow(line) && cells(line).every(cell => /^:?-+:?$/.test(cell));
   let list = null;
   const closeList = () => { if (list) { out.push(`</${list}>`); list = null; } };
-  const item = (kind, words) => { if (list !== kind) { closeList(); out.push(`<${kind} dir="${dir}">`); list = kind; } out.push(`<li>${inline(words)}</li>`); };
+  const item = (kind, words, number) => { if (list !== kind) { closeList(); out.push(`<${kind} dir="${dir}">`); list = kind; } out.push(`<li${number ? ` value="${Number(number)}"` : ''}>${inline(words)}</li>`); };
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i].trim();
     let m;
@@ -237,7 +238,7 @@ function renderSummaryText(text) {
       closeList(); out.push(`<div class="summary-table"><table dir="${dir}"><thead>${row('th', line)}</thead><tbody>${body.join('')}</tbody></table></div>`);
     }
     else if ((m = line.match(/^[-*•]\s+(.*)$/))) item('ul', m[1]);
-    else if ((m = line.match(/^\d+[.)]\s+(.*)$/))) item('ol', m[1]);
+    else if ((m = line.match(/^(\d{1,4})[.)]\s+(.*)$/))) item('ol', m[2], m[1]);  // its own number, also after an empty line
     else { closeList(); out.push(`<p dir="${dir}">${inline(line)}</p>`); }
   }
   closeList();

@@ -233,3 +233,30 @@ def test_a_hebrew_summary_line_that_starts_in_english_keeps_its_order(people):
     text = "# מחסנית\n- LIFO: אחרון נכנס ראשון יוצא"
     assert "rtl" in page.evaluate("text => renderSummaryText(text).match(/<ul dir=\"(\\w+)\"/)[1]", text)
     assert page.evaluate("directionOf('Stacks: last in, first out')") == "ltr"
+
+
+def test_a_numbered_list_of_a_summary_keeps_its_numbers(people):
+    page = people("lecturer@example.com")
+    numbers = page.evaluate("""text => { const box = document.createElement('div'); box.innerHTML = renderSummaryText(text);
+        return [...box.querySelectorAll('ol li')].map(li => li.value); }""", "1. push\n- on top\n2. pop\n\n3. peek")
+    assert numbers == [1, 2, 3]  # each group once began at 1 again
+
+
+def test_another_course_shows_its_page_while_a_syllabus_is_read(people, api):
+    """Gemini reads a syllabus for up to a minute, and the lecturer goes on to another course."""
+    page = people("lecturer@example.com")
+    other = api(page, "POST", "/api/courses", {"title": "Second course", "description": ""})["course_id"]
+    waiting = []
+    page.route("**/page/syllabus", waiting.append)
+    page.evaluate("id => openCourseView(id)", COURSE)
+    page.click("#course-tabs [data-go=page]")
+    if page.locator(".cp-state").count():
+        page.click("#course-page button:has-text('Replace the syllabus')")
+    page.click(".cp-paste summary")
+    page.fill(".cp-upload textarea", "Week 1: Stacks")
+    page.click(".cp-upload button[type=submit]")
+    page.wait_for_timeout(300)
+    page.evaluate("id => openCourseView(id)", other)
+    page.click("#course-tabs [data-go=page]")
+    page.wait_for_selector(".cp-upload .cp-drop:enabled", timeout=5000)
+    waiting[0].abort()

@@ -22,7 +22,7 @@
     'Learning workspace': 'אזור הלמידה', 'Navigate': 'ניווט', 'My courses': 'הקורסים שלי', 'Notifications': 'התראות', 'Refresh': 'רענון', '↻ Refresh': '↻ רענון',
     'Sign out': 'יציאה', 'Lecturer': 'מרצה', 'Student': 'סטודנט', 'lecturer': 'מרצה', 'student': 'סטודנט',
     'Mark all read': 'סימון הכול כנקרא', 'Delete all messages': 'מחיקת כל ההתראות', 'No notifications yet.': 'אין התראות עדיין.',
-    'Notifications panel': 'חלונית התראות', 'Refresh this view': 'רענון המסך', 'SmartClass home': 'דף הבית של SmartClass', 'Main': 'ראשי',
+    'Notifications panel': 'חלונית התראות', 'Refresh this view': 'רענון המסך', 'SmartClass Live, home': 'SmartClass Live, דף הבית', 'Main': 'ראשי',
     '✓ Updated now': '✓ עודכן', 'Could not update. Check your connection.': 'העדכון נכשל. בדקו את החיבור.',
     'This lecture is still live. End it before you start a new one.': 'ההרצאה הזאת עדיין מתקיימת. סיימו אותה קודם.', 'All notification messages deleted': 'כל ההתראות נמחקו',
     'New assignment published': 'פורסמה מטלה חדשה', 'New lecture started': 'התחילה הרצאה חדשה', 'A live lecture is now available in your course': 'מתקיימת עכשיו הרצאה בקורס שלכם',
@@ -309,6 +309,7 @@
     [/^Due: (.+)$/, (m, d) => `להגשה עד: ${day(d)}`],
     [/^Due · (.+)$/, (m, d) => `להגשה עד · ${day(d)}`],
     [/^Due (.+?)\. (.*)$/, (m, d, rest) => `להגשה עד ${day(d)}. ${t(rest)}`],
+    [/^Notifications: (.+) unread$/, (m, n) => `התראות: ${n} שלא נקראו`],
     [/^Lecture #(\d+)$/, (m, n) => `הרצאה ${n}`],
     [/^Lecture #(\d+) is live$/, (m, n) => `הרצאה ${n} מתקיימת עכשיו`],
     [/^Lecture #(\d+) · live$/, (m, n) => `הרצאה ${n} · עכשיו`],
@@ -459,7 +460,7 @@
     document.querySelectorAll('.lang-toggle').forEach(b => {
       b.querySelector('.lang-label').textContent = lang === 'he' ? 'English' : 'עברית';
       b.querySelector('.lang-icon').textContent = lang === 'he' ? 'EN' : 'עב';
-      b.setAttribute('aria-label', lang === 'he' ? 'Switch to English' : 'מעבר לעברית');
+      b.setAttribute('aria-label', lang === 'he' ? 'English: change the language' : 'עברית: החלפת שפה');
     });
     busy = true;
     try { walk(document.body); } finally { busy = false; }

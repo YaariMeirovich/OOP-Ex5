@@ -524,7 +524,7 @@ window.SCLive = (() => {
     try {
       const mark = await api(`/api/sessions/${session}/lost`, {method: 'POST', json: {lost, slide, ...(note === undefined ? {} : {note})}});
       if (id !== session) return;
-      if (note) {  // sent: the box goes back to the slide on the screen, with the note of that slide
+      if (note && parts?.note) {  // sent: the box goes back to the slide on the screen, with the note of that slide
         if (slide !== slideNow()) showToast('Your note was sent.');
         parts.note.elements.note.value = '';
         delete parts.note.dataset.key;

@@ -14,6 +14,14 @@ function updateCourseUnreadBadges() {
   });
 }
 
+// The number on the bell, also in its name, for whoever listens to the page.
+function showUnreadTotal(total) {
+  const count = byId('notification-count'), text = total > 99 ? '99+' : String(total || 0);
+  count.classList.toggle('hidden', !total);
+  count.textContent = text;
+  byId('notification-button').setAttribute('aria-label', total ? `Notifications: ${text} unread` : 'Notifications');
+}
+
 function toggleNotificationPanel(force = null) {
   const node = byId('notification-panel');
   const open = force === null ? node.classList.contains('hidden') : Boolean(force);
@@ -68,8 +76,7 @@ async function loadNotifications() {
     const signature = JSON.stringify(data);
     if (signature === JSON.stringify(notificationState) && data.items.length) return;  // the first answer may be empty, like the state before it
     notificationState = data;
-    byId('notification-count').classList.toggle('hidden', !data.unread_total);
-    byId('notification-count').textContent = data.unread_total > 99 ? '99+' : String(data.unread_total);
+    showUnreadTotal(data.unread_total);
     updateCourseUnreadBadges();
     const list = byId('notification-items');
     list.replaceChildren();
@@ -144,8 +151,7 @@ async function deleteAllNotifications() {
     notificationState = {unread_total:0,unread_by_course:{},items:[]};
     lastNotificationIds.clear();
     notificationInitialized = false;
-    byId('notification-count').classList.add('hidden');
-    byId('notification-count').textContent = '0';
+    showUnreadTotal(0);
     byId('notification-items').innerHTML = '<div class="notice-empty">All messages deleted.</div>';
     updateCourseUnreadBadges();
     showToast('All notification messages deleted');

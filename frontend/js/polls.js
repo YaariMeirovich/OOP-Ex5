@@ -221,7 +221,7 @@ function createPollEntry(poll) {
     const message = input.value.trim();
     if (!message) return;
     send.disabled = true;
-    if (await postPollComment(poll.poll_id, message)) input.value = '';
+    if (await postPollComment(poll.poll_id, message) && input.value.trim() === message) input.value = '';
     send.disabled = false;
   });
   comments.append(title, list, composer);
@@ -322,6 +322,7 @@ function addPollOptionField(value = '', focus = false) {
   const remove = makeButton('', '×', () => {
     if (list.children.length > 2) { row.remove(); renumberPollOptions(); } else input.value = '';
     refreshCorrectChoices();
+    keepPollDraft();
   });
   remove.title = 'Remove option';
   remove.setAttribute('aria-label', 'Remove option');

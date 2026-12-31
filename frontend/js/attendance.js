@@ -12,6 +12,7 @@ let photoPhoneOrigin = location.origin;
 // <input capture> opens the camera only on phones; desktop browsers show a file picker instead.
 // On a computer we open the webcam in a dialog, capture a frame and send it like a chosen file.
 let classCameraStream = null, classCameraFacing = 'environment', classCameraBlob = null;
+let classCameraRun = 0;  // closing the camera while it is still starting cancels that start
 
 let qrExpiresAt = 0;
 let qrDurationMs = 10000;
@@ -207,13 +208,15 @@ function tickQrTimer() {
   if (remaining < 50 && !qrRefreshing) refreshQrCode();
 }
 
+let liveStateAsked = 0, liveStateShown = 0;  // an answer that arrives after a newer one is dropped
 async function loadLecturerLiveState() {
   if (!currentUser || currentUser.role !== 'lecturer' || !currentSessionId) return;
   const id = currentSessionId;
   if (classPhotoSession !== id) { lastAttendanceState = null; clearClassPhoto(); classPhotoSession = id; byId('manual-people-count').value = ''; byId('class-photo-message').textContent = ''; }
   try {
-    const state = await api(`/api/sessions/${id}/live-state`);
-    if (id !== currentSessionId) return;
+    const turn = ++liveStateAsked, state = await api(`/api/sessions/${id}/live-state`);
+    if (id !== currentSessionId || turn < liveStateShown) return;
+    liveStateShown = turn;
     const people = state.headcount ?? null;
     const before = lastAttendanceState;
     if (before && state.attendance_round < before.attendance_round) return;  // an answer that was late
@@ -446,17 +449,22 @@ async function openClassCamera() {
   byId('camera-capture').disabled = true;
   byId('camera-status').textContent = 'Starting the camera…';
   stopClassCameraStream();
+  const run = classCameraRun;
   try {
-    classCameraStream = await navigator.mediaDevices.getUserMedia({
+    const stream = await navigator.mediaDevices.getUserMedia({
       video: { facingMode: classCameraFacing, width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false });
+    if (run !== classCameraRun) { stream.getTracks().forEach(track => track.stop()); return; }
+    classCameraStream = stream;
     const video = byId('camera-video');
     video.srcObject = classCameraStream;
     await video.play().catch(() => {});
+    if (run !== classCameraRun) return;
     byId('camera-status').textContent = '';
     byId('camera-capture').disabled = false;
     const cameras = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'videoinput');
-    byId('camera-switch').classList.toggle('hidden', cameras.length < 2);
+    if (run === classCameraRun) byId('camera-switch').classList.toggle('hidden', cameras.length < 2);
   } catch (error) {
+    if (run !== classCameraRun) return;
     console.warn('Camera unavailable:', error);
     closeClassCamera();
     const reason = error && error.name === 'NotAllowedError'
@@ -469,6 +477,7 @@ async function openClassCamera() {
 }
 
 function stopClassCameraStream() {
+  classCameraRun++;
   if (classCameraStream) classCameraStream.getTracks().forEach(track => track.stop());
   classCameraStream = null;
   const video = byId('camera-video');

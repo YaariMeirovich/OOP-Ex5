@@ -200,9 +200,7 @@ function createForumEntry(post) {
     if (!text) { input.focus(); return; }
     send.disabled = true;
     if (await replyToSessionForum(post.id, text)) {
-      input.value = '';
-      composer.classList.add('hidden');
-      toggle.focus();
+      if (input.value.trim() === text) { input.value = ''; composer.classList.add('hidden'); toggle.focus(); }  // else more was written meanwhile
       await loadSessionForum();
     }
     send.disabled = false;
@@ -299,14 +297,13 @@ async function postSessionForumMessage() {
   const message = input.value.trim();
   if (!message) { input.focus(); return; }
   if (send.disabled) return;
-  const body = {message};
+  const body = {message}, key = forum.key;
   if (SCLive.view().slideCount) body.slide = Number(byId('forum-slide').value) || null;
   send.disabled = true;
   try {
     await api(`/api/sessions/${currentSessionId}/forum`, {method: 'POST', json: body});
-    input.value = '';
-    keepDraft('');
-    forum.slidePicked = false;
+    if (forum.key !== key) { forum.drafts.delete(key); return; }  // moved to another lecture while it was sent
+    if (input.value.trim() === message) { input.value = ''; keepDraft(''); forum.slidePicked = false; }  // else more was written meanwhile
     refreshSlideChoice();
     // A new question must not be hidden by the filter its writer is looking at.
     if (forum.slide !== null && forum.slide !== (body.slide || GENERAL)) filterForumBySlide(null);

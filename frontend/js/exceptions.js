@@ -153,7 +153,7 @@
       if (!who.value) { who.focus(); return; }
       add.disabled = true;
       add.focus();
-      send('', {method: 'POST', json: {email: who.value, kind: why.value}}, '✓ Added to the attendance list');
+      send('', {method: 'POST', json: {email: who.value, kind: why.value}}, '✓ Added to the attendance list').then(() => { add.disabled = false; });  // still here when it did not work
     });
     form.addEventListener('focusout', () => setTimeout(() => { if (last && !form.contains(document.activeElement)) drawLecturer(last); }, 0));
     return form;

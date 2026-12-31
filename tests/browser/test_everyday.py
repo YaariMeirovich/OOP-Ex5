@@ -222,3 +222,50 @@ def test_the_lecture_fits_a_very_narrow_phone(classroom):
     open_lecture(page, classroom.id)
     page.wait_for_selector(".ls-replace")
     assert sideways(page) <= 0
+
+
+def test_a_camera_closed_while_it_starts_is_turned_off(classroom):
+    page = classroom.lecturer
+    open_lecture(page, classroom.id)
+    page.evaluate("""() => {
+        window.stopped = 0;
+        const stream = {getTracks: () => [{stop() { window.stopped++; }}]};
+        Object.defineProperty(navigator, 'mediaDevices', {value: {getUserMedia: () => new Promise(done => { window.allow = () => done(stream); })}});
+        openClassCamera();
+        closeClassCamera();
+        window.allow();
+    }""")
+    page.wait_for_function("window.stopped === 1")
+    assert page.is_hidden("#camera-overlay") and page.evaluate("classCameraStream") is None
+
+
+def test_adding_a_late_student_can_be_tried_again(classroom):
+    page = classroom.lecturer
+    open_lecture(page, classroom.id)
+    page.click("#attendance-exceptions summary")
+    form = page.locator("#attendance-exceptions .ax-add")
+    form.locator("select").first.select_option(STUDENT)
+    page.route("**/exceptions", lambda route: route.abort())
+    form.locator("button").click()
+    expect(page.locator("#app-toast")).to_be_visible()
+    page.unroute("**/exceptions")
+    expect(form.locator("button")).to_be_enabled()
+    form.locator("select").first.select_option(STUDENT)
+    form.locator("button").click()
+    expect(page.locator("#attendance-exceptions .ax-list li")).to_have_count(1)
+
+
+def test_words_written_while_a_question_is_sent_stay(people, classroom):
+    student = people(STUDENT)
+    open_checkin(student, classroom.id)
+    student.evaluate("skipCheckin()")
+    student.evaluate("setSessionTab('forum')")
+    held = []
+    student.route("**/forum", lambda route: held.append(route) if route.request.method == "POST" else route.continue_())
+    student.fill("#session-forum-input", "What is a heap?")
+    student.click(".forum-composer button[type=submit]")
+    student.wait_for_function("document.querySelector('.forum-composer button[type=submit]').disabled")
+    student.fill("#session-forum-input", "And what is a stack?")
+    held[0].continue_()
+    expect(student.locator(".forum-post")).to_have_count(1)
+    assert student.input_value("#session-forum-input") == "And what is a stack?"

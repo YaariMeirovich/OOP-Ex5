@@ -109,7 +109,7 @@ body:has(#user-badge.hidden) .topbar { display: none; }
 }
 .notice-total { position: absolute; top: -7px; inset-inline-end: -7px; border: 2px solid var(--board); }
 #user-badge { display: flex; align-items: center; gap: 9px; min-width: 0; }
-.avatar { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: var(--ink); color: var(--marker); font-size: 12.5px; font-weight: 700; flex-shrink: 0; }
+.avatar { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: var(--marker); color: var(--marker-ink); font-size: 12.5px; font-weight: 700; flex-shrink: 0; }
 .badge-meta { display: flex; flex-direction: column; min-width: 0; line-height: 1.25; }
 #badge-name { font-size: 13.5px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 120px; }
 #badge-role { font-size: 12px; color: var(--ink-3); text-transform: capitalize; }
@@ -173,7 +173,6 @@ body:has(#user-badge.hidden) .topbar { display: none; }
   body:has(#user-badge:not(.hidden)) .topbar-account { justify-content: space-between; gap: 8px; margin-top: 8px; padding: 10px; border-radius: 12px; background: rgba(0,0,0,.2); }
   body:has(#user-badge:not(.hidden)) #badge-name { color: var(--chalk); }
   body:has(#user-badge:not(.hidden)) #badge-role { color: var(--chalk-dim); }
-  body:has(#user-badge:not(.hidden)) .avatar { background: var(--marker); color: var(--marker-ink); }
   body:has(#user-badge:not(.hidden)) .logout-btn { background: transparent; border-color: rgba(238,242,246,.25); color: var(--chalk); }
   body:has(#user-badge:not(.hidden)) .logout-btn:hover { border-color: rgba(255,128,119,.6); color: #ffd8d4; }
 }
@@ -944,7 +943,6 @@ button.course-title { padding: 0; border: 0; background: none; color: inherit; t
 .summary-source h4 { margin-bottom: 4px; font-size: 18px; }
 html[dir="rtl"] button.course-title { text-align: right; }
 html[dir="rtl"] :is(.course-card-footer, .auth-submit) svg { transform: scaleX(-1); }
-#user-badge .avatar { background: var(--marker); color: var(--marker-ink); }
 .cmp-report { margin-top: 8px; white-space: pre-wrap; line-height: 1.6; }
 /* English text of a user inside the Hebrew page starts at the page's own side */
 .sub-who strong { justify-self: start; max-width: 100%; }

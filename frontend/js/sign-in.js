@@ -329,7 +329,7 @@ function showSignIn() {
   ['course-students-list', 'assignments-list'].forEach(id => delete byId(id).dataset.signature);
   notificationState = {unread_total: 0, unread_by_course: {}, items: []};
   notificationInitialized = false;
-  byId('notification-count').classList.add('hidden');
+  showUnreadTotal(0);
   ['user-badge', 'logout-btn', 'otp-box', 'signup-name-box', 'otp-timer-box', 'sync-controls', 'notification-wrap', 'notification-panel',
    'join-course-overlay', 'edit-assignment-overlay', 'submit-assignment-overlay'].forEach(id => byId(id).classList.add('hidden'));
   byId('login-section').classList.remove('hidden');

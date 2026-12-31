@@ -356,3 +356,12 @@ def test_practice_without_slides_says_when_it_opens(people, api):
     page.evaluate("id => openCourseView(id)", COURSE)
     page.click('#course-tabs [data-go="practice"]')
     expect(page.locator("#practice .course-empty")).to_have_text("אחרי שהמרצה יפרסם מצגת או מטלה, תוכלו ליצור כאן שאלות תרגול.")
+
+
+def test_the_bell_says_how_many_are_unread(people, server):
+    lecturer, student = people("lecturer@example.com"), people("student@example.com", hebrew=True)
+    before = student.evaluate("notificationState.unread_total")
+    assert lecturer.request.post(f"{server.url}/api/courses/{COURSE}/assignments", multipart={
+        "title": "Queues", "due_date": "2030-01-01T10:00Z", "description": "Write a queue"}).ok
+    student.evaluate("loadNotifications()")
+    student.wait_for_selector(f"#notification-button[aria-label='התראות: {before + 1} שלא נקראו']")

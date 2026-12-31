@@ -318,3 +318,20 @@ def test_a_failed_summary_is_written_later_from_the_saved_transcript(lecturer, s
     jobs.pop()()
     assert summary(lecturer, lecture) == "Checked summary about stacks"
     assert [(step, options["video"]) for step, _, options in steps.asked] == [("summary", False), ("checked", False)]
+
+
+def test_code_that_nobody_said_is_removed():
+    """Without the recording, the model once added famous examples that were not in the lecture."""
+    far = "[00:01] We call append on the items list. " + "[05:00] Other things about design. " * 100 + "And return the result."
+    text = ("## EXAMPLES\n- **Famous example**:\n  ```python\n  items = list(range(9))\n  result = sorted(items)\n  return result\n  ```\n"
+            "- **Append**:\n```python\nitems.append(1)\n```\n- **From a slide**:\n```python\nprint(sorted(names))\n```\nThe end")
+    kept = recording.without_unsaid_code(text, far, ["print(sorted(names))"])
+    assert "Famous" not in kept and "range" not in kept and "**Append**" in kept and "items.append(1)" in kept and "sorted(names)" in kept and "The end" in kept
+
+
+@pytest.mark.parametrize("first, removed", [(None, False), (ai.GeminiError("quota", 429), True)])
+def test_code_is_looked_for_only_when_the_recording_was_not_seen(lecturer, lecture, jobs, monkeypatch, steps, first, removed):
+    """What the lecturer only showed is in the recording and not in the transcript."""
+    code = "Stacks\n```\nqueue.popleft()\n```\nMore about stacks"
+    steps.summary, steps.checked = [first, code] if first else code, code
+    assert ("popleft" not in run(lecturer, lecture, jobs, monkeypatch, steps)) is removed

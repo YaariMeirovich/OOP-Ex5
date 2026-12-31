@@ -115,10 +115,12 @@ def run_job(session_id: int, job: dict, before: str | None, video, mime: str, li
                 _save_transcript(session_id, transcript, complete)
                 saved = True
         _stage(job, "summarizing")
-        summary = recording.write(recorded, transcript, slides, wait, complete)
+        summary, seen = recording.write(recorded, transcript, slides, wait, complete)
         if transcript:
             _stage(job, "checking")
             summary = recording.check(summary, transcript, slides, wait)
+        if not seen:  # code that was only shown is in the recording and not in the transcript
+            summary = recording.without_unsaid_code(summary, transcript, slides)
         summary = recording.with_headings(summary)[:MAX_SUMMARY]
         _save(session_id, summary, before)
         job.update(state="done", stage="done")

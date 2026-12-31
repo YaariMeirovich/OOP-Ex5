@@ -32,6 +32,9 @@ TRANSCRIBE = ("Write down everything that the lecturer says in this recording, w
 FORMAT = ("Use only this Markdown: ## and ### headings, paragraphs, - lists, 1. lists, **bold**, `code`, ``` blocks for longer code, "
           "| tables | for comparisons, and > for a definition. ")
 LETTERS = {"Hebrew": r"[\u05d0-\u05ea]", "Arabic": r"[\u0600-\u06ff]", "Russian": r"[\u0400-\u04ff]"}
+CODE_BLOCK = re.compile(r"(?:^[^\n]*:\**[ \t]*\n\s*)?^[ \t]*```[^\n]*\n(?P<code>.*?)^[ \t]*```[ \t]*\n?", re.M | re.S)  # with the line that introduces it
+WORD = re.compile(r"[^\W\d_]{3,}")
+SAID, NEAR = 0.9, 200  # the part of the words in a piece of code that has to be said, and how many words around it. A transcript can miss one
 # The model writes the English mark, and the heading comes from here. So a heading is never a piece of the instructions.
 MARKS = ("SHORT", "LECTURE", "EXAMPLES", "ANNOUNCEMENTS")
 HEADINGS = {"Hebrew": ("בקצרה", "מהלך ההרצאה", "תרגילים ודוגמאות", "הודעות"),
@@ -49,11 +52,12 @@ SUMMARIZE = ("Write the notes of this university lecture for a student who was n
              "Write code, formulas and examples exactly as they were given. "
              "Under EXAMPLES write only the exercises and examples that were solved or given in class. "
              "Under ANNOUNCEMENTS write homework, exams and dates, only if they were said. "
+             "Write code only when it was shown or read out, and never from memory: when the lecturer only talked about an example, describe it in words. "
              "Leave out a part that has nothing in it. Write only what was said or shown. If something was unclear, say so and do not guess. "
              "Do not add knowledge of your own, and do not name students. " + FORMAT)
 CHECK = ("Below are a transcript of a lecture, the text of its slides, and a summary that was written from them. Check the summary sentence by sentence. "
          "Correct every definition, number, date, formula, piece of code and time that differs from the transcript or the slides. "
-         "Remove every claim that is in neither of them. Then read the transcript again from its start to its end, and add every topic, definition, "
+         "Remove every claim that is in neither of them. Do not add code. Then read the transcript again from its start to its end, and add every topic, definition, "
          "reason, example, number, date and announcement that is missing from the summary. "
          "The transcript can have mistakes of hearing: where the slides spell a term in another way, the slides are right. "
          "Leave everything that is correct as it is, with the same headings and the same language. "
@@ -72,6 +76,18 @@ def language_of(text: str) -> str:
     latin = len(re.findall(r"[a-z]", words, re.I))
     count, name = max((len(re.findall(letters, words)), name) for name, letters in LETTERS.items())
     return name if count and count * 2 >= latin else ""
+
+
+def without_unsaid_code(summary: str, transcript: str, slides: list[str]) -> str:
+    """Remove code that is in no source. A model that did not see the recording once added famous examples from its memory."""
+    spoken = WORD.findall(transcript.lower())
+    places = [set(WORD.findall(text.lower())) for text in slides]
+    places += [set(spoken[start:start + NEAR]) for start in range(0, max(len(spoken) - NEAR // 2, 1), NEAR // 2)]
+
+    def kept(block: re.Match) -> str:
+        words = set(WORD.findall(block["code"].lower()))
+        return block[0] if any(len(words & place) >= SAID * len(words) for place in places) else ""
+    return CODE_BLOCK.sub(kept, summary)
 
 
 def with_headings(summary: str) -> str:
@@ -115,20 +131,20 @@ def sources(transcript: str, slides: list[str]) -> str:
     return (f"\n\nTRANSCRIPT:\n{transcript}" if transcript else "") + (f"\n\nSLIDES:\n{written}" if written else "")
 
 
-def write(video: dict | None, transcript: str, slides: list[str], wait=time.sleep, complete: bool = True) -> str:
-    """video: None writes from the transcript alone. complete: the transcript reaches the end of the recording. In another language than the lecture, it is written once more."""
+def write(video: dict | None, transcript: str, slides: list[str], wait=time.sleep, complete: bool = True) -> tuple[str, bool]:
+    """(summary, whether the model saw the recording). video: None writes from the transcript alone. complete: the transcript reaches the end of the recording. In another language than the lecture, it is written once more."""
     spoken = language_of(transcript)
     prompt = SUMMARIZE + (f"This lecture is in {spoken}, so write everything in {spoken}. " if spoken else "") + UNTRUSTED + sources(transcript, slides)
 
-    def ask(number: int) -> str:
+    def ask(number: int) -> tuple[str, bool]:
         with_video = [video] if video and not (number and transcript and complete) else []
-        return ai.generate([*with_video, {"text": prompt}], timeout=900, config=dict(LOW) if with_video else None)
+        return ai.generate([*with_video, {"text": prompt}], timeout=900, config=dict(LOW) if with_video else None), bool(with_video)
 
-    summary = ai.patiently(ask, wait)
+    summary, seen = ai.patiently(ask, wait)
     if transcript and language_of(summary) != spoken:
         log.warning("The summary is not in the language of the lecture, writing it again")
-        summary = ai.patiently(lambda number: ask(number + 1), wait)
-    return summary
+        summary, seen = ai.patiently(lambda number: ask(number + 1), wait)
+    return summary, seen
 
 
 def check(summary: str, transcript: str, slides: list[str], wait=time.sleep) -> str:

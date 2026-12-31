@@ -1,7 +1,7 @@
 """From a recording to a summary, in three steps, so that the summary stays close to what was really said:
 
 1. write down everything that was said, with times
-2. write the summary from the recording, the transcript and the text of the slides
+2. in a long lecture, collect from it piece by piece what a student must not miss, and write the summary from the recording, the transcript and the text of the slides
 3. compare the summary with the transcript, and correct or remove what is not there
 
 When step 1 or 3 fails, the summary is still written, only with less checking.
@@ -55,6 +55,12 @@ SUMMARIZE = ("Write the notes of this university lecture for a student who was n
              "Write code only when it was shown or read out, and never from memory: when the lecturer only talked about an example, describe it in words. "
              "Leave out a part that has nothing in it. Write only what was said or shown. If something was unclear, say so and do not guess. "
              "Do not add knowledge of your own, and do not name students. " + FORMAT)
+LONG, PIECE = 25_000, 15_000  # characters. In a longer transcript single sentences get lost, so it is first read in pieces
+FACTS = ("Below is one piece of the transcript of a university lecture. List every sentence in it that a student must not miss: homework and what it asks for, "
+         "dates, hours and rooms, what is in an exam and what is not, points and penalties, rules of this course, words and names that the lecturer invented, "
+         "personal stories and opinions of the lecturer, guests, and changes in the schedule. Ordinary explanations of the subject do not belong here. "
+         "Write one line for each, starting with - and ending with its time, in the language of the transcript, with all the numbers and names. "
+         "If there is nothing, answer only NONE. ")
 CHECK = ("Below are a transcript of a lecture, the text of its slides, and a summary that was written from them. Check the summary sentence by sentence. "
          "Correct every definition, number, date, formula, piece of code and time that differs from the transcript or the slides. "
          "Remove every claim that is in neither of them. Do not add code. Then read the transcript again from its start to its end, and add every topic, definition, "
@@ -126,15 +132,38 @@ def transcribe(video: dict, wait=time.sleep) -> tuple[str, bool]:
     return text, False
 
 
+def facts(transcript: str, wait=time.sleep) -> str:
+    """What must not be lost from a long lecture. A piece that fails is left out, because the summary is possible without it."""
+    if len(transcript) <= LONG:
+        return ""
+    pieces, found = [""], []
+    for paragraph in transcript.split("\n"):
+        if len(pieces[-1]) + len(paragraph) > PIECE:
+            pieces.append("")
+        pieces[-1] += paragraph + "\n"
+    for piece in pieces:
+        try:
+            text = ai.patiently(lambda _, piece=piece: ai.generate([{"text": f"{FACTS}{UNTRUSTED}\n\nTRANSCRIPT:\n{piece}"}], timeout=300, quick=True), wait)
+        except ai.GeminiError as error:
+            log.warning("A piece of the transcript was not read for facts: status %s", error.status)
+        else:
+            found += [line.strip() for line in text.splitlines() if line.strip().startswith("-")]
+    return "\n".join(found)
+
+
+def with_facts(found: str) -> str:
+    return f"\n\nFACTS OF THIS LECTURE, found in the transcript. Every one of them must be in the summary, in the part where it belongs:\n{found}" if found else ""
+
+
 def sources(transcript: str, slides: list[str]) -> str:
     written = "\n".join(f"Slide {number}: {text}" for number, text in enumerate(slides, 1) if text)[:MAX_SLIDES]
     return (f"\n\nTRANSCRIPT:\n{transcript}" if transcript else "") + (f"\n\nSLIDES:\n{written}" if written else "")
 
 
-def write(video: dict | None, transcript: str, slides: list[str], wait=time.sleep, complete: bool = True) -> tuple[str, bool]:
+def write(video: dict | None, transcript: str, slides: list[str], wait=time.sleep, complete: bool = True, found: str = "") -> tuple[str, bool]:
     """(summary, whether the model saw the recording). video: None writes from the transcript alone. complete: the transcript reaches the end of the recording. In another language than the lecture, it is written once more."""
     spoken = language_of(transcript)
-    prompt = SUMMARIZE + (f"This lecture is in {spoken}, so write everything in {spoken}. " if spoken else "") + UNTRUSTED + sources(transcript, slides)
+    prompt = SUMMARIZE + (f"This lecture is in {spoken}, so write everything in {spoken}. " if spoken else "") + UNTRUSTED + sources(transcript, slides) + with_facts(found)
 
     def ask(number: int) -> tuple[str, bool]:
         with_video = [video] if video and not (number and transcript and complete) else []
@@ -147,12 +176,12 @@ def write(video: dict | None, transcript: str, slides: list[str], wait=time.slee
     return summary, seen
 
 
-def check(summary: str, transcript: str, slides: list[str], wait=time.sleep) -> str:
+def check(summary: str, transcript: str, slides: list[str], wait=time.sleep, found: str = "") -> str:
     """The corrected summary, or the same one when the check did not work."""
     finish, spoken = {}, language_of(transcript)
     same = f"The summary must be in {spoken}. Translate what is not. " if spoken else ""
     try:
-        checked = ai.patiently(lambda _: ai.generate([{"text": f"{CHECK}{same}{UNTRUSTED}{sources(transcript, slides)}\n\nSUMMARY:\n{summary}"}],
+        checked = ai.patiently(lambda _: ai.generate([{"text": f"{CHECK}{same}{UNTRUSTED}{sources(transcript, slides)}{with_facts(found)}\n\nSUMMARY:\n{summary}"}],
                                                   timeout=600, finish=finish), wait)
     except ai.GeminiError as error:
         log.warning("The summary was not checked: status %s", error.status)

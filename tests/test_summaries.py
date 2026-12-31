@@ -171,6 +171,9 @@ def steps(monkeypatch):
 
         def answer(self, parts, finish=None, **options):
             text = parts[-1]["text"]
+            if text.startswith(recording.FACTS):
+                self.pieces.append(text)
+                return self.facts
             step = "transcript" if text.startswith(recording.TRANSCRIBE) else "checked" if text.startswith(recording.CHECK) else "summary"
             self.asked.append((step, text, {**options, "video": "file_data" in parts[0]}))
             reply = getattr(self, step)
@@ -181,7 +184,7 @@ def steps(monkeypatch):
                 finish["cut"] = bool(self.cut and self.cut.pop(0))
             return reply
     fake = Steps()
-    fake.cut, fake.asked = [], []
+    fake.cut, fake.asked, fake.pieces, fake.facts = [], [], [], "NONE"
     return fake
 
 
@@ -335,3 +338,16 @@ def test_code_is_looked_for_only_when_the_recording_was_not_seen(lecturer, lectu
     code = "Stacks\n```\nqueue.popleft()\n```\nMore about stacks"
     steps.summary, steps.checked = [first, code] if first else code, code
     assert ("popleft" not in run(lecturer, lecture, jobs, monkeypatch, steps)) is removed
+
+
+def test_a_long_lecture_is_read_in_pieces_so_that_no_fact_is_lost(lecturer, lecture, jobs, monkeypatch, steps):
+    """In 67 minutes the summary once lost the rules of the course and the points in the exam."""
+    steps.transcript, steps.facts = "\n".join(f"[{n}:00] " + "A stack is last in, first out. " * 20 for n in range(60)), "- One question, 15 points [10:00]"
+    run(lecturer, lecture, jobs, monkeypatch, steps)
+    assert len(steps.pieces) == 3 and "[0:00]" in steps.pieces[0] and "[59:00]" in steps.pieces[-1]
+    assert all(text.count("One question, 15 points") == 3 for step, text, _ in steps.asked if step != "transcript")
+
+
+def test_a_short_lecture_needs_no_pieces(lecturer, lecture, jobs, monkeypatch, steps):
+    run(lecturer, lecture, jobs, monkeypatch, steps)
+    assert not steps.pieces and "FACTS OF THIS LECTURE" not in steps.asked[1][1]

@@ -66,3 +66,15 @@ def test_everything_in_the_bar_fits_every_width(classroom, people, hebrew, who):
               return out; }""")
             assert wrong == [], (place, width)
             page.keyboard.press("Escape")
+
+
+def test_no_window_stays_over_the_sign_in_after_the_session_ended(people):
+    page = people("lecturer@example.com")
+    page.evaluate("ask({title: 'New course', label: 'Course name', submit: 'Create course', save: async () => {}})")
+    page.evaluate("void sure('Remove this course?', 'Remove', {danger: true})")
+    page.context.clear_cookies()
+    page.evaluate("void loadNotifications()")
+    expect(page.locator("#login-msg")).to_contain_text("Your session ended")
+    expect(page.locator("#sure-overlay")).to_be_hidden()
+    expect(page.locator("#ask-overlay")).to_be_hidden()
+    expect(page.locator("#email-input")).to_be_focused()

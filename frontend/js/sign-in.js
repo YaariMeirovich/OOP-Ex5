@@ -212,7 +212,11 @@ async function requestOtp() {
       : 'Check your inbox. If this email is registered, an 8-digit code is on its way.');
     return data.demo_code;
   } catch (error) {
-    if (error.status === 429) { otpEmail = email; showOtpBox(); }  // a code sent before a page reload still works
+    if (error.status === 429) {  // a code that was sent before a reload or a lost answer still works
+      if (email !== otpEmail || Date.now() >= otpDeadline) { stopOtpTimer(); byId('otp-timer-box').classList.add('hidden'); }  // the old time is of another code
+      otpEmail = email;
+      showOtpBox();
+    }
     setLoginMessage(error.status ? error.message : 'Unable to reach SmartClass. Please try again.', true);
   } finally {
     byId('otp-request').disabled = false;
@@ -341,6 +345,8 @@ function sessionExpired() {
 function showSignIn() {
   currentUser = null;
   try { localStorage.removeItem('smartclass-signed-in'); } catch (e) {}
+  answerSure?.(false);
+  closeWindows();  // no window of the person before stands over the sign-in
   hideAllSections();
   if (autoSyncInterval) clearInterval(autoSyncInterval);
   autoSyncInterval = null;

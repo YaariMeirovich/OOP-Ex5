@@ -167,3 +167,23 @@ def test_a_second_visit_asks_only_for_the_page_itself(chromium):
     finally:
         context.close()
         site.stop()
+
+
+def test_a_code_works_when_its_answer_was_lost(site, visit):
+    """The second code was sent, but the page never heard about it. The clock of the first one must not refuse it."""
+    page = visit()
+    ask(page, LECTURER)
+    site.code(LECTURER)
+    site.wait(301)
+    expect(page.locator("#otp-signin")).to_be_disabled()
+    lost = "**/api/auth/request-otp"
+    page.route(lost, lambda route: (route.fetch(), route.abort()))
+    page.click("#otp-resend")
+    second = site.code(LECTURER, 2)
+    expect(page.locator("#login-msg")).to_contain_text("אין חיבור")
+    page.unroute(lost)
+    page.click("#otp-resend")
+    expect(page.locator("#login-msg")).to_contain_text("דקה")
+    expect(page.locator("#otp-timer-box")).to_be_hidden()
+    sign_in(page, second)
+    page.wait_for_selector("#dashboard-section:not(.hidden)")

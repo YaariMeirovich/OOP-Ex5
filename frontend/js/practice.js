@@ -11,7 +11,7 @@ const PRACTICE_DRAFTS = 'smartclass-practice';
   top.append(heading, newChat);
 
   const RESULTS = {right: '✓ Right', partly: 'Partly right', wrong: 'Not yet'};
-  let data = null, course = null, current = null, creating = false, busy = false, again = null;
+  let data = null, course = null, current = null, creating = false, busy = null, again = null;
   let writing = null, arrived = new Set(), allTopics = false;  // what the AI writes now, the questions that just came, and whether every topic is shown
   const drafts = new Map(), pictures = new Map();  // answers that were typed or chosen, and not sent
   let owner = null;                                // whose answers these are
@@ -68,7 +68,7 @@ const PRACTICE_DRAFTS = 'smartclass-practice';
   async function load() {
     if (!currentCourseId || currentUser?.role !== 'student') return;
     openDrafts();
-    if (course !== currentCourseId) { course = currentCourseId; data = null; current = null; creating = false; again = null; writing = null; arrived = new Set(); allTopics = false; body.replaceChildren(); chat.forget(); }
+    if (course !== currentCourseId) { course = currentCourseId; data = null; current = null; creating = false; again = null; writing = null; arrived = new Set(); allTopics = false; busy = null; body.replaceChildren(); chat.forget(); }
     const wanted = course;
     try {
       const fresh = await api(path());
@@ -270,12 +270,11 @@ const PRACTICE_DRAFTS = 'smartclass-practice';
   // One call at a time. The buttons wait, and an error is shown without losing what was typed.
   async function work(node, call) {
     if (busy) return null;
-    const wanted = course, buttons = [...node.querySelectorAll('button')].filter(button => !button.disabled);
-    busy = true;
+    const wanted = course, job = busy = {}, buttons = [...node.querySelectorAll('button')].filter(button => !button.disabled);
     buttons.forEach(button => { button.disabled = true; });
     try { const answer = await call(); return wanted === currentCourseId ? answer : null; }
     catch (error) { showToast(error.message, true); return null; }
-    finally { busy = false; buttons.forEach(button => { button.disabled = false; }); }
+    finally { if (busy === job) busy = null; buttons.forEach(button => { button.disabled = false; }); }
   }
 
   async function remove(question, node) {

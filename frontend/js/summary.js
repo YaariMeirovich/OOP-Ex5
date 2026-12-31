@@ -26,7 +26,17 @@ function forgetSummaryDrafts() {
   try { sessionStorage.removeItem(DRAFTS_KEY); } catch (e) {}
 }
 
+// A recording that was chosen for one lecture is never summarized into another.
+let recordingOf = null;
+const openLectureKey = () => currentUser && lectureKey();
+function forgetRecording() {
+  recordingOf = openLectureKey();
+  byId('summary-video-file').value = byId('summary-video-url').value = '';
+  byId('video-drop-name').textContent = 'Choose a video file';
+}
+
 function resetSummaryPanel() {
+  if (recordingOf !== openLectureKey()) forgetRecording();
   clearTimeout(summaryPollTimer);
   savedSummaryText = '';
   byId('summary-editor').value = '';
@@ -135,7 +145,7 @@ function pollSummaryJob(sessionId, bar = null) {
       button.disabled = false;
       if (job.state === 'done') {
         bar.done('✓ Summary ready · 100%');
-        byId('summary-video-file').value = '';
+        forgetRecording();
         await loadSessionSummary();
         showToast('✓ Lecture summary saved. Students were notified.');
       } else if (job.state === 'error') {

@@ -306,3 +306,37 @@ def test_a_recording_that_is_sent_while_the_lecturer_goes_home(classroom, api):
     page.route("**/summarize-video", lambda route: (page.evaluate("goHome()"), route.fulfill(json={"state": "running"})))
     page.evaluate("byId('summary-video-url').value = 'https://youtu.be/abc'; generateVideoSummary()")
     assert not asked and page.evaluate("byId('summarize-video-button').disabled") is False
+
+
+def test_a_chosen_recording_belongs_to_one_lecture(classroom, api):
+    page, video = classroom.lecturer, "#summary-video-file"
+    api(page, "POST", f"/api/sessions/{classroom.id}/close", {"approve_mismatch": True})
+    other = api(page, "POST", "/api/sessions/start", {"course_id": COURSE})["session_id"]
+    api(page, "POST", f"/api/sessions/{other}/close", {"approve_mismatch": True})
+    open_lecture(page, classroom.id)
+    page.set_input_files(video, {"name": "first.mp4", "mimeType": "video/mp4", "buffer": b"1"})
+    page.evaluate("byId('summary-video-url').value = 'https://youtu.be/abc'")
+    chosen = "[byId('summary-video-file').files.length, byId('summary-video-url').value, byId('video-drop-name').textContent]"
+    open_lecture(page, classroom.id)
+    assert page.evaluate(chosen) == [1, "https://youtu.be/abc", "first.mp4"]
+    open_lecture(page, other)
+    assert page.evaluate(chosen) == [0, "", "Choose a video file"]
+
+
+def test_practice_opens_in_another_course_while_an_answer_is_checked(people, api, server):
+    lecturer, student = people("lecturer@example.com"), people(STUDENT)
+    other = api(lecturer, "POST", "/api/courses", {"title": "Second course"})["course_id"]
+    api(lecturer, "POST", f"/api/courses/{other}/students", {"emails": [STUDENT]})
+    question = {"id": 1, "kind": "text", "question": "What is a stack?", "options": None, "source": "Stacks", "session_id": None, "slide": None, "by_ai": False,
+                "mine": False, "solution": None, "answer": None, "correct_option": None, "hints": []}
+    rest = {"sources": [], "stuck": [], "understood": [], "can_create": True, "can_ask_ai": True}
+    student.route("**/practice", lambda route: route.fulfill(json={**rest, "questions": [question] if COURSE in route.request.url else [{**question, "id": 2, "question": "What is a queue?"}]}))
+    student.route("**/api/practice/1/answer", lambda route: None)  # the check takes long
+    for course in (COURSE, other):
+        student.evaluate("async course => { await openCourseView(course, 'Course', ''); showCourseTab('practice'); }", course)
+        student.locator(".pr-answer textarea").fill("An answer")
+        if course == COURSE:
+            student.click(".pr-answer button[type=submit]")
+        else:
+            student.get_by_text("What is a queue?").wait_for()
+            expect(student.locator(".pr-answer button[type=submit]")).to_be_enabled()

@@ -117,12 +117,20 @@ def rerun_review(submission_id: int, user: auth.CurrentUser, db: auth.Db):
     require(not submission.final_grade_approved, 409, "This grade is already approved, so its review stays as it is")
     require(sandbox.may_ask_ai(submission.student_email), 429, sandbox.NO_AI_LEFT)
     version = submission.stored_path
+    if review.is_working(submission_id, version):
+        return {"ai_status": submission.ai_status, "ai_error": submission.ai_error, "llm_grade": submission.llm_grade}
     submission.ai_status, submission.ai_error = "pending", None  # also when the server stops meanwhile, the review starts again
     db.commit()
     db.close()  # Gemini may take a few minutes, and a request that is open for 5 minutes is cut. So the work goes on without it
 
     def work():
-        if review.review_once(submission_id, version, more_tries=True) == "retry":
+        result = None
+        with review.only_one(submission_id, version) as free:
+            try:
+                result = review.review_once(submission_id, version, more_tries=True) if free else None
+            except Exception:
+                review.give_up(submission_id, version)
+        if result == "retry":
             ai.background(review.review_in_background, submission_id, version, review.RETRY_DELAYS)
 
     worker = threading.Thread(target=work, daemon=True)
@@ -145,4 +153,4 @@ def class_feedback(assignment_id: int, user: auth.CurrentUser, db: auth.Db):
     return [{"label": f"Submission {number}", "review": review.redact(json.loads(s.llm_review)["review"], names),
              "approved": s.published}
             for number, s in enumerate(submissions, 1)
-            if s.llm_review and (lecturer or s.published)]
+            if s.llm_review and (lecturer or s.published and s.student_email != user.email)]  # their own is above it on the page

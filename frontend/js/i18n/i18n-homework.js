@@ -20,6 +20,7 @@ Object.assign((window.SC_HE = window.SC_HE || {}), {
   "The file is empty": "הקובץ ריק", "Choose an Excel or CSV file": "בחרו קובץ Excel או CSV", "The file is too large. It can be up to 5 MB": "הקובץ גדול מדי. אפשר עד 5MB",
   "No links to GitHub repositories were found in the file": "לא נמצאו בקובץ קישורים לריפו ב-GitHub",
   "Add students to the course first": "הוסיפו קודם סטודנטים לקורס",
+  "The review stopped": "הסקירה נעצרה",
   "Another file is being imported now. Wait until it ends": "קובץ אחר מיובא עכשיו. חכו שיסתיים",
   // ---- the points and their quotes
   "⚠ The quote of the AI was not found in the work. Check this one yourself.": "⚠ הציטוט שה-AI הביא לא נמצא בעבודה. בדקו את הסעיף הזה בעצמכם.",

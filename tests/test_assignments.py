@@ -324,6 +324,7 @@ def test_student_sees_nothing_before_approval_in_any_route(lecturer, student, st
     assert result["llm_grade"] == "80" and review["review"] == "Clear code, add tests." and "score" not in review
     assert student2.get(f"/api/assignments/{assignment}/feedback").json() == [
         {"label": "Submission 1", "review": "Clear code, add tests.", "approved": True}]
+    assert student.get(f"/api/assignments/{assignment}/feedback").json() == []  # only of classmates: their own is in their review
 
 
 def test_names_and_emails_do_not_reach_gemini_or_classmates(lecturer, student, student2, assignment, gemini):
@@ -776,6 +777,45 @@ def test_compare_needs_two_versions_and_text(lecturer, student, assignment):
     ask(lecturer, submission)
     submit(student, assignment, name="photos.zip", content=packed({"a.exe": b"MZ"}))
     assert lecturer.get(f"/api/submissions/{submission}/compare").json()["diff"] is None
+
+
+def test_a_version_is_reviewed_once_at_a_time(lecturer, student, assignment, gemini, monkeypatch):
+    """The main model answers 20 times a day, so a lecturer who presses again and again must not use it up."""
+    submission = submitted(student, assignment)
+    goes_on = threading.Event()
+    monkeypatch.setattr(grading, "RERUN_WAIT", 0.05)
+    gemini.hook = goes_on.wait
+    for _ in range(3):
+        assert lecturer.post(f"/api/submissions/{submission}/rerun-review").json()["ai_status"] == "pending"
+    goes_on.set()
+    for _ in range(200):
+        if listing(lecturer, assignment)[0]["ai_status"] == "reviewed":
+            break
+        threading.Event().wait(0.02)
+    assert len([prompt for prompt in gemini.prompts if "careful university" in prompt[0]["text"]]) == 2  # the two reviews of one run
+
+
+@pytest.mark.parametrize("again", [False, True])
+def test_a_mistake_of_ours_does_not_leave_a_review_pending(lecturer, student, assignment, gemini, monkeypatch, again):
+    submission = submitted(student, assignment)
+
+    def broken(*args, **kwargs):
+        raise RuntimeError("a mistake of ours")
+    monkeypatch.setattr(review, "review_once", broken)
+    lecturer.post(f"/api/submissions/{submission}/rerun-review") if again else gemini.run()
+    row = listing(lecturer, assignment)[0]
+    assert (row["ai_status"], row["ai_error"]) == ("review_failed", "The review stopped. Re-run the review")
+
+
+def test_only_the_main_model_is_missed(lecturer, student, assignment, gemini, monkeypatch):
+    """The second review asks the light model first. When the main one takes its place nothing is wrong."""
+    real = ai.generate
+    monkeypatch.setattr(ai, "generate", lambda *args, finish=None, **options: (
+        real(*args, finish=finish, **options), finish is not None and finish.update(instead="busy"))[0])
+    submitted(student, assignment)
+    gemini.run()
+    kept = saved_review(lecturer, assignment)
+    assert sorted([kept["instead"] or "", kept["second"]["instead"] or ""]) == ["", "busy"]
 
 
 def test_diff_limits():

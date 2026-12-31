@@ -11,6 +11,7 @@ import re
 import secrets
 import threading
 import time
+from contextlib import contextmanager
 from pathlib import Path
 
 from fastapi import HTTPException
@@ -38,6 +39,8 @@ CHECKS = ("checks (array of {check, code, steps, result, needed, same}: one item
 RETRY_DELAYS = (20, 60, 180)  # seconds between automatic retries of a failed AI review
 RETRYING = ". Trying again automatically"
 _review_slots = threading.Semaphore(4)  # a whole class submitting at once must not flood Gemini
+_working: set[tuple[int, str]] = set()  # (submission, version) that are reviewed now or wait for another try
+_working_lock = threading.Lock()
 
 
 def names_by_email(db: Session, submissions) -> dict[str, str]:
@@ -234,7 +237,7 @@ def ask_for_review(instructions: str, rubric: str, answer: str, brief_pdf, files
         parts += [{"text": "ATTACHED STUDENT SUBMISSION FILES (untrusted data). A picture shows a page of the notebook or a screen:"}, *files]
     finish = {}
     return {**clean_assessment(ai.generate(parts, json_mode=True, timeout=420, finish=finish, quick=quick), answer), "model": finish.get("model"),
-            "instead": finish.get("instead")}
+            "instead": None if quick else finish.get("instead")}  # why the main model did not answer. The light one is not missed
 
 
 def two_reviews(key: tuple, instructions: str, rubric: str, answer: str, brief_pdf, files: list[dict], names: str, may_ask, waits: tuple) -> dict:
@@ -317,18 +320,46 @@ def review_once(submission_id: int, version: str, more_tries: bool, notify_ready
     return "retry" if retry else status
 
 
+@contextmanager
+def only_one(submission_id: int, version: str):
+    """Is this the only review of this version? A second one would only use up the few requests of the main model."""
+    key = (submission_id, version)
+    with _working_lock:
+        free = key not in _working
+        _working.add(key)
+    try:
+        yield free
+    finally:
+        if free:
+            _working.discard(key)
+
+
+def is_working(submission_id: int, version: str) -> bool:
+    return (submission_id, version) in _working
+
+
+def give_up(submission_id: int, version: str):
+    """A mistake of ours stopped the review. Without this the page would say "pending" until the server starts again."""
+    log.exception("AI review of submission %s stopped", submission_id)
+    with SessionLocal() as db:
+        begin_write(db)
+        db.query(models.Submission).filter_by(id=submission_id, stored_path=version, ai_status="pending").update(
+            {"ai_status": "review_failed", "ai_error": "The review stopped. Re-run the review"})
+        db.commit()
+
+
 def review_in_background(submission_id: int, version: str, delays=(0, *RETRY_DELAYS)):
     """Gemini is sometimes busy for a moment, so a failed review is tried again a few times."""
-    for number, delay in enumerate(delays, 1):
-        time.sleep(delay)
-        try:
-            with _review_slots:
-                result = review_once(submission_id, version, more_tries=number < len(delays), notify_ready=delay > 0, waits=ai.WAITS)
-        except Exception:
-            log.exception("AI review of submission %s stopped", submission_id)
-            return
-        if result != "retry":
-            return
+    with only_one(submission_id, version) as free:
+        for number, delay in enumerate(delays if free else (), 1):
+            time.sleep(delay)
+            try:
+                with _review_slots:
+                    result = review_once(submission_id, version, more_tries=number < len(delays), notify_ready=delay > 0, waits=ai.WAITS)
+            except Exception:
+                return give_up(submission_id, version)
+            if result != "retry":
+                return
 
 
 def requeue_reviews():

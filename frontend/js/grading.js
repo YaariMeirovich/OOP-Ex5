@@ -78,7 +78,7 @@ async function loadAssignmentSubmissions() {
       score.innerHTML=`<strong>${escapeHtml(sub.llm_grade??'—')}</strong><span>${st==='approved'?'Final grade':sub.llm_grade!=null&&sub.llm_review?'AI grade':'No grade yet'}</span>`;
       header.append(face,who,chip,score);card.append(header);
       const parsed=parseReview(sub.llm_review);
-      const review=document.createElement('p');review.className=sub.ai_status==='pending_configuration'?'sub-review needs-ai':'sub-review';
+      const review=document.createElement('p');review.className=sub.ai_status==='pending_configuration'&&!parsed?'sub-review needs-ai':'sub-review';
       if (parsed) review.setAttribute('data-no-translate','');
       review.textContent=(parsed&&parsed.review)||sub.ai_error||'No AI review yet.';
       card.append(review);

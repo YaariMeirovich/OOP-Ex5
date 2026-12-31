@@ -159,7 +159,7 @@ Every requirement leads to its use case, code and tests in the [traceability tab
 | FR-54 | The lecturer cannot approve a version that changed after they opened it. | S ● |
 | FR-55 | With the approval the lecturer can ask for a revision: 1–5 checklist items and an optional due date, which must be after the student can see the request. The approved grade stays until the new one is approved. | S ● |
 | FR-56 | The lecturer sees the old and new version, with a text comparison when both have text. | S ● |
-| FR-57 | Approved AI reviews appear in the class feedback without name or grade. | M |
+| FR-57 | Approved AI reviews appear in the class feedback without name or grade. A student sees those of classmates, and their own in their review. | M |
 | FR-58 | The lecturer compares submissions. Text overlap is a hint, not proof of copying. | M |
 | FR-98 | Only the lecturer sees who submitted, who did not and what waits for a grade, and downloads the grades to Excel. | M ● |
 | FR-99 | The home page lists the open assignments of all courses. | S ● |

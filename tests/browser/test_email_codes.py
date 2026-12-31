@@ -150,3 +150,20 @@ def test_only_listed_people_sign_in_and_the_answers_are_the_same(site, visit):
     assert {mail["to"][0]["email"] for mail in site.mails()} == {LECTURER, LISTED}
     sign_in(page, site.code(LISTED))  # the code from before the reload still works
     expect(page.locator(".course-card")).to_have_count(1)
+
+
+def test_a_second_visit_asks_only_for_the_page_itself(chromium):
+    site = MailSite()
+    context = chromium.new_context()
+    try:
+        page = context.new_page()
+        site.pages.append(page)
+        page.goto(site.url)
+        page.wait_for_load_state("networkidle")
+        page.goto(site.url)
+        page.wait_for_load_state("networkidle")
+        asked = page.evaluate("performance.getEntriesByType('resource').filter(file => file.name.includes('/static/') && file.transferSize > 0).map(file => file.name)")
+        assert not [name for name in asked if name.endswith((".woff2",)) or "?v=" in name], asked
+    finally:
+        context.close()
+        site.stop()

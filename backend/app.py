@@ -1,6 +1,5 @@
 """SmartClass Live: application setup. Each feature lives in its own module."""
 import asyncio
-import hashlib
 import logging
 import re
 from contextlib import asynccontextmanager
@@ -8,12 +7,11 @@ from urllib.parse import urlsplit
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
-from fastapi.staticfiles import StaticFiles
+from fastapi.responses import JSONResponse
 
 from backend.accounts import auth, sync
 from backend.admin import institutions, portal, transfer, users
-from backend.core import backup, config, database, hub, invites, theme
+from backend.core import assets, backup, config, database, hub, invites, theme
 from backend.classroom import attendance, attendance_report, count, discussion, drafts, example, exceptions, live, media, polls, unclear
 from backend.core import models  # noqa: F401  (registers the tables)
 from backend.courses import courses, links, page
@@ -101,42 +99,30 @@ for module in (auth, sync, courses, links, page, attendance, attendance_report, 
     app.include_router(module.router)
 
 
-def page_version() -> str:
-    """Changes with every change of the pages, so a page that stayed open knows that it is old."""
-    digest = hashlib.sha256()
-    for file in sorted(path for path in config.FRONTEND.rglob("*") if path.suffix in (".html", ".js", ".css")):
-        digest.update(file.read_bytes())
-    return digest.hexdigest()[:12]
-
-
-PAGE_VERSION = page_version()
-
-
 @app.get("/api/health", tags=["status"])
 def health():
     """Which optional services are configured. Never returns a key."""
     return {"ok": True, "demo": auth.demo(), "email": mail.ready(), "invites": bool(invites.accounts()),
             "signup": auth.open_signup(),
-            "gemini": ai.ready(), "smartscan": config.smart_scan(), "zoom": media.zoom_ready(), "version": PAGE_VERSION}
+            "gemini": ai.ready(), "smartscan": config.smart_scan(), "zoom": media.zoom_ready(), "version": assets.VERSION}
 
 
 @app.get("/tour", include_in_schema=False)
 def tour():
     """The app itself for the quick tour: a sample course in the memory of the page takes the place of the server."""
-    page = (config.FRONTEND / "index.html").read_text(encoding="utf-8")
+    page = assets.page("index.html")
     script = '<script src="/static/js/tour/{}.js?v=13"></script>'
     page = page.replace("<head>", "<head>\n  " + script.format("sample"), 1).replace("</body>", script.format("stops") + "\n" + script.format("guide") + "\n</body>", 1)
-    return HTMLResponse(page, headers={"Cache-Control": "no-cache"})
+    return assets.show(page)
 
 
 def html(name: str):
     def show():
-        headers = {"Cache-Control": "no-cache"}
-        if config.demo_language() == "en":
-            return FileResponse(config.FRONTEND / name, headers=headers)
-        # The page starts in the language of the demo (js/i18n/i18n.js). What a visitor chose before wins.
-        text = (config.FRONTEND / name).read_text(encoding="utf-8")
-        return HTMLResponse(text.replace("<html ", '<html data-first-language="he" ', 1), headers=headers)
+        text = assets.page(name)
+        if config.demo_language() == "he":
+            # The page starts in the language of the demo (js/i18n/i18n.js). What a visitor chose before wins.
+            text = text.replace("<html ", '<html data-first-language="he" ', 1)
+        return assets.show(text)
     return show
 
 
@@ -147,12 +133,4 @@ app.add_api_route("/projector", html("projector.html"), include_in_schema=False)
 app.add_api_route("/mobile-photo", html("mobile-photo.html"), include_in_schema=False)
 
 
-class Assets(StaticFiles):
-    """The browser asks every time whether a file changed (usually 304), so a new version is never mixed with an old one."""
-    async def get_response(self, path, scope):
-        response = await super().get_response(path, scope)
-        response.headers["Cache-Control"] = "no-cache"
-        return response
-
-
-app.mount("/static", Assets(directory=config.FRONTEND), name="static")
+app.mount("/static", assets.Files(directory=config.FRONTEND), name="static")

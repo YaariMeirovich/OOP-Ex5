@@ -9,8 +9,9 @@ The running server uses the new choice from the next page load; no restart is ne
 import sys
 
 from fastapi import APIRouter
-from fastapi.responses import FileResponse, Response
+from fastapi.responses import Response
 
+from backend.core import assets
 from backend.core.config import FRONTEND, ROOT_DIR
 
 THEMES = ("light", "future", "classic")
@@ -33,7 +34,7 @@ def stylesheet():
     headers = {"Cache-Control": "no-cache"}
     if (name := current()) == "classic":
         return Response("/* classic look: nothing to add */\n", media_type="text/css", headers=headers)
-    return FileResponse(FOLDER / f"{name}.css", media_type="text/css", headers=headers)
+    return Response(assets.versioned((FOLDER / f"{name}.css").read_text(encoding="utf-8")), media_type="text/css", headers=headers)
 
 
 if __name__ == "__main__":

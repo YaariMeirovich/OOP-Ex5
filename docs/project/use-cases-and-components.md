@@ -335,7 +335,7 @@ flowchart LR
 
 | Folder | Main files |
 |---|---|
-| **core/** | `models/`: the tables and their rules. `access.py`: who may use the site or join a course. `common.py`: permission checks and transactions. `hub.py`: sends one fresh state to all open screens of a lecture. `backup.py`: one copy of the database a day |
+| **core/** | `models/`: the tables and their rules. `access.py`: who may use the site or join a course. `common.py`: permission checks and transactions. `hub.py`: sends one fresh state to all open screens of a lecture. `backup.py`: one copy of the database a day. `assets.py`: the pages and their files, which the browser keeps until the next update |
 | **accounts/** | `auth.py`: codes and sign-in. `administrator.py`: the separate sign-in of the administrator. `members.py`, `sync.py`: the membership files. `sandbox.py`: limits of the test accounts |
 | **admin/** | The admin portal. `guard.py`: the permission check and the activity log |
 | **courses/** | `courses.py`: courses, joining, notifications. `links.py`: invitation links. `page.py`: the course page |

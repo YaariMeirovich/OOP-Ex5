@@ -7,7 +7,7 @@ from concurrent.futures import ThreadPoolExecutor
 import pytest
 
 from backend.accounts import auth, members, sandbox, sync
-from backend.core import hub, invites, models
+from backend.core import assets, hub, invites, models
 from conftest import LECTURER, ROOT, STUDENT
 from test_hosting import ask, brevo, resend, site, world  # noqa: F401  (fixtures)
 from test_members import KEY
@@ -115,6 +115,19 @@ def test_the_browser_never_mixes_two_versions(app):
         page = (ROOT / "frontend" / f"{name}.html").read_text(encoding="utf-8")
         links = re.findall(r'"(/(?:static/(?:js|css)/[^"]+|theme\.css[^"]*))"', page)
         assert links and all(link.endswith("?v=13") for link in links)  # copies cached before this rule are not used
+
+
+def test_a_returning_browser_keeps_the_files_until_an_update(app, monkeypatch):
+    """Outside a demo. Every link of the pages holds the version of the site, and only that address is kept."""
+    monkeypatch.delenv("DEMO", raising=False)
+    for name in ("/", "/projector", "/mobile-photo", "/admin", "/tour", "/theme.css"):
+        answer = app.get(name)
+        assert answer.headers["cache-control"] == "no-cache"
+        links = re.findall(r"""["'](/static/[^"']+\.(?:js|css)[^"']*)["']""", answer.text)
+        assert links and all(link.endswith(f"?v={assets.VERSION}") for link in links), name
+        assert all("immutable" in app.get(link).headers["cache-control"] for link in links[:3])
+    for path in ("/static/js/app.js", "/static/js/app.js?v=13", f"/static/js/none.js?v={assets.VERSION}"):
+        assert app.get(path).headers.get("cache-control", "no-cache") == "no-cache"
 
 
 def test_packages_do_not_import_each_other_in_a_circle():

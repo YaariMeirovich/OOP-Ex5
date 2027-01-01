@@ -263,3 +263,15 @@ def test_code_and_tables_in_a_summary_scroll_inside_themselves(classroom, people
     student.evaluate("id => openLecture(id)", classroom.id)
     student.wait_for_selector("#ai-summary-text pre")
     assert sideways(student) <= 0
+    change(server, "UPDATE sessions SET ai_summary = ?", "## " + "AbstractFactoryBean" * 6)
+    change(server, "INSERT INTO unclear_reports VALUES (?, ?, '[]', '2026-12-31 10:00:00')", classroom.id, "AbstractFactoryBean" * 6)
+    change(server, "INSERT INTO slide_flags (session_id, student_email, slide, note, created_at) VALUES (?, 'student@example.com', 1, '', '2026-12-31 10:00:00')", classroom.id)
+    lecturer = classroom.lecturer
+    lecturer.set_viewport_size({"width": 360, "height": 740})
+    lecturer.reload()
+    lecturer.wait_for_selector("#dashboard-section:not(.hidden)")  # a page that is still opening would take the place of the lecture
+    lecturer.evaluate("id => openLecture(id)", classroom.id)
+    for tab, text in (("#tab-summary", "#ai-summary-text h4"), ("#tab-unclear", "#unclear-line")):
+        lecturer.click(tab)
+        lecturer.wait_for_selector(text)
+        assert sideways(lecturer) <= 0, tab

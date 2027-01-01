@@ -253,3 +253,13 @@ def test_a_long_file_name_does_not_widen_the_comparison_of_two_versions(homework
     page.locator(".versions > summary").click()
     page.wait_for_selector(".versions-diff")
     assert sideways(page) <= 0
+
+
+def test_code_and_tables_in_a_summary_scroll_inside_themselves(classroom, people, server):
+    """On a phone one long line of code made the whole page of the lecture twice as wide."""
+    text = "## ירושה\n```python\nraise NotImplementedError('" + "a long line " * 9 + "')\n```\n| פעולה | הערה |\n|---|---|\n| חיפוש | " + "עוברים על כולם " * 9 + "|"
+    change(server, "UPDATE sessions SET is_active = 0, ended_at = started_at, ai_summary = ?", text)
+    student = people("student@example.com", hebrew=True, phone=True)
+    student.evaluate("id => openLecture(id)", classroom.id)
+    student.wait_for_selector("#ai-summary-text pre")
+    assert sideways(student) <= 0

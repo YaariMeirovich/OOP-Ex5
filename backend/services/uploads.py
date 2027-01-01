@@ -130,7 +130,7 @@ def store(files: list[UploadFile], prefix: str) -> tuple[str, str, str, str | No
         remove(stored)
         raise
     shown = f"{len(files)} files: " + ", ".join(names) if several else names[0]
-    return stored, shown[:240], text, note
+    return stored, shown if len(shown) <= 240 else shown[:239] + "…", text, note
 
 
 def store_archive(stream, prefix: str) -> tuple[str, str, str | None]:

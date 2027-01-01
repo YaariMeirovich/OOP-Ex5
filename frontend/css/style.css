@@ -945,7 +945,7 @@ html[dir="rtl"] :is(.course-card-footer, .auth-submit) svg { transform: scaleX(-
 .cmp-report { margin-top: 8px; white-space: pre-wrap; line-height: 1.6; }
 /* English text of a user inside the Hebrew page starts at the page's own side */
 .sub-who strong { justify-self: start; max-width: 100%; }
-:is(#assignment-instructions, #ai-summary-text > div, #transcript-summary-text) { width: fit-content; max-width: 70ch; }
+:is(#assignment-instructions, #ai-summary-text > div, #transcript-summary-text) { width: fit-content; max-width: min(70ch, 100%); }
 .submit-dialog #submit-assignment-button { margin-top: 0; }
 #app-toast { width: max-content; }
 

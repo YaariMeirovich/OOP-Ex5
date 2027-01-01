@@ -114,7 +114,7 @@ button.sc-poll-option .pv-label { flex-wrap: nowrap; }
 .sc-summary-body li { margin: 5px 0; }
 .sc-summary-body li::marker { color: var(--teal); }
 .sc-summary-body code { padding: 1px 6px; border-radius: 5px; background: var(--mist); }
-:is(#assignment-instructions, #ai-summary-text > div, #transcript-summary-text) { width: fit-content; max-width: 70ch; }
+:is(#assignment-instructions, #ai-summary-text > div, #transcript-summary-text) { width: fit-content; max-width: min(70ch, 100%); }
 .summary-source { margin: 26px -24px 0; padding: 22px 24px; background: var(--foam-2); }
 .summary-source h4 { font: 400 21px/1.2 var(--head); }
 .summary-tools { display: grid; gap: 22px; margin: 26px -24px -24px; padding: 24px; background: var(--mist-2); }

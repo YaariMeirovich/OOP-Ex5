@@ -32,7 +32,7 @@ html[dir="rtl"] .my-empty::before { transform: scaleX(-1); }
 .my-status { background: #fff; }
 .my-status.pending { background: var(--apricot); color: var(--ink); }
 #student-feedback-box h4 { margin: 28px 0 8px; font: 400 23px/1.2 var(--head); }
-.my-review-text, .lecturer-words { width: fit-content; max-width: 70ch; line-height: 1.65; white-space: pre-wrap; overflow-wrap: anywhere; }
+.my-review-text, .lecturer-words { width: fit-content; max-width: min(70ch, 100%); line-height: 1.65; white-space: pre-wrap; overflow-wrap: anywhere; }
 .my-review-cols, .sub-lists { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 18px; }
 .my-review-cols > div, .sub-lists > div { padding: 16px 18px; border-radius: var(--sheet); background: var(--foam-2); }
 :is(.my-review-cols, .sub-lists) > div + div { background: var(--apricot-2); }

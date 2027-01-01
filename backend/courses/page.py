@@ -61,7 +61,10 @@ def with_kinds(sections: list[dict]) -> list[dict]:
 def split_item(line: str) -> dict:
     """"Week 1: Stacks" and "Exam - 60%" have a name and a detail."""
     name, mark, detail = re.sub(BULLET, "", line).strip().partition(": ")
-    if not mark:
+    if " | " in line:  # the row of a table
+        name, mark, detail = re.sub(BULLET, "", line).strip().partition(" | ")
+        detail = ", ".join(cell.strip() for cell in detail.split("|") if cell.strip())
+    elif not mark:
         name, mark, detail = name.partition(" - ")
     return {"name": name.strip()[:1500], "detail": detail.strip()[:1500]} if mark and 0 < len(name.strip()) <= 80 else {
         "name": re.sub(BULLET, "", line).strip()[:1500], "detail": ""}

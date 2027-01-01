@@ -247,8 +247,12 @@ def _pdf(stream) -> str:
 
 
 def _docx(stream) -> str:
-    with zipfile.ZipFile(stream) as archive, archive.open("word/document.xml") as document:
-        return word_text.read(document.read(DOCX_XML).decode("utf-8", errors="replace"), ZIP_TEXT)
+    def part(name):
+        with archive.open(name) as file:
+            return file.read(DOCX_XML).decode("utf-8", errors="replace")
+    with zipfile.ZipFile(stream) as archive:
+        numbering = part("word/numbering.xml") if "word/numbering.xml" in archive.namelist() else ""
+        return word_text.read(part("word/document.xml"), ZIP_TEXT, numbering)
 
 
 def _notebook(raw: bytes) -> str:

@@ -8,7 +8,8 @@ from PIL import Image
 
 from backend.core import models
 from backend.core.database import SessionLocal
-from backend.services import pdf_pictures, uploads, word_text
+from backend.courses import page
+from backend.services import pdf_pictures, uploads, word_lists, word_text
 from test_assignments import assignment, create, gemini, sent_pictures, submit  # noqa: F401  (two of them are fixtures)
 
 YELLOW, CYAN = (255, 255, 0), (0, 255, 255)
@@ -186,3 +187,49 @@ def test_an_assignment_from_an_older_version_is_read_again(lecturer, student, ge
     submit(student, number)
     gemini.run()
     assert "1+1" in gemini.prompts[-1][0]["text"]
+
+
+def table(*rows):
+    cells = [["".join(f"<w:p><w:r><w:t>{line}</w:t></w:r></w:p>" for line in cell.split("\n")) for cell in row] for row in rows]
+    return "<w:tbl>" + "".join("<w:tr>" + "".join(f"<w:tc><w:tcPr/>{cell}</w:tc>" for cell in row) + "</w:tr>" for row in cells) + "</w:tbl>"
+
+
+def test_a_row_of_a_word_table_is_one_line():
+    before = "<w:p><w:r><w:t>Rubric</w:t></w:r></w:p>"
+    assert word_text.read(before + table(["", "Points"], ["Tests", "40"]) + before, 999) == "Rubric\n | Points\nTests | 40\nRubric\n"
+    assert word_text.read(table(["def f():\n  return 1"]), 999) == "def f():\n  return 1\n"  # code that was pasted into a frame
+    assert word_text.read(table(["x"]).replace("<w:p><w:r><w:t>x</w:t></w:r></w:p>", table(["in", "ner"]) + "<w:p/>"), 999) == "in | ner\n"
+
+
+@pytest.mark.parametrize("style", ["Heading1", "1"])  # the second one is from Word in Hebrew
+def test_a_syllabus_in_word_becomes_sections(style):
+    def title(text):
+        return f'<w:p><w:pPr><w:pStyle w:val="{style}"/></w:pPr><w:r><w:t>{text}</w:t></w:r></w:p>'
+    text = word_text.read(title("Weekly plan") + table(["Week", "Topic"], ["Week 1", "Stacks"], ["Week 2", "Queues"])
+                          + title("Grade") + table(["Exam", "60%"], ["Homework", "40%"]), 999)
+    plan, grade = page.by_rules(text)
+    assert plan["kind"] == "schedule" and {"name": "Week 2", "detail": "Queues"} in plan["items"]
+    assert grade["kind"] == "grades" and grade["items"][0] == {"name": "Exam", "detail": "60%"}
+
+
+def test_the_numbers_of_a_word_list_are_read():
+    def level(number, kind, pattern):
+        return f'<w:lvl w:ilvl="{number}"><w:start w:val="1"/><w:numFmt w:val="{kind}"/><w:lvlText w:val="{pattern}"/></w:lvl>'
+
+    def item(text, number, depth=0):
+        return f'<w:p><w:pPr><w:numPr><w:ilvl w:val="{depth}"/><w:numId w:val="{number}"/></w:numPr></w:pPr><w:r><w:t>{text}</w:t></w:r></w:p>'
+    rules = ('<w:abstractNum w:abstractNumId="7">' + level(0, "decimal", "%1.") + level(1, "hebrew1", "%2.") + level(2, "lowerRoman", "%1.%3)") + "</w:abstractNum>"
+             '<w:abstractNum w:abstractNumId="8">' + level(0, "bullet", "") + "</w:abstractNum>"
+             '<w:num w:numId="1"><w:abstractNumId w:val="7"/></w:num><w:num w:numId="3"><w:abstractNumId w:val="8"/></w:num>'
+             '<w:num w:numId="2"><w:abstractNumId w:val="7"/><w:lvlOverride w:ilvl="0"><w:startOverride w:val="1"/></w:lvlOverride></w:num>')
+    body = item("one", 1) + item("a", 1, 1) + item("b", 1, 1) + item("two", 1) + item("c", 1, 1) + item("deep", 1, 2) + item("again", 2) + item("dot", 3) + item("no list", 0)
+    file = io.BytesIO()
+    with zipfile.ZipFile(file, "w") as archive:
+        archive.writestr("word/document.xml", body)
+        archive.writestr("word/numbering.xml", rules)
+    assert uploads._docx(file).splitlines() == ["1. one", "א. a", "ב. b", "2. two", "א. c", "2.i) deep", "1. again", "- dot", "no list"]
+
+
+@pytest.mark.parametrize("number, kind, text", [(28, "upperLetter", "BB"), (15, "hebrew1", "טו"), (116, "hebrew1", "קטז"), (1994, "upperRoman", "MCMXCIV"), (0, "lowerRoman", "0")])
+def test_the_signs_of_a_list(number, kind, text):
+    assert word_lists.written(number, kind) == text

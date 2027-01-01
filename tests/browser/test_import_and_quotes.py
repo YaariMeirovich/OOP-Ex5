@@ -221,7 +221,7 @@ def test_what_the_ai_writes_is_shown_without_its_marks(homework, people, server)
         text = who.locator(words)
         text.wait_for()
         assert "**" not in text.inner_text() and "###" not in text.inner_text() and "`" not in text.inner_text() and "<i>חסרות</i>" in text.inner_text()
-        assert text.locator("h5").count() == 1 and text.locator("ol > li > strong").count() == 1
+        assert text.locator("h4").count() == 1 and text.locator("ol > li > strong").count() == 1
         line = text.locator("p").evaluate("p => ({all: p.getBoundingClientRect().right, code: p.querySelector('code').getBoundingClientRect().right})")
         assert abs(line["all"] - line["code"]) < 3  # the first word of the line stands at its right, whatever the code below it says
         assert text.evaluate("node => node.dir") == "rtl" and text.locator("pre").get_attribute("dir") == "ltr"

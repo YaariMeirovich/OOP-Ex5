@@ -39,7 +39,11 @@ function renderSummaryText(text) {
   const out = [], dir = directionOf(text), lines = String(text || '').split(/\r?\n/);
   const cells = line => line.trim().replace(/^\||\|$/g, '').split('|').map(cell => cell.trim());
   const isRow = line => /^\|.*\|$/.test((line || '').trim()), isRule = line => isRow(line) && cells(line).every(cell => /^:?-+:?$/.test(cell));
-  let list = null;
+  const isHeading = /^(#{1,6})\s+(.*)$/;
+  let list = null, fenced = false;
+  // A text with only small headings starts from h4 too, so a screen reader finds no gap.
+  const used = lines.filter(line => { if (line.trim().startsWith('```')) fenced = !fenced; return !fenced; }).map(line => isHeading.exec(line.trim())?.[1].length || 9);
+  const biggest = Math.max(2, Math.min(...used));
   const closeList = () => { if (list) { out.push(`</${list}>`); list = null; } };
   const item = (kind, words, number) => { if (list !== kind) { closeList(); out.push(`<${kind} dir="${dir}">`); list = kind; } out.push(`<li${number ? ` value="${Number(number)}"` : ''}>${inlineMarks(words)}</li>`); };
   for (let i = 0; i < lines.length; i++) {
@@ -50,7 +54,7 @@ function renderSummaryText(text) {
       while (++i < lines.length && !lines[i].trim().startsWith('```')) code.push(lines[i]);
       closeList(); out.push(`<pre dir="ltr"><code>${escapeHtml(code.join('\n'))}</code></pre>`);
     } else if (!line) closeList();
-    else if ((m = line.match(/^(#{1,6})\s+(.*)$/))) { const size = m[1].length > 2 ? 'h5' : 'h4'; closeList(); out.push(`<${size} dir="${dir}">${inlineMarks(m[2])}</${size}>`); }
+    else if ((m = line.match(isHeading))) { const size = m[1].length > biggest ? 'h5' : 'h4'; closeList(); out.push(`<${size} dir="${dir}">${inlineMarks(m[2])}</${size}>`); }
     else if ((m = line.match(/^>\s?(.*)$/))) { closeList(); out.push(`<blockquote dir="${dir}">${inlineMarks(m[1])}</blockquote>`); }
     else if (isRow(line) && isRule(lines[i + 1])) {
       const row = (tag, source) => `<tr>${cells(source).map(cell => `<${tag}>${inlineMarks(cell)}</${tag}>`).join('')}</tr>`, body = [];

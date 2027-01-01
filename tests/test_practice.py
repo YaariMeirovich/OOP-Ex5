@@ -1,6 +1,7 @@
 """The training zone: questions from the material, four ways to answer, and what happens without a key."""
 import io
 import json
+import re
 
 import pytest
 from PIL import Image
@@ -104,6 +105,15 @@ def test_only_the_wanted_kind_and_source(ready, lecturer, student, gemini):
     assert student.post(HERE, json=body).json()["questions"][0]["source"] == "Trees"
     assert "Draw a tree" in gemini.sent[0][0]["text"] and "stack" not in gemini.sent[0][0]["text"].split("MATERIAL:")[1]
     assert student.post(HERE, json={**body, "source_id": 77}).status_code == 409
+
+
+def test_questions_on_one_lecture_use_only_its_slides(ready, student, gemini, db):
+    first, second = (row.id for row in db.query(models.Session).filter_by(course_id=COURSE).order_by(models.Session.id))
+    gemini.reply = {"questions": [new(lecture=second)]}
+    asked = student.post(HERE, json={"source": "lecture", "source_id": second})
+    assert asked.status_code == 200, asked.text
+    material = gemini.sent[0][0]["text"].split("MATERIAL:")[1]
+    assert re.findall(r'"lecture": (\d+)', material) == [str(second)]
 
 
 def test_slides_that_were_not_shown_stay_out(lecturer, student, lecture, gemini):

@@ -116,6 +116,7 @@ def test_the_report_is_written_when_the_lecture_ends(slides, lecturer, student, 
     assert report["topics"] == [{"title": "Empty stack", "slides": [1], "why": "What pop returns", "idea": "Show an error",
                                  "students": 1, "percent": 33}]
     assert "Noa" not in gemini[0] and "noa@" not in gemini[0] and "does not get pop" in gemini[0]
+    assert "What is a stack?" in gemini[0].split('"slide_text": "')[1]  # the words of the slide that was marked, and not of the next one
     assert student.get(f"{slides}/unclear").json().keys() == {"mine", "can_practice"}
 
 

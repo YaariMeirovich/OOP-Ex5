@@ -29,9 +29,10 @@ def test_one_huge_slide_is_cut():
 
 
 def test_a_question_brings_the_slides_of_an_old_lecture():
-    texts = [*COURSE, {"lecture": "Lecture 0", "slides": [{"slide": 1, "text": "פתיחה"}, {"slide": 2, "text": "ירושה ופולימורפיזם"}]}]
+    wanted = {"slide": 2, "text": "ירושה ופולימורפיזם. " * 20}
+    texts = [*COURSE, {"lecture": "Lecture 0", "slides": [{"slide": 1, "text": "פתיחה ותיאום ציפיות. " * 20}, wanted]}]
     kept = about("לא הבנתי למה בירושה צריך את זה", texts, 30_000)
-    assert kept[0]["lecture"] == "Lecture 12" and {"slide": 2, "text": "ירושה ופולימורפיזם"} in kept[-1]["slides"]
+    assert kept[0]["lecture"] == "Lecture 12" and kept[-1] == {"lecture": "Lecture 0", "slides": [wanted]}
     assert sum(map(size, kept)) <= 30_000
 
 

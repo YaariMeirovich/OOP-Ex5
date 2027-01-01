@@ -387,7 +387,7 @@ def test_daily_quota_is_stored_and_keeps_half_for_registered_people(site, brevo,
     client = site()
     assert [ask(client, f"new{n}@example.com").status_code for n in range(3)] == [200, 200, 200]
     assert len(brevo[1]) == 2  # half of 4; the third got the usual answer and no email
-    limits._recent.clear()  # like a restart: the count is in the database
+    limits.events.clear()  # like a restart: the count is in the database
     assert ask(client, STUDENT).status_code == ask(client, LECTURER).status_code == 200
     assert len(brevo[1]) == 4
     known, unknown = ask(client, "student2@example.com"), ask(client, "new9@example.com")

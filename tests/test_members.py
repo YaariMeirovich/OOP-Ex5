@@ -9,6 +9,7 @@ from backend.accounts import auth, limits, members, sync
 from backend.services import mail
 from backend.core import access, invites, models
 from conftest import COURSE, LECTURER, OUTSIDER, ROOT, STUDENT, STUDENT2
+from waiting import a_minute_later
 
 KEY = "sync-key-for-tests-only-0123456789abcdef"
 
@@ -41,7 +42,7 @@ def test_removed_person_is_switched_off_and_keeps_history(app, db, student, lect
     assert student.get("/api/auth/me").status_code == 200
     update(db, [STUDENT2])
     assert student.get("/api/auth/me").status_code == 401
-    auth._last_code.clear()
+    a_minute_later()
     assert "demo_code" not in app.post("/api/auth/request-otp", json={"email": STUDENT}).json()
     assert lecturer.post(f"/api/courses/{COURSE}/students", json={"emails": [STUDENT]}).json()["refused"] == [{"email": STUDENT, "reason": "blocked"}]
     db.expire_all()
@@ -50,7 +51,7 @@ def test_removed_person_is_switched_off_and_keeps_history(app, db, student, lect
     assert lecturer.get(f"/api/sessions/{lecture}/forum").json()[0]["message"] == "My question"
     changes = update(db, [STUDENT, STUDENT2])
     assert [row[0] for row in changes["activate"]] == [STUDENT]
-    auth._last_code.clear()
+    a_minute_later()
     assert "demo_code" in app.post("/api/auth/request-otp", json={"email": STUDENT}).json()
 
 
@@ -184,7 +185,7 @@ def test_sync_is_closed_without_a_key_and_throttles_wrong_ones(server, monkeypat
     for _ in range(sync.FAILURES):
         last = push(server, [], key="wrong").status_code
     assert last == 429 and push(server, []).status_code == 429
-    limits._recent.clear()
+    limits.events.clear()
     assert push(server, []).status_code == 200
     monkeypatch.delenv("MEMBERS_SYNC_KEY")
     assert push(server, []).status_code == 404

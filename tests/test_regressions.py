@@ -9,6 +9,7 @@ import pytest
 from backend.accounts import auth, members, sandbox, sync
 from backend.core import assets, hub, invites, models
 from conftest import LECTURER, ROOT, STUDENT
+from waiting import a_minute_later
 from test_hosting import ask, brevo, resend, site, world  # noqa: F401  (fixtures)
 from test_members import KEY
 
@@ -45,7 +46,7 @@ def test_a_stranger_does_not_use_up_the_codes_of_somebody(site, brevo, monkeypat
     stranger, owner = site(), site()
     stranger.headers["x-real-ip"], owner.headers["x-real-ip"] = "203.0.113.1", "203.0.113.2"
     assert ask(stranger, STUDENT).status_code == 200
-    auth._last_code.clear()
+    a_minute_later()
     assert ask(stranger, STUDENT).status_code == 429
     assert ask(owner, STUDENT).status_code == 200
 

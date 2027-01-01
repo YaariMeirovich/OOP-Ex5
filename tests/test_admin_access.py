@@ -14,6 +14,7 @@ from backend.core import access, database, models
 from backend.services import mail
 from conftest import COURSE, LECTURER, OUTSIDER, STUDENT, STUDENT2
 from test_hosting import site  # noqa: F401  (a fixture)
+from waiting import a_minute_later
 
 
 def portal_routes():
@@ -237,7 +238,7 @@ def test_the_address_is_reserved(app, admin, db, monkeypatch, tmp_path):
     monkeypatch.setattr(auth, "deliver", lambda *args: sent.append(args))
     client = TestClient(main.app, base_url="https://testserver")
     client.portal = app.portal
-    auth._last_code.clear()
+    a_minute_later()
     client.post("/api/auth/request-otp", json={"email": ADMIN})
     code = next(str(part) for part in sent[0] if re.fullmatch(r"\d{8}", str(part)))
     assert client.post("/api/auth/verify-otp", json={"email": ADMIN, "code": code, "name": "X"}).json() == {"administrator": True}
@@ -373,7 +374,7 @@ def test_people_of_two_institutions_do_not_share_a_course(app, admin, db):
     assert admin.post("/api/admin/users/assign", json={"users": [find(admin, STUDENT)["id"], same], "institution_id": haifa}
                       ).json()["detail"]["message"].startswith("Noa Levi (same@uni.example.org) is in a course")
     assert find(admin, STUDENT)["institution"] is None  # all of them or nobody
-    limits._recent.clear()
+    limits.events.clear()
 
 
 def test_students_of_two_institutions_do_not_meet_at_a_lecturer_without_one(app, admin, db):

@@ -2,6 +2,7 @@
 import time
 from collections import defaultdict, deque
 from contextlib import contextmanager
+from threading import Lock
 
 from fastapi import HTTPException
 from starlette.requests import HTTPConnection
@@ -10,7 +11,6 @@ from backend.core import config
 from backend.core.rules import require
 
 LONGEST_WINDOW = 86400
-_recent: dict[tuple, deque] = defaultdict(deque)
 
 
 def client_address(request: HTTPConnection) -> str:
@@ -20,24 +20,52 @@ def client_address(request: HTTPConnection) -> str:
     return request.client.host if request.client else ""
 
 
-def count_and_check(kind: str, key: str, limit: int, window: int) -> bool:
-    """Counts one more event, or answers True when there were already too many."""
-    now = time.time()
-    if len(_recent) > 10_000:
-        for old in [k for k, times in list(_recent.items()) if not times or times[-1] < now - LONGEST_WINDOW]:
-            _recent.pop(old, None)
-    times = _recent[kind, key]
-    while times and times[0] <= now - window:
-        times.popleft()
-    if len(times) >= limit:
-        return True
-    times.append(now)
-    return False
+class RecentEvents:
+    """When each event of the last day happened. Two requests of the same moment are counted one after the other."""
+    MANY = 10_000
+
+    def __init__(self):
+        self._times: dict[tuple[str, str], deque[float]] = defaultdict(deque)
+        self._lock = Lock()
+
+    def count_and_check(self, kind: str, key: str, limit: int, window: int) -> bool:
+        """Counts one more event, or answers True when there were already too many."""
+        now = time.time()
+        with self._lock:
+            if len(self._times) > self.MANY:
+                self._forget_old(now)
+            times = self._times[kind, key]
+            while times and times[0] <= now - window:
+                times.popleft()
+            if len(times) >= limit:
+                return True
+            times.append(now)
+            return False
+
+    def is_over(self, kind: str, key: str, limit: int, window: int) -> bool:
+        """The same question as count_and_check, without counting."""
+        start = time.time() - window
+        with self._lock:
+            return sum(at > start for at in self._times.get((kind, key), ())) >= limit
+
+    def take_back(self, kind: str, key: str):
+        """The last event does not count after all."""
+        with self._lock:
+            if times := self._times.get((kind, key)):
+                times.pop()
+
+    def clear(self):
+        """As after a restart of the server."""
+        with self._lock:
+            self._times.clear()
+
+    def _forget_old(self, now: float):
+        for old in [name for name, times in self._times.items() if not times or times[-1] < now - LONGEST_WINDOW]:
+            del self._times[old]
 
 
-def is_over(kind: str, key: str, limit: int, window: int) -> bool:
-    """The same question as count_and_check, without counting."""
-    return sum(at > time.time() - window for at in list(_recent.get((kind, key), ()))) >= limit
+events = RecentEvents()  # the one counter of this server process
+count_and_check, is_over, take_back = events.count_and_check, events.is_over, events.take_back
 
 
 @contextmanager
@@ -47,6 +75,6 @@ def counted(kind: str, key: str, limit: int, window: int, message: str):
     try:
         yield
     except HTTPException as error:
-        if error.status_code == 503 and _recent[kind, key]:
-            _recent[kind, key].pop()
+        if error.status_code == 503:
+            take_back(kind, key)
         raise

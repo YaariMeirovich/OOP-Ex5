@@ -1,13 +1,13 @@
 """Courses, enrollment, roles and notifications. Ported from the Ex2 suite."""
 import pytest
 
-from backend.accounts import auth
 from backend.classroom import media
 from backend.core import models
 from backend.core.database import SessionLocal
 from backend.courses import courses
 from backend.homework import assignments
 from conftest import COURSE, LECTURER, OTHER_LECTURER, OUTSIDER, STUDENT, STUDENT2
+from waiting import a_minute_later
 
 
 def make_course(client, title="Software Engineering"):
@@ -162,7 +162,7 @@ def test_emails_open_the_course(app, lecturer, other_lecturer, db):
     assert answer.json() == {"added": [OUTSIDER], "already": [STUDENT], "waiting": [new], "refused": [
         {"email": OTHER_LECTURER, "reason": "lecturer"}, {"email": "not an email", "reason": "not_an_email"}]}
     assert {"email": new, "name": new, "waiting": True} in lecturer.get(url).json()
-    auth._last_code.clear()
+    a_minute_later()
     code["code"] = app.post("/api/auth/request-otp", json=code).json()["demo_code"]
     assert app.post("/api/auth/verify-otp", json=code).json()["role"] == "student"
     assert course_ids(app) == [COURSE] and db.query(models.CourseInvite).count() == 0

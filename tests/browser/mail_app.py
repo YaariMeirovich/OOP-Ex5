@@ -7,7 +7,7 @@ from types import SimpleNamespace
 
 import httpx
 
-from backend.accounts import auth
+from backend.accounts import auth, limits
 from backend.app import app
 from backend.services import mail
 
@@ -27,4 +27,4 @@ def now():
 
 
 mail.httpx = SimpleNamespace(post=post)
-auth.time = SimpleNamespace(time=now)
+auth.time = limits.time = SimpleNamespace(time=now)

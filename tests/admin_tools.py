@@ -2,7 +2,7 @@
 from fastapi.testclient import TestClient
 
 import main
-from backend.accounts import auth
+from waiting import a_minute_later
 
 ADMIN = "admin@smartclass.example.org"
 PROF, LEARNER = "prof@uni.example.org", "learner@uni.example.org"
@@ -17,7 +17,7 @@ def browser(app):
 
 def code_for(client, email):
     """None: the site did not send a code. The answer that the person sees is the same."""
-    auth._last_code.clear()
+    a_minute_later()
     answer = client.post("/api/auth/request-otp", json={"email": email})
     assert answer.status_code == 200, answer.text
     return answer.json().get("demo_code")

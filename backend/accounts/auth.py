@@ -42,7 +42,6 @@ CODES_PER_DAY, CODES_PER_EMAIL = 10, 30  # for one email: from one address, and 
 NEW_PER_ADDRESS, NEW_WINDOW = 60, 3600  # new accounts asked for from one address: a class shares one
 WRITES_PER_ADDRESS, WRITES_IN_ALL, WRITE_WINDOW = 300, 3000, 600  # by test accounts that need no code
 WRITES_PER_DAY = 20_000  # one address gets ten times its short limit
-_last_code: dict[str, float] = {}
 
 
 def demo() -> bool:
@@ -124,17 +123,13 @@ def limit_address(address: str):
 
 def limit_email(email: str, address: str):
     """One request a minute for any email, registered or not, so this answer reveals nothing."""
-    now = time.time()
-    if now - _last_code.get(email, 0) < OTP_WAIT_SECONDS:
+    if limits.count_and_check("code of this minute", email, 1, OTP_WAIT_SECONDS):
         raise HTTPException(429, "Wait one minute before requesting a new code")
     # Asking from one place does not use up all the codes of somebody else.
     if not demo() and (limits.count_and_check("codes", f"{email} {address}", CODES_PER_DAY, 86400)
                        or limits.count_and_check("codes", email, CODES_PER_EMAIL, 86400)):
+        limits.take_back("code of this minute", email)  # no code was sent
         raise HTTPException(429, "Too many codes for this email today. Try again tomorrow")
-    if len(_last_code) > 5000:
-        for old in [e for e, at in _last_code.items() if now - at >= OTP_WAIT_SECONDS]:
-            del _last_code[old]
-    _last_code[email] = now
 
 
 class Address(BaseModel):
@@ -234,7 +229,7 @@ def verify_otp(body: Login, request: Request, response: Response, db: Session = 
         db.commit()
         raise HTTPException(401, "Invalid or expired code")
     db.delete(challenge)
-    _last_code.pop(email, None)  # the owner may sign out and ask for the next code at once
+    limits.take_back("code of this minute", email)  # the owner may sign out and ask for the next code at once
     if access.is_super_admin(email):  # never creates an ordinary account; portal.py opens one that already exists
         administrator.open_session(db, email, response)
         return {"administrator": True}

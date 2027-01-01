@@ -10,7 +10,7 @@ import jwt
 import pytest
 from fastapi.testclient import TestClient
 
-from backend.accounts import auth, roster
+from backend.accounts import auth, limits, roster
 from backend.services import mail
 import main
 from backend.core import models
@@ -34,7 +34,7 @@ def wrong(code):
 
 @pytest.fixture
 def clock(monkeypatch):
-    """clock(seconds) moves the time seen by auth.py forward."""
+    """clock(seconds) moves the time seen by auth.py and limits.py forward."""
     class Clock:
         offset = 0
 
@@ -45,6 +45,7 @@ def clock(monkeypatch):
             self.offset += seconds
     fake = Clock()
     monkeypatch.setattr(auth, "time", fake)
+    monkeypatch.setattr(limits, "time", fake)
     return fake
 
 
@@ -130,6 +131,39 @@ def in_parallel(app, count, action):
 def test_parallel_requests_redeem_a_code_once(app):
     code = request_code(app).json()["demo_code"]
     assert in_parallel(app, 6, lambda client: verify(client, code)) == [200] + [401] * 5
+
+
+def test_one_of_two_requests_of_the_same_moment_gets_a_code(app):
+    assert in_parallel(app, 6, request_code) == [200] + [429] * 5
+
+
+def test_a_limit_holds_when_many_ask_at_once():
+    """The threads of the server take turns anywhere, also between the question and the count."""
+    events, often = limits.RecentEvents(), sys.getswitchinterval()
+    sys.setswitchinterval(1e-6)
+    try:
+        with ThreadPoolExecutor(16) as pool:
+            for turn in range(40):
+                answers = list(pool.map(lambda _, turn=turn: events.count_and_check("x", str(turn), 10, 60), range(64)))
+                assert answers.count(False) == 10
+    finally:
+        sys.setswitchinterval(often)
+
+
+def test_old_events_are_forgotten_and_one_can_be_taken_back(monkeypatch, clock):
+    monkeypatch.setattr(limits.RecentEvents, "MANY", 3)
+    events = limits.RecentEvents()
+    events.take_back("x", "never counted")
+    assert [events.count_and_check("x", "a", 2, 60) for _ in range(3)] == [False, False, True]
+    events.take_back("x", "a")
+    assert not events.is_over("x", "a", 2, 60)
+    clock(61)
+    assert not events.is_over("x", "a", 1, 60)
+    for name in "bcd":
+        events.count_and_check("x", name, 1, 60)
+    clock(limits.LONGEST_WINDOW)
+    events.count_and_check("x", "e", 1, 60)
+    assert [name for _, name in events._times] == ["e"]
 
 
 def test_parallel_wrong_guesses_are_all_counted(app, db):

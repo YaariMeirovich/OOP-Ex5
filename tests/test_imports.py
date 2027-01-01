@@ -10,7 +10,7 @@ import openpyxl
 import pytest
 
 from backend.core import models
-from backend.homework import imports, review, same_work
+from backend.homework import imports, review, same_work, views
 from backend.services import ai, uploads
 from conftest import COURSE, STUDENT, STUDENT2
 from test_assignments import create, gemini  # noqa: F401  (gemini is a fixture)
@@ -478,3 +478,8 @@ def test_a_cell_that_excel_calculated():
             after.writestr(entry, content.replace("<c r=", '<c t="str" r='))
     [(number, cells)] = imports.read_table("class.xlsx", changed.getvalue())
     assert cells[0] == "Noa Student" and imports.repository_in(cells) == ("noa", "stack", "")
+
+
+def test_the_doubts_about_a_criterion_do_not_reach_the_student():
+    review_text = json.dumps({"score": 90, "review": "Good", "criteria": [{"name": "Push", "score": 20, "unproved": True, "corrected": True}]})
+    assert json.loads(views.without_score(review_text)) == {"review": "Good", "criteria": [{"name": "Push", "score": 20}]}

@@ -23,6 +23,9 @@ def without_score(review: str | None) -> str | None:
     if not review:
         return None
     data = json.loads(review)
+    for criterion in data.get("criteria") or []:
+        for doubt in ("unproved", "corrected"):
+            criterion.pop(doubt, None)
     return json.dumps({key: value for key, value in data.items() if key not in LECTURER_ONLY}, ensure_ascii=False)
 
 

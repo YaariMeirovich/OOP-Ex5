@@ -165,12 +165,7 @@ class PracticeChat {
     });
   }
   static paragraph(words) {
-    const clean = words.replace(/^#{1,6} +/gm, '').replace(/^(\s*)[*-] +/gm, '$1• '), node = userText('p', '', '');
-    for (const piece of clean.split(/(`[^`\n]+`|\*\*[^*\n]+\*\*)/)) {
-      if (/^`.+`$/.test(piece)) { const code = makeNode('code', '', piece.slice(1, -1)); code.dir = 'ltr'; node.append(code); }
-      else if (/^\*\*.+\*\*$/.test(piece)) node.append(makeNode('strong', '', piece.slice(2, -2)));
-      else if (piece) node.append(piece.replace(CALL, '\u2066$&\u2069'));
-    }
+    const clean = words.replace(/^#{1,6} +/gm, '').replace(/^(\s*)[*-] +/gm, '$1• '), node = aiLine('p', '', clean);
     if (startsWrong(clean)) node.dir = 'rtl';
     return node;
   }

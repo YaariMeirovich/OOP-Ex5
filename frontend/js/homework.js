@@ -304,19 +304,6 @@ let mySubmission = null;   // {assignmentId, ...my-submission}, also used by the
 // own: written by a person or by the AI
 const el = (tag, className, text, own = false) => (own ? userText : makeNode)(tag, className, text);
 
-/* Words of the AI, which writes light Markdown. A whole text gets its headings and lists, and one line only its code and bold words. */
-function aiText(className, text) {
-  const node = el('div', `ai-words ${className}`, '', true);
-  node.dir = directionOf(text);
-  node.innerHTML = renderSummaryText(text);
-  return withLongWords(node);
-}
-function aiLine(tag, className, text) {
-  const node = el(tag, className, text, true);
-  node.innerHTML = inlineMarks(node.textContent);
-  return node;
-}
-
 function parseReview(raw) {
   try { return raw ? JSON.parse(raw) : null; } catch (e) { return {review: raw}; }
 }

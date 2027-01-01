@@ -298,15 +298,16 @@ const PRACTICE_DRAFTS = 'smartclass-practice';
 
   function solutionOf(question) {
     const part = makeNode('div', 'pr-solution');
-    part.append(makeNode('h4', '', 'Solution'), KINDS[question.kind].text(question.solution));
+    part.append(makeNode('h4', '', 'Solution'), KINDS[question.kind].text(question.solution, question.by_ai ? aiLine : userText));
     return part;
   }
+  const words = question => (question.by_ai ? aiLine : userText);  // what a person wrote stays as it is
   function card(question) {
     const node = makeNode('article', 'pr-card'), from = makeNode('p', 'pr-from');
     from.append(makeNode('span', '', KINDS[question.kind].name));
     if (question.source) from.append(userText('span', '', question.source));
     if (question.slide && question.session_id) from.append(slideLink(question.session_id, question.slide));
-    const title = userText('h3', '', question.question);
+    const title = words(question)('h3', '', question.question);
     title.tabIndex = -1;
     node.append(from, title);
     const done = Boolean(question.answer) && again !== question.id;
@@ -334,7 +335,7 @@ const PRACTICE_DRAFTS = 'smartclass-practice';
     const box = makeNode('div', 'pr-hints');
     hints.forEach((text, index) => {
       const hint = makeNode('div', 'pr-hint');
-      hint.append(makeNode('strong', '', `Hint ${index + 1}`), userText('p', '', text));
+      hint.append(makeNode('strong', '', `Hint ${index + 1}`), aiLine('p', '', text));
       box.append(hint);
     });
     if (data.can_create && hints.length < MAX_HINTS) {
@@ -364,7 +365,7 @@ const PRACTICE_DRAFTS = 'smartclass-practice';
     rows = 5;
     takesPicture = true;
     compares = true;          // without a check by the AI, the student compares with the solution
-    text(words) { return userText('p', '', words); }        // the answer or the solution, as it is shown
+    text(words, show = userText) { return show('p', '', words); }        // the answer or the solution, as it is shown
     fieldClass = 'field-control';
     tools(field) { field.dir = 'auto'; field.placeholder = 'Write your answer here'; return [field]; }
 
@@ -421,16 +422,17 @@ const PRACTICE_DRAFTS = 'smartclass-practice';
       const form = makeNode('form', 'pr-answer');
       question.options.forEach((text, index) => {
         const button = makeButton('pr-option', '', () => send(form, question, 'answer', {json: {option: index}}));
-        button.append(userText('span', '', text));
+        button.append(words(question)('span', '', text));
         form.append(button);
       });
       return form;
     }
-    answered({options, answer, correct_option}) {
+    answered(question) {
+      const {options, answer, correct_option} = question;
       const list = makeNode('ul', 'pr-options');
       options.forEach((text, index) => {
         const item = makeNode('li', index === correct_option ? 'right' : index === answer.option ? 'wrong' : '');
-        item.append(userText('span', '', text));
+        item.append(words(question)('span', '', text));
         list.append(item);
       });
       return [list];
@@ -521,7 +523,7 @@ const PRACTICE_DRAFTS = 'smartclass-practice';
     node.tabIndex = -1;
     if (answer.result) node.append(makeNode('strong', 'pr-verdict', RESULTS[answer.result]));
     node.append(...KINDS[question.kind].answered(question));
-    if (answer.feedback) node.append(userText('p', 'pr-feedback', answer.feedback));
+    if (answer.feedback) node.append(aiLine('p', 'pr-feedback', answer.feedback));
     if (question.solution) node.append(solutionOf(question));
     const actions = makeNode('div', 'pr-actions'), left = data.questions.filter(item => !solved(item) && item.id !== question.id);
     // Without a check by the AI the student compares, and says how it went.

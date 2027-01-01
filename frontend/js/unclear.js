@@ -33,8 +33,8 @@
     classSize = data.class_size;
     SCAfter.marked(data);
     const line = byId('unclear-line');
-    line.textContent = data.report?.overview || '';
-    line.dir = 'auto';
+    line.innerHTML = inlineMarks(data.report?.overview || '');
+    line.dir = directionOf(data.report?.overview);
     line.toggleAttribute('data-no-translate', Boolean(data.report));
     line.classList.toggle('hidden', !data.report?.overview);
     box.replaceChildren();
@@ -69,9 +69,9 @@
     const part = makeNode('div', 'un-report'), list = makeNode('ol', 'un-topics');
     report.topics.forEach(topic => {
       const row = makeNode('li'), words = makeNode('div', 'un-words');
-      words.append(userText('strong', '', topic.title));
-      if (topic.why) words.append(userText('p', '', topic.why));
-      if (topic.idea) { const idea = makeNode('p', 'un-idea'); idea.append(makeNode('b', '', 'An idea for next time:'), ' ', userText('span', '', topic.idea)); words.append(idea); }
+      words.append(aiLine('strong', '', topic.title));
+      if (topic.why) words.append(aiLine('p', '', topic.why));
+      if (topic.idea) { const idea = makeNode('p', 'un-idea'); idea.append(makeNode('b', '', 'An idea for next time:'), ' ', aiLine('span', '', topic.idea)); words.append(idea); }
       if (topic.students) row.append(measure(topic));
       row.append(words);
       const slides = topic.slides.filter(Boolean);

@@ -279,7 +279,7 @@ flowchart LR
         LOOP["After class: after-class.js, unclear.js, stuck.js, practice.js, practice-chat.js"]
         PROJ["Projector: projector.html, projector.js"]
         ADMINJS["Admin portal: admin.html, js/admin/"]
-        SHARED["Shared by the pages: dom.js, dialogs.js, motion.js, studio.js, i18n/"]
+        SHARED["Shared by the pages: dom.js, ai-text.js, dialogs.js, motion.js, studio.js, i18n/"]
     end
 
     subgraph Server["FastAPI: backend/app.py"]

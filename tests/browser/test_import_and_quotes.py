@@ -226,3 +226,11 @@ def test_what_the_ai_writes_is_shown_without_its_marks(homework, people, server)
         assert abs(line["all"] - line["code"]) < 3  # the first word of the line stands at its right
         assert who.locator(".evidence").first.inner_text() == "**kwargs and **more"  # a quote stays as the student wrote it
         assert sideways(who) <= 0
+
+
+def test_marks_of_the_ai_and_signs_of_python_are_told_apart(people):
+    page = people("student@example.com", hebrew=True)
+    shown = page.evaluate("""texts => texts.map(text => inlineMarks(text).replace(/ class="ai-code" dir="ltr"/g, ''))""", [
+        "2**3 + 4**2", "f(**a, **b)", "`**kwargs` and `**args`", "**a** **b**", "**`pop`:** works", "**<b>**", "items[10:20]", "Loops [10:20]"])
+    assert shown == ["2**3 + 4**2", "f(**a, **b)", "<code>**kwargs</code> and <code>**args</code>", "<strong>a</strong> <strong>b</strong>",
+                     "<strong><code>pop</code>:</strong> works", "<strong>&lt;b&gt;</strong>", "items[10:20]", 'Loops <time dir="ltr">10:20</time>']

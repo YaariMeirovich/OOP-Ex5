@@ -1,0 +1,66 @@
+/* The words of Gemini. It writes light Markdown, also when it was asked for plain text, so its marks become headings, lists, bold words and code. */
+
+// One direction for the whole text, so a Hebrew line that starts with an English word keeps its order.
+function directionOf(text) {
+  const count = letters => (String(text || '').match(letters) || []).length;
+  const hebrew = count(/[\u0590-\u05ff]/g), latin = count(/[a-z]/gi);
+  return hebrew + latin === 0 ? 'auto' : hebrew * 2 >= latin ? 'rtl' : 'ltr';
+}
+
+/* The marks inside one line: code, bold, and the time of a lecture. The line is escaped first, so nothing in it becomes a tag of its own.
+   The code is put aside meanwhile, because ** in Python is not bold, and also outside of code 2**3 + 4**2 stays as it is. */
+function inlineMarks(line) {
+  const text = String(line ?? ''), codes = [], hebrew = /[\u0590-\u05FF]/.test(text);
+  const words = escapeHtml(text.replace(/`([^`\n]+)`/g, (whole, code) => `\uE000${codes.push(code) - 1}\uE000`))
+    .replace(/(^|[^\w)\]*])\*\*(\S(?:.*?\S)??)\*\*(?![\w*])/gm, '$1<strong>$2</strong>')
+    .replace(/(^|\s)\[((?:\d{1,2}:)?\d{1,3}:\d{2})\]/g, '$1<time dir="ltr">$2</time>');
+  return (hebrew ? words.replace(CALL, '\u2066$&\u2069') : words)
+    .replace(/\uE000(\d+)\uE000/g, (whole, number) => `<code class="ai-code" dir="ltr">${escapeHtml(codes[number])}</code>`);
+}
+
+/* One line or a few, such as a hint: only the marks inside it. */
+function aiLine(tag, className, text) {
+  const node = userText(tag, className, text);
+  node.innerHTML = (startsWrong(text) ? '\u200F' : '') + inlineMarks(text);
+  return node;
+}
+
+/* A whole text, with its headings and lists. */
+function aiText(className, text) {
+  const node = userText('div', `ai-words ${className}`, text);
+  node.dir = directionOf(text);
+  node.innerHTML = renderSummaryText(text);
+  return node;
+}
+
+/* What Gemini writes comes as light Markdown: headings of two sizes, lists, tables, code, and > for a definition. */
+function renderSummaryText(text) {
+  const out = [], dir = directionOf(text), lines = String(text || '').split(/\r?\n/);
+  const cells = line => line.trim().replace(/^\||\|$/g, '').split('|').map(cell => cell.trim());
+  const isRow = line => /^\|.*\|$/.test((line || '').trim()), isRule = line => isRow(line) && cells(line).every(cell => /^:?-+:?$/.test(cell));
+  let list = null;
+  const closeList = () => { if (list) { out.push(`</${list}>`); list = null; } };
+  const item = (kind, words, number) => { if (list !== kind) { closeList(); out.push(`<${kind} dir="${dir}">`); list = kind; } out.push(`<li${number ? ` value="${Number(number)}"` : ''}>${inlineMarks(words)}</li>`); };
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i].trim();
+    let m;
+    if (line.startsWith('```')) {
+      const code = [];
+      while (++i < lines.length && !lines[i].trim().startsWith('```')) code.push(lines[i]);
+      closeList(); out.push(`<pre dir="ltr"><code>${escapeHtml(code.join('\n'))}</code></pre>`);
+    } else if (!line) closeList();
+    else if ((m = line.match(/^(#{1,6})\s+(.*)$/))) { const size = m[1].length > 2 ? 'h5' : 'h4'; closeList(); out.push(`<${size} dir="${dir}">${inlineMarks(m[2])}</${size}>`); }
+    else if ((m = line.match(/^>\s?(.*)$/))) { closeList(); out.push(`<blockquote dir="${dir}">${inlineMarks(m[1])}</blockquote>`); }
+    else if (isRow(line) && isRule(lines[i + 1])) {
+      const row = (tag, source) => `<tr>${cells(source).map(cell => `<${tag}>${inlineMarks(cell)}</${tag}>`).join('')}</tr>`, body = [];
+      i++;
+      while (isRow(lines[i + 1])) body.push(row('td', lines[++i]));
+      closeList(); out.push(`<div class="summary-table"><table dir="${dir}"><thead>${row('th', line)}</thead><tbody>${body.join('')}</tbody></table></div>`);
+    }
+    else if ((m = line.match(/^[-*•]\s+(.*)$/))) item('ul', m[1]);
+    else if ((m = line.match(/^(\d{1,4})[.)]\s+(.*)$/))) item('ol', m[2], m[1]);  // its own number, also after an empty line
+    else { closeList(); out.push(`<p dir="${dir}">${inlineMarks(line)}</p>`); }
+  }
+  closeList();
+  return out.join('');
+}

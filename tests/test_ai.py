@@ -184,3 +184,11 @@ def test_the_backup_model_says_why_it_answered(google):
     google.replies = [answer("ok")]
     ai.generate([], finish=finish)
     assert finish["model"] == ai.DEFAULT_MODEL and "instead" not in finish
+
+
+def test_a_lost_question_does_not_lose_the_upload(google):
+    google.replies = [httpx.ConnectError("no network"), failure(503, "busy"), httpx.Response(200, json={"name": "files/1", "state": "ACTIVE", "uri": "u"})]
+    assert ai.wait_until_active({"name": "files/1", "state": "PROCESSING"})["uri"] == "u"
+    google.replies = [failure(403, "bad key")]
+    with pytest.raises(ai.GeminiError, match="bad key"):
+        ai.wait_until_active({"name": "files/1", "state": "PROCESSING"})

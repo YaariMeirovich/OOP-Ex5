@@ -194,7 +194,12 @@ def wait_until_active(file: dict, max_wait: int = 1200) -> dict:
             if time.monotonic() > deadline:
                 raise GeminiError("Gemini took too long to process the video. Try a shorter or smaller file")
             time.sleep(4)
-            resp = client.get(f"{API}/v1beta/{file['name']}", headers={"x-goog-api-key": _key()})
+            try:
+                resp = client.get(f"{API}/v1beta/{file['name']}", headers={"x-goog-api-key": _key()})
+            except httpx.TransportError:
+                continue  # one lost question does not lose an upload of half an hour
+            if resp.status_code in RETRYABLE_STATUS:
+                continue
             if resp.status_code != 200:
                 raise _error(resp, " while processing the video")
             file = resp.json()

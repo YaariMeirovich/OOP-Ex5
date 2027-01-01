@@ -21,14 +21,29 @@ let qrIsEnabled = true;
 
 /* One entry point for server calls. The session cookie identifies the user, so no call sends an email or role.
    Errors carry .status and, when the server sends one, a stable .code (for example QR_EXPIRED). */
+// A press whose answer was lost may be saved already. The same press again carries the same number, and the server
+// (backend/core/once.py) gives the first answer instead of saving twice.
+const lostTries = new Map();
+const newTry = () => `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+function pressOf(path, body) {
+  const file = value => value instanceof File ? [value.name, value.size, value.lastModified] : value;
+  return JSON.stringify([path, body instanceof FormData ? [...body].map(([name, value]) => [name, file(value)]) : body]);
+}
 let failedLoads = 0;  // most loaders keep the old content after an error, so "Refresh" looks here
 async function api(path, {method = 'GET', json, form} = {}) {
   const options = {method, cache: 'no-store'};
   if (json !== undefined) { options.body = JSON.stringify(json); options.headers = {'Content-Type': 'application/json'}; }
   if (form) options.body = form;
+  const press = method === 'POST' && pressOf(path, options.body);
+  if (press) options.headers = {...options.headers, 'X-Try': lostTries.get(press) || newTry()};
   let response;
   try { response = await fetch(path, options); }
-  catch (e) { if (method === 'GET') failedLoads++; throw new Error(OFFLINE); }  // no .status: the server never answered
+  catch (e) {  // no .status: the server never answered, or its answer was lost
+    if (method === 'GET') failedLoads++;
+    if (press) lostTries.set(press, options.headers['X-Try']);
+    throw new Error(OFFLINE);
+  }
+  lostTries.delete(press);
   const data = await response.json().catch(() => ({}));
   if (response.ok) { hideToast(OFFLINE); return data; }
   if (method === 'GET' && response.status >= 500) failedLoads++;

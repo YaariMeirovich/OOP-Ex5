@@ -195,6 +195,7 @@ Every requirement leads to its use case, code and tests in the [traceability tab
 | NFR-7 | **Student data for AI:** the student's name and all email addresses are removed from the text of homework before it is sent. | A test reads what was sent |
 | NFR-8 | **No names:** the lecturer never receives who marked a slide, who changed a vote, or a student's practice answers. | Tests search the answers of the server for names and emails |
 | NFR-9 | **Runs anywhere:** Windows, macOS, Linux or Docker, with one worker and SQLite. | GitHub tests Linux and Docker on every push. Windows was tried by hand. macOS was not tested |
+| NFR-10 | **Once:** when the connection fails and the person presses again, a question, poll, course or assignment is not created twice. | Tests lose the answer of the server on its way and press again |
 
 ## 4. Privacy: what is kept
 We write "names are not shown" and not "anonymous", because the server knows more than the screen shows.

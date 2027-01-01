@@ -13,7 +13,7 @@ from sqlalchemy.exc import OperationalError
 
 from backend.accounts import auth, sync
 from backend.admin import institutions, portal, transfer, users
-from backend.core import assets, backup, config, database, hub, invites, theme
+from backend.core import assets, backup, config, database, hub, invites, once, theme
 from backend.classroom import attendance, attendance_report, count, discussion, drafts, example, exceptions, live, media, polls, unclear
 from backend.core import models  # noqa: F401  (registers the tables)
 from backend.courses import courses, links, page
@@ -89,7 +89,7 @@ async def protect(request: Request, call_next):
     if request.method not in ("GET", "HEAD", "OPTIONS") and origin and not allowed_origin(
             origin, request.headers.get("host")):
         return JSONResponse({"detail": "Cross-site request blocked"}, 403)
-    response = await call_next(request)
+    response = await once.tries.run(request, call_next)
     response.headers["X-Content-Type-Options"] = "nosniff"
     response.headers["Referrer-Policy"] = "no-referrer"
     # Only script files of this site run: nothing written inside a page, nothing of another site. SmartScan compiles WebAssembly.

@@ -85,8 +85,8 @@ These are the 32 most instructive ones. The others are in the tests. "Simulated 
 ## Results
 | Check | Last result |
 |---|---|
-| Unit and API tests | **1057 of 1057 passed** on 1 January 2027 (Linux, Python 3.13) |
-| Browser tests | 467 tests. On 1 January 2027 GitHub ran 461 of them in the three looks for version `075d770`, and all passed. The newest ones passed here. GitHub runs all of them again on every push |
+| Unit and API tests | **1062 of 1062 passed** on 1 January 2027 (Linux, Python 3.13) |
+| Browser tests | 470 tests. On 1 January 2027 GitHub ran 461 of them in the three looks for version `075d770`, and all passed. The newest ones passed here. GitHub runs all of them again on every push |
 | Firefox and Safari | On 31 December 2026 a script opened the main screens in Firefox 162 and in WebKitGTK 2.52, the engine of Safari, in Hebrew and in the three looks. A lecturer and a student in two different browsers held one lecture: sign-in, check-in by code, slides, a poll, a question and the projector. Later runs covered homework with a grade and a revision, a summary, the practice chat and both cameras (with a drawn picture instead of a real camera). The three faults that it found are fixed (in the table above) |
 | Load test, 100 students | **Pass**, nothing lost ([times](#load-test)) |
 | Public site | On 25 December we uploaded slides, a syllabus and homework with test accounts, handed in a file and deleted it all |

@@ -118,6 +118,8 @@ def save_slides(draft_id: int, file, user: models.User, db) -> dict:
         db.commit()  # release the connection while rendering
         count = media.save_deck(media.DraftSlides(draft_id), file.filename, file.file.read(media.MAX_DECK + 1))
         with write_lock(db):
+            if not db.get(models.LectureDraft, draft_id):  # the course was deleted meanwhile
+                media.remove(media.DraftSlides(draft_id))
             draft = find_draft(db, draft_id, user)
             draft.slide_count = count
             db.flush()

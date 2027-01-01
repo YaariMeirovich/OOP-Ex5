@@ -111,10 +111,11 @@ class Submission(Base):
         return self.history[-1]["revision"] if self.history else None
 
     @property
-    def due(self) -> str:
-        """When this version was due: the date of the revision it answers, or of the assignment."""
+    def due(self) -> str | None:
+        """When this version was due: the date of the assignment, or of the revision it answers. None: the lecturer asked for
+        a revision and gave no date, so it is never late."""
         asked = self.history[-1]["revision"] if self.history else None
-        return (asked or {}).get("due_date") or self.assignment.due_date
+        return asked.get("due_date") if asked else self.assignment.due_date
 
     @property
     def grade_that_counts(self) -> str | None:

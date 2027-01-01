@@ -7,6 +7,7 @@ import logging
 import os
 import threading
 import time
+from contextlib import contextmanager
 
 import httpx
 
@@ -18,6 +19,7 @@ DEFAULT_MODEL = "gemini-3.5-flash"
 # Used automatically when the main model is overloaded or rate-limited.
 DEFAULT_FALLBACK_MODEL = "gemini-3.5-flash-lite"
 WAITS = (65, 130)  # seconds before asking again, when Google is busy or its limit for one minute is used
+SEATS = threading.BoundedSemaphore(20)  # how many people may wait for an answer on the page
 RETRYABLE_STATUS = {429, 500, 502, 503, 504}
 HINTS = {400: "check the API key and the uploaded file",
          403: "the API key is not allowed to use Gemini",
@@ -55,6 +57,18 @@ def background(function, *args):
 
     FastAPI's BackgroundTasks would occupy the worker threads that also answer requests."""
     threading.Thread(target=function, args=args, daemon=True).start()
+
+
+@contextmanager
+def seat():
+    """For an answer that the person waits for on the page. Each one holds one of the 40 threads that answer all requests,
+    so half of them always stay free for check-in, votes and sign-in, also when Google is slow."""
+    if not SEATS.acquire(blocking=False):
+        raise GeminiError("Many people are waiting for Gemini now", 503)
+    try:
+        yield
+    finally:
+        SEATS.release()
 
 
 def _error(resp: httpx.Response, action: str = "", hint: str = "") -> GeminiError:

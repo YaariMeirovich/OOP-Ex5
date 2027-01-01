@@ -30,6 +30,12 @@ def ready() -> bool:
     return bool(https_provider()) or all(os.getenv(name) for name in ("SMTP_HOST", "SMTP_USER", "SMTP_PASSWORD", "SMTP_FROM"))
 
 
+def surely_not_sent(error: Exception) -> bool:
+    """A service that refused or was not reached sent nothing. After a timeout in the middle nobody knows."""
+    return isinstance(error, (httpx.HTTPStatusError, httpx.ConnectError, httpx.ConnectTimeout, smtplib.SMTPResponseException,
+                              smtplib.SMTPRecipientsRefused, ConnectionRefusedError))
+
+
 def send_code(email: str, code: str):
     """In Hebrew and in English, like the updates, because the server does not know the language of the page."""
     hebrew = (

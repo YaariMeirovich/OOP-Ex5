@@ -20,7 +20,8 @@ log = logging.getLogger("smartclass.practice")
 def call(action):
     """Runs a call to Gemini and turns every failure into one clear message."""
     try:
-        return action()
+        with ai.seat():
+            return action()
     except ai.GeminiError as error:
         log.warning("Gemini failed in the training zone: status %s", error.status)
         refuse(503, "AI_FAILED", "Gemini did not answer. Try again in a minute")

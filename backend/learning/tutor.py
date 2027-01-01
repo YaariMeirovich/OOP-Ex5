@@ -85,8 +85,9 @@ def background_of(db, course: models.Course, user: models.User, question: str) -
 
 def ask_gemini(background: str, history: list[dict], question: str) -> str:
     try:
-        return ai.generate([{"text": question}], system=background, history=history, config=THINKING, timeout=SECONDS,
-                           tries=1, backup_timeout=BACKUP_SECONDS, quick=True)[:MAX_ANSWER]
+        with ai.seat():
+            return ai.generate([{"text": question}], system=background, history=history, config=THINKING, timeout=SECONDS,
+                               tries=1, backup_timeout=BACKUP_SECONDS, quick=True)[:MAX_ANSWER]
     except ai.GeminiError as error:
         log.warning("Gemini failed in the chat: status %s", error.status)
         refuse(503, "AI_FAILED", "Gemini did not answer. Try again in a minute")

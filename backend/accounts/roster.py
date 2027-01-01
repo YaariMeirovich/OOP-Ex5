@@ -78,7 +78,10 @@ def save_course(db, course_id: str, title: str, owner: str | None):
 def enroll(db, email: str, course_id: str):
     if db.query(models.StudentCourse).filter_by(student_email=email, course_id=course_id).first():
         return
-    if not access.may_join(db, db.query(models.Course).filter_by(course_id=course_id).one(), email):
+    course = db.query(models.Course).filter_by(course_id=course_id).one()
+    if course.trial:
+        raise ValueError(f"{course_id} is a trial course. Students cannot be in it")
+    if not access.may_join(db, course, email):
         raise ValueError(f"{email} and the lecturer of {course_id} belong to different institutions")
     db.add(models.StudentCourse(student_email=email, course_id=course_id))
 

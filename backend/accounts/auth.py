@@ -15,7 +15,7 @@ import httpx
 import jwt
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request, Response
 from pydantic import BaseModel, Field
-from sqlalchemy import delete
+from sqlalchemy import delete, update
 from sqlalchemy.orm import Session
 from starlette.requests import HTTPConnection
 
@@ -104,7 +104,7 @@ def digest(email: str, code: str) -> bytes:
     return hmac.digest(key(), f"otp:{email}:{code}".encode(), "sha256")
 
 
-def deliver(email: str, code: str):
+def deliver(email: str, code: str, day: int, stranger: bool):
     """Runs after the response, so response time does not reveal whether an email is registered."""
     try:
         mail.send_code(email, code)
@@ -114,6 +114,9 @@ def deliver(email: str, code: str):
         with SessionLocal.begin() as db:  # a code nobody received must not stay valid
             db.execute(delete(models.LoginChallenge).where(
                 models.LoginChallenge.email == email, models.LoginChallenge.digest == digest(email, code)))
+            if mail.surely_not_sent(error):  # a service that is down for a few minutes does not use up the emails of the day
+                db.execute(update(models.MailCount).where(models.MailCount.day == day).values(
+                    sent=models.MailCount.sent - 1, to_new=models.MailCount.to_new - stranger))
 
 
 def limit_address(address: str):
@@ -173,7 +176,7 @@ def request_otp(body: Address, request: Request, tasks: BackgroundTasks, db: Ses
     db.commit()
     if demo():
         return {**answer, "demo_code": code}
-    tasks.add_task(deliver, email, code)
+    tasks.add_task(deliver, email, code, now // 86400, stranger)
     return answer
 
 

@@ -355,3 +355,22 @@ def test_a_refusal_is_seen_also_after_its_window_was_closed(site, visit):
     assert page.evaluate("""() => { const data = new DataTransfer(); data.items.add(new File(['x'], 'people.csv'));
         const event = new DragEvent('drop', {bubbles: true, cancelable: true, dataTransfer: data});
         document.querySelector('h1').dispatchEvent(event); return event.defaultPrevented; }""")
+
+
+def test_a_window_on_a_very_low_screen_leaves_room_for_its_fields(site, visit):
+    """A page that is zoomed to 400% is 320 by 256. The buttons of the window used to cover all but a line of the form."""
+    page = visit()
+    enter(site, page, ADMIN)
+    page.wait_for_url("**/admin")
+    page.set_viewport_size({"width": 320, "height": 256})
+    press(page.locator(".page-actions"), "Add institution")
+    page.fill("#field-name", "Ariel University")
+    press(page, "Save")
+    page.get_by_role("link", name="Ariel University").click()
+    press(page.locator(".page-actions"), "Add user")
+    page.focus("#field-email")
+    seen = page.evaluate("""() => { const box = document.querySelector('.window-body').getBoundingClientRect(), all = document.querySelector('dialog').getBoundingClientRect();
+      return Math.min(box.bottom, all.bottom) - Math.max(box.top, all.top); }""")
+    assert seen > 180, seen  # a field with its name, and the one before it
+    page.get_by_role("button", name="Save", exact=True).scroll_into_view_if_needed()
+    assert sideways(page) <= 0

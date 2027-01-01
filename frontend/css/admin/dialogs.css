@@ -61,3 +61,9 @@ html[dir="rtl"] .window details:not([open]) summary::before { transform: rotate(
   .plan .number { display: none; }
   .plan td { height: auto; padding: 0; flex: 1 1 100%; }
 }
+
+/* A very low screen: a page zoomed to 400%, or a phone on its side. The buttons would cover the fields, so everything scrolls together. */
+@media (max-height: 440px) {
+  .window { display: block; overflow-y: auto; }
+  .window-body { overflow: visible; }
+}

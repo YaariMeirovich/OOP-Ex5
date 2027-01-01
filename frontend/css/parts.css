@@ -327,7 +327,7 @@ html:not(.studio) .my-marks { margin-top: 18px; }
 .un-notes li { padding: 9px 14px; border-radius: 8px; background: var(--p-page); overflow-wrap: anywhere; }
 .un-links, .un-slides { display: flex; flex-wrap: wrap; gap: 8px; }
 .un-thumb { display: grid; flex: none; gap: 4px; width: 132px; padding: 0; border: 0; background: none; color: inherit; font-size: 15px; font-weight: 600; text-align: start; }
-.un-thumb img { width: 100%; aspect-ratio: 16 / 9; border-radius: 4px; background: var(--p-page); object-fit: cover; }
+.un-thumb img { width: 100%; aspect-ratio: auto 16 / 9; max-height: 220px; border-radius: 4px; background: var(--p-page); object-fit: cover; object-position: top; }
 .un-thumb:hover span { text-decoration: underline; text-underline-offset: 3px; }
 /* Every seat is a student */
 .seats { display: flex; flex-wrap: wrap; gap: 4px; max-width: 180px; }

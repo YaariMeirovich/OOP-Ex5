@@ -95,7 +95,7 @@ def picture_parts(stored: str | None) -> list[dict]:
     parts = []
     for picture in uploads.pictures_in(stored):
         try:
-            parts.append(pictures.for_gemini(io.BytesIO(picture)))
+            parts += pictures.pages_for_gemini(io.BytesIO(picture))
         except HTTPException:
             log.info("A picture of a submission could not be opened")
     return parts
@@ -131,8 +131,8 @@ def file_list(stored: str, answer: str) -> str:
     names = uploads.files_in(stored)
     if not names:
         return ""
-    lines = [name if f"### {name}\n" in answer else f"{name} (picture)" if Path(name).suffix.lower() in uploads.PICTURES
-             else f"{name} (NOT INCLUDED)" for name in names]
+    seen = [name for name in names if Path(name).suffix.lower() in uploads.PICTURES][:uploads.MOST_PICTURES]
+    lines = [name if f"### {name}\n" in answer else f"{name} (picture)" if name in seen else f"{name} (NOT INCLUDED)" for name in names]
     more = f"\n... and {len(names) - MAX_NAMES} more files" if len(names) > MAX_NAMES else ""
     return "ALL FILES OF THE WORK:\n" + "\n".join(lines[:MAX_NAMES]) + more + "\n\n"
 

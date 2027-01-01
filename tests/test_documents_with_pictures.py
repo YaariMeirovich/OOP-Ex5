@@ -121,7 +121,7 @@ def packed(**files):
     ("work.docx", word("Exercise 3"), 0),
     ("work.pdf", pdf((YELLOW, 60, 400, 480, 300)), 1),
     ("work.zip", packed(a_docx=word("Part 1", photo(YELLOW)), b_pdf=pdf((CYAN, 60, 400, 480, 300)), c_png=photo(CYAN)), 3),
-    ("work.docx", word("Exercise 3", *[photo(YELLOW)] * 12), 8),
+    ("work.docx", word("Exercise 3", *[photo(YELLOW)] * 14), 12),
 ])
 def test_photos_inside_a_document_reach_the_reviewer(student, lecturer, assignment, gemini, name, content, count):  # noqa: F811
     assert submit(student, assignment, content, name).json()["ai_status"] == "pending"
@@ -233,3 +233,16 @@ def test_the_numbers_of_a_word_list_are_read():
 @pytest.mark.parametrize("number, kind, text", [(28, "upperLetter", "BB"), (15, "hebrew1", "טו"), (116, "hebrew1", "קטז"), (1994, "upperRoman", "MCMXCIV"), (0, "lowerRoman", "0")])
 def test_the_signs_of_a_list(number, kind, text):
     assert word_lists.written(number, kind) == text
+
+
+def test_ten_photos_are_all_seen_and_the_reviewer_knows_what_is_left_out(student, assignment, gemini):  # noqa: F811
+    names = [f"page{number}.png" for number in range(1, 15)]
+    content = io.BytesIO()
+    with zipfile.ZipFile(content, "w") as archive:
+        for name in names:
+            archive.writestr(name, photo(YELLOW, (60, 40), "PNG"))
+    submit(student, assignment, content.getvalue(), "pages.zip")
+    gemini.run()
+    asked = gemini.prompts[-1][0]["text"]
+    assert len(sent_pictures(gemini)) == 12
+    assert "page12.png (picture)\npage13.png (NOT INCLUDED)\npage14.png (NOT INCLUDED)" in asked

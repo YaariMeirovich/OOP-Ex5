@@ -10,7 +10,7 @@ from tempfile import TemporaryDirectory
 
 APP = Path(__file__).resolve().parents[2]
 log = logging.getLogger("smartclass.pictures")
-SECONDS, PAGES, MOST = 30, 60, 8
+SECONDS, PAGES, MOST = 30, 60, 12
 SIDE = 2600  # pixels of the longer side of a whole page
 SMALLEST = 0.12  # of the width and of the height of the page: a logo or an icon is not a solution
 GAP = 4  # points: a scanner may cut one page into strips

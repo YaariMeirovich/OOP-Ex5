@@ -53,3 +53,22 @@ def test_a_grey_picture_of_16_bits_keeps_its_light(value):
 
 def test_an_empty_page_is_white():
     assert paper_and_ink(sent(Image.new("RGBA", (60, 40), (0, 0, 0, 0)))) == [255, 255]
+
+
+def sizes(parts):
+    return [Image.open(BytesIO(base64.b64decode(part["inline_data"]["data"]))).size for part in parts]
+
+
+def test_a_long_screenshot_becomes_pages_that_can_be_read():
+    def file(size, **more):
+        content = BytesIO()
+        Image.new("RGB", size, "white").save(content, "JPEG", **more)
+        content.seek(0)
+        return content
+    assert sizes(pictures.pages_for_gemini(file((1080, 5000)))) == [(1080, 1512), (1080, 1566), (1080, 1566), (1080, 518)]
+    lying = Image.Exif()
+    lying[0x0112] = 6
+    assert sizes(pictures.pages_for_gemini(file((5000, 1080), exif=lying))) == [(1080, 1512), (1080, 1566), (1080, 1566), (1080, 518)]
+    assert len(pictures.pages_for_gemini(file((600, 30_000)))) == pictures.MOST_PAGES  # never more
+    assert sizes(pictures.pages_for_gemini(file((3000, 4000)))) == [(1200, 1600)]  # an ordinary photo
+    assert sizes([pictures.for_gemini(file((1000, 5000)))]) == [(320, 1600)]

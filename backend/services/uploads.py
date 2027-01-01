@@ -36,6 +36,7 @@ MAX_TEXT = 45_000
 ZIP_ENTRIES, ZIP_TEXT, ZIP_TOTAL = 300, 600_000, 60_000_000
 ZIP_TEXT_ENTRY, ZIP_DOCUMENT_ENTRY, ZIP_RATIO = 220_000, 15_000_000, 80
 OUTPUT_TEXT = 3000       # characters of what one cell of a notebook printed
+MOST_PICTURES = 12       # of one work that the AI sees: a student hands in up to 10 files
 ZIP_DOCUMENTS = 10       # PDF and DOCX files opened inside one ZIP; reading them is the slow part
 DOCX_XML = 5_000_000     # the part of a DOCX that is read
 # Files that a tool wrote. They would push the student's own code out of what the reviewer reads.
@@ -173,7 +174,7 @@ def remove(stored: str | None):
         log.warning("Could not delete %s: %s", path.name, type(exc).__name__)
 
 
-def pictures_in(stored: str | None, limit: int = 8) -> list[bytes]:
+def pictures_in(stored: str | None, limit: int = MOST_PICTURES) -> list[bytes]:
     """The pictures of a submission: the file itself, and those inside a ZIP, a Word file or a PDF. Many students paste photos of
     their notebook into a document, and its text alone would look like an empty work."""
     path = path_of(stored)

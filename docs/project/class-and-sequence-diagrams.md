@@ -472,6 +472,56 @@ classDiagram
     PracticeQuestion "*" --> "0..1" Session : session_id
 ```
 
+### Files that come in and go out
+These classes are not tables. They live while one request is answered.
+
+```mermaid
+classDiagram
+    direction LR
+    class Work {
+        +str instructions
+        +str rubric
+        +str brief
+        +str answer
+        +str listed
+        +list pictures
+        +of(submission, names) Work
+        +key() tuple
+    }
+    class WordReader {
+        +list parts
+        +read(xml, most) str
+    }
+    class Lists {
+        +label(number, level) str
+    }
+    class Progress {
+        +list members
+        +list missing
+        +int waiting
+        +numbers() dict
+    }
+    class CourseAttendance {
+        +list lectures
+        +names() dict
+        +status(email, lecture) str
+        +student_rows(clock) list
+        +lecture_rows(clock) list
+    }
+    class Clock {
+        +int offset
+        +str name
+        +local(moment) datetime
+    }
+    Work ..> Submission : made from
+    WordReader *-- Lists : lists
+    Progress ..> Assignment : counts
+    CourseAttendance o-- Session : lectures
+    CourseAttendance ..> Clock : writes times with
+```
+
+`Work` is a submission as Gemini gets it, without names and emails. `WordReader` reads the text of a Word file, and `Lists` counts the numbers that Word shows but does not save. `CourseAttendance` is the Excel file of a whole course.
+
 ### Notes on the classes
 - **The rules of a lecture, a poll and a submission are methods of their classes** (`Session`, `Poll`, `Submission`). The routes check who asks, and call them.
 - **`CodeQuestion`, `TextQuestion` and `MathQuestion` differ only in what they say about themselves:** the words for Gemini, and whether a photo is an answer. `ChoiceQuestion` has rules of its own. The routes never compare `kind` with a word, so a new kind is one more class.

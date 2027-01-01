@@ -117,8 +117,60 @@ def lecture_rows(db, lecture, clock: Clock) -> list[list]:
             ["Compared with the headcount", "Check-ins and students without a phone, as they were at the approval. Late students may explain a higher count"]]
 
 
+class CourseAttendance:
+    """Everybody in every approved lecture of one course, for the file of the whole course."""
+
+    def __init__(self, lectures: list, now: dict[str, str]):
+        self.lectures, self.now = lectures, now  # now: {email: name} of the students in the course today
+        self.lists = {lecture.id: dict(lecture.class_list.people) if lecture.class_list else None for lecture in lectures}
+        self.came = {lecture.id: {r.student_email: r.student_name for r in lecture.attendance_records} for lecture in lectures}
+        self.other = {lecture.id: {r.student_email: r for r in lecture.exceptions
+                                   if r.status != "declined" and r.student_email not in self.came[lecture.id]} for lecture in lectures}
+
+    def names(self) -> dict[str, str]:
+        names = {}
+        for lecture in self.lectures:  # the newest name of a person wins
+            names.update((self.lists[lecture.id] or {}) | self.came[lecture.id]
+                         | {email: row.student_name for email, row in self.other[lecture.id].items()})
+        return names | self.now
+
+    def status(self, email: str, lecture) -> str:
+        if email in self.came[lecture.id]:
+            return "Present"
+        if row := self.other[lecture.id].get(email):
+            return NOT_DECIDED if row.status == "waiting" else PRESENT[row.kind]
+        if self.lists[lecture.id] is None:
+            return NOT_KNOWN if email in self.now else "Not on record"
+        return "Absent" if email in self.lists[lecture.id] else "Not enrolled"
+
+    def student_rows(self, clock: Clock) -> list[list]:
+        """One row for each student and one column for each lecture."""
+        rows = [["Student Name", "Institutional Email", "In the course today", "Present", "Out of",
+                 *(title_cell(lecture, f"{local_time(lecture.started_at, clock)[:10]} ") for lecture in self.lectures)]]
+        for email, name in sorted(self.names().items(), key=lambda person: (person[1].casefold(), person[0])):
+            row = [self.status(email, lecture) for lecture in self.lectures]
+            present = sum(cell.startswith("Present") for cell in row)
+            rows.append([safe_cell(name), safe_cell(email), "Yes" if email in self.now else "No", present,
+                         present + row.count("Absent"), *row])
+        return rows
+
+    def lecture_rows(self, clock: Clock) -> list[list]:
+        rows = [["Lecture", f"Date ({clock.name})", "Students in the course", "Check-ins", "Headcount",
+                 "Approved with a difference", "Class list", "Without a phone", "Arrived late", "From home, declared",
+                 "From home, not decided"]]
+        for lecture in self.lectures:
+            saved, scanned = self.lists[lecture.id], len(self.came[lecture.id])
+            rows.append([title_cell(lecture), local_time(lecture.started_at, clock),
+                         "Not saved" if saved is None else len(saved), scanned,
+                         "Not counted" if lecture.headcount is None else lecture.headcount,
+                         difference_text(lecture, scanned),
+                         CLASS_LIST_MISSING if saved is None else CLASS_LIST_SAVED,
+                         *(number for _, number in exception_totals(lecture))])
+        return rows
+
+
 def course_sheets(db, course, clock: Clock) -> list[tuple]:
-    """One row for each student and one column for each approved lecture, and a second sheet about the lectures."""
+    """One sheet about the students, one about the lectures, and one that explains the words."""
     lectures = (db.query(models.Session).options(selectinload(models.Session.attendance_records),
                                                  selectinload(models.Session.exceptions),
                                                  joinedload(models.Session.class_list))
@@ -126,46 +178,9 @@ def course_sheets(db, course, clock: Clock) -> list[tuple]:
                 .order_by(models.Session.started_at, models.Session.id).all())
     if not lectures:
         refuse(409, "NOT_APPROVED", "Approve the attendance of at least one lecture before downloading the course file")
-    now = enrolled_now(db, course.course_id)
-    lists = {lecture.id: dict(lecture.class_list.people) if lecture.class_list else None for lecture in lectures}
-    came = {lecture.id: {r.student_email: r.student_name for r in lecture.attendance_records} for lecture in lectures}
-    other = {lecture.id: {r.student_email: r for r in lecture.exceptions
-                          if r.status != "declined" and r.student_email not in came[lecture.id]} for lecture in lectures}
-    names = {}
-    for lecture in lectures:  # the newest name of a person wins
-        names.update((lists[lecture.id] or {}) | came[lecture.id]
-                     | {email: row.student_name for email, row in other[lecture.id].items()})
-    names.update(now)
-
-    def status(email, lecture):
-        if email in came[lecture.id]:
-            return "Present"
-        if row := other[lecture.id].get(email):
-            return NOT_DECIDED if row.status == "waiting" else PRESENT[row.kind]
-        if lists[lecture.id] is None:
-            return NOT_KNOWN if email in now else "Not on record"
-        return "Absent" if email in lists[lecture.id] else "Not enrolled"
-    rows = []
-    for email, name in sorted(names.items(), key=lambda person: (person[1].casefold(), person[0])):
-        row = [status(email, lecture) for lecture in lectures]
-        present = sum(cell.startswith("Present") for cell in row)
-        rows.append([safe_cell(name), safe_cell(email), "Yes" if email in now else "No", present,
-                     present + row.count("Absent"), *row])
-    header = ["Student Name", "Institutional Email", "In the course today", "Present", "Out of",
-              *(title_cell(lecture, f"{local_time(lecture.started_at, clock)[:10]} ") for lecture in lectures)]
-    about = [["Lecture", f"Date ({clock.name})", "Students in the course", "Check-ins", "Headcount",
-              "Approved with a difference", "Class list", "Without a phone", "Arrived late", "From home, declared",
-              "From home, not decided"]]
-    for lecture in lectures:
-        saved, scanned = lists[lecture.id], len(came[lecture.id])
-        about.append([title_cell(lecture), local_time(lecture.started_at, clock),
-                      "Not saved" if saved is None else len(saved), scanned,
-                      "Not counted" if lecture.headcount is None else lecture.headcount,
-                      difference_text(lecture, scanned),
-                      CLASS_LIST_MISSING if saved is None else CLASS_LIST_SAVED,
-                      *(number for _, number in exception_totals(lecture))])
-    return [("Course attendance", [header, *rows], (28, 34, 20, 10, 10, *(24 for _ in lectures))),
-            ("Lectures", about, (32, 24, 22, 12, 12, 26, 60, 18, 16, 22, 24)),
+    course_attendance = CourseAttendance(lectures, enrolled_now(db, course.course_id))
+    return [("Course attendance", course_attendance.student_rows(clock), (28, 34, 20, 10, 10, *(24 for _ in lectures))),
+            ("Lectures", course_attendance.lecture_rows(clock), (32, 24, 22, 12, 12, 26, 60, 18, 16, 22, 24)),
             ("How to read it", READING, (36, 90))]
 
 

@@ -108,7 +108,6 @@ html.ss-open #app-toast { top: calc(66px + env(safe-area-inset-top)); bottom: au
 /* ---- The pages of the window ---- */
 .ss-sheet { flex: 1; display: none; min-height: 0; overflow-y: auto; background: var(--ss-page); color: var(--ss-ink); }
 #smartscan:is([data-state="intro"], [data-state="review"], [data-state="submitting"], [data-state="result"], [data-state="recovery"]) .ss-sheet { display: flex; }
-#smartscan:not([data-state="permission"], [data-state="warming"], [data-state="scanning"], [data-state="captured"]) .ss-voice { display: none; }
 .ss-page { display: grid; align-content: start; gap: 16px; width: min(100%, 720px); margin: auto; padding: 24px 20px 28px; }
 .ss-page h3 { color: var(--ss-ink); font: 400 28px/1.2 var(--ss-title); text-wrap: balance; }
 .ss-page h4 { color: var(--ss-ink); font-family: inherit; font-size: 16px; font-weight: 600; }
@@ -121,7 +120,6 @@ html.ss-open #app-toast { top: calc(66px + env(safe-area-inset-top)); bottom: au
 .ss-facts li::before { content: ""; flex: none; width: 8px; height: 8px; margin-top: 7px; border-radius: 50%; background: var(--ss-main); }
 .ss-row { display: flex; flex-wrap: wrap; gap: 10px; }
 .ss-row .ss-main { min-height: 54px; padding-inline: 28px; font-size: 17px; }
-.ss-row .ss-small { min-height: 44px; padding-inline: 14px; font-size: 15px; }
 .ss-picture { width: 100%; padding: 0; overflow: hidden; background: var(--ss-soft); }
 .ss-picture img { display: block; width: 100%; height: auto; max-height: 38vh; object-fit: contain; }
 /* The photo with a dot on everyone who was counted. The places are shares of the picture, so they never follow the language. */

@@ -77,7 +77,7 @@ def test_names_stay_here(lecturer, trial, github, now, monkeypatch):
     """The work of two: both names are hidden from Gemini, and a name of one word hides nothing in the work of others."""
     read = []
     monkeypatch.setattr(ai, "ready", lambda: True)
-    monkeypatch.setattr(review, "ask_for_review", lambda instructions, rubric, answer, *files: read.append(answer) or {"score": 80, "review": "Good"})
+    monkeypatch.setattr(review, "ask_for_review", lambda work, *_: read.append(work.answer) or {"score": 80, "review": "Good"})
     monkeypatch.setattr(second_opinion, "solution_of", lambda *_: "")
     lecturer.post(f"/api/courses/{trial}/students", json={"emails": ["or@school.ac.il"], "names": {"or@school.ac.il": "Or"}})
     work = homework(lecturer, trial)

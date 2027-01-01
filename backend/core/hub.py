@@ -22,6 +22,7 @@ PUBLIC_SCREENS = {"student": (300, 100), "staff": (60, 20)}
 log = logging.getLogger("smartclass.hub")
 _loop: asyncio.AbstractEventLoop | None = None
 _rooms: dict[int, "Room"] = {}
+_small_tasks: set[asyncio.Future] = set()
 # live.py registers: session_id -> the view of each role, or None if the lecture is gone. A key can also be the email of
 # one student, whose view differs from the others. Students with the same view share one dict, so it is written once.
 snapshot: Callable[[int], dict | None] = lambda session_id: None
@@ -146,6 +147,13 @@ async def drop(client: Client, session_id: int, code: int):
         pass
 
 
+def _in_background(work):
+    """Python may throw away a task that nobody holds before it is done."""
+    task = asyncio.ensure_future(work)
+    _small_tasks.add(task)
+    task.add_done_callback(_small_tasks.discard)
+
+
 def _call(function, *args):
     if _loop and not _loop.is_closed():
         _loop.call_soon_threadsafe(function, *args)
@@ -173,7 +181,7 @@ def tell(session_id: int, email: str, message: dict):
         room = _rooms.get(session_id)
         for client in list(room.clients) if room else []:
             if client.email == email:
-                asyncio.ensure_future(send(client))
+                _in_background(send(client))
     _call(spread)
 
 
@@ -185,5 +193,5 @@ def kick(email: str, session_ids=None, login_id: str | None = None):
                 continue
             for client in list(room.clients):
                 if client.email == email and (login_id is None or client.login_id == login_id):
-                    asyncio.ensure_future(drop(client, session_id, 4401 if login_id else 4403))
+                    _in_background(drop(client, session_id, 4401 if login_id else 4403))
     _call(close)

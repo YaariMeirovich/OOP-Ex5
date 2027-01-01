@@ -12,6 +12,7 @@ import secrets
 import threading
 import time
 from contextlib import contextmanager
+from dataclasses import dataclass
 from pathlib import Path
 
 from fastapi import HTTPException
@@ -208,6 +209,30 @@ def first_status(submission: models.Submission) -> tuple[str, str | None]:
     return "pending", None
 
 
+@dataclass
+class Work:
+    """One submission as Gemini gets it: without names and emails, next to the assignment it answers."""
+    instructions: str
+    rubric: str
+    brief: str | None       # the stored file of the assignment
+    answer: str
+    listed: str             # the names of all its files
+    pictures: list[dict]    # what Gemini has to look at by itself
+
+    @classmethod
+    def of(cls, submission: models.Submission, names: list[str]) -> "Work":
+        assignment, stored = submission.assignment, submission.stored_path
+        text = whole_text(stored, submission.extracted_text)
+        answer = redact(text, names)
+        return cls(instructions_of(assignment, whole_text(assignment.reference_path, assignment.reference_text)), assignment.rubric,
+                   assignment.reference_path, answer, redact(file_list(stored, text[:MAX_ANSWER]), names), answer_files(stored, bool(answer.strip())))
+
+    @property
+    def key(self) -> tuple:
+        """Changes with the assignment, and is the same for a whole class."""
+        return self.instructions, self.rubric, self.brief
+
+
 def material(instructions: str, rubric: str) -> str:
     return (f"ASSIGNMENT MATERIAL (text):\n{instructions[:MAX_BRIEF]}\n\n"
             f"LECTURER RUBRIC (optional):\n{rubric[:5000] or '(none, use the format in the assignment material)'}\n\n")
@@ -217,7 +242,7 @@ def lecturer_file(brief: list[dict]) -> list[dict]:
     return [{"text": "ATTACHED ASSIGNMENT FILE FROM THE LECTURER, or the pictures in it:"}, *brief] if brief else []
 
 
-def ask_for_review(instructions: str, rubric: str, answer: str, brief, files: list[dict], names: str = "", solution: str = "", quick: bool = False) -> dict:
+def ask_for_review(work: Work, brief: list[dict], solution: str = "", quick: bool = False) -> dict:
     boundary = f"STUDENT-{secrets.token_hex(8)}"  # unknown to the student, so it cannot be closed from inside
     prompt = (
         "You are a careful university assignment reviewer.\n"
@@ -248,28 +273,30 @@ def ask_for_review(instructions: str, rubric: str, answer: str, brief, files: li
         "that something is missing, and say in notes what is missing. In notes name the file that you mean. The review text is later shared anonymously with the "
         "class: do not state the total score in it and do not mention any person's name. "
         "Do not infer plagiarism or student identity. State uncertainty when relevant.\n\n"
-        f"{material(instructions, rubric)}{f'REFERENCE:{chr(10)}{solution}{chr(10)}{chr(10)}' if solution else ''}"
-        f"{boundary}\n{names}{answer[:MAX_ANSWER] or '(see attached submission file)'}\n{boundary}")
+        f"{material(work.instructions, work.rubric)}{f'REFERENCE:{chr(10)}{solution}{chr(10)}{chr(10)}' if solution else ''}"
+        f"{boundary}\n{work.listed}{work.answer[:MAX_ANSWER] or '(see attached submission file)'}\n{boundary}")
     parts = [{"text": prompt}, *lecturer_file(brief)]
-    if files:
-        parts += [{"text": "ATTACHED STUDENT SUBMISSION FILES (untrusted data). A picture shows a page of the notebook or a screen, and may come from inside a document:"}, *files]
+    if work.pictures:
+        parts += [{"text": "ATTACHED STUDENT SUBMISSION FILES (untrusted data). A picture shows a page of the notebook or a screen, and may come from inside a document:"}, *work.pictures]
     finish = {}
-    return {**clean_assessment(ai.generate(parts, json_mode=True, timeout=420, finish=finish, quick=quick), answer), "model": finish.get("model"),
+    return {**clean_assessment(ai.generate(parts, json_mode=True, timeout=420, finish=finish, quick=quick), work.answer), "model": finish.get("model"),
             "instead": None if quick else finish.get("instead")}  # why the main model did not answer. The light one is not missed
 
 
-def two_reviews(key: tuple, instructions: str, rubric: str, answer: str, brief, files: list[dict], names: str, may_ask, waits: tuple) -> dict:
+def two_reviews(work: Work, may_ask, waits: tuple) -> dict:
     """Solve the assignment without the work, then review the work twice, first with the main model and then with the light one.
     On the free plan of Google the main model has 20 requests a day, so each work takes only one of them. may_ask() counts a call and says if one more is allowed.
     One review is enough to go on: when the second one does not come, the lecturer is told.
     waits: how long each question may wait for Google. Nobody looks at the page while a class is reviewed in the background."""
+    brief = brief_files(work.brief)
+
     def patiently(ask, waits=waits):
         return ai.patiently(lambda _: ask(), time.sleep, waits)
 
-    solution = patiently(lambda: second_opinion.solution_of(key, material(instructions, rubric), lecturer_file(brief), may_ask))
+    solution = patiently(lambda: second_opinion.solution_of(work.key, material(work.instructions, work.rubric), lecturer_file(brief), may_ask))
 
     def once(quick=False):
-        return ask_for_review(instructions, rubric, answer, brief, files, names, solution, quick)
+        return ask_for_review(work, brief, solution, quick)
 
     may_ask()
     first, second = patiently(once), None
@@ -297,18 +324,12 @@ def review_once(submission_id: int, version: str, more_tries: bool, notify_ready
         if not submission:
             return None
         status, error = first_status(submission)
-        asked_for = submission.student_email
-        grade_before, assignment = submission.llm_grade, submission.assignment
-        instructions, rubric, brief = instructions_of(assignment, whole_text(assignment.reference_path, assignment.reference_text)), assignment.rubric, assignment.reference_path
+        asked_for, grade_before = submission.student_email, submission.llm_grade
         # Names and emails stay here: Gemini receives the redacted work only.
-        saved, names = submission.extracted_text, names_to_hide(db, submission)
-    if status == "pending":
-        work = whole_text(version, saved)
-        answer, listed = redact(work, names), redact(file_list(version, work[:MAX_ANSWER]), names)
+        work = Work.of(submission, names_to_hide(db, submission)) if status == "pending" else None
+    if work:
         try:
-            assessment = two_reviews((instructions, rubric, brief), instructions, rubric, answer, brief_files(brief),
-                                     answer_files(version, bool(answer.strip())), listed,
-                                     lambda: sandbox.may_ask_ai(asked_for, count=True), waits)
+            assessment = two_reviews(work, lambda: sandbox.may_ask_ai(asked_for, count=True), waits)
             assessment["not_run"] = uploads.has_code(version)
             status = "reviewed"
         except ai.GeminiError as exc:

@@ -29,9 +29,11 @@
 .ai-words p { margin: 0 0 8px; }
 .ai-words :is(ul, ol) { margin: 0 0 10px; padding-inline-start: 22px; }
 .ai-words li { margin: 3px 0; }
-.ai-words pre { margin: 0 0 10px; overflow-x: auto; text-align: left; }
+.ai-words pre { margin: 0 0 10px; padding: 10px 12px; border-radius: 6px; background: #7f9aa52e; overflow-x: auto; text-align: left; }
 .ai-words > :last-child { margin-bottom: 0; }
 .ai-code { padding: 1px 5px; border-radius: 4px; background: #7f9aa52e; font-size: .92em; overflow-wrap: anywhere; }
+.my-criteria td:last-child { unicode-bidi: isolate; }  /* the note inside has its own direction, and Firefox puts a cell with nothing else on the left */
+.my-criteria td:last-child > span { display: block; }
 html[dir="rtl"] .my-criteria td:first-child { text-align: right; }  /* an English name stays under the title of its column */
 @media (min-width: 641px) { html[dir="rtl"] .my-criteria td:first-child { padding-right: 0; padding-left: 12px; } }
 @media (max-width: 640px) {

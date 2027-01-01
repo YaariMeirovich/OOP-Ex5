@@ -1,8 +1,9 @@
 /* The words of Gemini. It writes light Markdown, also when it was asked for plain text, so its marks become headings, lists, bold words and code. */
 
-// One direction for the whole text, so a Hebrew line that starts with an English word keeps its order.
+// One direction for the whole text, so a Hebrew line that starts with an English word keeps its order. Letters of code do not count.
 function directionOf(text) {
-  const count = letters => (String(text || '').match(letters) || []).length;
+  const words = String(text || '').replace(/^[ \t]*```[\s\S]*?(?:^[ \t]*```|$(?![\s\S]))/gm, ' ').replace(/`[^`\n]+`/g, ' ');
+  const count = letters => (words.match(letters) || []).length;
   const hebrew = count(/[\u0590-\u05ff]/g), latin = count(/[a-z]/gi);
   return hebrew + latin === 0 ? 'auto' : hebrew * 2 >= latin ? 'rtl' : 'ltr';
 }

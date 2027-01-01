@@ -27,7 +27,7 @@ body.restoring .login { visibility: hidden; }
 .auth-form { display: flex; flex-direction: column; margin-top: 26px; }
 .auth-form h2 { margin-bottom: 8px; font-size: 28px; }
 .auth-form:has(#try-box:not(.hidden)) > h2, #try-title { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-.try-roles { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.try-roles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 .role-btn { position: relative; display: flex; align-items: flex-end; min-height: 122px; padding: 58px 20px 14px; border: 0; border-radius: var(--press); background: var(--ultra) url("/static/art/role-lecturer.svg") right top / auto 124px no-repeat; color: #fff; text-align: start; transition: background-color .14s; }
 .role-btn + .role-btn { background-color: var(--foam); background-image: url("/static/art/role-student.svg"); color: var(--ink); }
 html[dir="rtl"] .role-btn { background-position: -140px 0; }

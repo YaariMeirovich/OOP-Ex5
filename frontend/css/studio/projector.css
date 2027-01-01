@@ -32,7 +32,7 @@ body.projector .pj-poll .sc-poll-results { height: 1.6vh; margin: .6vh 0 0; back
 .pj-poll .pv-key-second::before { background: var(--foam); }
 .pj-hidden-note { margin-top: 2vh; }
 /* A long question: see fitPoll in projector.js */
-.pj-poll.pj-columns .pv-options { display: grid; grid-template-columns: 1fr 1fr; align-items: center; column-gap: 1.6vw; }
+.pj-poll.pj-columns .pv-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: center; column-gap: 1.6vw; }
 .pj-poll.pj-columns .pv-options:not(:has(.sc-poll-results)) { align-items: stretch; }
 .pj-poll.pj-columns h1 { font-size: calc(var(--fit, 1) * .8 * clamp(26px, 3.1vw, 60px)); }  /* the longest text gives room to the answers */
 .pj-poll.pj-columns .pj-hidden-note { margin-top: 1.2vh; }
@@ -43,7 +43,7 @@ body.projector .pj-poll .sc-poll-results { height: 1.6vh; margin: .6vh 0 0; back
   .pj-small-code .pj-code { font-size: clamp(24px, 2.6vw, 52px); }
 }
 /* After a second vote: every answer over its two bars, side by side, so six answers fit on one screen */
-.pj-poll .pv-options:has(.pv-round) { display: grid; grid-template-columns: 1fr 1fr; column-gap: 3vw; }
+.pj-poll .pv-options:has(.pv-round) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 3vw; }
 .pj-poll .pv-options:has(.pv-round) > :not(.pv-round) { grid-column: 1 / -1; }
 body.projector .pj-poll .pv-round { grid-template-columns: max-content minmax(0, 1fr) max-content; }
 body.projector .pj-poll .pv-both { margin-top: 0; }

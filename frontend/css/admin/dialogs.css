@@ -17,7 +17,7 @@ html[dir="rtl"] .window > header { padding: 18px 24px 6px 18px; }
 .window :is(input, select):focus-visible { outline-offset: 0; border-radius: var(--round); }
 .window :is(input, select):disabled { border-color: var(--line); background-color: #f0f4f6; color: var(--soft); opacity: 1; }
 input[aria-invalid], select[aria-invalid] { border-color: var(--stop); box-shadow: 0 0 0 1px var(--stop); }
-.choice { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.choice { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .choice label { display: flex; align-items: center; gap: 10px; min-height: 46px; padding: 0 14px; border: 1px solid var(--edge); border-radius: var(--round); font-weight: 500; cursor: pointer; }
 .choice label:has(:checked) { border-color: var(--main); background: var(--main-tint); box-shadow: 0 0 0 1px var(--main); }
 .choice label:has(:disabled) { border-color: var(--line); background: #f0f4f6; box-shadow: none; color: var(--soft); cursor: default; }

@@ -564,17 +564,17 @@ button.sc-poll-option:hover { background: var(--tint); border-color: var(--rule-
 
 /* ---------- 14. Responsive ---------- */
 @media (max-width: 1023px) {
-  .assignment-detail-grid { grid-template-columns: 1fr; }
+  .assignment-detail-grid { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 860px) {
-  .login { grid-template-columns: 1fr; }
+  .login { grid-template-columns: minmax(0, 1fr); }
   .login-board { gap: 20px; padding: 26px 22px 24px; border-bottom-width: 8px; }
   .login-board h1 { font-size: 36px; }
   .login-board-copy > p:not(.ld-lead), .ld-lead span + span, .login-features, .login-foot { display: none; }  /* one line says what it is */
   .login:has(#otp-box:not(.hidden)) .ld-lead { display: none; }  /* typing the code: everything it needs fits one screen */
   .login-panel { align-items: flex-start; padding: 28px 22px 40px; }
-  .sc-live-grid { grid-template-columns: 1fr; }
-  .assignment-form-grid { grid-template-columns: 1fr; }
+  .sc-live-grid { grid-template-columns: minmax(0, 1fr); }
+  .assignment-form-grid { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 640px) {
   .page { width: calc(100% - 28px); margin-top: 18px; }
@@ -588,7 +588,7 @@ button.sc-poll-option:hover { background: var(--tint); border-color: var(--rule-
   #badge-name { max-width: 80px; }
 
   .panel, .session-extra-card, .assignment-detail-card { padding: 18px; }
-  .shelf { grid-template-columns: 1fr; }
+  .shelf { grid-template-columns: minmax(0, 1fr); }
   .course-card { min-height: 0; }
   .session-tabs { width: 100%; }
   .session-tabs button { flex: 1; padding: 0 8px; }
@@ -622,14 +622,14 @@ button.sc-poll-option:hover { background: var(--tint); border-color: var(--rule-
 .my-status.pending { background: rgba(92,214,232,.14); color: var(--marker-hi); }
 #student-feedback-box h4 { margin: 22px 0 6px; font-size: 18px; }
 .my-review-text { margin: 0; color: var(--ink-2); line-height: 1.65; max-width: 70ch; }
-.my-review-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 14px; }
+.my-review-cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-top: 14px; }
 .my-review-cols h5 { margin: 0 0 6px; font-size: 15px; font-weight: 600; color: var(--ink); }
 .my-review-cols ul { margin: 0; padding-inline-start: 18px; color: var(--ink-2); line-height: 1.6; }
 .my-criteria { width: 100%; border-collapse: collapse; margin-top: 16px; font-size: 14px; }
 .my-criteria th { text-align: start; color: var(--ink-3); font-weight: 500; padding: 6px 8px; border-bottom: 1px solid var(--rule); }
 .my-criteria td { padding: 8px; border-bottom: 1px solid var(--tint); vertical-align: top; }
 @media (max-width: 640px) {
-  .my-review-cols { grid-template-columns: 1fr; }
+  .my-review-cols { grid-template-columns: minmax(0, 1fr); }
   .my-result-top { flex-direction: column; align-items: flex-start; gap: 10px; }
   .lecture-tile { padding: 12px; gap: 8px; }
   .lecture-tile:not(.live) .lecture-status { display: none; }  /* every past lecture is "Finished"; no need to repeat it on a phone */
@@ -703,7 +703,7 @@ html[dir="rtl"] :is(#current-course-title, #course-description-text, #assignment
 #session-attendance-summary.hidden { display: none; }
 .summary-actions { display: flex; align-items: center; gap: 16px; }
 @media (max-width: 760px) {
-  #lecturer-active-tools[data-stage="verify"] .sc-live-grid { grid-template-columns: 1fr; }
+  #lecturer-active-tools[data-stage="verify"] .sc-live-grid { grid-template-columns: minmax(0, 1fr); }
 }
 
 /* ---------- sidebar: My courses list ---------- */
@@ -797,7 +797,7 @@ html[dir="rtl"] :is(#current-course-title, #course-description-text, #assignment
 #lecturer-active-tools[data-stage="verify"] .sc-checkin-row span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #lecturer-active-tools[data-stage="verify"] .sc-checkin-row small { flex-shrink: 0; }
 @media (max-width: 700px) {
-  #lecturer-active-tools[data-stage="verify"] .sc-attendance-card { grid-template-columns: 1fr; }
+  #lecturer-active-tools[data-stage="verify"] .sc-attendance-card { grid-template-columns: minmax(0, 1fr); }
   #lecturer-active-tools[data-stage="verify"] .sc-checkin-list { grid-column: 1; grid-row: auto; }
 }
 .sc-card-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 4px; }
@@ -811,7 +811,7 @@ html[dir="rtl"] :is(#current-course-title, #course-description-text, #assignment
 .phone-route .sc-photo-actions { margin-top: 8px; }
 
 /* Cross-check tally: the two counts side by side, on the board */
-.tally { display: grid; grid-template-columns: 1fr 1fr; margin: 12px 0 8px; border-radius: var(--r); background: var(--board); color: var(--chalk); overflow: hidden; }
+.tally { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); margin: 12px 0 8px; border-radius: var(--r); background: var(--board); color: var(--chalk); overflow: hidden; }
 .tally-cell { display: grid; gap: 2px; padding: 16px 18px 14px; }
 .tally-cell + .tally-cell { border-inline-start: 1px dashed rgba(238,242,246,.28); }
 .tally-cell span { color: var(--chalk-dim); font-size: 14px; font-weight: 600; }
@@ -853,7 +853,7 @@ html[dir="rtl"] :is(#current-course-title, #course-description-text, #assignment
 .video-drop strong { font-size: 15px; overflow-wrap: anywhere; }
 .video-drop span { color: var(--ink-3); font-size: 14px; }
 .summary-edit textarea { flex: 1; min-height: 220px; background: var(--field); font-size: 15px; line-height: 1.6; }
-@media (max-width: 900px) { .summary-tools { grid-template-columns: 1fr; } }
+@media (max-width: 900px) { .summary-tools { grid-template-columns: minmax(0, 1fr); } }
 
 /* Assignment: lecturer comparison */
 .comparison-panel { padding: 16px 18px; }
@@ -887,10 +887,10 @@ html[dir="rtl"] :is(#current-course-title, #course-description-text, #assignment
   .sub-score { grid-column: 3; grid-row: 1 / span 2; }
 }
 .student-submission-card .sub-review { margin: 14px 0 10px; }
-.sub-lists { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 12px; }
+.sub-lists { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-bottom: 12px; }
 .sub-lists h5 { margin: 0 0 4px; font-size: 14px; }
 .sub-lists ul { margin: 0; padding-inline-start: 18px; color: var(--ink-2); font-size: 14px; line-height: 1.55; }
-@media (max-width: 560px) { .sub-lists { grid-template-columns: 1fr; } }
+@media (max-width: 560px) { .sub-lists { grid-template-columns: minmax(0, 1fr); } }
 .student-submission-card .sub-grade { margin: 6px -20px -18px; padding: 12px 20px; border-top: 1px solid var(--rule); border-radius: 0 0 var(--r) var(--r); background: var(--paper); }
 .student-submission-card .grade-input { width: 90px; text-align: center; font-weight: 700; }
 

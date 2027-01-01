@@ -210,7 +210,7 @@ def test_what_the_ai_writes_is_shown_without_its_marks(homework, people, server)
     student = people("student@example.com", phone=True)
     assert student.request.post(f"{server.url}/api/assignments/{number}/submissions", multipart={
         "files": {"name": "a_very_long_name_of_a_source_file_of_the_first_homework.py", "mimeType": "text/plain", "buffer": b"def push(): pass"}}).ok
-    review = {"score": 90, "review": "### סיכום\n`push` עובדת.\n1. **בדיקות:** <i>חסרות</i>", "strengths": ["`pop` בודקת רשימה ריקה"], "improvements": [],
+    review = {"score": 90, "review": "### סיכום\n`push` עובדת.\n1. **בדיקות:** <i>חסרות</i>\n```python\nraise NotImplementedError('a long line of code has more letters than the Hebrew')\n```", "strengths": ["`pop` בודקת רשימה ריקה"], "improvements": [],
               "criteria": [{"name": "Push", "score": 90, "max_score": 100, "notes": "`push` **עובדת**", "evidence": ["**kwargs and **more"], "unproved": False}]}
     change(server, "UPDATE submissions SET llm_review = ?, llm_grade = '90', ai_status = 'reviewed'", json.dumps(review))
     page.set_viewport_size({"width": 390, "height": 800})
@@ -223,7 +223,8 @@ def test_what_the_ai_writes_is_shown_without_its_marks(homework, people, server)
         assert "**" not in text.inner_text() and "###" not in text.inner_text() and "`" not in text.inner_text() and "<i>חסרות</i>" in text.inner_text()
         assert text.locator("h5").count() == 1 and text.locator("ol > li > strong").count() == 1
         line = text.locator("p").evaluate("p => ({all: p.getBoundingClientRect().right, code: p.querySelector('code').getBoundingClientRect().right})")
-        assert abs(line["all"] - line["code"]) < 3  # the first word of the line stands at its right
+        assert abs(line["all"] - line["code"]) < 3  # the first word of the line stands at its right, whatever the code below it says
+        assert text.evaluate("node => node.dir") == "rtl" and text.locator("pre").get_attribute("dir") == "ltr"
         assert who.locator(".evidence").first.inner_text() == "**kwargs and **more"  # a quote stays as the student wrote it
         assert sideways(who) <= 0
 

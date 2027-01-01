@@ -116,7 +116,7 @@ main { max-width: 1320px; margin: 0 auto; padding: 32px 36px 56px; }
   .page-actions { width: 100%; }
   .page-actions .btn { flex: 1 1 40%; min-height: 46px; }
   .page-actions .btn.main:nth-last-child(3) { flex-basis: 100%; }
-  .figures { grid-template-columns: 1fr 1fr; }
+  .figures { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .figures > div { padding: 12px 16px; }
   .figures > div:nth-child(odd) { border-inline-start: 0; }
   .figures > div:nth-child(n+3) { border-top: 1px solid var(--line); }

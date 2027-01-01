@@ -33,7 +33,7 @@ html[dir="rtl"] .my-empty::before { transform: scaleX(-1); }
 .my-status.pending { background: var(--apricot); color: var(--ink); }
 #student-feedback-box h4 { margin: 28px 0 8px; font: 400 23px/1.2 var(--head); }
 .my-review-text, .lecturer-words { width: fit-content; max-width: min(70ch, 100%); line-height: 1.65; white-space: pre-wrap; overflow-wrap: anywhere; }
-.my-review-cols, .sub-lists { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 18px; }
+.my-review-cols, .sub-lists { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-top: 18px; }
 .my-review-cols > div, .sub-lists > div { padding: 16px 18px; border-radius: var(--sheet); background: var(--foam-2); }
 :is(.my-review-cols, .sub-lists) > div + div { background: var(--apricot-2); }
 :is(.my-review-cols, .sub-lists) h5 { margin-bottom: 6px; }
@@ -126,7 +126,7 @@ html[dir="rtl"] .sub-grade { border-radius: 0 0 var(--sheet) 28px; }
 .revision-toggle { display: inline-flex; align-items: center; gap: 12px; min-height: 46px; font-weight: 600; cursor: pointer; }
 .revision-fields { display: grid; gap: 8px; padding: 4px 0 8px; }
 .versions { margin: 6px 0 12px; }
-.versions-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.versions-cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
 .versions-cols > div { min-width: 0; padding: 14px 16px; border-radius: var(--sheet); background: var(--mist-2); }
 .versions-cols .sub-review { margin: 6px 0 0; }
 .versions-grade { font-weight: 600; }
@@ -140,7 +140,7 @@ html[dir="rtl"] .sub-grade { border-radius: 0 0 var(--sheet) 28px; }
 /* The lecturer's desk uses the whole width: two works side by side, the comparison over them */
 .assignment-detail-grid:has(#lecturer-assignment-tools:not(.hidden)) { grid-template-columns: minmax(0, 1fr); }
 @media (min-width: 1024px) {
-  #lecturer-submissions-container { grid-template-columns: 1fr 1fr; align-items: start; gap: 22px; }
+  #lecturer-submissions-container { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 22px; }
   #lecturer-submissions-container > :not(.student-submission-card) { grid-column: 1 / -1; margin: 0; }
 }
 @media (max-width: 1023px) { .assignment-detail-grid { grid-template-columns: minmax(0, 1fr); gap: 30px; } }
@@ -148,7 +148,7 @@ html[dir="rtl"] .sub-grade { border-radius: 0 0 var(--sheet) 28px; }
   #assignment-view-section, #draft-view-section { width: 100%; padding-inline: var(--gap); }
   .assignment-intro { margin-inline: calc(-1 * var(--gap)); margin-bottom: 26px; padding: 22px var(--gap); border-radius: 0 0 28px 28px; }
   .my-review-cols, .sub-lists, .versions-cols { grid-template-columns: minmax(0, 1fr); }
-  .cmp-stats { grid-template-columns: 1fr 1fr; }
+  .cmp-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .my-result-top, .my-waiting, .revision-card { padding: 22px 20px; }
   .my-result-top { flex-wrap: wrap; gap: 14px 20px; }
   .student-submission-card { padding: 26px 18px 0; }

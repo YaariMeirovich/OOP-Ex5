@@ -370,7 +370,7 @@ html[dir="rtl"] .pj-poll h1 { letter-spacing: 0; }
 .pj-poll .sc-poll-option.pv-is-correct { border-color: var(--light); }
 
 /* ---------- 15. Tablets and phones ---------- */
-@media (max-width: 1100px) and (min-width: 861px) { .login-features { grid-template-columns: 1fr; gap: 14px; } }
+@media (max-width: 1100px) and (min-width: 861px) { .login-features { grid-template-columns: minmax(0, 1fr); gap: 14px; } }
 @media (max-width: 1023px) {
   .page { width: calc(100% - 64px); }
 }

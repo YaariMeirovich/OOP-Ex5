@@ -1,0 +1,133 @@
+"""Homework in a Word file or a PDF: the formulas and the photos that were pasted into it reach the reviewer."""
+import io
+import zipfile
+
+import pytest
+from PIL import Image
+
+from backend.services import pdf_pictures, uploads, word_text
+from test_assignments import assignment, gemini, sent_pictures, submit  # noqa: F401  (two of them are fixtures)
+
+YELLOW, CYAN = (255, 255, 0), (0, 255, 255)
+
+
+def photo(color, size=(600, 400), kind="JPEG"):
+    file = io.BytesIO()
+    Image.new("RGB", size, color).save(file, kind, quality=95)
+    return file.getvalue()
+
+
+def word(text, *photos):
+    file = io.BytesIO()
+    with zipfile.ZipFile(file, "w") as archive:
+        archive.writestr("word/document.xml", f"<w:p><w:r><w:t>{text}</w:t></w:r></w:p>")
+        for number, content in enumerate(photos, 1):
+            archive.writestr(f"word/media/image{number}.png", content)
+    return file.getvalue()
+
+
+def pdf(*images, turn=0, in_form=False):
+    """One page with words, and images = [(color, x, y, width, height)] in points, from the bottom left corner."""
+    def stream(content, extra=b""):
+        return b"<< /Length %d %s >>\nstream\n%s\nendstream" % (len(content), extra, content)
+    drawn = b" ".join(b"q %d 0 0 %d %d %d cm /I%d Do Q" % (w, h, x, y, n) for n, (_, x, y, w, h) in enumerate(images))
+    names = b"/XObject << %s >>" % b" ".join(b"/I%d %d 0 R" % (n, n + 7) for n in range(len(images)))
+    words = b"BT /F 12 Tf 60 740 Td (Solution of exercise 3) Tj ET "
+    objects = [b"<< /Type /Catalog /Pages 2 0 R >>", b"<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+               b"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 600 800] /Rotate %d /Contents 4 0 R /Resources << /Font << /F 5 0 R >> %s >> >>"
+               % (turn, b"/XObject << /Form 6 0 R >>" if in_form else names),
+               stream(words + (b"/Form Do" if in_form else drawn)), b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+               stream(drawn, b"/Type /XObject /Subtype /Form /BBox [0 0 600 800] /Resources << %s >>" % names),
+               *(stream(photo(color), b"/Type /XObject /Subtype /Image /Width 600 /Height 400 /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode")
+                 for color, *_ in images)]
+    file, places = b"%PDF-1.4\n", []
+    for number, content in enumerate(objects, 1):
+        places.append(len(file))
+        file += b"%d 0 obj\n%s\nendobj\n" % (number, content)
+    table = b"".join(b"%010d 00000 n \n" % place for place in places)
+    return file + b"xref\n0 %d\n0000000000 65535 f \n%strailer\n<< /Size %d /Root 1 0 R >>\nstartxref\n%d\n%%%%EOF" % (
+        len(objects) + 1, table, len(objects) + 1, len(file))
+
+
+def colors(files):
+    found = []
+    for content in files:
+        with Image.open(io.BytesIO(content)) as image:
+            found.append((image.width > image.height, [round(value / 255) * 255 for value in image.convert("RGB").getpixel((image.width // 2, image.height // 2))]))
+    return found
+
+
+def inside(tag, *parts):
+    return f"<m:{tag}>{''.join(parts)}</m:{tag}>"
+
+
+def run(text):
+    return inside("r", inside("t", text))
+
+
+@pytest.mark.parametrize("formula, text", [
+    (inside("f", inside("num", run("1")), inside("den", run("2"))), "(1)/(2)"),
+    (inside("sSup", inside("e", run("x")), inside("sup", run("2"))), "x^(2)"),
+    (inside("rad", '<m:deg/>', inside("e", run("x+1"))), "√(x+1)"),
+    (inside("rad", inside("deg"), inside("e", run("x"))), "√(x)"),
+    (inside("rad", inside("deg", run("3")), inside("e", run("8"))), "√[3](8)"),
+    (inside("nary", '<m:naryPr><m:chr m:val="∑"/></m:naryPr>', inside("sub", run("i=1")), inside("sup", run("n")), inside("e", run("i"))), "∑_(i=1)^(n)i"),
+    (inside("nary", inside("sub", run("0")), inside("sup", run("1")), inside("e", run("x"))), "∫_(0)^(1)x"),
+    (inside("d", '<m:dPr><m:begChr m:val="|"/><m:endChr m:val="|"/></m:dPr>', inside("e", run("x"))), "|x|"),
+    (inside("m", inside("mr", inside("e", run("1")), inside("e", run("2"))), inside("mr", inside("e", run("3")), inside("e", run("4")))), "1 2 ; 3 4 ; "),
+])
+def test_a_formula_of_word_is_read_in_one_line(formula, text):
+    """Only the letters of a formula used to be left out of the work, or joined: a half was nothing at all."""
+    assert word_text.read(f"<w:p><w:t>f = </w:t><m:oMath>{formula}</m:oMath></w:p>", 1000) == f"f = {text}\n"
+
+
+def test_a_text_box_of_word_is_read_once():
+    xml = "<mc:AlternateContent><mc:Choice><w:t>box</w:t></mc:Choice><mc:Fallback><w:t>box</w:t></mc:Fallback></mc:AlternateContent><w:t>!</w:t>"
+    assert word_text.read(xml, 1000) == "box!"
+
+
+@pytest.mark.parametrize("turn", [0, 90, 180, 270])
+@pytest.mark.parametrize("in_form", [False, True])
+def test_the_photos_of_a_pdf_are_cut_out_as_the_reader_sees_them(turn, in_form):
+    page = pdf((YELLOW, 60, 400, 480, 300), (CYAN, 20, 20, 30, 20), turn=turn, in_form=in_form)  # the small one is a logo
+    [(wide, color)] = colors(pdf_pictures.of(page))
+    assert color == list(YELLOW) and wide == (turn % 180 == 0)
+
+
+def test_a_page_that_was_scanned_in_strips_is_one_picture():
+    strips = pdf(*((YELLOW, 60, 100 + 100 * number, 480, 100) for number in range(5)))
+    assert colors(pdf_pictures.of(strips)) == [(False, list(YELLOW))]
+
+
+def test_a_broken_pdf_has_no_pictures():
+    assert pdf_pictures.of(b"%PDF-1.4 words") == [] == pdf_pictures.of(b"")
+
+
+def packed(**files):
+    file = io.BytesIO()
+    with zipfile.ZipFile(file, "w") as archive:
+        for name, content in files.items():
+            archive.writestr(name.replace("_", "."), content)
+    return file.getvalue()
+
+
+@pytest.mark.parametrize("name, content, count", [
+    ("work.docx", word("Exercise 3", *[photo(YELLOW)] * 2), 2),
+    ("work.docx", word("", photo(YELLOW)), 1),  # only a photo, and no word at all
+    ("work.docx", word("Exercise 3"), 0),
+    ("work.pdf", pdf((YELLOW, 60, 400, 480, 300)), 1),
+    ("work.zip", packed(a_docx=word("Part 1", photo(YELLOW)), b_pdf=pdf((CYAN, 60, 400, 480, 300)), c_png=photo(CYAN)), 3),
+    ("work.docx", word("Exercise 3", *[photo(YELLOW)] * 12), 8),
+])
+def test_photos_inside_a_document_reach_the_reviewer(student, lecturer, assignment, gemini, name, content, count):  # noqa: F811
+    assert submit(student, assignment, content, name).json()["ai_status"] == "pending"
+    gemini.run()
+    assert sent_pictures(gemini) == ["image/jpeg"] * count
+    [card] = lecturer.get(f"/api/assignments/{assignment}/submissions").json()
+    assert card["ai_status"] == "reviewed" and card["extraction_note"] is None
+
+
+def test_pictures_of_a_word_file_keep_their_order(tmp_path, monkeypatch):
+    monkeypatch.setattr(uploads, "ROOT", tmp_path)
+    (tmp_path / "a.docx").write_bytes(word("", *(bytes([number]) for number in range(1, 12))))
+    assert uploads.pictures_in("a.docx", limit=11) == [bytes([number]) for number in range(1, 12)]

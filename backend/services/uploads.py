@@ -1,12 +1,13 @@
 """Homework files: limited streaming uploads, safe names, storage and text extraction."""
 import codecs
-import html
 import io
+import itertools
 import logging
 import re
 import shutil
 import uuid
 import zipfile
+import zlib
 from pathlib import Path
 
 from fastapi import Request
@@ -14,7 +15,7 @@ from starlette.datastructures import UploadFile
 
 from backend.core.common import require
 from backend.core.database import DATA_DIR
-from backend.services import pictures
+from backend.services import pdf_pictures, pictures, word_text
 
 ROOT = DATA_DIR / "uploads"
 TEXT_FILES = {".txt", ".md", ".py", ".java", ".js", ".ts", ".jsx", ".tsx", ".html", ".css", ".json", ".csv",
@@ -35,9 +36,6 @@ ZIP_ENTRIES, ZIP_TEXT, ZIP_TOTAL = 300, 600_000, 60_000_000
 ZIP_TEXT_ENTRY, ZIP_DOCUMENT_ENTRY, ZIP_RATIO = 220_000, 15_000_000, 80
 ZIP_DOCUMENTS = 10       # PDF and DOCX files opened inside one ZIP; reading them is the slow part
 DOCX_XML = 5_000_000     # the part of a DOCX that is read
-# Text, or the end of a paragraph, line or cell. Read as plain tokens: building a document tree takes seconds
-# for a tiny file with a million empty paragraphs.
-DOCX_TOKEN = re.compile(r"<w:t(?: [^<>]*)?>([^<]*)</w:t>|<w:(?:br|cr|tab)(?: [^<>]*)?/>|</w:p>")
 # Files that a tool wrote. They would push the student's own code out of what the reviewer reads.
 GENERATED = re.compile(r"(^|/)(package-lock\.json|npm-shrinkwrap\.json)$|\.min\.(js|css)$", re.IGNORECASE)
 DATA_FILES = {".json", ".csv", ".xml", ".css"}  # read last, after code and documents
@@ -174,20 +172,39 @@ def remove(stored: str | None):
 
 
 def pictures_in(stored: str | None, limit: int = 8) -> list[bytes]:
-    """The pictures of a submission: the file itself, or those inside the ZIP that holds several files."""
+    """The pictures of a submission: the file itself, and those inside a ZIP, a Word file or a PDF. Many students paste photos of
+    their notebook into a document, and its text alone would look like an empty work."""
     path = path_of(stored)
-    if path and path.suffix.lower() in PICTURES:
-        return [path.read_bytes()]
-    if not path or path.suffix.lower() != ".zip":
+    if not path:
         return []
+    with path.open("rb") as stream:
+        return list(itertools.islice(_pictures(path.suffix.lower(), stream), limit))
+
+
+def _pictures(extension: str, stream, inside_zip: bool = False):
     try:
-        with zipfile.ZipFile(path) as archive:
-            entries = [entry for entry in archive.infolist() if Path(entry.filename).suffix.lower() in PICTURES
-                       and not entry.is_dir() and not SKIPPED_FOLDERS & set(Path(entry.filename).parts)
-                       and entry.file_size <= pictures.MAX_BYTES]
-            return [archive.read(entry) for entry in entries[:limit]]
-    except (OSError, ValueError, RuntimeError, NotImplementedError, zipfile.BadZipFile):
-        return []  # damaged, or locked with a password
+        if extension in PICTURES:
+            yield stream.read()
+        elif extension == ".pdf":
+            yield from pdf_pictures.of(stream.read())
+        elif extension in (".docx", ".zip"):
+            with zipfile.ZipFile(stream) as archive:
+                yield from _pictures_of_archive(archive, extension == ".docx", inside_zip)
+    except (OSError, ValueError, RuntimeError, NotImplementedError, EOFError, zlib.error, zipfile.BadZipFile):
+        return  # damaged, or locked with a password
+
+
+def _pictures_of_archive(archive: zipfile.ZipFile, word: bool, inside_zip: bool):
+    entries = [entry for entry in archive.infolist() if not entry.is_dir() and not SKIPPED_FOLDERS & set(Path(entry.filename).parts)
+               and (not word or entry.filename.startswith("word/media/"))]
+    if word:  # image2 comes before image10
+        entries.sort(key=lambda entry: (len(entry.filename), entry.filename))
+    yield from (archive.read(entry) for entry in entries if Path(entry.filename).suffix.lower() in PICTURES and entry.file_size <= pictures.MAX_BYTES)
+    if word or inside_zip:
+        return
+    documents = [entry for entry in entries if Path(entry.filename).suffix.lower() in (".docx", ".pdf") and entry.file_size <= ZIP_DOCUMENT_ENTRY]
+    for entry in documents[:ZIP_DOCUMENTS]:
+        yield from _pictures(Path(entry.filename).suffix.lower(), io.BytesIO(archive.read(entry)), inside_zip=True)
 
 
 def files_in(stored: str | None) -> list[str]:
@@ -229,14 +246,7 @@ def _pdf(stream) -> str:
 
 def _docx(stream) -> str:
     with zipfile.ZipFile(stream) as archive, archive.open("word/document.xml") as document:
-        xml = document.read(DOCX_XML).decode("utf-8", errors="replace")
-    parts, used = [], 0
-    for token in DOCX_TOKEN.finditer(xml):
-        parts.append(html.unescape(token[1]) if token[1] is not None else "\n")
-        used += len(parts[-1])
-        if used > ZIP_TEXT:
-            break
-    return re.sub(r"\n{3,}", "\n\n", "".join(parts))
+        return word_text.read(document.read(DOCX_XML).decode("utf-8", errors="replace"), ZIP_TEXT)
 
 
 def _readable(entry: zipfile.ZipInfo) -> bool:

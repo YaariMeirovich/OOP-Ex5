@@ -145,7 +145,7 @@ Every requirement leads to its use case, code and tests in the [traceability tab
 | ID | Requirement | Priority |
 |---|---|---|
 | FR-51 | The lecturer creates, edits and deletes assignments, with an optional file and rubric. The due hour is shown in the reader's time zone, and later work is marked late. A PDF, picture or text file opens in the browser without a download. | M ◐ |
-| FR-52 | A student submits up to 10 files (50 MB together), also photos and screenshots (12 MB each), and can open them again. | M ◐ |
+| FR-52 | A student submits up to 10 files (50 MB together), also photos and screenshots (12 MB each), and can open them again. The AI review also reads the formulas of a Word file and sees the pictures inside a Word file or a PDF, up to 8 for each work. | M ◐ |
 | FR-53 | Gemini suggests a review and a grade, and the lecturer can add feedback. The student sees none of it before the lecturer approves. | M ◐ |
 | FR-132 | A grade approved before the due date is published by itself when the date passes, to the whole class together. A grade nobody approved stays hidden. | M ● |
 | FR-133 | The lecturer gets no notification about each submission, only one when everyone submitted. | S ● |
@@ -213,7 +213,7 @@ We write "names are not shown" and not "anonymous", because the server knows mor
 | Questions and replies | Shown with the name to the course, never on the projector |
 | Practice answers and hints | Kept with the email, and the lecturer cannot see them. Pictures are sent to Gemini and not saved |
 | Chat with the AI | The last 100 messages are kept until the student starts a new chat. The lecturer cannot see them, and the student's name and emails are removed before sending |
-| Homework | Text goes to Gemini without the name of the student, the full names of the others in the course, and emails. Pictures and scanned PDFs are sent as they are, so names inside them stay |
+| Homework | Text goes to Gemini without the name of the student, the full names of the others in the course, and emails. Pictures, also those inside a document, and scanned PDFs are sent as they are, so names inside them stay |
 | Imported repositories | Downloaded from GitHub and kept like any other submission. Work of the student that does not count because of it stays on the server until the assignment is deleted |
 | Students of a trial course | Names and emails stay in the list of that course and disappear with it. The numbers beside them in a pasted table (an ID, a phone) are not sent to the server |
 | Recording and transcript | The recording goes to Gemini and is deleted there after the summary. The app keeps the transcript with the lecture, for the lecturer only. Voices of students can be in it, without their names |

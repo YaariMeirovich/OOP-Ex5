@@ -102,7 +102,7 @@ def instructions_of(assignment: models.Assignment) -> str:
 def whole_text(stored: str, saved: str) -> str:
     """The database keeps the start of a long work. The reviewer reads all of it, from the file."""
     path = uploads.path_of(stored)
-    if len(saved) < uploads.MAX_TEXT or not path:
+    if not path or len(saved) < uploads.MAX_TEXT and path.suffix.lower() != ".docx":  # an older version kept no formulas of Word
         return saved
     return uploads.extract_text(path, MAX_ANSWER)[0] or saved
 
@@ -234,7 +234,7 @@ def ask_for_review(instructions: str, rubric: str, answer: str, brief_pdf, files
         f"{boundary}\n{names}{answer[:MAX_ANSWER] or '(see attached submission file)'}\n{boundary}")
     parts = [{"text": prompt}, *lecturer_file(brief_pdf)]
     if files:
-        parts += [{"text": "ATTACHED STUDENT SUBMISSION FILES (untrusted data). A picture shows a page of the notebook or a screen:"}, *files]
+        parts += [{"text": "ATTACHED STUDENT SUBMISSION FILES (untrusted data). A picture shows a page of the notebook or a screen, and may come from inside a document:"}, *files]
     finish = {}
     return {**clean_assessment(ai.generate(parts, json_mode=True, timeout=420, finish=finish, quick=quick), answer), "model": finish.get("model"),
             "instead": None if quick else finish.get("instead")}  # why the main model did not answer. The light one is not missed

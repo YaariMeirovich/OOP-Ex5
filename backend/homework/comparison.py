@@ -6,6 +6,7 @@ import statistics
 from itertools import combinations
 
 from fastapi import APIRouter, HTTPException
+from sqlalchemy.orm import Session, undefer
 
 from backend.accounts import auth, sandbox
 from backend.core import models
@@ -33,9 +34,10 @@ def overlaps(texts: dict[str, str]) -> list[dict]:
     return sorted(pairs, key=lambda pair: -pair["token_overlap_percent"])
 
 
-def readable(assignment: models.Assignment) -> list[tuple[str, models.Submission]]:
+def readable(db: Session, assignment: models.Assignment) -> list[tuple[str, models.Submission]]:
     """Readable submissions with stable labels: 'Student 1' is the first one who submitted."""
-    ordered = sorted(assignment.submissions, key=lambda s: s.id)
+    ordered = (db.query(models.Submission).options(undefer(models.Submission.extracted_text)).populate_existing()
+               .filter_by(assignment_id=assignment.id).order_by(models.Submission.id))  # all the texts at once, not one by one
     return [(f"Student {number}", s) for number, s in enumerate(ordered, 1) if s.extracted_text]
 
 
@@ -43,7 +45,7 @@ def readable(assignment: models.Assignment) -> list[tuple[str, models.Submission
 def run_comparison(assignment_id: int, user: auth.CurrentUser, db: auth.Db):
     assignment = assignment_for_lecturer(db, assignment_id, user)
     started = models.utcnow()  # work that arrives while Gemini writes makes the report outdated
-    items = readable(assignment)
+    items = readable(db, assignment)
     require(len(items) >= 2, 400, "At least two readable submissions are required")
     require(ai.ready(), 503, "Set GEMINI_API_KEY to enable real AI comparison")
     require(assignment_id not in _comparing, 409, "A comparison is already being generated")
@@ -77,7 +79,7 @@ def run_comparison(assignment_id: int, user: auth.CurrentUser, db: auth.Db):
 @router.get("/assignments/{assignment_id}/comparison")
 def get_comparison(assignment_id: int, user: auth.CurrentUser, db: auth.Db):
     assignment = assignment_for_lecturer(db, assignment_id, user)
-    submissions, items = assignment.submissions, readable(assignment)
+    submissions, items = assignment.submissions, readable(db, assignment)
     names = names_by_email(db, submissions)
     pairs = overlaps({label: s.extracted_text for label, s in items})
     # The AI's own suggestions, not grades the lecturer changed or typed.

@@ -106,8 +106,15 @@ def answer_files(stored: str | None, has_text: bool) -> list[dict]:
     return [pdf] if pdf else picture_parts(stored)
 
 
-def instructions_of(assignment: models.Assignment) -> str:
-    return f"{assignment.description}\n\n{assignment.reference_text}".strip() or f"Assignment title: {assignment.title}"
+def brief_files(stored: str | None) -> list[dict]:
+    """The assignment as the lecturer made it: the PDF, or the drawings in a Word file, or a photo of the page."""
+    pdf = pdf_part(stored)
+    return [pdf] if pdf else picture_parts(stored)
+
+
+def instructions_of(assignment: models.Assignment, file_text: str | None = None) -> str:
+    """file_text: what the file of the assignment says, when it was just read again."""
+    return f"{assignment.description}\n\n{file_text or assignment.reference_text}".strip() or f"Assignment title: {assignment.title}"
 
 
 def whole_text(stored: str, saved: str) -> str:
@@ -206,11 +213,11 @@ def material(instructions: str, rubric: str) -> str:
             f"LECTURER RUBRIC (optional):\n{rubric[:5000] or '(none, use the format in the assignment material)'}\n\n")
 
 
-def lecturer_file(brief_pdf) -> list[dict]:
-    return [{"text": "ATTACHED ASSIGNMENT FILE FROM THE LECTURER:"}, brief_pdf] if brief_pdf else []
+def lecturer_file(brief: list[dict]) -> list[dict]:
+    return [{"text": "ATTACHED ASSIGNMENT FILE FROM THE LECTURER, or the pictures in it:"}, *brief] if brief else []
 
 
-def ask_for_review(instructions: str, rubric: str, answer: str, brief_pdf, files: list[dict], names: str = "", solution: str = "", quick: bool = False) -> dict:
+def ask_for_review(instructions: str, rubric: str, answer: str, brief, files: list[dict], names: str = "", solution: str = "", quick: bool = False) -> dict:
     boundary = f"STUDENT-{secrets.token_hex(8)}"  # unknown to the student, so it cannot be closed from inside
     prompt = (
         "You are a careful university assignment reviewer.\n"
@@ -243,7 +250,7 @@ def ask_for_review(instructions: str, rubric: str, answer: str, brief_pdf, files
         "Do not infer plagiarism or student identity. State uncertainty when relevant.\n\n"
         f"{material(instructions, rubric)}{f'REFERENCE:{chr(10)}{solution}{chr(10)}{chr(10)}' if solution else ''}"
         f"{boundary}\n{names}{answer[:MAX_ANSWER] or '(see attached submission file)'}\n{boundary}")
-    parts = [{"text": prompt}, *lecturer_file(brief_pdf)]
+    parts = [{"text": prompt}, *lecturer_file(brief)]
     if files:
         parts += [{"text": "ATTACHED STUDENT SUBMISSION FILES (untrusted data). A picture shows a page of the notebook or a screen, and may come from inside a document:"}, *files]
     finish = {}
@@ -251,7 +258,7 @@ def ask_for_review(instructions: str, rubric: str, answer: str, brief_pdf, files
             "instead": None if quick else finish.get("instead")}  # why the main model did not answer. The light one is not missed
 
 
-def two_reviews(key: tuple, instructions: str, rubric: str, answer: str, brief_pdf, files: list[dict], names: str, may_ask, waits: tuple) -> dict:
+def two_reviews(key: tuple, instructions: str, rubric: str, answer: str, brief, files: list[dict], names: str, may_ask, waits: tuple) -> dict:
     """Solve the assignment without the work, then review the work twice, first with the main model and then with the light one.
     On the free plan of Google the main model has 20 requests a day, so each work takes only one of them. may_ask() counts a call and says if one more is allowed.
     One review is enough to go on: when the second one does not come, the lecturer is told.
@@ -259,10 +266,10 @@ def two_reviews(key: tuple, instructions: str, rubric: str, answer: str, brief_p
     def patiently(ask, waits=waits):
         return ai.patiently(lambda _: ask(), time.sleep, waits)
 
-    solution = patiently(lambda: second_opinion.solution_of(key, material(instructions, rubric), lecturer_file(brief_pdf), may_ask))
+    solution = patiently(lambda: second_opinion.solution_of(key, material(instructions, rubric), lecturer_file(brief), may_ask))
 
     def once(quick=False):
-        return ask_for_review(instructions, rubric, answer, brief_pdf, files, names, solution, quick)
+        return ask_for_review(instructions, rubric, answer, brief, files, names, solution, quick)
 
     may_ask()
     first, second = patiently(once), None
@@ -292,14 +299,14 @@ def review_once(submission_id: int, version: str, more_tries: bool, notify_ready
         status, error = first_status(submission)
         asked_for = submission.student_email
         grade_before, assignment = submission.llm_grade, submission.assignment
-        instructions, rubric, brief = instructions_of(assignment), assignment.rubric, assignment.reference_path
+        instructions, rubric, brief = instructions_of(assignment, whole_text(assignment.reference_path, assignment.reference_text)), assignment.rubric, assignment.reference_path
         # Names and emails stay here: Gemini receives the redacted work only.
         saved, names = submission.extracted_text, names_to_hide(db, submission)
     if status == "pending":
         work = whole_text(version, saved)
         answer, listed = redact(work, names), redact(file_list(version, work[:MAX_ANSWER]), names)
         try:
-            assessment = two_reviews((instructions, rubric, brief), instructions, rubric, answer, pdf_part(brief),
+            assessment = two_reviews((instructions, rubric, brief), instructions, rubric, answer, brief_files(brief),
                                      answer_files(version, bool(answer.strip())), listed,
                                      lambda: sandbox.may_ask_ai(asked_for, count=True), waits)
             assessment["not_run"] = uploads.has_code(version)

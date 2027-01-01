@@ -6,8 +6,10 @@ import zipfile
 import pytest
 from PIL import Image
 
+from backend.core import models
+from backend.core.database import SessionLocal
 from backend.services import pdf_pictures, uploads, word_text
-from test_assignments import assignment, gemini, sent_pictures, submit  # noqa: F401  (two of them are fixtures)
+from test_assignments import assignment, create, gemini, sent_pictures, submit  # noqa: F401  (two of them are fixtures)
 
 YELLOW, CYAN = (255, 255, 0), (0, 255, 255)
 
@@ -157,3 +159,30 @@ def test_a_notebook_is_read_without_its_plots(tmp_path):
 def test_a_strange_notebook_is_read_as_it_is(tmp_path, content):
     (tmp_path / "a.ipynb").write_bytes(content)
     assert uploads.extract_text(tmp_path / "a.ipynb")[0] == content.decode()
+
+
+@pytest.mark.parametrize("name, content, kinds", [
+    ("brief.docx", word("Draw this tree", photo(YELLOW)), ["image/jpeg"]),
+    ("brief.png", photo(YELLOW, kind="PNG"), ["image/jpeg"]),
+    ("brief.pdf", pdf((YELLOW, 60, 400, 480, 300)), ["application/pdf"]),
+])
+def test_the_drawings_of_the_assignment_reach_the_reviewer_and_the_solution(lecturer, student, gemini, name, content, kinds):  # noqa: F811
+    created = create(lecturer, files={"file": (name, content)})
+    assert created.status_code == 200, created.text
+    submit(student, created.json()["assignment_id"])
+    gemini.run()
+    asked = [part["inline_data"]["mime_type"] for part in gemini.solved[-1] if "inline_data" in part]
+    assert asked == sent_pictures(gemini) == kinds
+
+
+def test_an_assignment_from_an_older_version_is_read_again(lecturer, student, gemini):  # noqa: F811
+    formula = f'<w:p>{run("1+1")}</w:p>'
+    file = io.BytesIO()
+    with zipfile.ZipFile(file, "w") as archive:
+        archive.writestr("word/document.xml", f"<w:body>{formula}</w:body>")
+    number = create(lecturer, files={"file": ("brief.docx", file.getvalue())}).json()["assignment_id"]
+    with SessionLocal.begin() as db:
+        db.get(models.Assignment, number).reference_text = "Calculate:"  # what that version kept
+    submit(student, number)
+    gemini.run()
+    assert "1+1" in gemini.prompts[-1][0]["text"]

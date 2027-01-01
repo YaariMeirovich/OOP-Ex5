@@ -274,6 +274,9 @@ def test_high_contrast_of_windows_keeps_edges_the_open_tab_and_icons(people, cla
         return {tabs, plain}; }""")
     assert sorted(look["tabs"])[-1] == 3 and sorted(look["tabs"])[0] == 1
     assert look["plain"] and min(look["plain"]) >= 1
+    assert page.is_visible(".topbar .brand-mark svg")  # the white picture of the logo could not be seen on the white page
+    page.evaluate("showToast('Saved')")
+    assert page.evaluate("parseFloat(getComputedStyle(document.getElementById('app-toast')).outlineWidth)") >= 1
 
 
 def test_on_paper_only_the_open_part_without_the_bars(people):

@@ -23,7 +23,7 @@ function startsWrong(text) {
 const CALL = /[A-Za-z_][\w.]*\([^()\u0590-\u05FF\n]*\)/g;
 function readingOrder(text) {
   if (typeof text !== 'string' || !/[\u0590-\u05FF]/.test(text)) return text;
-  return (startsWrong(text) ? '\u200F' : '') + text.replace(CALL, '\u2066$&\u2069');
+  return (startsWrong(text) ? '\u200F' : '') + text.replace(CALL, '\u2066$&\u2069').replace(/\n(.+)/g, (whole, line) => (startsWrong(line) ? `\n\u200F${line}` : whole));
 }
 /* The same for a field while somebody writes in it. The text itself gets no mark, because it is sent to the server. */
 ['input', 'focusin'].forEach(name => document.addEventListener(name, ({target}) => {
@@ -59,6 +59,44 @@ function userText(tag, className, text) {
 function withLongWords(node) {
   const long = /[^\s-]{25}/.test(node.textContent);
   Object.assign(node.style, {overflowWrap: long ? 'anywhere' : '', minWidth: long ? '0' : ''});
+  return node;
+}
+
+/* A question in a programming course often holds a few lines of code. They keep their steps and are read from the left,
+   also between Hebrew lines. Code is what stands between two ``` lines, or two lines and more that look like code one after the other. */
+const CODE_LINE = new RegExp([
+  /[{};]\s*$/, /^\s*[}\])]+[;,]?\s*$/, /^\s*(def|class|if|elif|else|for|while|try|except|finally|with|switch|case)\b.*[:{]\s*$/, /^\s*from [\w.]+ import /,
+  /^\s*(import|return|raise|throw|package)\b/, /^\s*(#include|@\w|>>> )/, /^\s*(public|private|protected|int|double|float|boolean|String|void|const)\s+\w/,
+  /^\s*[\w.[\]]+\s*[-+*/%]?=\s*\S/, /^\s*[\w.]+\(.*\)[;:]?\s*$/, /^(\t| {2,})\s*[A-Za-z_]/].map(sign => sign.source).join('|'));
+function looksLikeCode(line) {
+  const words = line.replace(/(["']).*?\1/g, '""').replace(/(#|\/\/)(?!include).*$/, '');  // a comment or a printed text may be in Hebrew
+  return words.trim() ? !/[\u0590-\u05FF]/.test(words) && CODE_LINE.test(words) : null;  // null: an empty line or only a comment, which belongs to its neighbours
+}
+function partsWithCode(text) {
+  return text.split(/```[\w+#-]*[ \t]*\n?([^]*?)(?:```|$)/).flatMap((part, index) => {
+    if (index % 2) return [{code: true, text: part}];
+    const lines = part.split('\n'), parts = [];
+    for (let i = 0; i < lines.length;) {
+      let end = i;
+      if (looksLikeCode(lines[i])) for (let next = i + 1; next < lines.length && looksLikeCode(lines[next]) !== false; next++) if (looksLikeCode(lines[next])) end = next;
+      const code = end > i, chunk = lines.slice(i, end + 1).join('\n');
+      if (!code && parts.length && !parts.at(-1).code) parts.at(-1).text += `\n${chunk}`;
+      else parts.push({code, text: chunk});
+      i = end + 1;
+    }
+    return parts;
+  }).map(part => ({...part, text: part.code ? part.text.replace(/^\s*\n|\s+$/g, '') : part.text.trim()})).filter(part => part.text);
+}
+function saidText(tag, className, text) {
+  const parts = partsWithCode(String(text ?? ''));
+  if (!parts.some(part => part.code)) return userText(tag, className, text);
+  const node = makeNode(tag, className);
+  node.setAttribute('data-no-translate', '');
+  node.append(...parts.map(part => {
+    if (!part.code) return userText('span', 'said-part', part.text);
+    const code = makeNode('code', 'said-code', part.text);
+    return Object.assign(code, {dir: 'ltr', tabIndex: 0});
+  }));
   return node;
 }
 

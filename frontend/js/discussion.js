@@ -205,7 +205,7 @@ function createForumEntry(post) {
     }
     send.disabled = false;
   });
-  root.append(face, userText('strong', '', post.student_name), userText('p', '', post.message),
+  root.append(face, userText('strong', '', post.student_name), saidText('p', '', post.message),
     meta, meTooBox, replies, confirmBox, toggle, composer);
   return {root, meta, meTooBox, meToo, meTooNote, replies, confirmBox, answers, composer, input, signature: ''};
 }
@@ -233,7 +233,7 @@ function forumNode(post) {
     const who = makeNode('div', 'fq-who');
     who.appendChild(userText('strong', '', reply.author_name || ''));
     if (reply.is_lecturer) who.appendChild(makeNode('span', 'fq-role', 'Lecturer'));
-    node.append(who, userText('p', '', reply.message));
+    node.append(who, saidText('p', '', reply.message));
     return node;
   }));
 

@@ -69,7 +69,7 @@ class PracticeChat {
   bubble({by_ai, text}) {
     const line = makeNode('div', `chat-line ${by_ai ? 'by-ai' : 'by-me'}`), words = makeNode('div', 'chat-words');
     line.append(makeNode('span', 'sr-file', by_ai ? 'AI' : 'You'), words);
-    words.append(...(by_ai ? PracticeChat.formatted(text) : [userText('p', '', text)]));
+    words.append(...(by_ai ? PracticeChat.formatted(text) : [saidText('p', '', text)]));
     return line;
   }
 

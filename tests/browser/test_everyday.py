@@ -340,3 +340,23 @@ def test_practice_opens_in_another_course_while_an_answer_is_checked(people, api
         else:
             student.get_by_text("What is a queue?").wait_for()
             expect(student.locator(".pr-answer button[type=submit]")).to_be_enabled()
+
+
+def test_code_in_a_question_keeps_its_steps_and_its_direction(people, api, classroom):
+    """Code between Hebrew lines was read from the right and lost its steps."""
+    student = people("student@example.com", hebrew=True, phone=True)
+    python = "def push(self, item):\n    if item is None:  # ריק\n\n        raise ValueError('אין איבר')"
+    api(student, "POST", f"/api/sessions/{classroom.id}/forum", {"message": f"למה זה נופל?\n{python}\npop אחרי push A. מה חוזר?"})
+    post, = api(student, "GET", f"/api/sessions/{classroom.id}/forum")
+    api(classroom.lecturer, "POST", f"/api/forum/{post['id']}/replies", {"message": "ככה:\n```java\nint x = 1;\n```"})
+    open_lecture(student, classroom.id)
+    student.click("#tab-forum")
+    code = student.locator(".forum-post > p .said-code")
+    code.wait_for()
+    assert code.text_content() == python and code.evaluate("node => getComputedStyle(node).direction") == "ltr"
+    assert [part.strip("\u200f") for part in student.locator(".forum-post > p .said-part").all_text_contents()] == ["למה זה נופל?", "pop אחרי push A. מה חוזר?"]
+    assert student.locator(".forum-reply .said-code").text_content() == "int x = 1;"
+    assert sideways(student) <= 0
+    # Words are not code: a list, one line with a call, and an English sentence that returns to something.
+    plain = ["מה עושה pop()?", "1. first\n2. second", "I have two questions:\nreturn to slide 3 please", "x = 5"]
+    assert student.evaluate("texts => texts.map(text => saidText('p', '', text).querySelectorAll('code').length)", plain) == [0, 0, 0, 0]

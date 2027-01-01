@@ -830,7 +830,7 @@ html[dir="rtl"] :is(#current-course-title, #course-description-text, #assignment
 .forum-composer textarea { min-height: 46px; resize: vertical; background: var(--field); }
 .forum-composer .btn { white-space: nowrap; }
 @media (max-width: 560px) { .forum-composer { grid-template-columns: auto 1fr; } .forum-composer .btn { grid-column: 1 / -1; } }
-.forum-thread .forum-post { display: grid; grid-template-columns: 34px 1fr; column-gap: 12px; padding: 16px 0; }
+.forum-thread .forum-post { display: grid; grid-template-columns: 34px minmax(0, 1fr); column-gap: 12px; padding: 16px 0; }
 .forum-thread .forum-post > .avatar { grid-row: 1 / span 2; background: var(--tint); color: var(--ink); }
 .forum-thread .forum-post > :not(.avatar) { grid-column: 2; }
 .forum-thread .forum-post > strong { font-size: 14px; }

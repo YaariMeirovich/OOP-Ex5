@@ -18,7 +18,9 @@ def test_a_full_disk_says_so_and_nothing_is_half_saved(lecturer, student, lectur
     full, roomy = pages(1), pages(2**30)  # SQLite never goes under the size of today, so 1 = no more space
     event.listen(database.engine, "checkout", full)
     try:
-        answers = [ask() for _ in range(20)]
+        answers = [ask()]
+        while answers[-1].status_code == 200 and len(answers) < 1000:  # tests before this one leave free space inside the file
+            answers.append(ask())
         assert answers[-1].status_code == 507 and answers[-1].json()["detail"]["code"] == "NO_SPACE"
         saved = sum(answer.status_code == 200 for answer in answers)
         assert len(lecturer.get(f"/api/sessions/{lecture}/forum").json()) == saved

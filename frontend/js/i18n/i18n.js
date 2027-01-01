@@ -13,7 +13,7 @@
     // ---- sign in
     'Sign in': 'כניסה',
     'Verification code expires in': 'הקוד בתוקף עוד', '↻ Request a new code': '↻ שליחת קוד חדש', 'Verification code, 8 digits': 'קוד אימות, 8 ספרות', '8 digits': '8 ספרות',
-    'SmartClass · Ariel University demo · 2026': 'SmartClass · הדגמה, אוניברסיטת אריאל · 2026',
+    'SmartClass · Ariel University demo': 'SmartClass · הדגמה, אוניברסיטת אריאל',
     'Requesting your verification code…': 'שולחים את קוד האימות…', 'Please enter your institutional email.': 'נא להזין מייל מוסדי.',
     'Code expired. Request a fresh code.': 'פג תוקף הקוד. בקשו קוד חדש.',
     'Verification code expired. Request a new one.': 'פג תוקף קוד האימות. בקשו קוד חדש.',

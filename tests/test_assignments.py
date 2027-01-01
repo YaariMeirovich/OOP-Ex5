@@ -584,7 +584,7 @@ ITEMS = ["Add tests", "Name the methods", "Explain push"]
 
 
 def ask(client, submission, items=ITEMS, value=70, **extra):
-    return grade(client, submission, value, revision={"items": items, "due_date": "2027-01-10"}, **extra)
+    return grade(client, submission, value, revision={"items": items, "due_date": "2099-01-10"}, **extra)
 
 
 def try_revise(client, assignment, content=b"new", done=(0, 2), note="Added tests\nand docs", seen=ITEMS):
@@ -603,15 +603,15 @@ def test_revision_from_request_to_approval_without_ai(lecturer, student, assignm
     assert db.query(models.Notification).filter_by(kind="revision_requested", recipient_email=STUDENT).count() == 1
     seen = mine(student, assignment)
     assert seen["llm_grade"] == "70" and seen["previous"] is None
-    assert seen["revision"] == {"items": [{"text": t, "done": False} for t in ITEMS], "due_date": "2027-01-10",
+    assert seen["revision"] == {"items": [{"text": t, "done": False} for t in ITEMS], "due_date": "2099-01-10",
                                 "note": ""}
     chip = lambda: student.get(f"/api/courses/{COURSE}/assignments").json()[0]["my_submission"]
-    assert chip() == {"graded": True, "grade": "70", "revision": True, "revision_due": "2027-01-10"}
+    assert chip() == {"graded": True, "grade": "70", "revision": True, "revision_due": "2099-01-10"}
 
     revise(student, assignment, content=b"class Stack:\n    items = []\nend")
     seen = mine(student, assignment)
     assert seen["llm_grade"] is None and seen["revision"] is None and not seen["final_grade_approved"]
-    assert seen["due_date"] == "2027-01-10"  # late only after the date of the request it answers
+    assert seen["due_date"] == "2099-01-10"  # late only after the date of the request it answers
     assert seen["previous"]["grade"] == "70" and seen["previous"]["revision"]["note"] == "Added tests\nand docs"
     assert chip() == {"graded": False, "grade": "70", "revision": False, "revision_due": None}
 

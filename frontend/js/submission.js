@@ -57,7 +57,10 @@ function displayMySubmission(data) {
   // Once submitted, the result comes first; the upload area becomes "Submit a new version".
   byId('student-not-submitted').classList.add('hidden');
   byId('open-submit-popup').textContent = data.revision ? 'Submit a revised version' : 'Submit a new version';
-  if (currentAssignmentMeta && currentAssignmentMeta.id === currentAssignmentId) currentAssignmentMeta.submitted = true;
+  if (currentAssignmentMeta && currentAssignmentMeta.id === currentAssignmentId) {  // also when the window was opened before this answer came
+    currentAssignmentMeta.submitted = true;
+    showReplaceNote(data);
+  }
   const signature = JSON.stringify([currentAssignmentId, data, document.documentElement.lang]);  // the dates are written in the language of the page
   if (box.dataset.signature === signature && !box.classList.contains('hidden')) return;  // keeps opened sections open
   box.dataset.signature = signature;
@@ -128,27 +131,29 @@ async function loadMyAssignmentSubmission() {
 
 // A new version waits beside the last approved grade.
 const gradeStays = mine => Boolean(mine && (mine.final_grade_approved || mine.previous));
-function openSubmitPopup(meta = null) {
-  if (meta) currentAssignmentMeta = meta;
-  if (!currentAssignmentMeta || currentAssignmentMeta.id !== (meta ? meta.id : currentAssignmentId))
-    currentAssignmentMeta = {id: currentAssignmentId, title: byId('assignment-view-title').textContent,
-                             due_date: currentAssignmentDetails && currentAssignmentDetails.due_date, submitted: !byId('student-feedback-box').classList.contains('hidden')};
+function openSubmitPopup() {
+  // Read again at every opening: the lecturer may have changed the name or the date meanwhile.
+  currentAssignmentMeta = {id: currentAssignmentId, title: byId('assignment-view-title').textContent, due_date: currentAssignmentDetails?.due_date,
+                           submitted: !byId('student-feedback-box').classList.contains('hidden')};
   const m = currentAssignmentMeta;
   pendingFiles = []; renderPendingFiles();
   byId('submit-progress').classList.add('hidden');
   byId('submit-popup-title').textContent = m.title || 'Submit assignment';
   const mine = mySubmission && mySubmission.assignmentId === m.id ? mySubmission : null;
   const revision = askedRevision(mine);
-  const due = (revision && revision.due_date) || m.due_date;
-  byId('submit-popup-meta').textContent = (due ? `${revision && revision.due_date ? 'Revision due' : 'Due'} ${dueText(due)}. ` : '') + (due && isPast(due) ? 'The due date has passed, so your work will be marked as late. ' : '') + (serverFeatures.gemini
+  const due = revision ? revision.due_date : m.due_date;  // a revision without a date is never late
+  byId('submit-popup-meta').textContent = (due ? `${revision ? 'Revision due' : 'Due'} ${dueText(due)}. ` : '') + (due && isPast(due) ? 'The due date has passed, so your work will be marked as late. ' : '') + (serverFeatures.gemini
     ? 'Add your files. The AI reviews your work right after you submit.' : 'Add your files. Your lecturer reviews your work.');
-  const keepsGrade = gradeStays(mine);
-  byId('submit-replace-note').classList.toggle('hidden', !m.submitted);
-  byId('submit-replace-note').textContent = keepsGrade
-    ? 'Your approved grade stays until your lecturer approves the new version.'
-    : 'Submitting again replaces your previous files, review and grade.';
+  showReplaceNote(mine);
   renderRevisionForm(m.id, revision);
   openDialog('submit-assignment-overlay', 'student-file-upload');
+}
+
+function showReplaceNote(mine) {
+  byId('submit-replace-note').classList.toggle('hidden', !currentAssignmentMeta.submitted);
+  byId('submit-replace-note').textContent = gradeStays(mine)
+    ? 'Your approved grade stays until your lecturer approves the new version.'
+    : 'Submitting again replaces your previous files, review and grade.';
 }
 
 // The request an upload answers now: also when a version that answers it still waits for the lecturer.
@@ -195,7 +200,10 @@ function closeSubmitPopup() {
   closeDialog('submit-assignment-overlay');
 }
 
-function submitProblem(text) { createProgress(byId('submit-progress')).fail(`✕ ${text}`); }
+function submitProblem(text) {
+  createProgress(byId('submit-progress')).fail(`✕ ${text}`);
+  byId('submit-progress').scrollIntoView({block: 'nearest'});  // on a phone it stands below the screen
+}
 
 // The list of types stands on the file field. A file that was dropped or pasted does not pass through it, so it is checked here.
 function addPendingFiles(list) {

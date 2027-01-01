@@ -105,7 +105,7 @@ const dueMoment = due => new Date(due.length === 10 ? `${due}T23:59:59.999` : du
 const localHour = moment => `${String(moment.getHours()).padStart(2, '0')}:${String(moment.getMinutes()).padStart(2, '0')}`;
 const dueText = due => (due.length === 10 ? due : `${localDate(dueMoment(due))} at ${localHour(dueMoment(due))}`);
 const isPast = due => new Date() > dueMoment(due);
-const isLate = submission => !submission.imported && new Date(submission.submitted_at) > dueMoment(submission.due_date);
+const isLate = submission => !submission.imported && Boolean(submission.due_date) && new Date(submission.submitted_at) > dueMoment(submission.due_date);
 const dueOf = assignment => assignment.my_submission?.revision_due || assignment.due_date;
 // The tiles change with the clock too: "Tomorrow", "Today", "The due date has passed".
 const workSignature = rows => JSON.stringify([rows, today(), rows.map(row => isPast(dueOf(row)))]);
@@ -118,7 +118,7 @@ const dueFields = due => (due ? {date: localDate(dueMoment(due)), hour: localHou
 
 /* Words that were typed and not sent survive a reload of the page. They stay in this tab only, until they are sent or
    somebody signs out. The keys hold the email, so nobody sees the words of the person before. */
-const WORK_DRAFTS = ['smartclass-new-assignment', 'smartclass-grading'];
+const WORK_DRAFTS = ['smartclass-new-assignment', 'smartclass-grading', 'smartclass-edit-assignment', 'smartclass-course-page', 'smartclass-replies'];
 const keptWords = name => { try { return JSON.parse(sessionStorage.getItem(name)) || {}; } catch (e) { return {}; } };
 function keepWords(name, key, words) {
   const all = keptWords(name);
@@ -202,7 +202,7 @@ async function createCourseAssignment(event) {
       openCreateAssignmentUI(false);
     }
     await Promise.all([loadAssignmentsForCourse(),loadNotifications()]);
-    showToast('✓ Assignment published. Students notified.');
+    showToast(trialCourse ? '✓ Assignment published' : '✓ Assignment published. Students notified.');
   } catch(e) {status.textContent = e.message;}
   finally {btn.disabled=false;btn.textContent='Publish assignment';}
 }
@@ -214,7 +214,7 @@ function openAssignmentView(assignmentId, title) {
   hideAllSections();
   rememberPage({assignment: assignmentId, name: title, of: currentCourseId, title: currentCourseTitle, about: currentCourseDescription});
   byId('assignment-view-section').classList.remove('hidden');
-  byId('assignment-view-title').textContent = title;
+  byId('assignment-view-title').textContent = readingOrder(title);
   const isStudent = currentUser.role === 'student';
   byId('student-assignment-tools').classList.toggle('hidden', !isStudent);
   byId('lecturer-assignment-tools').classList.toggle('hidden', isStudent);
@@ -262,7 +262,7 @@ async function loadAssignmentDetails() {
     const data = await api(`/api/assignments/${id}`);
     if (id !== currentAssignmentId) return;
     currentAssignmentDetails = data;
-    byId('assignment-view-title').textContent = data.title;  // the lecturer may have changed it
+    byId('assignment-view-title').textContent = readingOrder(data.title);  // the lecturer may have changed it
     withLongWords(byId('assignment-view-title'));
     showPageTitle();
     updateSideNav();
@@ -305,15 +305,23 @@ function openEditAssignment() {
     ? `Current file: ${d.reference_name}. Choose a new file below to replace it.` : 'No file attached. You can add one below.';
   byId('edit-remove-file-row').classList.toggle('hidden', !d.reference_name);
   byId('edit-assignment-error').textContent = '';
-  editedFrom = editedWords();
+  byId('edit-assignment-tells').classList.toggle('hidden', d.trial);
+  editedFrom = editedWords(); editedVersion = d.version;
+  const kept = keptWords(WORK_DRAFTS[2])[editKey()];  // the page was loaded again in the middle
+  if (kept?.version === d.version) Object.entries(kept.words).forEach(([id, value]) => { byId(id).value = value; });
   openDialog('edit-assignment-overlay', 'edit-assignment-title');
 }
 
-let editedFrom = '';
+let editedFrom = '', editedVersion = '';
+const editKey = () => `${currentUser.email}:${currentAssignmentId}`;
+const EDIT_FIELDS = ['edit-assignment-title', 'edit-assignment-date', 'edit-assignment-hour', 'edit-assignment-description', 'edit-assignment-rubric'];
+byId('edit-assignment-form').addEventListener('input', () => keepWords(WORK_DRAFTS[2], editKey(),
+  {version: editedVersion, words: Object.fromEntries(EDIT_FIELDS.map(id => [id, byId(id).value]))}));
 const editedWords = () => JSON.stringify([...byId('edit-assignment-form').elements].map(field => (field.type === 'checkbox' ? field.checked : field.value)));
 async function closeEditAssignment() {
   const changed = currentUser && !byId('edit-assignment-overlay').classList.contains('hidden') && editedWords() !== editedFrom;
   if (changed && !await sure('Close without saving? The changes in this assignment will be lost.', 'Close without saving', {danger: true})) return;
+  if (changed) keepWords(WORK_DRAFTS[2], editKey(), null);
   closeDialog('edit-assignment-overlay');
 }
 
@@ -325,20 +333,24 @@ async function saveEditedAssignment(event) {
   body.append('due_date', dueFrom(byId('edit-assignment-date').value, byId('edit-assignment-hour').value));
   body.append('description', byId('edit-assignment-description').value.trim());
   body.append('rubric', byId('edit-assignment-rubric').value.trim());
+  body.append('seen', editedVersion);
   body.append('remove_file', byId('edit-assignment-remove-file').checked);
   const file = byId('edit-assignment-file').files[0];
   if (file) {
     if (file.size > MAX_SUBMIT_BYTES) { error.textContent = 'The file is larger than 50 MB.'; return; }
     body.append('file', file);
   }
-  const btn = byId('edit-assignment-save'); btn.disabled = true; btn.textContent = 'Saving…'; error.textContent = '';
+  const btn = byId('edit-assignment-save'), id = currentAssignmentId, trial = currentAssignmentDetails?.trial; btn.disabled = true; btn.textContent = 'Saving…'; error.textContent = '';
   try {
-    await api(`/api/assignments/${currentAssignmentId}`, {method: 'PATCH', form: body});
+    await api(`/api/assignments/${id}`, {method: 'PATCH', form: body});
+    keepWords(WORK_DRAFTS[2], editKey(), null);
     closeDialog('edit-assignment-overlay');
     await loadAssignmentDetails();
-    showToast('✓ Assignment updated. Students were notified.');
-  } catch (e) { error.textContent = e.message; }
-  finally { btn.disabled = false; btn.textContent = 'Save changes'; }
+    showToast(trial ? '✓ Assignment updated' : '✓ Assignment updated. Students were notified.');
+  } catch (e) {
+    error.textContent = e.message;
+    if (e.code === 'CHANGED') editedVersion = (await api(`/api/assignments/${id}`).catch(() => ({version: editedVersion}))).version;  // pressing Save again replaces the other change knowingly
+  } finally { btn.disabled = false; btn.textContent = 'Save changes'; }
 }
 
 async function deleteCurrentAssignment() {

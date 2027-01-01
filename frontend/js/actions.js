@@ -5,7 +5,7 @@
   // Functions of the other files, called with the word after the colon, if there is one. They are looked up when they are
   // needed, because the quick tour puts its own in place of some of them.
   const plain = new Set([
-    'addStudents', 'captureClassPhoto', 'chooseImportFile', 'closeAsk', 'closeClassCamera', 'closeEditAssignment',
+    'addStudents', 'captureClassPhoto', 'chooseImportFile', 'leaveAsk', 'closeClassCamera', 'closeEditAssignment',
     'closeJoinCourseDialog', 'closeSubmitPopup', 'confirmRestartAttendance', 'copyCurrentCourseId',
     'copyMobilePhotoLink', 'createCourse', 'deleteAllNotifications', 'deleteCurrentAssignment',
     'deleteCurrentCourse', 'deleteCurrentLecture', 'endLecture', 'estimateFromPhotos', 'generateVideoSummary',

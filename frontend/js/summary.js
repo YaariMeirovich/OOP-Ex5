@@ -189,7 +189,7 @@ async function saveSessionSummary() {
     if (editor.value === sent) editor.value = text;  // otherwise more was typed while saving
     keepSummaryDraft(key, editor.value, text);
     await loadSessionSummary();
-    showToast('✓ Summary saved. Students can read it now.');
+    showToast(text ? '✓ Summary saved. Students can read it now.' : '✓ The summary was removed');
   } catch (error) {
     if (error.code === 'CHANGED' && stillHere()) {  // the new summary is shown, and pressing Save again replaces it knowingly
       const latest = (await api(url).catch(() => ({}))).summary;

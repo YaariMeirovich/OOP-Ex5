@@ -91,6 +91,12 @@ function ask({title, label, submit, note = '', value = '', maxLength = 5000, man
   if (value) input.select();
 }
 function closeAsk() { askSave = null; closeDialog('ask-overlay'); }
+// The person closes the window. A list that was pasted or typed is not thrown away by one key.
+async function leaveAsk() {
+  const list = byId('ask-lines');
+  if (askSave && askInput === 'ask-lines' && list.value.trim() && !await sure('Close without adding? The list that you wrote will be lost.', 'Close without saving', {danger: true})) return;
+  closeAsk();
+}
 byId('ask-form').addEventListener('submit', async event => {
   event.preventDefault();
   const save = askSave, value = byId(askInput).value.trim(), button = byId('ask-submit');
@@ -111,7 +117,7 @@ function closeWindows() {
   if (answerSure) return answerSure(false);  // only the question that stands on top
   SCAreaHelp.close();
   closeCourseMenu();
-  closeAsk();
+  leaveAsk();
   closeJoinCourseDialog();
   closeEditAssignment();
   closeSubmitPopup();
@@ -124,7 +130,7 @@ function editTitleInPlace(heading, currentValue, placeholder, save) {
   const row = heading.parentElement;
   if (row.querySelector('.title-edit')) return;
   const form = document.createElement('form'); form.className = 'title-edit';
-  const input = document.createElement('input'); input.value = currentValue; input.placeholder = placeholder; input.maxLength = 200; input.dir = 'auto'; input.setAttribute('aria-label', heading.id === 'current-course-title' ? 'Course name' : 'Lecture name');
+  const input = document.createElement('input'); input.value = currentValue; input.placeholder = placeholder; input.maxLength = heading.id === 'current-course-title' ? 100 : 200; input.dir = 'auto'; input.setAttribute('aria-label', heading.id === 'current-course-title' ? 'Course name' : 'Lecture name');
   const ok = document.createElement('button'); ok.type = 'submit'; ok.className = 'btn btn-ink btn-sm'; ok.textContent = 'Save';
   const cancel = document.createElement('button'); cancel.type = 'button'; cancel.className = 'btn btn-quiet btn-sm'; cancel.textContent = 'Cancel';
   // On another page the same heading is the name of something else, so the form never goes along.

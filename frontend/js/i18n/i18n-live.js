@@ -45,7 +45,7 @@ Object.assign((window.SC_HE = window.SC_HE || {}), {
   'Connecting…': 'מתחברים…', 'Connection lost. Reconnecting…': 'החיבור נותק. מתחברים מחדש…',
   'Scan to check in': 'סרקו לרישום נוכחות', 'Or type this code in SmartClass': 'או הקלידו את הקוד ב-SmartClass', 'Getting a new code…': 'טוענים קוד חדש…',
   'Welcome. Scan the code to check in.': 'ברוכים הבאים. סרקו את הקוד לרישום נוכחות.', 'Welcome': 'ברוכים הבאים',
-  'The lecture has ended. You can still send your question.': 'ההרצאה הסתיימה. עדיין אפשר לשאול.', 'The lecture has ended': 'ההרצאה הסתיימה', 'Full screen': 'מסך מלא', 'Exit full screen': 'יציאה ממסך מלא', 'Show slide': 'הצגת השקופית', 'Show poll': 'הצגת הסקר',
+  'The lecture has ended. You can still send what you are writing.': 'ההרצאה הסתיימה. עדיין אפשר לשלוח את מה שאתם כותבים.', 'The lecture has ended': 'ההרצאה הסתיימה', 'Full screen': 'מסך מלא', 'Exit full screen': 'יציאה ממסך מלא', 'Show slide': 'הצגת השקופית', 'Show poll': 'הצגת הסקר',
   'Vote now in SmartClass': 'הצביעו עכשיו ב-SmartClass', 'Think and vote on your own': 'חשבו והצביעו לבד',
   'Discuss with a classmate, then vote again': 'דברו עם מי שלידכם והצביעו שוב', 'Results appear after voting closes': 'התוצאות יוצגו בסוף ההצבעה',
   'Open this window with the Project button of a live lecture.': 'כדי לפתוח את המסך הזה, לחצו על "הקרנה" בזמן ההרצאה.',

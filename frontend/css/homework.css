@@ -32,6 +32,8 @@ html[dir="rtl"] #submit-popup-title { text-align: right; padding: 0 0 0 44px; }
 /* A long file name is cut at its end, also on a Hebrew page, and never pushes the button beside it away. */
 .pending-files { grid-template-columns: minmax(0, 1fr); }
 .file-name { min-width: 0; overflow: hidden; direction: ltr; unicode-bidi: isolate; text-overflow: ellipsis; white-space: nowrap; }
+/* In the list of chosen files the whole name is shown: names often differ only at their end. */
+.pending-files .file-name { direction: inherit; unicode-bidi: plaintext; white-space: normal; overflow-wrap: anywhere; }
 html[dir="ltr"] .pending-files .file-name { text-align: left; }
 html[dir="rtl"] .pending-files .file-name { text-align: right; }
 .pending-files :is(small, button) { flex-shrink: 0; }

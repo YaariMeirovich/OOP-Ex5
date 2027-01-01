@@ -426,8 +426,7 @@ def test_an_approved_lecture_does_not_ask_for_a_phone_link(classroom, api):
     page.wait_for_function("() => document.querySelector('#mobile-photo-link').href.includes('/mobile-photo')")
     assert len(asked) == 1
     api(page, "POST", f"/api/sessions/{classroom.id}/approve", {})
-    page.reload()
-    open_lecture(page, classroom.id)
+    page.reload()  # the page opens the same lecture again by itself
     page.wait_for_function("() => lastAttendanceState?.attendance_approved")
     page.wait_for_timeout(300)
     assert len(asked) == 1

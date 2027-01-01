@@ -41,7 +41,7 @@ Which test checks which requirement is in the [traceability table](traceability.
 | Public site and demo | Settings, daily limits, test accounts, the ready example in both languages | [hosting](../../tests/test_hosting.py), [public_instructor](../../tests/test_public_instructor.py), [smoke](../../tests/test_smoke.py), [demo](../../tests/test_demo.py), [example](../../tests/test_example.py), [example_hebrew](../../tests/test_example_hebrew.py) | [invite](../../tests/browser/test_invite.py), [hebrew_demo](../../tests/browser/test_hebrew_demo.py) |
 | Admin portal and membership files | Access, institutions, people, CSV import, a restart | [admin_access](../../tests/test_admin_access.py), [admin_portal](../../tests/test_admin_portal.py), [admin_import](../../tests/test_admin_import.py), [members](../../tests/test_members.py) | [admin](../../tests/browser/test_admin.py) |
 | Tour, help and look | Every stop and every **?**, three looks, nine widths, keyboard, less motion | [tour](../../tests/test_tour.py), [theme](../../tests/test_theme.py) | [tour](../../tests/browser/test_tour.py), [area_help](../../tests/browser/test_area_help.py), [top_bar](../../tests/browser/test_top_bar.py), [access](../../tests/browser/test_access.py), [motion](../../tests/browser/test_motion.py) |
-| Problems found in reviews | One test for each problem that was proved | [regressions](../../tests/test_regressions.py) | [review_fixes](../../tests/browser/test_review_fixes.py), [student_details](../../tests/browser/test_student_details.py), [polish](../../tests/browser/test_polish.py) |
+| Problems found in reviews | One test for each problem that was proved | [regressions](../../tests/test_regressions.py), [second look](../../tests/test_second_look.py) | [review_fixes](../../tests/browser/test_review_fixes.py), [student_details](../../tests/browser/test_student_details.py), [polish](../../tests/browser/test_polish.py) |
 | Documents | Every link opens, and every requirement leads to a test that exists | [docs](../../tests/test_docs.py) |  |
 
 ## Bugs we found and fixed (with a test)
@@ -61,8 +61,8 @@ Every bug that was proved got a test. Eight examples, and [the full list](../his
 ## Results
 | Check | Last result |
 |---|---|
-| Unit and API tests | **1069 of 1066 passed** on 1 January 2027 (Linux, Python 3.13) |
-| Browser tests | 475 tests. On 1 January 2027 GitHub ran the 470 of version `1e50bc7`: all passed in the light look, and in each of the other two looks 462 passed and 8 were skipped. GitHub runs all of them again on every push |
+| Unit and API tests | **1079 of 1079 passed** on 1 January 2027 (Linux, Python 3.13) |
+| Browser tests | 485 tests. On 1 January 2027 GitHub ran the 470 of version `1e50bc7`: all passed in the light look, and in each of the other two looks 462 passed and 8 were skipped. GitHub runs all of them again on every push |
 | Firefox and Safari | On 31 December 2026 a script opened the main screens in Firefox 162 and in WebKitGTK 2.52, the engine of Safari, in Hebrew and in the three looks. A lecturer and a student in two different browsers held one lecture: sign-in, check-in by code, slides, a poll, a question and the projector. Later runs covered homework with a grade and a revision, a summary, the practice chat and both cameras (with a drawn picture instead of a real camera). The three faults that it found are fixed (in the table above) |
 | Load test, 100 students | **Pass**, nothing lost ([times](#load-test)) |
 | Public site | On 25 December we uploaded slides, a syllabus and homework with test accounts, handed in a file and deleted it all |

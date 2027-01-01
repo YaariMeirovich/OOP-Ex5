@@ -30,6 +30,7 @@ function pressOf(path, body) {
   return JSON.stringify([path, body instanceof FormData ? [...body].map(([name, value]) => [name, file(value)]) : body]);
 }
 let failedLoads = 0;  // most loaders keep the old content after an error, so "Refresh" looks here
+let lostAction = false;  // "No connection" stands for something the person did, so an answer to another question does not take it away
 async function api(path, {method = 'GET', json, form} = {}) {
   const options = {method, cache: 'no-store'};
   if (json !== undefined) { options.body = JSON.stringify(json); options.headers = {'Content-Type': 'application/json'}; }
@@ -39,13 +40,15 @@ async function api(path, {method = 'GET', json, form} = {}) {
   let response;
   try { response = await fetch(path, options); }
   catch (e) {  // no .status: the server never answered, or its answer was lost
+    lostAction = method !== 'GET';
     if (method === 'GET') failedLoads++;
     if (press) lostTries.set(press, options.headers['X-Try']);
     throw new Error(OFFLINE);
   }
   lostTries.delete(press);
   const data = await response.json().catch(() => ({}));
-  if (response.ok) { hideToast(OFFLINE); return data; }
+  if (method !== 'GET') lostAction = false;
+  if (response.ok) { if (!lostAction) hideToast(OFFLINE); return data; }
   if (method === 'GET' && response.status >= 500) failedLoads++;
   throw apiError(response.status, data.detail);
 }
@@ -337,7 +340,7 @@ function renderSideCourses(courses) {
   sideCourses.forEach(course => {
     const b = document.createElement('button');
     b.type = 'button'; b.className = 'side-course'; b.dataset.courseId = course.course_id;
-    const name = document.createElement('span'); name.textContent = course.title || 'Untitled course'; name.setAttribute('data-no-translate', '');
+    const name = document.createElement('span'); name.textContent = readingOrder(course.title) || 'Untitled course'; name.setAttribute('data-no-translate', '');
     name.dir = 'auto';  // English names inside the Hebrew sidebar are cut at their end, not their start
     b.appendChild(name);
     b.onclick = () => openCourseView(course.course_id, course.title, course.description || '');
@@ -358,10 +361,10 @@ function updateSideNav() {
   const inLecture = inCourse && visible('session-view-section');
   const inAssignment = inCourse && visible('assignment-view-section');
   byId('nav-course').classList.toggle('hidden', !inCourse);
-  byId('nav-course-title').textContent = currentCourseTitle || 'Course';
+  byId('nav-course-title').textContent = readingOrder(currentCourseTitle) || 'Course';
   byId('nav-lecture').classList.toggle('hidden', !inLecture);
   byId('nav-lecture-title').toggleAttribute('data-no-translate', Boolean(currentLectureTitle));
-  byId('nav-lecture-title').textContent = currentLectureTitle || `Lecture #${lectureNumber(currentSessionId)}`;
+  byId('nav-lecture-title').textContent = readingOrder(currentLectureTitle) || `Lecture #${lectureNumber(currentSessionId)}`;
   byId('nav-lecture-live').classList.toggle('hidden', !currentSessionIsActive);  // beside the name, so a long name cannot push it out
   byId('nav-assignment').classList.toggle('hidden', !inAssignment);
   byId('nav-assignment-title').textContent = byId('assignment-view-title').textContent || 'Assignment';

@@ -224,7 +224,7 @@ async function updateGrade(submission,grade,request,button) {
     request.forget();
     byId('lecturer-submissions-container').dataset.signature='';
     await loadAssignmentSubmissions();
-    showToast(held?'✓ Saved. The student sees it after the due date passes.':revision?'✓ Grade approved and revision requested. Student notified.':'✓ Grade approved. Student notified.');
+    showToast(currentAssignmentDetails?.trial?'✓ Grade approved':held?'✓ Saved. The student sees it after the due date passes.':revision?'✓ Grade approved and revision requested. Student notified.':'✓ Grade approved. Student notified.');
   }catch(e){
     showToast(e.message,true);
     if (e.code==='CHANGED') { byId('lecturer-submissions-container').dataset.signature=''; loadAssignmentSubmissions(); }

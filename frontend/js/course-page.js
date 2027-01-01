@@ -11,6 +11,8 @@
   const staff = () => currentUser?.role === 'lecturer';
   const path = (rest = '') => `/api/courses/${encodeURIComponent(course)}/page${rest}`;
 
+  const draftKey = () => `${currentUser.email}:${course}`;
+
   async function load() {
     if (!currentCourseId) return;
     if (course !== currentCourseId) { course = currentCourseId; page = null; editing = null; uploading = false; body.replaceChildren(); tools.replaceChildren(); }
@@ -18,9 +20,14 @@
     try {
       const fresh = await api(path());
       if (wanted !== currentCourseId || (page && busy.has(wanted))) return;
-      const changed = JSON.stringify(fresh) !== JSON.stringify(page);
+      if (editing !== null) return;  // never under somebody who writes: the form belongs to the page that is on the screen
+      const changed = JSON.stringify(fresh) !== JSON.stringify(page), kept = staff() && keptWords(WORK_DRAFTS[3])[draftKey()];
       page = fresh;
-      if (changed && editing === null) draw();  // never under somebody who writes
+      if (!changed) return;
+      const at = kept ? page.sections.findIndex(section => JSON.stringify(section) === kept.was) : -1;  // the page was loaded again in the middle
+      if (at >= 0) editing = at;
+      draw();
+      if (at >= 0) ['input', 'textarea'].forEach((tag, number) => { body.querySelector(`.cp-edit ${tag}`).value = kept.words[number]; });
     } catch (error) { if (!page && wanted === currentCourseId) body.replaceChildren(makeNode('p', 'course-empty', 'Could not load the course page.')); }
   }
 
@@ -58,6 +65,7 @@
       const fresh = await call();
       if (wanted !== currentCourseId) return;
       page = fresh; editing = null; uploading = false;
+      keepWords(WORK_DRAFTS[3], draftKey(), null);
       draw();
       if (done) showToast(done);
     } catch (error) {
@@ -65,7 +73,7 @@
       node.querySelectorAll('button').forEach(button => { button.disabled = false; });
     } finally { busy.delete(wanted); }
   }
-  const save = (node, sections, published, done) => work(node, () => api(path(), {method: 'PUT', json: {published, sections: sections.map(({title, items}) => ({title, items}))}}), done);
+  const save = (node, sections, published, done) => work(node, () => api(path(), {method: 'PUT', json: {published, seen: page.updated_at, sections: sections.map(({title, items}) => ({title, items}))}}), done);
 
   /* ---- Lecturer: from a syllabus to a page ---- */
   function uploadForm(ready) {
@@ -117,12 +125,13 @@
     lines.setAttribute('aria-label', 'Text of this part');
     const ok = makeNode('button', 'btn btn-ink btn-sm', 'Save'), row = makeNode('div', 'cp-tools');
     ok.type = 'submit';
-    row.append(ok, makeButton('btn btn-quiet btn-sm', 'Cancel', () => { editing = null; draw(); }),
+    row.append(ok, makeButton('btn btn-quiet btn-sm', 'Cancel', () => { editing = null; keepWords(WORK_DRAFTS[3], draftKey(), null); draw(); load(); }),
       makeButton('btn btn-quiet btn-sm row-remove', 'Remove', async () => {
         if (page.sections.length === 1) return showToast('The page needs at least one part.', true);
         if (await sure('Remove this part from the page?', 'Remove', {danger: true})) save(form, page.sections.filter((_, at) => at !== index), page.published, '✓ Saved');
       }));
     form.append(title, lines, makeNode('p', 'sc-hint', 'One line for each item. Text after a colon stands beside it, for example: Week 1: Stacks'), row);
+    form.addEventListener('input', () => keepWords(WORK_DRAFTS[3], draftKey(), {was: JSON.stringify(section), words: [title.value, lines.value]}));
     form.addEventListener('submit', event => {
       event.preventDefault();
       const items = lines.value.split('\n').map(line => line.trim()).filter(Boolean).map(line => {

@@ -70,7 +70,8 @@ function showCourseTab(name) {
 function showCourseDetails(title, description) {
   currentCourseTitle = title;
   currentCourseDescription = description || '';
-  byId('current-course-title').textContent = byId('current-course-title').title = title;
+  byId('current-course-title').textContent = readingOrder(title);
+  byId('current-course-title').title = title;
   withLongWords(byId('current-course-title'));
   byId('course-description-text').textContent = currentCourseDescription;
   byId('course-description-text').classList.toggle('hidden', !currentCourseDescription);
@@ -203,7 +204,7 @@ function namesBeside(text) {
 }
 function addStudents() {
   const courseId = currentCourseId, trial = trialCourse;
-  ask({title: 'Add students by email', label: trial ? 'Paste names and emails, a line for each student' : 'Paste one email or many', submit: 'Add students', many: true,
+  ask({title: 'Add students by email', label: trial ? 'Paste names and emails, a line for each student' : 'Paste one email or many', submit: 'Add students', many: true, maxLength: 100000,
     note: trial ? 'You can copy the lines from Excel. Nobody is told, and nobody can open this course.'
       : 'Whoever has no account yet joins the course by signing in with this email. No message is sent.',
     choices: currentUser.public ? [1, 2, 3, 4, 5].map(n => [`Test Learner ${n}`, `learner${n}@${currentUser.email.split('@')[1]}`]) : [],
@@ -306,13 +307,13 @@ function renderCoursesList(courses) {
       <div class="course-card-footer"><span>Open course</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></div>`;
     if (course.trial) card.querySelector('.course-title').after(makeNode('span', 'chip trial-chip', 'Trial course'));
     card.dataset.courseId = course.course_id || '';
-    card.querySelector('.course-title').textContent = course.title || 'Untitled course';
+    card.querySelector('.course-title').textContent = readingOrder(course.title) || 'Untitled course';
     withLongWords(card.querySelector('.course-title'));
     if (course.live) {
       const footer = card.querySelector('.course-card-footer'), name = document.createElement('bdi');
       const lecture = document.createElement('span');
       card.classList.add('is-live');
-      name.textContent = course.live.title || `Lecture #${course.live.number}`;
+      name.textContent = readingOrder(course.live.title) || `Lecture #${course.live.number}`;
       if (course.live.title) name.setAttribute('data-no-translate', '');
       name.dir = 'auto';
       withLongWords(name);
@@ -433,7 +434,7 @@ async function loadRealSessionsForCourse() {
   try {
     const sessions = await api(`/api/courses/${encodeURIComponent(courseId)}/sessions`);
     if (courseId !== currentCourseId) return;
-    const signature = JSON.stringify(sessions);
+    const signature = JSON.stringify([sessions, SC_I18N.lang]);  // the dates are written in the language of the page
     if (signature === lastCoursePayload) return;
     lastCoursePayload = signature;
     byId('course-guide').classList.toggle('hidden', currentUser.role !== 'lecturer' || sessions.length > 0);

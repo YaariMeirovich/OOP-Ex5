@@ -73,7 +73,7 @@ const SCDrafts = (function () {
   }
   function draw() {
     const title = byId('draft-title');
-    title.textContent = draft.title || 'Lecture without a name';
+    title.textContent = readingOrder(draft.title) || 'Lecture without a name';
     withLongWords(title);
     title.toggleAttribute('data-no-translate', Boolean(draft.title));
     showPageTitle();
@@ -117,6 +117,8 @@ const SCDrafts = (function () {
     button.disabled = true;
     try {
       const {session_id} = await api(`/api/drafts/${id}/start`, {method: 'POST'});
+      // The preparation is over, so Back from the lecture goes to the course.
+      history.replaceState({...history.state, page: {course: draft.course_id, title: draft.course_title}}, '');
       await openLecture(session_id);
       SCMotion.raise();
     } catch (error) { showToast(error.message, true); }

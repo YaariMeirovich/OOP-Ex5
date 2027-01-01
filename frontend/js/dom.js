@@ -19,8 +19,9 @@ function startsWrong(text) {
   const hebrew = text.match(/[\u0590-\u05FF]/g).length, latin = text.match(/[A-Za-z]/g).length;
   return document.documentElement.dir === 'rtl' || hebrew > latin / 2;
 }
-/* The brackets of a call at the edge of a Hebrew line jump to its other side ("()stack.pop"), so each call is held together. */
-const CALL = /[A-Za-z_][\w.]*\([^()\u0590-\u05FF\n]*\)/g;
+/* Signs at the edge of an English word jump to its other side in a Hebrew line ("()stack.pop", "<Stack<T", "++C"), so the word
+   and its signs are held together. */
+const CALL = /[A-Za-z_][\w.]*(?:\([^()\u0590-\u05FF\n]*\)|\[[^[\]\u0590-\u05FF\n]*\]|<(?:[^<>\u0590-\u05FF\n]|<[^<>\u0590-\u05FF\n]*>)*>)+|\bC(?:\+\+|#)/g;
 function readingOrder(text) {
   if (typeof text !== 'string' || !/[\u0590-\u05FF]/.test(text)) return text;
   return (startsWrong(text) ? '\u200F' : '') + text.replace(CALL, '\u2066$&\u2069').replace(/\n(.+)/g, (whole, line) => (startsWrong(line) ? `\n\u200F${line}` : whole));

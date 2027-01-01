@@ -58,10 +58,14 @@
     '✕ Close': '✕ סגירה', 'Close': 'סגירה', 'e.g. Data structures · Exercise 3': 'לדוגמה: מבני נתונים · תרגיל 3',
     'Enter a title, due date, and either instructions or an assignment document.': 'הזינו שם, תאריך הגשה והנחיות או קובץ מטלה.',
     'Saving requirements and notifying students…': 'שומרים ומודיעים לסטודנטים…',
+    '✓ Assignment published': '✓ המטלה פורסמה', '✓ Assignment updated': '✓ המטלה עודכנה', '✓ The summary was removed': '✓ הסיכום הוסר',
     '✓ Assignment published. Students notified.': '✓ המטלה פורסמה. הסטודנטים קיבלו התראה.', 'Create assignment': 'יצירת מטלה',
     'Edit assignment': 'עריכת מטלה', 'Edit': 'עריכה', 'Delete': 'מחיקה', 'TITLE': 'שם', 'DUE DATE': 'תאריך הגשה', 'INSTRUCTIONS': 'הנחיות',
     'EVALUATION RUBRIC (OPTIONAL)': 'איך נקבע הציון (לא חובה)', 'ASSIGNMENT FILE': 'קובץ המטלה', 'Remove the current file': 'הסרת הקובץ הנוכחי', 'Save changes': 'שמירת שינויים',
-    'Students are notified about the change. Existing submissions and grades are kept — re-run AI reviews if the requirements changed.': 'הסטודנטים יקבלו התראה. הגשות וציונים קיימים יישמרו.',
+    'Students are notified about the change.': 'הסטודנטים יקבלו התראה.', 'Existing submissions and grades are kept. Re-run AI reviews if the requirements changed.': 'הגשות וציונים קיימים יישמרו. אם הדרישות השתנו, הריצו שוב את משוב ה-AI.',
+    'This assignment was changed in another window. Press Save again to replace that change, or close and open Edit again to see it': 'המטלה השתנתה בחלון אחר. לחצו שוב על שמירה כדי להחליף את השינוי ההוא, או סגרו ופתחו שוב את העריכה כדי לראות אותו',
+    'This page was changed in another window. Copy your text, press Cancel and edit the part again': 'העמוד השתנה בחלון אחר. העתיקו את הטקסט שלכם, לחצו על ביטול וערכו את החלק שוב',
+    'Close without adding? The list that you wrote will be lost.': 'לסגור בלי להוסיף? הרשימה שכתבתם תאבד.',
     'No file attached. You can add one below.': 'אין קובץ מצורף. אפשר להוסיף למטה.', 'The file is larger than 50 MB.': 'הקובץ גדול מ-50MB.',
     '✓ Assignment updated. Students were notified.': '✓ המטלה עודכנה. הסטודנטים קיבלו התראה.',
     'Assignment details are still loading. Try again in a moment.': 'המטלה עדיין נטענת. נסו שוב בעוד רגע.',
@@ -385,10 +389,11 @@
   ];
   const own = (table, key) => table && Object.prototype.hasOwnProperty.call(table, key) ? table[key] : undefined;
   // The attendance and live features keep their strings in i18n-attendance.js and i18n-live.js.
-  function lookup(core) {
+  function lookup(core, symbol = '') {
     const word = own(HE, core) ?? own(window.SC_HE, core);
     if (word !== undefined) return word;
     for (const [re, to] of [...PATTERNS, ...(window.SC_HE_PATTERNS || [])]) {
+      if (symbol && !re.source.includes(symbol)) continue;
       const m = core.match(re);
       if (m) return typeof to === 'function' ? to(...m) : core.replace(re, to);
     }
@@ -399,10 +404,10 @@
     const lead = raw.match(/^\s*/)[0], trail = raw.match(/\s*$/)[0];
     const core = raw.trim();
     if (!core) return raw;
-    const found = lookup(core);
-    if (found !== undefined) return lead + found + trail;
-    // "✓ Something", "✕ Something", "⚠ …": translate after the symbol
+    // "✓ Something", "✕ Something", "⚠ …": translate after the symbol, so it never becomes a part of a name in the sentence
     const sym = core.match(/^((?:[✓✕⚠↓↻＋✧✎●○■▶×]|🔔)\s*)(.+)$/s);
+    const found = lookup(core, sym?.[1].trim());
+    if (found !== undefined) return lead + found + trail;
     const rest = sym && lookup(sym[2]);
     if (rest !== undefined && rest !== null) return lead + sym[1] + rest + trail;
     // composite strings joined with " · "

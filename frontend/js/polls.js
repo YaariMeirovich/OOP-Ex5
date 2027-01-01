@@ -288,7 +288,7 @@ async function voteInSessionPoll(pollId, option) {
     polls.votes.set(pollId, {round, options: my_votes});
     renderPolls(polls.items);  // the new totals arrive with the live state
     if (!SCLive.connected) await loadSessionPolls();
-  } catch (error) { showToast(error.message || 'Could not vote.', true); await loadSessionPolls(); }
+  } catch (error) { await loadSessionPolls(); showToast(error.message || 'Could not vote.', true); }  // in this order: an answer from the server hides "No connection"
   finally { polls.busy = null; }
 }
 

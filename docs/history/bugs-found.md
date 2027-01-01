@@ -1,6 +1,6 @@
 # Bugs we found and fixed
 
-These are the 32 most instructive ones. The others are in the tests. "Simulated class", "Simulated users" and the reviewers are AI agents, not real people ([their review](feature-selection.md#review-by-simulated-users)).
+These are the 36 most instructive ones. The others are in the tests. "Simulated class", "Simulated users" and the reviewers are AI agents, not real people ([their review](feature-selection.md#review-by-simulated-users)).
 
 | Bug | Found in | Test |
 |---|---|---|
@@ -27,6 +27,10 @@ These are the 32 most instructive ones. The others are in the tests. "Simulated 
 | A late upload removed a grade that was already approved and only waited for the due date | Last review (AI agent) | `test_a_late_upload_keeps_the_grade_that_waited` |
 | A new name for the lecture during an upload lost the slides | Last review (AI agent) | `test_a_new_name_during_the_upload_does_not_lose_the_slides` |
 | A server that stopped exactly while a prepared lecture started lost its slides | Last review (AI agent) | `test_a_server_that_stops_while_a_lecture_starts_keeps_the_slides` |
+| With 40 students waiting for a slow AI, nobody could check in, vote or sign in | Second look (AI agents) | `test_a_slow_gemini_never_takes_every_thread` |
+| A mail service that was down for a few minutes used up the sign-in emails of the whole day | Second look (AI agents) | `test_a_mail_service_that_is_down_does_not_use_up_the_day` |
+| A pasted list of 150 students was cut at 125 without a word | Second look (AI agents) | `test_a_long_list_of_students_is_not_cut` |
+| With two windows open, saving one part of the course page replaced another part | Second look (AI agents) | `test_two_windows_never_save_over_another_part_of_the_course_page` |
 | In Firefox a Hebrew sentence that changed during the lecture was drawn backwards | First run in Firefox | `test_the_way_firefox_gets_its_hebrew_translates_the_whole_page_too` checks our side. The drawing itself was checked by eye |
 | In Firefox the hint inside an empty Hebrew text field was invisible | First run in Firefox | By eye |
 | In the engine of Safari the due time 23:59 was shown as 59:23 on a Hebrew page | First run in WebKitGTK | By eye |

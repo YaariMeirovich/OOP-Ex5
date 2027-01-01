@@ -71,9 +71,15 @@ async function openLecture(sessionId) {
   return status;
 }
 
+// When the lecture ends, whoever is writing a question, a reply or a comment stays there.
+function fieldInUse() {
+  const field = document.activeElement;
+  return field?.matches('.session-extras-grid [data-panel] textarea') && field.value.trim() ? field : null;
+}
+
 function openSessionView(sessionId, isActive) {
   const again = currentSessionId === Number(sessionId), ended = again && currentSessionIsActive && !isActive;
-  const question = byId('session-forum-input'), writing = ended && document.activeElement === question && question.value.trim();
+  const field = ended && fieldInUse(), writing = field && field.closest('[data-panel]').dataset.panel;
   hideAllSections();
   rememberLecture(sessionId);
   rememberPage({lecture: Number(sessionId)});
@@ -87,8 +93,7 @@ function openSessionView(sessionId, isActive) {
   withLongWords(byId('session-course-name'));
   const tabs = SESSION_TABS[currentUser.role][isActive ? 'live' : 'after'];
   showSessionTabs(tabs);
-  // When the lecture ends, whoever is writing a question stays there.
-  setSessionTab(writing ? 'forum' : tabs[0]);
+  setSessionTab(tabs.includes(writing) ? writing : tabs[0]);
   byId('session-view-section').dataset.role = currentUser.role;
   byId('session-view-section').classList.toggle('after-class', currentUser.role === 'lecturer' && !isActive);
   letIn(!isActive || currentUser.role !== 'student');  // a student waits for the status, see scanner.js
@@ -97,7 +102,7 @@ function openSessionView(sessionId, isActive) {
   const composer = document.querySelector('.forum-composer'), staff = currentUser.role === 'lecturer';
   // A student comes here to ask, a lecturer to answer.
   if (staff) byId('session-forum-posts').after(composer, byId('forum-name-note')); else byId('forum-filters').before(composer, byId('forum-name-note'));
-  if (writing) question.focus({preventScroll: true});  // hiding and moving it took the keyboard away
+  if (writing) field.focus({preventScroll: true});  // hiding and moving it took the keyboard away
   byId('student-active-tools').classList.toggle('hidden', !isActive || currentUser.role !== 'student');
   byId('lecturer-active-tools').classList.toggle('hidden', !isActive || currentUser.role !== 'lecturer');
   byId('session-attendance-summary').classList.toggle('hidden', currentUser.role !== 'lecturer' || Boolean(isActive));  // during a live lecture the steps show these numbers
@@ -167,7 +172,7 @@ const lectureNumber = id => lectureNumbers.get(id) || '';
 function setLectureTitle(title) {
   currentLectureTitle = title || null;
   byId('view-session-id').textContent = lectureNumber(currentSessionId);
-  byId('lecture-title-custom').textContent = title || '';
+  byId('lecture-title-custom').textContent = readingOrder(title) || '';
   withLongWords(byId('lecture-title-custom'));
   byId('lecture-title-custom').classList.toggle('hidden', !title);
   byId('lecture-title-default').classList.toggle('hidden', Boolean(title));
@@ -206,12 +211,12 @@ async function refreshSessionStatus() {
     const status = await api(`/api/sessions/${id}/status`);
     if (id !== currentSessionId) return;
     if (status.is_active !== currentSessionIsActive) {
-      const writing = document.activeElement === byId('session-forum-input') && byId('session-forum-input').value.trim();
+      const writing = fieldInUse();
       const hadSlides = SCLive.view().slideCount > 0;
       const turn = turns;
       openSessionView(id, status.is_active);
       turns = turn;  // the same page is drawn again. A page that was asked for and is still loading opens as usual
-      if (writing && !status.is_active) return showToast('The lecture has ended. You can still send your question.');
+      if (writing && !status.is_active) return showToast('The lecture has ended. You can still send what you are writing.');
       if (!status.is_active) showToast(currentUser.role === 'lecturer' ? 'The lecture has ended.'
         : hadSlides ? 'The lecture has ended. The slides stay here.' : 'The lecture has ended.');
       return;

@@ -187,6 +187,9 @@ function createForumEntry(post) {
   input.setAttribute('aria-label', 'Your reply');
   input.maxLength = 3000;
   input.dir = 'auto';
+  const key = `${currentUser.email}:${post.id}`, kept = keptWords(WORK_DRAFTS[4])[key];  // it also outlives a reload
+  if (kept) { input.value = kept; composer.classList.remove('hidden'); }
+  input.addEventListener('input', () => keepWords(WORK_DRAFTS[4], key, input.value));
   const send = makeNode('button', 'secondary-btn', 'Send reply');
   send.type = 'submit';
   composer.append(input, send);
@@ -200,7 +203,7 @@ function createForumEntry(post) {
     if (!text) { input.focus(); return; }
     send.disabled = true;
     if (await replyToSessionForum(post.id, text)) {
-      if (input.value.trim() === text) { input.value = ''; composer.classList.add('hidden'); toggle.focus(); }  // else more was written meanwhile
+      if (input.value.trim() === text) { input.value = ''; keepWords(WORK_DRAFTS[4], key, null); composer.classList.add('hidden'); toggle.focus(); }  // else more was written meanwhile
       await loadSessionForum();
     }
     send.disabled = false;

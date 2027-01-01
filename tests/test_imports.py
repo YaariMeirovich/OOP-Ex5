@@ -10,8 +10,9 @@ import openpyxl
 import pytest
 
 from backend.core import models
-from backend.homework import imports, review, same_work, views
-from backend.services import ai, uploads
+from backend.homework import import_table, imports, review, same_work, views
+from backend.services import ai, github as github_service, uploads
+from backend.services.github import Repository
 from conftest import COURSE, STUDENT, STUDENT2
 from test_assignments import create, gemini  # noqa: F401  (gemini is a fixture)
 
@@ -44,9 +45,9 @@ def github(monkeypatch):
             return httpx.Response(found)
         return httpx.Response(200, content=found) if found else httpx.Response(404)
     monkeypatch.setattr(httpx.HTTPTransport, "handle_request", handle)
-    imports.JOBS.clear()
+    imports.ImportJob.newest.clear()
     yield GitHub
-    imports.JOBS.clear()
+    imports.ImportJob.newest.clear()
 
 
 @pytest.fixture
@@ -77,6 +78,11 @@ def send(client, homework, content, name="class.xlsx"):
 
 def rows(client, homework):
     return client.get(f"/api/assignments/{homework}/import").json()["rows"]
+
+
+def is_import(job):
+    """A job of the background: a bound method of ImportJob, or a function of something else."""
+    return getattr(job, "__func__", None) is imports.ImportJob.run
 
 
 def submissions(client, homework):
@@ -158,8 +164,8 @@ def test_a_name_of_two_students_finds_nobody(lecturer, homework, github, now, db
 def test_an_empty_cell_is_not_a_student_without_a_name():
     """One student of the course had no name yet, and got the work of everybody whose line had an empty cell."""
     people = {NOA: "Noa Cohen", OMER: ""}
-    assert imports.students_in(["Noa Cohen", "", "https://github.com/noa/stack"], people) == [NOA]
-    assert imports.students_in(["Somebody else", "", "https://github.com/x/stack"], people) == []
+    assert import_table.students_in(["Noa Cohen", "", "https://github.com/noa/stack"], people) == [NOA]
+    assert import_table.students_in(["Somebody else", "", "https://github.com/x/stack"], people) == []
 
 
 def test_the_branch_of_the_link(lecturer, homework, github, now, db):
@@ -178,7 +184,7 @@ def test_only_github_is_asked(lecturer, homework, github, now):
 
 
 def test_a_repository_that_is_too_large(lecturer, homework, github, now, monkeypatch):
-    monkeypatch.setattr(imports, "MAX_REPOSITORY", 50)
+    monkeypatch.setattr(github_service, "MAX_REPOSITORY", 50)
     send(lecturer, homework, excel([[NOA, "https://github.com/noa/stack"]]))
     assert rows(lecturer, homework)[0]["message"] == "The repository is larger than 50 MB"
 
@@ -298,10 +304,10 @@ def test_only_the_newest_work_is_kept_aside_and_it_goes_with_the_assignment(lect
 def test_the_ai_reads_only_the_work_that_counts(lecturer, student, homework, github, gemini):  # noqa: F811
     hand_in(student, homework, OTHER[0])  # its review waits, and by the time it runs another work counts
     send(lecturer, homework, excel(LINE))
-    function, args = next(job for job in gemini.jobs if job[0] is imports.run_import)
+    function, args = next(job for job in gemini.jobs if is_import(job[0]))
     function(*args)
     hand_in(student, homework, OTHER[0])
-    gemini.jobs = [job for job in gemini.jobs if job[0] is not imports.run_import]
+    gemini.jobs = [job for job in gemini.jobs if not is_import(job[0])]
     gemini.run()
     assert len(gemini.prompts) == 2 and all("class Stack" in prompt[0]["text"] for prompt in gemini.prompts)  # two reviews of one work
 
@@ -365,7 +371,7 @@ def test_a_file_that_cannot_be_used(lecturer, homework, github, now, name, conte
 
 
 def test_a_table_that_unpacks_to_a_huge_one(lecturer, homework, github, now, monkeypatch):
-    monkeypatch.setattr(imports, "MAX_UNPACKED", 1000)
+    monkeypatch.setattr(import_table, "MAX_UNPACKED", 1000)
     assert send(lecturer, homework, excel([[NOA, "https://github.com/noa/stack"]])).status_code == 422
 
 
@@ -386,6 +392,22 @@ def test_one_file_at_a_time(lecturer, homework, github, monkeypatch):
     function(*args)
     assert lecturer.get(f"/api/assignments/{homework}/import").json()["state"] == "done"
     assert send(lecturer, homework, table).status_code == 200
+
+
+def test_two_files_that_arrive_together(lecturer, homework, github, monkeypatch):
+    """Only one of them starts. The reading of both ends at the same moment."""
+    started, together, plan = [], threading.Barrier(2, timeout=20), imports.ImportJob.plan
+    monkeypatch.setattr(ai, "background", lambda function, *args: started.append(function))
+
+    def planned(*args):
+        job = plan(*args)
+        together.wait()
+        return job
+    monkeypatch.setattr(imports.ImportJob, "plan", planned)
+    table = excel([[NOA, "https://github.com/noa/stack"]])
+    with ThreadPoolExecutor(2) as pool:
+        answers = list(pool.map(lambda _: send(lecturer, homework, table).status_code, range(2)))
+    assert sorted(answers) == [200, 409] and len(started) == 1
 
 
 def test_a_student_who_left_meanwhile(lecturer, homework, github, monkeypatch, db):
@@ -463,7 +485,7 @@ def test_the_links_may_be_on_another_sheet():
         book.create_sheet(title).append(row)
     output = io.BytesIO()
     book.save(output)
-    [(number, cells)] = imports.read_table("class.xlsx", output.getvalue())
+    [(number, cells)] = import_table.read_table("class.xlsx", output.getvalue())
     assert cells[:2] == [NOA, "https://github.com/noa/stack"] and not any(cells[2:])
 
 
@@ -476,8 +498,8 @@ def test_a_cell_that_excel_calculated():
             for result in ("Noa Student", "My work"):
                 content = content.replace("<v></v>", f"<v>{result}</v>", 1).replace("<v />", f"<v>{result}</v>", 1).replace("<v/>", f"<v>{result}</v>", 1)
             after.writestr(entry, content.replace("<c r=", '<c t="str" r='))
-    [(number, cells)] = imports.read_table("class.xlsx", changed.getvalue())
-    assert cells[0] == "Noa Student" and imports.repository_in(cells) == ("noa", "stack", "")
+    [(number, cells)] = import_table.read_table("class.xlsx", changed.getvalue())
+    assert cells[0] == "Noa Student" and Repository.in_cells(cells) == ("noa", "stack", "")
 
 
 def test_the_doubts_about_a_criterion_do_not_reach_the_student():

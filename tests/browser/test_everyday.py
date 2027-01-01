@@ -431,3 +431,21 @@ def test_an_approved_lecture_does_not_ask_for_a_phone_link(classroom, api):
     page.wait_for_function("() => lastAttendanceState?.attendance_approved")
     page.wait_for_timeout(300)
     assert len(asked) == 1
+
+
+def test_the_top_bar_stays_in_reach_while_a_lecture_scrolls_on_a_phone(people, classroom):
+    """The name of the lecture used to slide over the bar and take the presses on its buttons."""
+    classroom.slides()
+    page = people("student@example.com", phone=True)
+    open_lecture(page, classroom.id)
+    page.wait_for_selector("#live-stage img")
+    bar = """() => {
+        const buttons = [...document.querySelectorAll('.topbar button')].filter(button => button.checkVisibility());
+        return buttons.length > 2 && buttons.every(button => {
+            const r = button.getBoundingClientRect(), top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+            return button.contains(top);
+        });
+    }"""
+    for place in (0, 20, 38, 60, 90):
+        page.evaluate("place => window.scrollTo({top: place, behavior: 'instant'})", place)
+        page.wait_for_function(bar)

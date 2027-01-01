@@ -490,7 +490,8 @@ def test_scanner_in_the_page_reads_the_board(people, api, classroom):
         const film = document.createElement('canvas'); film.width = film.height = 640;
         const picture = window.board = new Image(); picture.src = qrImageUrl(link);
         setInterval(() => { const c = film.getContext('2d'); c.fillStyle = '#fff'; c.fillRect(0, 0, 640, 640);
-                            if (picture.complete) c.drawImage(picture, 120, 120, 400, 400); }, 50);
+                            const side = 400 + 30 * Math.sin(Date.now() / 700);  // a hand moves: about one sharp code in 40 is not read at one fixed size
+                            if (picture.complete) c.drawImage(picture, 320 - side / 2, 320 - side / 2, side, side); }, 50);
         navigator.mediaDevices.getUserMedia = async () => film.captureStream(20);
     }""", on_the_board())
     student.click("button[data-click=startCameraScanner]")

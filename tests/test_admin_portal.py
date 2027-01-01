@@ -118,6 +118,26 @@ def test_a_wrong_person_is_refused(admin, db, change, status):
     assert db.query(models.User).count() == count and log(admin) == ["user_added", "institution_added"]
 
 
+def test_only_the_people_of_a_disabled_institution_are_signed_out(app, admin):
+    closed, other = institution(admin), institution(admin, "Haifa")
+    person(admin, closed)
+    person(admin, other, "stays@uni.example.org")
+    (_, goes), (_, stays) = enter(app, LEARNER), enter(app, "stays@uni.example.org")
+    assert goes.get("/api/auth/me").status_code == stays.get("/api/auth/me").status_code == 200
+    admin.post(f"/api/admin/institutions/{closed}/deactivate")
+    assert (goes.get("/api/auth/me").status_code, stays.get("/api/auth/me").status_code) == (401, 200)
+    for status, names in (("active", ["Haifa"]), ("inactive", ["Ariel University"])):
+        assert [row["name"] for row in admin.get("/api/admin/institutions", params={"status": status}).json()["items"]] == names
+
+
+def test_the_log_says_what_was_changed_in_a_person(admin):
+    who = person(admin, institution(admin))
+    for change, detail in (({"role": "lecturer"}, "role"), ({"email": "new@uni.example.org"}, "email"),
+                           ({"email": "two@uni.example.org", "role": "student"}, "email, role"), ({"name": "Dana"}, "name")):
+        assert admin.patch(f"/api/admin/users/{who}", json=change).status_code == 200
+        assert admin.get("/api/admin/activity").json()["items"][0]["detail"] == detail
+
+
 def test_edit_a_person(app, admin, db):
     ariel, haifa = institution(admin), institution(admin, "Haifa")
     who = person(admin, ariel)

@@ -163,3 +163,19 @@ def test_kick_and_empty_rooms():
             hub.leave(1, item)
         assert not hub._rooms
     play(scenario)
+
+
+def test_what_one_person_did_reaches_only_the_screens_of_that_person():
+    phones = {name: Phone() for name in ("phone", "laptop", "somebody", "next-lecture")}
+
+    async def scenario():
+        for name, phone in phones.items():
+            hub.join(2 if name == "next-lecture" else 1, client(phone, "b@example.com" if name == "somebody" else "a@example.com"))
+        await asyncio.sleep(0.05)  # everybody got the first state
+        for phone in phones.values():
+            phone.received.clear()
+        hub.tell(1, "a@example.com", {"lost": True})
+        await asyncio.sleep(0.05)
+        assert {name: phone.received for name, phone in phones.items()} == {
+            "phone": [{"lost": True}], "laptop": [{"lost": True}], "somebody": [], "next-lecture": []}
+    play(scenario)

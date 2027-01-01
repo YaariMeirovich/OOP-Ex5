@@ -141,6 +141,7 @@ The repository runs from its `Dockerfile`. In the settings of the service:
 - The server copies the database once a day to the folder `backups` inside its data folder, and keeps the last 7 copies. The demo is not copied.
 - To go back to a copy: stop the server, delete `smartclass.db-wal` and `smartclass.db-shm`, put the copy in place of `smartclass.db`, and start it.
 - The copies are on the same disk, without the uploaded files. Against the loss of the whole disk only a backup of the volume helps.
+- When the volume is full, people can still read, and everything they try to save answers that the server has no space (`NO_SPACE`). Make the volume larger.
 
 **Test accounts**
 - All visitors share them, so use only invented information.

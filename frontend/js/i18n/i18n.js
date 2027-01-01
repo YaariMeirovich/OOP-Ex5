@@ -17,6 +17,7 @@
     'Requesting your verification code…': 'שולחים את קוד האימות…', 'Please enter your institutional email.': 'נא להזין מייל מוסדי.',
     'Code expired. Request a fresh code.': 'פג תוקף הקוד. בקשו קוד חדש.',
     'Verification code expired. Request a new one.': 'פג תוקף קוד האימות. בקשו קוד חדש.',
+    'The server has no space left, so this was not saved. Tell whoever runs the site.': 'נגמר המקום בשרת, ולכן זה לא נשמר. פנו למי שמפעיל את האתר.',
     'Unable to sign in right now. Please try again.': 'אי אפשר להיכנס כרגע. נסו שוב.', 'No connection to SmartClass. Trying again…': 'אין חיבור ל-SmartClass. מנסים שוב…', 'Unable to reach SmartClass. Please try again.': 'אין חיבור ל-SmartClass. נסו שוב.',
     // ---- navigation / header
     'Learning workspace': 'אזור הלמידה', 'Navigate': 'ניווט', 'My courses': 'הקורסים שלי', 'Notifications': 'התראות', 'Refresh': 'רענון', '↻ Refresh': '↻ רענון',

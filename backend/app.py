@@ -1,5 +1,6 @@
 """SmartClass Live: application setup. Each feature lives in its own module."""
 import asyncio
+import errno
 import logging
 import re
 from contextlib import asynccontextmanager
@@ -8,6 +9,7 @@ from urllib.parse import urlsplit
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
+from sqlalchemy.exc import OperationalError
 
 from backend.accounts import auth, sync
 from backend.admin import institutions, portal, transfer, users
@@ -64,6 +66,17 @@ def invalid(_request, error):
 @app.exception_handler(OverflowError)
 def too_big(_request, _error):
     return JSONResponse({"detail": "The number is too large"}, 422)
+
+
+@app.exception_handler(OSError)
+@app.exception_handler(OperationalError)
+def no_space(_request, error):
+    """Trying again does not help on a full disk, so the answer and the log say what happened."""
+    if getattr(error, "errno", None) != errno.ENOSPC and "disk is full" not in str(getattr(error, "orig", "")):
+        raise error
+    logging.getLogger("smartclass").error("The disk is full: nothing can be saved until there is space on the volume")
+    return JSONResponse({"detail": {"code": "NO_SPACE", "message":
+                         "The server has no space left, so this was not saved. Tell whoever runs the site."}}, 507)
 
 
 def allowed_origin(origin: str, host: str | None) -> bool:

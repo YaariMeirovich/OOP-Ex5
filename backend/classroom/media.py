@@ -1,4 +1,5 @@
 """Slide decks (PDF/PPTX to private images) and the optional Zoom meeting and transcript."""
+import errno
 import hmac
 import json
 import logging
@@ -186,6 +187,8 @@ def save_deck(session_id: int, filename: str, data: bytes) -> int:
             (images / "slides.json").write_text(json.dumps(texts), encoding="utf-8")
             (images / "titles.json").write_text(json.dumps(titles), encoding="utf-8")
         except (pdf.PdfiumError, OSError, ValueError, zipfile.BadZipFile, subprocess.SubprocessError) as error:
+            if getattr(error, "errno", None) == errno.ENOSPC:
+                raise  # the deck is fine, and app.py says that there is no space
             log.warning("Deck rejected: %s", type(error).__name__)
             raise HTTPException(422, "Cannot read this deck. Try an unlocked PDF.") from error
         remove(session_id)

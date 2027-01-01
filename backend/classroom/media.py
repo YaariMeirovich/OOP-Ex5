@@ -71,7 +71,9 @@ def key_sentences(text: str, count=3, limit=350) -> str:
 
 def letter_size(page_text, box) -> float:
     """The size of the font at this box. The height of a box says less: it depends on the letters in it."""
-    at = pdf.raw.FPDFText_GetCharIndexAtPos(page_text, (box[0] + box[2]) / 2, (box[1] + box[3]) / 2, box[2] - box[0], box[3] - box[1])
+    at = pdf.raw.FPDFText_GetCharIndexAtPos(
+        page_text, (box[0] + box[2]) / 2, (box[1] + box[3]) / 2, box[2] - box[0], box[3] - box[1]
+    )
     matrix = pdf.raw.FS_MATRIX()
     if at < 0 or not pdf.raw.FPDFText_GetMatrix(page_text, at, matrix):
         return 0
@@ -90,7 +92,8 @@ def title_line(boxes: list[tuple], start: tuple) -> tuple:
 
 
 def slide_title(page_text) -> str:
-    """The biggest line on the slide, because many decks start with a small running header. A long title goes on in the next line."""
+    """The biggest line on the slide, because many decks start with a small running header. A long title goes on in the next
+    line."""
     boxes = [page_text.get_rect(number) for number in range(min(page_text.count_rects(), 400))]
     if not boxes:
         return ""
@@ -114,8 +117,9 @@ def slide_title(page_text) -> str:
 
 
 def in_reading_order(data: bytes, texts: list[str], titles: list[str]):
-    """Hebrew slides once more, with the brackets, the numbers and the code in their places: "מחסנית (Stack)" came as ")Stack( מחסנית".
-    Changes the two lists. A title stays as it is when no line of the slide has the same letters."""
+    """Hebrew slides once more, with the brackets, the numbers and the code in their places: "מחסנית (Stack)" came as ")Stack(
+    מחסנית". Changes the two lists. A title stays as it is when no line of the slide has the same letters."""
+
     def letters(text):
         return sorted(re.findall(r"\w", text))
     numbers = [number for number, text in enumerate(texts) if HEBREW.search(text)]

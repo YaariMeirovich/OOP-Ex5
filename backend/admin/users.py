@@ -91,11 +91,19 @@ def list_users(admin: Admin, db: auth.Db, filters: Annotated[Filters, Depends()]
     by_role = dict(everybody.with_entities(models.User.role, func.count()).group_by(models.User.role))
     found = filters.apply(accounts.people(db))
     total, page = found.count(), max(1, min(page, 1_000_000))
-    return {"total": total, "page": page, "size": PAGE,
-            "items": [view(row) for row in rows(found).offset((page - 1) * PAGE).limit(PAGE)],
-            "counts": {"all": sum(by_role.values()), "student": by_role.get("student", 0), "lecturer": by_role.get("lecturer", 0),
-                       "disabled": everybody.filter(accounts.switched_off()).count(),
-                       **({} if filters.institution is not None else {"unassigned": everybody.filter(accounts.no_place()).count()})}}
+    return {
+        "total": total,
+        "page": page,
+        "size": PAGE,
+        "items": [view(row) for row in rows(found).offset((page - 1) * PAGE).limit(PAGE)],
+        "counts": {
+            "all": sum(by_role.values()),
+            "student": by_role.get("student", 0),
+            "lecturer": by_role.get("lecturer", 0),
+            "disabled": everybody.filter(accounts.switched_off()).count(),
+            **({} if filters.institution is not None else {"unassigned": everybody.filter(accounts.no_place()).count()}),
+        },
+    }
 
 
 # ---- Rules for one account ----

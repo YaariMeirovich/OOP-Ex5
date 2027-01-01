@@ -13,8 +13,12 @@ def add(session_factory, course_id: str, students: list[str], words=EN):
     now = models.utcnow()
     first, better, linked = words.homework_files
     with session_factory.begin() as db:
-        homework = models.Assignment(course_id=course_id, title=words.homework_title, due_date=str((now - timedelta(days=1)).date()),
-                                     description=words.homework_text)
+        homework = models.Assignment(
+            course_id=course_id,
+            title=words.homework_title,
+            due_date=str((now - timedelta(days=1)).date()),
+            description=words.homework_text,
+        )
         db.add(homework)
         db.flush()
         corrected, approved, _waiting = (

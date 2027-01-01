@@ -74,6 +74,23 @@ def assignment_fields(form) -> dict:
             "rubric": uploads.form_text(form, "rubric", 5000, "The rubric")}
 
 
+def require_later_revisions(assignment: models.Assignment):
+    """A grade that waits for the due date brings a request for a revision with it, so the revision is due later."""
+    for submission in assignment.submissions:
+        asked = submission.held and submission.revision and submission.revision["due_date"]
+        require(not asked or due_utc(asked) > due_utc(assignment.due_date), 400,
+                "A revision that waits with a grade is due before this date. Change its date first")
+
+
+def tell_course(db: Session, assignment: models.Assignment, created: bool):
+    kind, title, message = ("new_assignment", "New assignment published", assignment.title) if created else (
+        # The server does not know the reader's time zone: the browser turns this moment into a local hour.
+        "assignment_updated", "Assignment updated", f"{assignment.title} · due {assignment.due_date}")
+    notify(db, course_members(db, assignment.course_id), assignment.course_id, kind, title, message, "assignment", assignment.id)
+    if created:
+        email_updates.announce(db, assignment, due_utc(assignment.due_date))
+
+
 def save_assignment(form, db: Session, user: models.User, course_id: str | None = None,
                     assignment_id: int | None = None) -> dict:
     """Create (course_id) or edit (assignment_id). Existing submissions and grades are kept on edit."""
@@ -94,24 +111,12 @@ def save_assignment(form, db: Session, user: models.User, course_id: str | None 
         for name, value in fields.items():
             setattr(assignment, name, value)
         if new or drop_file:
-            old_path = assignment.reference_path
-            (assignment.reference_path, assignment.reference_name, assignment.reference_text,
-             assignment.reference_note) = new or (None, None, "", None)
+            old_path = assignment.put_file(new)
         require(assignment.description or assignment.reference_text, 400,
                 "Provide readable assignment instructions or enter them as text")
-        for submission in assignment.submissions:
-            asked = submission.held and submission.revision and submission.revision["due_date"]
-            require(not asked or due_utc(asked) > due_utc(assignment.due_date), 400,
-                    "A revision that waits with a grade is due before this date. Change its date first")
+        require_later_revisions(assignment)
         db.flush()
-        notify(db, course_members(db, assignment.course_id), assignment.course_id,
-               "new_assignment" if created else "assignment_updated",
-               "New assignment published" if created else "Assignment updated",
-               # The server does not know the reader's time zone: the browser turns this moment into a local hour.
-               assignment.title if created else f"{assignment.title} · due {assignment.due_date}",
-               "assignment", assignment.id)
-        if created:
-            email_updates.announce(db, assignment, due_utc(assignment.due_date))
+        tell_course(db, assignment, created)
         publish_grades(db, assignment)  # the lecturer may have moved the due date to a moment that has passed
         answer = {"message": "Assignment published" if created else "Assignment updated",
                   "assignment_id": assignment.id, "reference_name": assignment.reference_name,
@@ -273,15 +278,23 @@ def save_submission(form, db: Session, assignment_id: int, user: models.User) ->
             db.add(submission)
         if submission.lecturer_decides:  # the other direction of the same rule is in imports.py
             counts = False
-            old_path = stored if same_work.same(submission.stored_path, stored) else submission.set_aside(name, stored, models.utcnow())
+            old_path = (
+                stored if same_work.same(submission.stored_path, stored) else submission.set_aside(name, stored, models.utcnow())
+            )
         else:
             old_path = submission.put_version(name, stored, text, note, revision_answer(form, asked))
             submission.ai_status, submission.ai_error = review.first_status(submission)
         db.flush()
         if first:
             tell_when_everyone_submitted(db, assignment)
-        answer = {"message": "Submission uploaded and saved", "submission_id": submission.id,
-                  **{key: student_view(submission)[key] for key in ("ai_status", "ai_error", "final_grade_approved", "lecturer_was_first")}}
+        answer = {
+            "message": "Submission uploaded and saved",
+            "submission_id": submission.id,
+            **{
+                key: student_view(submission)[key]
+                for key in ("ai_status", "ai_error", "final_grade_approved", "lecturer_was_first")
+            },
+        }
         db.commit()
     except BaseException:
         db.rollback()

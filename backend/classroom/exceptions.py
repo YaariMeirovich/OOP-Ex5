@@ -11,8 +11,8 @@ from pydantic import BaseModel, Field
 
 from backend.accounts import auth, limits
 from backend.core import hub, models
-from backend.core.common import (course_members, course_people, iso, lecture_for_lecturer, lecture_for_member, lecture_title, notify, refuse, require,
-                                 require_student, write_lock)
+from backend.core.common import (course_members, course_people, iso, lecture_for_lecturer, lecture_for_member,
+                                 lecture_title, notify, refuse, require, require_student, write_lock)
 
 router = APIRouter(tags=["attendance exceptions"])
 TRIES, TRIES_SECONDS = 5, 600
@@ -98,13 +98,17 @@ def missed(db, lectures, email: str) -> set[int]:
     ids = [lecture.id for lecture in ended]
     record, row = models.AttendanceRecord, models.AttendanceException
     came = {n for n, in db.query(record.session_id).filter(record.student_email == email, record.session_id.in_(ids))}
-    came |= {n for n, in db.query(row.session_id).filter(row.student_email == email, row.status != "declined", row.session_id.in_(ids))}
+    came |= {
+        n
+        for (n,) in db.query(row.session_id).filter(row.student_email == email, row.status != "declined", row.session_id.in_(ids))
+    }
     return {lecture.id for lecture in ended
             if lecture.id not in came and lecture.class_list and email in dict(lecture.class_list.people)}
 
 
 def lecturer_view(lecture, people: dict[str, str], came: dict) -> dict:
-    """people = the students of the lecture and whoever joined the course later, came = the time of every check-in. Who is in neither can be added."""
+    """people = the students of the lecture and whoever joined the course later, came = the time of every check-in. Who is in
+    neither can be added."""
     rows = sorted(lecture.exceptions, key=lambda row: row.id)
     known = set(came) | {row.student_email for row in rows if row.status != "declined"}
     return {"call_number": call_number(lecture) if lecture.is_active else None,
@@ -189,9 +193,16 @@ def decide(session_id: int, body: Decision, user: auth.CurrentUser, db: auth.Db)
                 db.query(models.AttendanceRecord.student_email).filter_by(session_id=session_id))).all()
         for row in rows:
             row.status, row.decided_at = wanted, models.utcnow()
-        notify(db, {row.student_email for row in rows} & set(course_members(db, lecture.course_id)), lecture.course_id, "attendance",
-               "Attendance from home accepted" if body.accept else "Attendance from home not accepted",
-               lecture_title(lecture), "session", session_id)
+        notify(
+            db,
+            {row.student_email for row in rows} & set(course_members(db, lecture.course_id)),
+            lecture.course_id,
+            "attendance",
+            "Attendance from home accepted" if body.accept else "Attendance from home not accepted",
+            lecture_title(lecture),
+            "session",
+            session_id,
+        )
         result = {"changed": len(rows)}
     hub.publish(session_id)
     return result

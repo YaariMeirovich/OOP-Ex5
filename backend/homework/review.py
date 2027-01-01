@@ -152,8 +152,16 @@ class Review:
     def _tell_lecturer(db: Session, submission: models.Submission):
         assignment = submission.assignment
         name = names_by_email(db, [submission]).get(submission.student_email, submission.student_email)
-        notify(db, [find_course(db, assignment.course_id).lecturer_email], assignment.course_id, "review_ready", "AI review ready",
-               f"The AI review of {name} for {assignment.title} is ready", "assignment", assignment.id)
+        notify(
+            db,
+            [find_course(db, assignment.course_id).lecturer_email],
+            assignment.course_id,
+            "review_ready",
+            "AI review ready",
+            f"The AI review of {name} for {assignment.title} is ready",
+            "assignment",
+            assignment.id,
+        )
 
     def give_up(self):
         """A mistake of ours stopped the review. Without this the page would say "pending" until the server starts again."""

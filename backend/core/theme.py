@@ -34,7 +34,9 @@ def stylesheet():
     headers = {"Cache-Control": "no-cache"}
     if (name := current()) == "classic":
         return Response("/* classic look: nothing to add */\n", media_type="text/css", headers=headers)
-    return Response(assets.versioned((FOLDER / f"{name}.css").read_text(encoding="utf-8")), media_type="text/css", headers=headers)
+    return Response(
+        assets.versioned((FOLDER / f"{name}.css").read_text(encoding="utf-8")), media_type="text/css", headers=headers
+    )
 
 
 if __name__ == "__main__":

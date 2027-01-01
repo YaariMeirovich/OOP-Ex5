@@ -83,7 +83,13 @@ def due_now(update: models.EmailUpdate, submission: models.Submission | None) ->
         kind = "revision" if asked else "grade"
         return ((asked or {}).get("due_date") or "") if submission and submission.published and update.kind == kind else None
     due = (asked or {}).get("due_date") if submission else update.assignment.due_date
-    if not due or update.kind == "new_assignment" and submission or update.kind in ("due_soon", "revision_soon") and due != update.about:
+    if (
+        not due
+        or update.kind == "new_assignment"
+        and submission
+        or update.kind in ("due_soon", "revision_soon")
+        and due != update.about
+    ):
         return None
     return due if due_utc(due) > models.utcnow() else None
 
@@ -99,7 +105,10 @@ def still_true(db: Session, update: models.EmailUpdate) -> str | None:
 def lines_of(kind: str, title: str, course: str, due: str) -> tuple[str, list[str], str]:
     """The subject, the Hebrew lines and the English line."""
     subject, hebrew, english = (words.format(title=f'"{title}"') for words in WORDS[kind])
-    first, second = [f"בקורס {course} {hebrew}" if kind == "new_assignment" else f"{hebrew} הקורס: {course}."], f"{english} Course: {course}."
+    first, second = (
+        [f"בקורס {course} {hebrew}" if kind == "new_assignment" else f"{hebrew} הקורס: {course}."],
+        f"{english} Course: {course}.",
+    )
     if due:
         local = due_utc(due).replace(tzinfo=timezone.utc).astimezone(ISRAEL)
         day, hour = f"{local.day}.{local.month}.{local.year}", f"{local:%H:%M}"
@@ -121,9 +130,11 @@ def write(update: models.EmailUpdate, due: str) -> tuple[str, str, str]:
     _, first, second = lines_of(update.kind, *(f"<bdi>{html.escape(name)}</bdi>" for name in names), due)
     link = f'<p><a href="{html.escape(address)}">כניסה ל-SmartClass</a></p>' if address else ""
     lines = "".join(f"<p>{line}</p>" for line in first)
-    page = (f'<div dir="rtl" lang="he" style="font-family:Arial,sans-serif;font-size:16px;line-height:1.5"><p>שלום,</p>{lines}{link}'
-            f'<p dir="ltr" lang="en" style="color:#555">{second}</p><p style="color:#555;font-size:13px">{OFF[0]}</p>'
-            f'<p dir="ltr" lang="en" style="color:#555;font-size:13px">{OFF[1]}</p></div>')
+    page = (
+        f'<div dir="rtl" lang="he" style="font-family:Arial,sans-serif;font-size:16px;line-height:1.5"><p>שלום,</p>{lines}{link}'
+        f'<p dir="ltr" lang="en" style="color:#555">{second}</p><p style="color:#555;font-size:13px">{OFF[0]}</p>'
+        f'<p dir="ltr" lang="en" style="color:#555;font-size:13px">{OFF[1]}</p></div>'
+    )
     return subject, text, page
 
 

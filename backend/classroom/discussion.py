@@ -9,8 +9,8 @@ from sqlalchemy.orm import Session, selectinload
 
 from backend.accounts import auth, sandbox
 from backend.core import hub, models
-from backend.core.common import (course_members, is_lecturer, iso, lecture_for_member, limited_text, notify, require, require_student,
-                                 shorten, write_lock)
+from backend.core.common import (course_members, is_lecturer, iso, lecture_for_member, limited_text, notify,
+                                 require, require_student, shorten, write_lock)
 
 router = APIRouter(prefix="/api", tags=["discussion"])
 
@@ -61,8 +61,13 @@ def question_status(post: models.ForumPost) -> str:
 
 
 def forum_posts(db: Session, session_id: int) -> list[models.ForumPost]:
-    return db.query(models.ForumPost).options(selectinload(models.ForumPost.replies), selectinload(models.ForumPost.supports)).filter_by(
-        session_id=session_id).order_by(models.ForumPost.id.desc()).all()
+    return (
+        db.query(models.ForumPost)
+        .options(selectinload(models.ForumPost.replies), selectinload(models.ForumPost.supports))
+        .filter_by(session_id=session_id)
+        .order_by(models.ForumPost.id.desc())
+        .all()
+    )
 
 
 def forum_revision(db: Session, session_id: int) -> str:

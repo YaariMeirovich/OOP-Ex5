@@ -19,5 +19,7 @@ def redact(text: str, names) -> str:
     for name in names:
         words = (name or "").split()
         if words and all(word.lower() in small for word in words):  # a whole course of names, and only a few are in one work
-            text = re.sub(name_pattern(name), lambda found: (found[1] if found.re.groups else "") + "[student]", text, flags=re.IGNORECASE)
+            text = re.sub(
+                name_pattern(name), lambda found: (found[1] if found.re.groups else "") + "[student]", text, flags=re.IGNORECASE
+            )
     return text

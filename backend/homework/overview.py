@@ -1,4 +1,6 @@
-"""Where the homework stands: the lists of assignments, and for the lecturer who submitted, who did not, and what waits for a grade."""
+"""Where the homework stands: the lists of assignments, and for the lecturer who submitted, who did not, and what waits for a
+grade."""
+
 from datetime import datetime
 
 from fastapi import APIRouter, Response
@@ -38,12 +40,15 @@ def my_submission_view(submission: models.Submission | None) -> dict | None:
 
 
 def list_for(db: Session, user: models.User, courses: list[models.Course]) -> list[dict]:
-    """The assignments of these courses, the newest first. A student gets their own state, and only the lecturer gets the numbers."""
+    """The assignments of these courses, the newest first. A student gets their own state, and only the lecturer gets the
+    numbers."""
     ids = [course.course_id for course in courses]
     rows = db.query(models.Assignment).filter(models.Assignment.course_id.in_(ids)).order_by(models.Assignment.id.desc()).all()
     mine = {row.assignment_id: row for row in db.query(models.Submission).filter(
         models.Submission.student_email == user.email, models.Submission.assignment_id.in_([row.id for row in rows]))}
-    members = {course.course_id: course_members(db, course.course_id) for course in courses if course.lecturer_email == user.email}
+    members = {
+        course.course_id: course_members(db, course.course_id) for course in courses if course.lecturer_email == user.email
+    }
     result = []
     for row in rows:
         item = {"id": row.id, "title": row.title, "description": row.description, "due_date": row.due_date,
@@ -78,8 +83,13 @@ def assignment_progress(assignment_id: int, user: auth.CurrentUser, db: auth.Db)
     assignment = assignment_for_lecturer(db, assignment_id, user)
     progress = Progress(assignment, course_members(db, assignment.course_id))
     names = names_in(db, assignment.course_id, progress.missing)
-    return {**progress.numbers(), "missing": sorted(({"email": email, "name": names.get(email, "")} for email in progress.missing),
-                                                    key=lambda row: (row["name"] or row["email"]).lower())}
+    return {
+        **progress.numbers(),
+        "missing": sorted(
+            ({"email": email, "name": names.get(email, "")} for email in progress.missing),
+            key=lambda row: (row["name"] or row["email"]).lower(),
+        ),
+    }
 
 
 def is_late(submitted_at: datetime, due: str, clock: Clock) -> bool:
@@ -116,12 +126,16 @@ def grades_report(assignment_id: int, user: auth.CurrentUser, db: auth.Db,
         cells = [safe_cell(names.get(email, "")), safe_cell(email), state_of(row)]
         if row:
             sent, grade = f"{clock.local(row.submitted_at):%Y-%m-%d %H:%M}", row.grade_that_counts
-            late = "" if row.imported else "Yes" if is_late(row.submitted_at, row.due, clock) else "No"  # unknown for work that the lecturer brought
+            # unknown for work that the lecturer brought
+            late = "" if row.imported else "Yes" if is_late(row.submitted_at, row.due, clock) else "No"
             cells += [sent, late, int(grade) if grade else ""]
         rows.append(cells)
     rows.sort(key=lambda row: (row[0] or row[1]).lower())
     head = ["Student Name", "Institutional Email", "Status", "Submitted at", "Late", "Grade"]
     about = [["Detail", "Value"], ["Assignment", safe_cell(assignment.title)], ["Course", safe_cell(assignment.course.title)],
              due_row(assignment.due_date, clock)]
-    return Response(excel_file([("Grades", [head, *rows], (28, 34, 24, 20, 10, 10)), ("Assignment", about, (24, 44))], language),
-                    media_type=EXCEL, headers={"Content-Disposition": f'attachment; filename="grades_assignment_{assignment_id}.xlsx"'})
+    return Response(
+        excel_file([("Grades", [head, *rows], (28, 34, 24, 20, 10, 10)), ("Assignment", about, (24, 44))], language),
+        media_type=EXCEL,
+        headers={"Content-Disposition": f'attachment; filename="grades_assignment_{assignment_id}.xlsx"'},
+    )

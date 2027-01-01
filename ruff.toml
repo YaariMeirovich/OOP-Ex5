@@ -1,9 +1,13 @@
-# Real mistakes only (unused or unknown names, risky patterns). The look of the code is not checked.
-line-length = 160
+# Real mistakes (unused or unknown names, risky patterns), and long lines in the server.
+line-length = 130
 
 [lint]
-select = ["F", "E9", "B", "W6"]
+select = ["F", "E9", "E501", "B", "W6"]
 ignore = ["B905"]  # zip() of two lists that were just built together
 
 [lint.flake8-bugbear]
 extend-immutable-calls = ["fastapi.Depends"]
+
+[lint.per-file-ignores]
+"{tests,tools}/**" = ["E501"]
+"backend/core/example_texts.py" = ["E501"]  # the sentences of the sample course

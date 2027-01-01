@@ -62,8 +62,10 @@ def _error(resp: httpx.Response, action: str = "", hint: str = "") -> GeminiErro
         message = str(resp.json()["error"]["message"])
     except (ValueError, KeyError, TypeError):
         message = resp.text[:200]
-    return GeminiError(f"Gemini error {resp.status_code}{action}: {" ".join(message.split())[:600]}" + (f" ({hint})" if hint else ""),
-                       resp.status_code)
+    return GeminiError(
+        f"Gemini error {resp.status_code}{action}: {' '.join(message.split())[:600]}" + (f" ({hint})" if hint else ""),
+        resp.status_code,
+    )
 
 
 def whole(text: str) -> str:
@@ -139,8 +141,8 @@ def generate(parts: list, json_mode: bool = False, timeout: float = 90, config: 
     A chat also gives its rules in system and the earlier messages in history, and with tries=1 the fallback model
     takes over at once. backup_timeout is for the fallback model, when it may take longer than the main one.
     With quick=True the two change places: the light model answers first, and the strong one is its backup.
-    finish["cut"] says whether the answer stopped in the middle because it was too long for one answer, finish["model"] who answered,
-    and finish["instead"] why the first model did not."""
+    finish["cut"] says whether the answer stopped in the middle because it was too long for one answer, finish["model"] who
+    answered, and finish["instead"] why the first model did not."""
     if not ready():
         raise GeminiError("Gemini API key is not configured. Add GEMINI_API_KEY to the server's environment variables")
     config = dict(config or {})

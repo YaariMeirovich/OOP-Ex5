@@ -7,8 +7,10 @@ import re
 
 from backend.services.word_lists import Lists
 
-TOKEN = re.compile(r"<(?:w|m):t(?: [^<>]*)?>(?P<text>[^<]*)</(?:w|m):t>"
-                   r"|<(?P<end>/?)(?P<tag>w:(?:br|cr|tab|noBreakHyphen|p|tc|tr|pStyle|ilvl|numId)|m:(?:nary|rad|num|den|sub|sup|deg|e|d|mr|chr|begChr|endChr)|mc:Fallback)(?P<more>(?: [^<>]*)?/?)>")
+TOKEN = re.compile(
+    r"<(?:w|m):t(?: [^<>]*)?>(?P<text>[^<]*)</(?:w|m):t>"
+    r"|<(?P<end>/?)(?P<tag>w:(?:br|cr|tab|noBreakHyphen|p|tc|tr|pStyle|ilvl|numId)|m:(?:nary|rad|num|den|sub|sup|deg|e|d|mr|chr|begChr|endChr)|mc:Fallback)(?P<more>(?: [^<>]*)?/?)>"  # noqa: E501
+)
 HEADING = re.compile(r'w:val="(?:Heading ?\d|Title|[1-6])"', re.IGNORECASE)  # Word in Hebrew calls the headings 1, 2 and 3
 VALUE = re.compile(r'w:val="(\d{1,9})"')
 SIGN = re.compile(r'm:val="([^"]{0,8})"')
@@ -140,6 +142,21 @@ class WordReader:
         self.ends.append(")" if root else " " if self.rows else "")
         return "(" if root else ""
 
-    MARKS = {"w:p": _paragraph, "w:br": _break, "w:cr": _break, "w:tab": _tab, "w:noBreakHyphen": _hyphen, "w:pStyle": _style,
-             "w:ilvl": _level, "w:numId": _number, "w:tc": _cell, "w:tr": _row, "m:mr": _matrix_row, "m:chr": _sign, "m:begChr": _sign,
-             "m:endChr": _sign, "m:d": _brackets, "m:e": _content}
+    MARKS = {
+        "w:p": _paragraph,
+        "w:br": _break,
+        "w:cr": _break,
+        "w:tab": _tab,
+        "w:noBreakHyphen": _hyphen,
+        "w:pStyle": _style,
+        "w:ilvl": _level,
+        "w:numId": _number,
+        "w:tc": _cell,
+        "w:tr": _row,
+        "m:mr": _matrix_row,
+        "m:chr": _sign,
+        "m:begChr": _sign,
+        "m:endChr": _sign,
+        "m:d": _brackets,
+        "m:e": _content,
+    }

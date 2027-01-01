@@ -23,7 +23,8 @@ class Recording:
     """A video that the lecturer uploaded, or a link to YouTube."""
 
     def __init__(self, mime: str, video=None, link: str | None = None):
-        self.mime, self.video, self.link = mime, video, link  # video: an open temporary file, gone from the disk when it is closed
+        # video: an open temporary file, gone from the disk when it is closed
+        self.mime, self.video, self.link = mime, video, link
         self._uploaded: dict | None = None
 
     def send(self, name: str):

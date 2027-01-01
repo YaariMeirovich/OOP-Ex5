@@ -30,13 +30,20 @@ class Assignment(Base):
     submissions = children("Submission", "assignment")
     email_updates = children("EmailUpdate", "assignment")
 
+    def put_file(self, stored: tuple[str, str, str, str | None] | None) -> str | None:
+        """(path, name, text, note) of the new file, or None to remove it. Returns a file that nobody needs any more."""
+        unused = self.reference_path
+        self.reference_path, self.reference_name, self.reference_text, self.reference_note = stored or (None, None, "", None)
+        return unused
+
 
 class Submission(Base):
     __tablename__ = "submissions"
     __table_args__ = (UniqueConstraint("assignment_id", "student_email"), {"sqlite_autoincrement": True})
     MAX_HISTORY = 10  # approved versions that are remembered
     IMPORTED = "import"  # how the name of a file starts when the lecturer brought it from a table (homework/imports.py)
-    IMPORTED_SECOND = "import-second"  # the same, when the student had handed in before the lecturer. No new column, so older databases open
+    # the same, when the student had handed in before the lecturer. No new column, so older databases open
+    IMPORTED_SECOND = "import-second"
     id = Column(Integer, primary_key=True)
     assignment_id = Column(Integer, ForeignKey("assignments.id"), nullable=False)
     student_email = Column(String(254), nullable=False)
@@ -134,7 +141,8 @@ class Submission(Base):
         return unused
 
     def archive(self, answer: dict | None) -> str | None:
-        """Only the newest entry of the history keeps its text and file, because only that one is compared with the new version."""
+        """Only the newest entry of the history keeps its text and file, because only that one is compared with the new
+        version."""
         older, unused = [dict(version) for version in self.history], None
         if older:
             unused = older[-1]["stored_path"]

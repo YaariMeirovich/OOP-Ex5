@@ -14,7 +14,8 @@ from sqlalchemy.exc import OperationalError
 from backend.accounts import auth, sync
 from backend.admin import institutions, portal, transfer, users
 from backend.core import assets, backup, config, database, hub, invites, once, theme
-from backend.classroom import attendance, attendance_report, count, discussion, drafts, example, exceptions, live, media, polls, unclear
+from backend.classroom import (attendance, attendance_report, count, discussion, drafts, example, exceptions,
+                               live, media, polls, unclear)
 from backend.core import models  # noqa: F401  (registers the tables)
 from backend.courses import courses, links, page
 from backend.homework import assignments, comparison, deadlines, email_updates, grading, imports, overview, review
@@ -96,9 +97,16 @@ async def protect(request: Request, call_next):
     # The quick tour is the only page that stands in a frame, only on this site, and it may not connect to anything.
     tour = request.url.path == "/tour"
     response.headers["X-Frame-Options"] = "SAMEORIGIN" if tour else "DENY"
-    api_page = " 'unsafe-inline' https://cdn.jsdelivr.net" if app.openapi_url and request.url.path == "/docs" else ""  # only in the demo
-    response.headers["Content-Security-Policy"] = f"object-src 'none'; base-uri 'none'; script-src 'self' 'wasm-unsafe-eval'{api_page}; " + (
-        "frame-ancestors 'self'; form-action 'none'; connect-src 'none'" if tour else "frame-ancestors 'none'; form-action 'self'")
+    # only in the demo
+    api_page = " 'unsafe-inline' https://cdn.jsdelivr.net" if app.openapi_url and request.url.path == "/docs" else ""
+    response.headers["Content-Security-Policy"] = (
+        f"object-src 'none'; base-uri 'none'; script-src 'self' 'wasm-unsafe-eval'{api_page}; "
+        + (
+            "frame-ancestors 'self'; form-action 'none'; connect-src 'none'"
+            if tour
+            else "frame-ancestors 'none'; form-action 'self'"
+        )
+    )
     response.headers["Permissions-Policy"] = f"camera=({'' if tour else 'self'}), microphone=(), geolocation=()"
     if config.on_railway():
         response.headers["Strict-Transport-Security"] = "max-age=31536000"
@@ -107,8 +115,11 @@ async def protect(request: Request, call_next):
     return response
 
 
-for module in (auth, sync, courses, links, page, attendance, attendance_report, exceptions, count, discussion, polls, drafts, unclear, live, media, summaries,
-               assignments, imports, grading, email_updates, overview, comparison, practice, tutor, theme, portal, institutions, users, transfer):
+for module in (auth, sync, courses, links, page, theme,
+               attendance, attendance_report, exceptions, count, discussion, polls, drafts, unclear, live, media,
+               summaries, practice, tutor,
+               assignments, imports, grading, email_updates, overview, comparison,
+               portal, institutions, users, transfer):
     app.include_router(module.router)
 
 
@@ -125,7 +136,9 @@ def tour():
     """The app itself for the quick tour: a sample course in the memory of the page takes the place of the server."""
     page = assets.page("index.html")
     script = '<script src="/static/js/tour/{}.js?v=13"></script>'
-    page = page.replace("<head>", "<head>\n  " + script.format("sample"), 1).replace("</body>", script.format("stops") + "\n" + script.format("guide") + "\n</body>", 1)
+    page = page.replace("<head>", "<head>\n  " + script.format("sample"), 1).replace(
+        "</body>", script.format("stops") + "\n" + script.format("guide") + "\n</body>", 1
+    )
     return assets.show(page)
 
 
@@ -141,7 +154,8 @@ def html(name: str):
 
 app.add_api_route("/", html("index.html"), include_in_schema=False)
 for admin_page in ("/admin", "/admin/institutions", "/admin/institutions/{institution_id}", "/admin/users", "/admin/activity"):
-    app.add_api_route(admin_page, html("admin.html"), include_in_schema=False)  # an empty page: the server checks every request for data
+    # an empty page: the server checks every request for data
+    app.add_api_route(admin_page, html("admin.html"), include_in_schema=False)
 app.add_api_route("/projector", html("projector.html"), include_in_schema=False)
 app.add_api_route("/mobile-photo", html("mobile-photo.html"), include_in_schema=False)
 

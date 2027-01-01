@@ -25,22 +25,48 @@ def add(db, course_id: str, words=EN) -> list[int]:
     everyone = (db.query(models.User).join(models.StudentCourse, models.StudentCourse.student_email == models.User.email)
                 .filter(models.StudentCourse.course_id == course_id).order_by(models.User.id).all())
     students = everyone[:3]  # those who came to class
-    first, second = (finished_lecture(db, course_id, title, days, students, everyone) for title, days in zip(words.titles, (7, 2)))
+    first, second = (
+        finished_lecture(db, course_id, title, days, students, everyone) for title, days in zip(words.titles, (7, 2))
+    )
     first.ai_summary = words.summary
     for number, student in enumerate(students):
-        db.add(models.SlideFlag(session_id=first.id, student_email=student.email, slide=HARD_SLIDE, note=(*words.hard_notes, "")[number]))
+        db.add(
+            models.SlideFlag(
+                session_id=first.id, student_email=student.email, slide=HARD_SLIDE, note=(*words.hard_notes, "")[number]
+            )
+        )
     db.add(models.SlideFlag(session_id=first.id, student_email=students[0].email, slide=2, note=words.other_note))
     db.add(models.SlideFlag(session_id=second.id, student_email=students[-1].email, slide=HARD_SLIDE))
     db.add(models.ForumPost(session_id=first.id, student_email=students[0].email, student_name=students[0].name,
                             message=words.open_question, slide=HARD_SLIDE, created_at=first.started_at))
     question(db, first, students, words.first_poll, words.first_options, [(0, 1, 1)], slide=2)
     question(db, second, students, words.second_poll, words.second_options, [(0, 0, 1), (1, 1, 1)], slide=HARD_SLIDE)
-    asker, teacher = students[1 % len(students)], db.query(models.User).join(models.Course, models.Course.lecturer_email == models.User.email).filter(
-        models.Course.course_id == course_id).one()
-    db.add(models.ForumPost(session_id=second.id, student_email=asker.email, student_name=asker.name, message=words.answered, slide=HARD_SLIDE,
-                            asker_status="got_it", created_at=second.started_at, replies=[models.ForumReply(
-                                author_email=teacher.email, author_name=teacher.name, created_at=second.ended_at + timedelta(days=1),
-                                message=words.answer)]))
+    asker, teacher = (
+        students[1 % len(students)],
+        db.query(models.User)
+        .join(models.Course, models.Course.lecturer_email == models.User.email)
+        .filter(models.Course.course_id == course_id)
+        .one(),
+    )
+    db.add(
+        models.ForumPost(
+            session_id=second.id,
+            student_email=asker.email,
+            student_name=asker.name,
+            message=words.answered,
+            slide=HARD_SLIDE,
+            asker_status="got_it",
+            created_at=second.started_at,
+            replies=[
+                models.ForumReply(
+                    author_email=teacher.email,
+                    author_name=teacher.name,
+                    created_at=second.ended_at + timedelta(days=1),
+                    message=words.answer,
+                )
+            ],
+        )
+    )
     return [first.id, second.id]
 
 

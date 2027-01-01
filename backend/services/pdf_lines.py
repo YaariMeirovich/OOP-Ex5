@@ -2,16 +2,25 @@
 
 Programs that take text out of a PDF guess the order, and a Hebrew line with code or numbers comes out with its words or its
 brackets turned around. Here the letters of a line are put in the order of the screen, and then in the order of reading.
-The steps of a code are lost too when the file has places for them and no spaces (LaTeX does that). Without them Python looks broken."""
+The steps of a code are lost too when the file has places for them and no spaces (LaTeX does that). Without them Python looks
+broken."""
+
 import logging
 import re
 
 log = logging.getLogger("smartclass.uploads")
 HEBREW, LATIN = re.compile(r"[\u0590-\u05ff]"), re.compile(r"[A-Za-z0-9\u00c0-\u024f\u0370-\u03ff]")
-FINAL_FIRST, FINAL_LAST = re.compile(r"\b[םןץףך][א-ת]"), re.compile(r"[א-ת][םןץףך]\b")  # five letters stand only at the end of a word
+# five letters stand only at the end of a word
+FINAL_FIRST, FINAL_LAST = re.compile(r"\b[םןץףך][א-ת]"), re.compile(r"[א-ת][םןץףך]\b")
 WORD = re.compile(r"[\u0590-\u05ff]+")
-CODE = re.compile(r"(?:#|//|/\*|--) ?[\u0590-\u05ff][^A-Za-z]*$|^\s*(?:(?:return|print|if|elif|for|while|def|class|const|let|var|int|String|public|private|import)\b|[A-Za-z_][\w.]*\([\"'])")
-OPENS = re.compile(r"^(?:def|class|if|elif|else|for|while|try|except|finally|with|match|case|async)\b.*:\s*(?:#.*)?$|\{\s*(?://.*)?$", re.MULTILINE)  # the next line has a step
+CODE = re.compile(
+    r"(?:#|//|/\*|--) ?[\u0590-\u05ff][^A-Za-z]*$|^\s*(?:(?:return|print|if|elif|for|while|def|class|const|let|var|int|String|public|private|import)\b|[A-Za-z_][\w.]*\([\"'])"  # noqa: E501
+)
+# the next line has a step
+OPENS = re.compile(
+    r"^(?:def|class|if|elif|else|for|while|try|except|finally|with|match|case|async)\b.*:\s*(?:#.*)?$|\{\s*(?://.*)?$",
+    re.MULTILINE,
+)
 NUMBER = re.compile(r"\d+(?:[.,:/-]\d+)*")
 MIRROR = str.maketrans("()[]{}<>", ")(][}{><")
 PAIRS = {"(": ")", "[": "]", "{": "}"}
@@ -30,7 +39,8 @@ def latin_runs(seen: str) -> list[tuple[int, int]]:
         letters = [match.start() + found.start() for found in LATIN.finditer(match[0])]
         if not letters:
             continue
-        if NUMBER.search(match[0]) and not re.search(r"[^\W\d_]", match[0]):  # numbers alone: each one has its own place in the line
+        # numbers alone: each one has its own place in the line
+        if NUMBER.search(match[0]) and not re.search(r"[^\W\d_]", match[0]):
             runs += [(match.start() + number.start(), match.start() + number.end()) for number in NUMBER.finditer(match[0])]
             continue
         start, end = letters[0], letters[-1] + 1
@@ -53,7 +63,8 @@ def reading_order(seen: str, mirrored: bool) -> str:
         pieces.append(between.translate(MIRROR) if mirrored else between)
         pieces.append(seen[start:end])
         at = end
-    return re.sub(r"(?<=[A-Za-z0-9_]) +\(\)", "()", "".join(reversed(pieces)))  # the brackets of pop() stand on the other side of it
+    # the brackets of pop() stand on the other side of it
+    return re.sub(r"(?<=[A-Za-z0-9_]) +\(\)", "()", "".join(reversed(pieces)))
 
 
 def from_left(seen: str, mirrored: bool) -> str:
@@ -85,14 +96,16 @@ def whole_words(text: str, plain: str) -> str:
 
 
 def with_steps(plain: str, layout) -> str:
-    """Code whose lines all begin at the same place gets its steps back from the places on the page. The words stay as they are."""
+    """Code whose lines all begin at the same place gets its steps back from the places on the page. The words stay as they
+    are."""
     if len(OPENS.findall(plain)) < 2 or re.search(r"^[ \t]+\S", plain, re.MULTILINE):
         return plain
     places: dict[str, list[int]] = {}
     for line in reversed(layout().split("\n")):
         places.setdefault("".join(line.split()), []).append(len(line) - len(line.lstrip()))
     lines = [(places.get("".join(line.split())) or [None]).pop() if line.strip() else None for line in plain.split("\n")]
-    steps = {place: number * 4 for number, place in enumerate(sorted({place for place in lines if place is not None}))}  # the measured ones are not exact
+    # the measured ones are not exact
+    steps = {place: number * 4 for number, place in enumerate(sorted({place for place in lines if place is not None}))}
     return "\n".join(" " * steps.get(place, 0) + line for place, line in zip(lines, plain.split("\n"), strict=True))
 
 
@@ -106,8 +119,15 @@ def page_text(plain: str, layout) -> str:
     except Exception as error:  # a strange font: the guess is better than nothing
         log.info("The lines of a PDF page could not be read: %s", type(error).__name__)
         return plain
-    both = [[reading_order(re.sub(r"\s{2,}", "  ", line.strip()), mirrored) if is_hebrew(line) else from_left(line.rstrip(), mirrored) for line in lines]
-            for mirrored in (True, False)]
+    both = [
+        [
+            reading_order(re.sub(r"\s{2,}", "  ", line.strip()), mirrored)
+            if is_hebrew(line)
+            else from_left(line.rstrip(), mirrored)
+            for line in lines
+        ]
+        for mirrored in (True, False)
+    ]
     text = re.sub(r"\n{3,}", "\n\n", "\n".join(min(both, key=lambda texts: sum(map(turned_brackets, texts)))))
     text = whole_words(text, plain)
     lost = len(re.findall(r"\w", text)) < 0.9 * len(re.findall(r"\w", plain))

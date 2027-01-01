@@ -159,7 +159,9 @@ class ClassList(Base):
 
 
 class Transcript(Base):
-    """What was said in the recording, with times. Only the lecturer sees it. A table of its own, so older databases still open."""
+    """What was said in the recording, with times. Only the lecturer sees it. A table of its own, so older databases still
+    open."""
+
     __tablename__ = "transcripts"
     session_id = Column(Integer, ForeignKey("sessions.id"), primary_key=True)
     text = Column(Text, nullable=False)

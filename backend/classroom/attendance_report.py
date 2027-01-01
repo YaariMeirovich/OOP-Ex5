@@ -57,7 +57,13 @@ def report_people(db, lecture, clock: Clock = UTC) -> list[list[str]]:
     for row in lecture.exceptions:
         if row.student_email in came:  # only a request from home stays beside a check-in
             name, time, status, _, _ = people[row.student_email]
-            people[row.student_email] = (name, time, status, "Room", f"Asked from home at {local_time(row.created_at, clock)}, then checked in")
+            people[row.student_email] = (
+                name,
+                time,
+                status,
+                "Room",
+                f"Asked from home at {local_time(row.created_at, clock)}, then checked in",
+            )
         elif row.status == "declined" and row.kind != "home":
             name, *rest = people.get(row.student_email, (row.student_name, "", missing, "", ""))
             people[row.student_email] = (name, *rest[:3], f"{ADDED[row.kind]}, removed after approval")
@@ -103,18 +109,23 @@ def lecture_rows(db, lecture, clock: Clock) -> list[list]:
     """The second sheet: what the list was compared with, and when it was approved."""
     checked_in = check_in_count(db, lecture.id)
     saved = lecture.class_list
-    return [["Detail", "Value"],
-            ["Course", safe_cell(find_course(db, lecture.course_id).title)],
-            ["Lecture", title_cell(lecture)],
-            [f"Date ({clock.name})", local_time(lecture.started_at, clock)],
-            ["Headcount", "Not counted" if lecture.headcount is None else lecture.headcount],
-            ["Check-ins", checked_in],
-            ["Students in the course", len(saved.people if saved else enrolled_now(db, lecture.course_id))],
-            ["Class list", CLASS_LIST_SAVED if saved else CLASS_LIST_MISSING],
-            [f"Approved at ({clock.name})", local_time(lecture.approved_at, clock)],
-            ["Approved with a difference", difference_text(lecture, checked_in)],
-            *(list(pair) for pair in exception_totals(lecture)),
-            ["Compared with the headcount", "Check-ins and students without a phone, as they were at the approval. Late students may explain a higher count"]]
+    return [
+        ["Detail", "Value"],
+        ["Course", safe_cell(find_course(db, lecture.course_id).title)],
+        ["Lecture", title_cell(lecture)],
+        [f"Date ({clock.name})", local_time(lecture.started_at, clock)],
+        ["Headcount", "Not counted" if lecture.headcount is None else lecture.headcount],
+        ["Check-ins", checked_in],
+        ["Students in the course", len(saved.people if saved else enrolled_now(db, lecture.course_id))],
+        ["Class list", CLASS_LIST_SAVED if saved else CLASS_LIST_MISSING],
+        [f"Approved at ({clock.name})", local_time(lecture.approved_at, clock)],
+        ["Approved with a difference", difference_text(lecture, checked_in)],
+        *(list(pair) for pair in exception_totals(lecture)),
+        [
+            "Compared with the headcount",
+            "Check-ins and students without a phone, as they were at the approval. Late students may explain a higher count",
+        ],
+    ]
 
 
 class CourseAttendance:
@@ -124,8 +135,14 @@ class CourseAttendance:
         self.lectures, self.now = lectures, now  # now: {email: name} of the students in the course today
         self.lists = {lecture.id: dict(lecture.class_list.people) if lecture.class_list else None for lecture in lectures}
         self.came = {lecture.id: {r.student_email: r.student_name for r in lecture.attendance_records} for lecture in lectures}
-        self.other = {lecture.id: {r.student_email: r for r in lecture.exceptions
-                                   if r.status != "declined" and r.student_email not in self.came[lecture.id]} for lecture in lectures}
+        self.other = {
+            lecture.id: {
+                r.student_email: r
+                for r in lecture.exceptions
+                if r.status != "declined" and r.student_email not in self.came[lecture.id]
+            }
+            for lecture in lectures
+        }
 
     def names(self) -> dict[str, str]:
         names = {}

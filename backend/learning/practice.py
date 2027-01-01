@@ -1,11 +1,12 @@
 """The training zone: questions that Gemini writes from the slides and the assignments of a course.
 
 Each kind of question has its own way to answer: choose, write code, write text, or photograph a page of the notebook.
-What is special to a kind is in its class, in core/models/practice.py. This file is the same for all of them, and what is asked of Gemini is in practice_ai.py.
-It is a place for students only: each student asks for questions, and they are private. The sample course comes with ready
-questions that every student gets.
+What is special to a kind is in its class, in core/models/practice.py. This file is the same for all of them, and what is asked of
+Gemini is in practice_ai.py. It is a place for students only: each student asks for questions, and they are private. The sample
+course comes with ready questions that every student gets.
 Without a Gemini key the ready questions still work: a choice is checked here, and other answers are compared with the
 solution by the student."""
+
 from collections import defaultdict
 from typing import Literal
 
@@ -33,10 +34,21 @@ ROUNDS_PER_DAY, CHECKS_PER_DAY, HINTS_PER_DAY = 10, 60, 60  # calls to Gemini fo
 def question_view(row: models.PracticeQuestion, answer: models.PracticeAnswer | None, hints: list[str]) -> dict:
     """The solution leaves the server only when the answer was right or the student opened it."""
     known = bool(answer and (answer.opened or answer.result == "right"))
-    return {"id": row.id, "kind": row.kind, "question": row.question, "options": row.options, "source": row.source,
-            "session_id": row.session_id, "slide": row.slide, "by_ai": row.by_ai, "mine": row.student_email is not None,
-            "answer": answer and {"option": answer.option, "text": answer.text, "result": answer.result, "feedback": answer.feedback},
-            "hints": hints, "solution": row.solution if known else None, "correct_option": row.correct_option if known else None}
+    return {
+        "id": row.id,
+        "kind": row.kind,
+        "question": row.question,
+        "options": row.options,
+        "source": row.source,
+        "session_id": row.session_id,
+        "slide": row.slide,
+        "by_ai": row.by_ai,
+        "mine": row.student_email is not None,
+        "answer": answer and {"option": answer.option, "text": answer.text, "result": answer.result, "feedback": answer.feedback},
+        "hints": hints,
+        "solution": row.solution if known else None,
+        "correct_option": row.correct_option if known else None,
+    }
 
 
 def shown(lecture: models.Session) -> int:
@@ -47,12 +59,15 @@ def shown(lecture: models.Session) -> int:
 def sources(course: models.Course) -> list[dict]:
     lectures = [{"kind": "lecture", "id": lecture.id, "title": lecture_title(lecture)}
                 for lecture in sorted(course.sessions, key=lambda row: -row.id) if lecture.slide_count]
-    return lectures + [{"kind": "assignment", "id": row.id, "title": row.title} for row in sorted(course.assignments, key=lambda row: -row.id)]
+    return lectures + [
+        {"kind": "assignment", "id": row.id, "title": row.title} for row in sorted(course.assignments, key=lambda row: -row.id)
+    ]
 
 
 def stuck_slides(db, course: models.Course, user: models.User, understood: bool = False) -> list[dict]:
     """Where this student pressed "I'm lost", the newest lecture first: what is still not clear, or what they understand by now.
-    A slide counts as understood after a right answer about it, or when the student says so. The student's word is the last one."""
+    A slide counts as understood after a right answer about it, or when the student says so. The student's word is the last
+    one."""
     flags = db.query(models.SlideFlag).join(models.Session).filter(
         models.Session.course_id == course.course_id, models.SlideFlag.student_email == user.email).all()
     solved = {tuple(row) for row in db.query(models.PracticeQuestion.session_id, models.PracticeQuestion.slide).join(
@@ -155,8 +170,14 @@ def material(db, course: models.Course, body: NewRound, user: models.User) -> tu
     """The texts that the questions are made from, and the title that is shown beside them."""
     if body.source == "stuck":
         return stuck_material(db, course, body, user)
-    lectures = [row for row in course.sessions if row.slide_count and (body.source == "course" or body.source == "lecture" and row.id == body.source_id)]
-    homework = [row for row in course.assignments if body.source == "course" or body.source == "assignment" and row.id == body.source_id]
+    lectures = [
+        row
+        for row in course.sessions
+        if row.slide_count and (body.source == "course" or body.source == "lecture" and row.id == body.source_id)
+    ]
+    homework = [
+        row for row in course.assignments if body.source == "course" or body.source == "assignment" and row.id == body.source_id
+    ]
     texts = [{"lecture": row.id, "slides": [{"slide": number, "text": text} for number, text in
                                              enumerate(media.slide_texts(row.id)[:shown(row)], 1) if text]}
              for row in sorted(lectures, key=lambda row: -row.id)]
@@ -177,9 +198,13 @@ def create_round(course_id: str, body: NewRound, user: auth.CurrentUser, db: aut
     require(kept + body.count <= MAX_KEPT, 409, "There are many questions here already. Delete some to add new ones")
     with one_at_a_time("practice", user.email):
         sandbox.take_ai_call(user.email)
-        with limits.counted("practice", user.email, ROUNDS_PER_DAY, 86400, "You reached today's limit of new questions. Try again tomorrow"):
+        with limits.counted(
+            "practice", user.email, ROUNDS_PER_DAY, 86400, "You reached today's limit of new questions. Try again tomorrow"
+        ):
             db.commit()  # release the connection while Gemini writes
-            questions = practice_ai.call(lambda: practice_ai.write_questions(texts, body.kind, body.count, stuck=body.source == "stuck"))
+            questions = practice_ai.call(
+                lambda: practice_ai.write_questions(texts, body.kind, body.count, stuck=body.source == "stuck")
+            )
         with write_lock(db):
             course = member_course(db, course_id, user)  # the student may have left meanwhile
             alive = {row.id for row in course.sessions}
@@ -232,7 +257,9 @@ def save(db, row: models.PracticeQuestion, user: models.User, **values) -> dict:
         setattr(answer, name, value)
     answer.updated_at = models.utcnow()
     if answer.result == "right" and row.slide:  # "still not clear" was said before this answer
-        db.query(models.UnderstoodSlide).filter_by(session_id=row.session_id, student_email=user.email, slide=row.slide, understood=False).delete()
+        db.query(models.UnderstoodSlide).filter_by(
+            session_id=row.session_id, student_email=user.email, slide=row.slide, understood=False
+        ).delete()
     db.flush()
     return question_view(row, answer, hints_of(row, user))
 
@@ -242,10 +269,20 @@ def give_answer(question_id: int, user, db, text: str, photo: dict | None) -> di
     row = find_question(db, question_id, user)
     question, solution = row.question, row.solution
     if ai.ready() and sandbox.may_ask_ai(user.email, count=True):
-        with one_at_a_time("practice check", user.email), limits.counted("practice check", user.email, CHECKS_PER_DAY, 86400,
-                                                                         "You reached today's limit of checked answers. Try again tomorrow"):
+        with (
+            one_at_a_time("practice check", user.email),
+            limits.counted(
+                "practice check",
+                user.email,
+                CHECKS_PER_DAY,
+                86400,
+                "You reached today's limit of checked answers. Try again tomorrow",
+            ),
+        ):
             db.commit()
-            result, feedback = practice_ai.call(lambda: practice_ai.check_answer(question, solution, redact(text, [user.name]), photo))
+            result, feedback = practice_ai.call(
+                lambda: practice_ai.check_answer(question, solution, redact(text, [user.name]), photo)
+            )
         values = {"result": result, "feedback": feedback}
     else:
         values = {"result": None, "feedback": "", "opened": True}
@@ -319,11 +356,15 @@ def give_hint(question_id: int, body: Stuck, user: auth.CurrentUser, db: auth.Db
     with one_at_a_time("practice hint", user.email):
         earlier = hints_of(row, user)
         require(len(earlier) < MAX_HINTS, 409, "You already have all the hints for this question")
-        with limits.counted("practice hint", user.email, HINTS_PER_DAY, 86400, "You reached today's limit of hints. Try again tomorrow"):
+        with limits.counted(
+            "practice hint", user.email, HINTS_PER_DAY, 86400, "You reached today's limit of hints. Try again tomorrow"
+        ):
             sandbox.take_ai_call(user.email)
             question, options, solution = row.question, row.options, row.solution
             db.commit()  # release the connection while Gemini writes
-            hint = practice_ai.call(lambda: practice_ai.write_hint(question, options, solution, earlier, redact(body.text, [user.name])))
+            hint = practice_ai.call(
+                lambda: practice_ai.write_hint(question, options, solution, earlier, redact(body.text, [user.name]))
+            )
         with write_lock(db):
             row = find_question(db, question_id, user)
             row.hints.append(models.PracticeHint(student_email=user.email, text=hint))

@@ -35,7 +35,9 @@ class Clock:
 UTC = Clock()
 
 
-def clock_of(utc_offset: Annotated[int, Query(ge=-840, le=840)] = 0, time_zone: Annotated[str | None, Query(max_length=64)] = None) -> Clock:
+def clock_of(
+    utc_offset: Annotated[int, Query(ge=-840, le=840)] = 0, time_zone: Annotated[str | None, Query(max_length=64)] = None
+) -> Clock:
     return Clock(utc_offset, time_zone)
 
 

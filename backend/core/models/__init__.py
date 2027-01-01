@@ -3,7 +3,8 @@
 Other modules write models.Poll, whatever file it is in. Children are removed with their parent through ORM cascades."""
 from backend.core.models.base import Base, utcnow
 from backend.core.models.accounts import User, Member, LoginChallenge, MailCount, LoginSession
-from backend.core.models.courses import Course, StudentCourse, TrialCourse, TrialStudent, JoinRequest, CourseInvite, CourseLink, Notification
+from backend.core.models.courses import (Course, StudentCourse, TrialCourse, TrialStudent, JoinRequest,
+                                         CourseInvite, CourseLink, Notification)
 from backend.core.models.drafts import LectureDraft, DraftPoll
 from backend.core.models.homework import Assignment, Submission, HeldGrade, SetAsideWork, EmailUpdate, EmailOptOut
 from backend.core.models.institutions import Institution, ManagedAccount, AdminSession, AdminAction
@@ -21,7 +22,8 @@ __all__ = ["Base", "utcnow",
            "LectureDraft", "DraftPoll",
            "Assignment", "Submission", "HeldGrade", "SetAsideWork", "EmailUpdate", "EmailOptOut",
            "SlideFlag", "UnderstoodSlide", "UnclearReport", "CoursePage",
-           "PracticeQuestion", "ChoiceQuestion", "CodeQuestion", "TextQuestion", "MathQuestion", "PracticeAnswer", "PracticeHint", "TutorMessage",
+           "PracticeQuestion", "ChoiceQuestion", "CodeQuestion", "TextQuestion", "MathQuestion",
+           "PracticeAnswer", "PracticeHint", "TutorMessage",
            "Session", "AttendanceRecord", "ClassList", "Transcript", "AttendanceException",
            "Poll", "PollVote", "PollComment",
            "ForumPost", "ForumReply", "QuestionSupport"]

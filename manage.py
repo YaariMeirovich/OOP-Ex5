@@ -1,6 +1,7 @@
 """All commands of SmartClass Live, from the project folder:
 
-    python manage.py demo                 a ready-made demo in a temporary folder (--language he: in Hebrew, --with-students: try it alone,
+    python manage.py demo                 a ready-made demo in a temporary folder (--language he: in Hebrew, --with-students: try
+    it alone,
                                           --admin: with the admin portal)
     python manage.py theme classic        switch the look (without a name: show it)
     python manage.py members init         create the two empty lists in institution/
@@ -11,12 +12,20 @@
     python manage.py serve                start as in the container (PORT, 0.0.0.0)
 
 Every command explains itself with --help."""
+
 import runpy
 import sys
 from pathlib import Path
 
-COMMANDS = {"demo": "tools.demo", "theme": "backend.core.theme", "roster": "backend.accounts.roster",
-            "members": "tools.members", "load-test": "tools.load_test", "evaluate-counts": "tools.evaluate_counts", "serve": "tools.serve"}
+COMMANDS = {
+    "demo": "tools.demo",
+    "theme": "backend.core.theme",
+    "roster": "backend.accounts.roster",
+    "members": "tools.members",
+    "load-test": "tools.load_test",
+    "evaluate-counts": "tools.evaluate_counts",
+    "serve": "tools.serve",
+}
 
 
 def main():

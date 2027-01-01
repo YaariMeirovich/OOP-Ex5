@@ -42,7 +42,9 @@ class Repository(NamedTuple):
         """A link to a folder looks like a branch with a slash, so the first part alone is tried too."""
         if not self.branch:
             return ["HEAD"]
-        return list(dict.fromkeys([f"refs/heads/{self.branch}", f"refs/heads/{self.branch.split('/')[0]}", f"refs/tags/{self.branch}"]))
+        return list(
+            dict.fromkeys([f"refs/heads/{self.branch}", f"refs/heads/{self.branch.split('/')[0]}", f"refs/tags/{self.branch}"])
+        )
 
     def download(self, target):
         """Writes the files of the newest commit as a ZIP. The address is always built here, so no other site is ever asked."""

@@ -55,7 +55,11 @@ def turn_off(course_id: str, user: auth.CurrentUser, db: auth.Db):
 def link_title(body: LinkToken, request: Request, db: auth.Db):
     """For the sign-in page, so nobody is signed in yet: the name of the course and nothing else about it."""
     address = limits.client_address(request)
-    require(not limits.is_over("wrong links before sign-in", address, TRIES_PER_ADDRESS, 3600), 429, "Too many attempts. Try again later")
+    require(
+        not limits.is_over("wrong links before sign-in", address, TRIES_PER_ADDRESS, 3600),
+        429,
+        "Too many attempts. Try again later",
+    )
     link = db.query(models.CourseLink).filter_by(token=body.token).first()
     if not link or access.blocked(db, link.course.lecturer_email):
         limits.count_and_check("wrong links before sign-in", address, TRIES_PER_ADDRESS, 3600)

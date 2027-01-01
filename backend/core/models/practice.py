@@ -62,7 +62,12 @@ class ChoiceQuestion(PracticeQuestion):
     @classmethod
     def extra_fields(cls, item: dict) -> dict:
         options, correct = [str(option).strip()[:300] for option in item.get("options") or []], item.get("correct_option")
-        if not 2 <= len(options) <= 6 or len(set(options)) != len(options) or type(correct) is not int or not 0 <= correct < len(options):
+        if (
+            not 2 <= len(options) <= 6
+            or len(set(options)) != len(options)
+            or type(correct) is not int
+            or not 0 <= correct < len(options)
+        ):
             raise ValueError("options")
         return {"options": options, "correct_option": correct}
 

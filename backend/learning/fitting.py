@@ -1,6 +1,8 @@
 """The material of a whole semester is longer than what one question may send to Gemini. Here it is decided what goes.
 
-A lecture is {"lecture": its number or title, "slides": [{"slide": 3, "text": "..."}]}, and an assignment is {"assignment": "..."}."""
+A lecture is {"lecture": its number or title, "slides": [{"slide": 3, "text": "..."}]}, and an assignment is {"assignment":
+"..."}."""
+
 import json
 import random
 import re
@@ -14,11 +16,13 @@ def size(item) -> int:
 
 
 def a_part_of_each(texts: list[dict], limit: int) -> list[dict]:
-    """Questions on the whole course: every lecture gets the same room, and in a long one the slides are drawn by lot, so each round asks about others."""
+    """Questions on the whole course: every lecture gets the same room, and in a long one the slides are drawn by lot, so each
+    round asks about others."""
     if sum(map(size, texts)) <= limit:
         return texts
     kept, left = {}, limit
-    for done, (number, item) in enumerate(sorted(enumerate(texts), key=lambda row: size(row[1]))):  # what a short one does not need goes to the long ones
+    # what a short one does not need goes to the long ones
+    for done, (number, item) in enumerate(sorted(enumerate(texts), key=lambda row: size(row[1]))):
         room = left // (len(texts) - done)
         if size(item) > room:
             if "assignment" in item:
@@ -38,7 +42,8 @@ def a_part_of_each(texts: list[dict], limit: int) -> list[dict]:
 
 
 def about(words: str, texts: list[dict], limit: int) -> list[dict]:
-    """A question in the chat: first the slides that speak of it, from any lecture, up to half of the room. Then the others in their order."""
+    """A question in the chat: first the slides that speak of it, from any lecture, up to half of the room. Then the others in
+    their order."""
     if sum(map(size, texts)) <= limit:
         return texts
     slides = [(lecture, place) for lecture, item in enumerate(texts) for place in range(len(item["slides"]))]

@@ -71,7 +71,10 @@ def pages_for_gemini(stream, side: int = SIDE, most: int = MOST_PAGES) -> list[d
             pixels = on_paper(ImageOps.exif_transpose(shrink(image, *(room[::-1] if turned else room))))
         page = max(int(pixels.width * PAGE), -(-pixels.height // most)) if tall else pixels.height
         again = pixels.width // 20 if tall else 0  # a line that was cut is whole on the next page
-        return [encoded(pixels.crop((0, max(top - again, 0), pixels.width, min(top + page, pixels.height)))) for top in range(0, pixels.height, page)]
+        return [
+            encoded(pixels.crop((0, max(top - again, 0), pixels.width, min(top + page, pixels.height))))
+            for top in range(0, pixels.height, page)
+        ]
     except (OSError, ValueError, SyntaxError, Image.DecompressionBombError):
         refuse(422, "PHOTO_INVALID", "Use JPEG, PNG or WebP photos")
 

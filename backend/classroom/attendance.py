@@ -184,7 +184,9 @@ def room_check(db, lecture) -> RoomCheck:
 def approve_list(db, lecture, allow_mismatch: bool) -> dict:
     """Inside the open transaction. The report keeps the class list of this moment, whoever joins or leaves later."""
     check = room_check(db, lecture)
-    lecture.approve_attendance(check, models.ClassList(people=sorted(enrolled_now(db, lecture.course_id).items())), allow_mismatch)
+    lecture.approve_attendance(
+        check, models.ClassList(people=sorted(enrolled_now(db, lecture.course_id).items())), allow_mismatch
+    )
     return check.as_dict()
 
 

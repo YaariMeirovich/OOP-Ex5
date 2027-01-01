@@ -34,7 +34,8 @@ class StudentRef(BaseModel):
 
 class StudentEmails(BaseModel):
     emails: list[Annotated[str, Field(max_length=254)]] = Field(min_length=1, max_length=200)
-    names: dict[str, Annotated[str, Field(max_length=100)]] = Field({}, max_length=200)  # email -> name, kept only in a trial course
+    # email -> name, kept only in a trial course
+    names: dict[str, Annotated[str, Field(max_length=100)]] = Field({}, max_length=200)
 
 
 class JoinAnswer(StudentRef):
@@ -53,8 +54,16 @@ def my_courses(user: auth.CurrentUser, db: auth.Db):
     live = {lecture.course_id: {"session_id": lecture.id, "title": lecture.title, "number": lecture.number}
             for lecture in db.query(models.Session).filter(models.Session.is_active.is_(True),
                                                            models.Session.course_id.in_([c.course_id for c in courses]))}
-    return [{"course_id": c.course_id, "title": c.title, "description": c.description, "trial": c.trial is not None, "live": live.get(c.course_id)}
-            for c in courses]
+    return [
+        {
+            "course_id": c.course_id,
+            "title": c.title,
+            "description": c.description,
+            "trial": c.trial is not None,
+            "live": live.get(c.course_id),
+        }
+        for c in courses
+    ]
 
 
 @router.post("/api/courses")
@@ -149,7 +158,12 @@ def answer_join_request(course_id: str, body: JoinAnswer, user: auth.CurrentUser
 @router.get("/api/courses/{course_id}")
 def course_details(course_id: str, user: auth.CurrentUser, db: auth.Db):
     course = member_course(db, course_id, user)
-    return {"course_id": course.course_id, "title": course.title, "description": course.description, "trial": course.trial is not None}
+    return {
+        "course_id": course.course_id,
+        "title": course.title,
+        "description": course.description,
+        "trial": course.trial is not None,
+    }
 
 
 @router.patch("/api/courses/{course_id}")
@@ -319,11 +333,30 @@ def list_notifications(user: auth.CurrentUser, db: auth.Db):
     by_course = Counter(course_id for (course_id,) in unread(db, user).with_entities(models.Notification.course_id))
     items = (db.query(models.Notification).filter_by(recipient_email=user.email)
              .order_by(models.Notification.id.desc()).limit(60).all())
-    titles = dict(db.query(models.Course.course_id, models.Course.title).filter(models.Course.course_id.in_({n.course_id for n in items})).all())
-    return {"unread_total": sum(by_course.values()), "unread_by_course": by_course,
-            "items": [{"id": n.id, "course_id": n.course_id, "course_title": titles.get(n.course_id), "kind": n.kind, "title": n.title,
-                       "message": n.message, "target_type": n.target_type, "target_id": n.target_id,
-                       "created_at": iso(n.created_at), "read": n.read_at is not None} for n in items]}
+    titles = dict(
+        db.query(models.Course.course_id, models.Course.title)
+        .filter(models.Course.course_id.in_({n.course_id for n in items}))
+        .all()
+    )
+    return {
+        "unread_total": sum(by_course.values()),
+        "unread_by_course": by_course,
+        "items": [
+            {
+                "id": n.id,
+                "course_id": n.course_id,
+                "course_title": titles.get(n.course_id),
+                "kind": n.kind,
+                "title": n.title,
+                "message": n.message,
+                "target_type": n.target_type,
+                "target_id": n.target_id,
+                "created_at": iso(n.created_at),
+                "read": n.read_at is not None,
+            }
+            for n in items
+        ],
+    }
 
 
 @router.post("/api/notifications/read-all")

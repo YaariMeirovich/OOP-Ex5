@@ -44,7 +44,8 @@ def show(html: str) -> Response:
 class Files(StaticFiles):
     async def get_response(self, path, scope):
         response = await super().get_response(path, scope)
-        fixed = scope.get("query_string") == f"v={VERSION}".encode() or path.endswith(".woff2")  # a font never changes under its name
+        # a font never changes under its name
+        fixed = scope.get("query_string") == f"v={VERSION}".encode() or path.endswith(".woff2")
         kept = not config.demo() and fixed and response.status_code in (200, 304)
         response.headers["Cache-Control"] = KEEP if kept else ASK
         return response

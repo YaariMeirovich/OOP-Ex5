@@ -66,7 +66,9 @@ class Room:
                 for client in self.clients.copy():
                     await drop(client, self.session_id, 4404)
                 continue
-            texts = {id(view): json.dumps({"type": "state", **view}) for view in {id(view): view for view in views.values()}.values()}
+            texts = {
+                id(view): json.dumps({"type": "state", **view}) for view in {id(view): view for view in views.values()}.values()
+            }
             for client in self.clients:
                 client.latest = texts[id(views.get(client.email) or views[client.role])]
                 if client.sender is None or client.sender.done():

@@ -13,7 +13,8 @@ HEBREW = {
     "Detail": "פרט", "Value": "ערך", "Course": "קורס", "Headcount": "ספירה בכיתה", "Not counted": "לא נערכה ספירה",
     "Check-ins": "רישומי נוכחות", "Students in the course": "סטודנטים בקורס", "Class list": "רשימת הכיתה",
     "Not saved": "לא נשמר", "Saved when attendance was approved": "נשמרה עם אישור הנוכחות או בסיום ההרצאה",
-    "Not saved: approved in an older version. The list shows the students of today, so a person without a check-in may have joined later":
+    "Not saved: approved in an older version. The list shows the students of today, so a person without a check-in may have "
+    "joined later":
         "לא נשמרה: ההרצאה אושרה בגרסה ישנה. מוצגים הסטודנטים של היום, ולכן מי שאין לו רישום אולי הצטרף מאוחר יותר",
     "Approved with a difference": "אושרה עם הפרש", "Yes": "כן", "No": "לא",
     "Without a phone, added by the lecturer": "בלי טלפון, נוספו על ידי המרצה",

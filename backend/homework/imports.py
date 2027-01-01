@@ -1,8 +1,10 @@
 """Submissions from a file of the lecturer: an Excel or CSV table with a line for each student and a link to a GitHub repository.
 
-The repositories are downloaded in the background, and each one becomes an ordinary submission: the same file, AI review and grade.
-An `ImportJob` is one file. It has an `ImportRow` for each line, and an `ImportedWork` puts one repository in the place of one student.
+The repositories are downloaded in the background, and each one becomes an ordinary submission: the same file, AI review and
+grade. An `ImportJob` is one file. It has an `ImportRow` for each line, and an `ImportedWork` puts one repository in the place of
+one student.
 """
+
 import logging
 import re
 import tempfile
@@ -60,11 +62,14 @@ class ImportedWork:
                 begin_write(db)
                 assignment = self._assignment(db)
                 publish_grades(db, assignment)
-                submission = db.query(models.Submission).filter_by(assignment_id=self.assignment_id, student_email=self.email).first()
+                submission = (
+                    db.query(models.Submission).filter_by(assignment_id=self.assignment_id, student_email=self.email).first()
+                )
                 if self._already_here(db, submission):
                     db.commit()
                     return
-                if submission and not submission.lecturer_was_first:  # also when an earlier import had already replaced the student's work
+                # also when an earlier import had already replaced the student's work
+                if submission and not submission.lecturer_was_first:
                     self.stored = unused = uploads.rename(self.stored, models.Submission.IMPORTED_SECOND)
                 submission, old = self._replace(submission) if submission else (self._add(db, assignment), None)
                 submission.ai_status, submission.ai_error = review.first_status(submission)
@@ -95,8 +100,16 @@ class ImportedWork:
         submission = models.Submission(assignment_id=self.assignment_id, student_email=self.email)
         db.add(submission)
         self._put(submission)
-        notify(db, [self.email], assignment.course_id, "submission_added", "Your lecturer added your submission", assignment.title,
-               "assignment", self.assignment_id)
+        notify(
+            db,
+            [self.email],
+            assignment.course_id,
+            "submission_added",
+            "Your lecturer added your submission",
+            assignment.title,
+            "assignment",
+            self.assignment_id,
+        )
         return submission
 
     def _replace(self, submission: models.Submission) -> tuple[models.Submission, str | None]:
@@ -133,7 +146,13 @@ class ImportRow:
         elif taken & set(emails):
             problem = "This student already has an earlier line in the file"
         who = ", ".join(members[email] or email for email in emails)
-        return cls(line, who or next((cell for cell in cells if cell and not OTHER_LINK.search(cell)), "")[:120], repository, emails, problem)
+        return cls(
+            line,
+            who or next((cell for cell in cells if cell and not OTHER_LINK.search(cell)), "")[:120],
+            repository,
+            emails,
+            problem,
+        )
 
     @property
     def waiting(self) -> bool:
@@ -221,7 +240,8 @@ def start(db: Session, assignment_id: int, user: models.User, name: str, content
 
 @router.post("/assignments/{assignment_id}/import", max_body_size=MAX_TABLE + uploads.FORM_OVERHEAD)
 async def import_submissions(assignment_id: int, request: Request, user: auth.CurrentUser, db: auth.Db):
-    """Multipart: file, a table (.xlsx or .csv) with a student and a GitHub link in each line. The work goes on in the background."""
+    """Multipart: file, a table (.xlsx or .csv) with a student and a GitHub link in each line. The work goes on in the
+    background."""
     await run_in_threadpool(allow, db, assignment_for_lecturer, assignment_id, user)
     form = await uploads.read_form(request, MAX_TABLE, 1, "The file is too large. It can be up to 5 MB")
     try:

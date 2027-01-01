@@ -5,11 +5,52 @@ homework without the numbers of the questions."""
 import html
 import re
 
-RULE = re.compile(r'<(?P<end>/?)w:(?P<tag>abstractNum|lvl|start|numFmt|lvlText|num|abstractNumId|lvlOverride|startOverride)(?=[ />])(?P<more>[^<>]*)>')
+RULE = re.compile(
+    r'<(?P<end>/?)w:(?P<tag>abstractNum|lvl|start|numFmt|lvlText|num|abstractNumId|lvlOverride|startOverride)(?=[ '
+    r'/>])(?P<more>[^<>]*)>'
+)
 VALUE = re.compile(r'w:(?:val|abstractNumId|ilvl|numId)="([^"]{0,60})"')
-ROMAN = ((1000, "m"), (900, "cm"), (500, "d"), (400, "cd"), (100, "c"), (90, "xc"), (50, "l"), (40, "xl"), (10, "x"), (9, "ix"), (5, "v"), (4, "iv"), (1, "i"))
-GEMATRIA = ((400, "ת"), (300, "ש"), (200, "ר"), (100, "ק"), (90, "צ"), (80, "פ"), (70, "ע"), (60, "ס"), (50, "נ"), (40, "מ"), (30, "ל"), (20, "כ"),
-            (16, "טז"), (15, "טו"), (10, "י"), (9, "ט"), (8, "ח"), (7, "ז"), (6, "ו"), (5, "ה"), (4, "ד"), (3, "ג"), (2, "ב"), (1, "א"))
+ROMAN = (
+    (1000, "m"),
+    (900, "cm"),
+    (500, "d"),
+    (400, "cd"),
+    (100, "c"),
+    (90, "xc"),
+    (50, "l"),
+    (40, "xl"),
+    (10, "x"),
+    (9, "ix"),
+    (5, "v"),
+    (4, "iv"),
+    (1, "i"),
+)
+GEMATRIA = (
+    (400, "ת"),
+    (300, "ש"),
+    (200, "ר"),
+    (100, "ק"),
+    (90, "צ"),
+    (80, "פ"),
+    (70, "ע"),
+    (60, "ס"),
+    (50, "נ"),
+    (40, "מ"),
+    (30, "ל"),
+    (20, "כ"),
+    (16, "טז"),
+    (15, "טו"),
+    (10, "י"),
+    (9, "ט"),
+    (8, "ח"),
+    (7, "ז"),
+    (6, "ו"),
+    (5, "ה"),
+    (4, "ד"),
+    (3, "ג"),
+    (2, "ב"),
+    (1, "א"),
+)
 LEVELS, LARGEST = 9, 3000
 
 

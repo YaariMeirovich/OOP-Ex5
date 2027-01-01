@@ -2,8 +2,10 @@
 
 INSTRUCTOR_INVITE_CODE opens one test lecturer, LEARNER_INVITE_CODE opens five test students.
 PUBLIC_TEST_LEARNERS=1 opens all of them to every visitor without a code, and sandbox.py limits the amounts.
-PUBLIC_TEST_INSTRUCTOR=0 keeps the lecturer closed, and PUBLIC_TEST_INSTRUCTOR=1 opens only the lecturer. Without the variables this sign-in does not exist. Changing or removing a setting also ends the sign-ins that were made with it.
+PUBLIC_TEST_INSTRUCTOR=0 keeps the lecturer closed, and PUBLIC_TEST_INSTRUCTOR=1 opens only the lecturer. Without the variables
+this sign-in does not exist. Changing or removing a setting also ends the sign-ins that were made with it.
 """
+
 import hmac
 import os
 

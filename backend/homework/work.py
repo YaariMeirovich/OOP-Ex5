@@ -29,13 +29,16 @@ def names_to_hide(db: Session, submission: models.Submission) -> list[str]:
 
 def instructions_of(assignment: models.Assignment, file_text: str | None = None) -> str:
     """file_text: what the file of the assignment says, when it was just read again."""
-    return f"{assignment.description}\n\n{file_text or assignment.reference_text}".strip() or f"Assignment title: {assignment.title}"
+    return (
+        f"{assignment.description}\n\n{file_text or assignment.reference_text}".strip() or f"Assignment title: {assignment.title}"
+    )
 
 
 def whole_text(stored: str, saved: str) -> str:
     """The database keeps the start of a long work. The reviewer reads all of it, from the file."""
     path = uploads.path_of(stored)
-    if not path or len(saved) < uploads.MAX_TEXT and path.suffix.lower() not in (".docx", ".ipynb", ".pdf"):  # an older version read less of these
+    # an older version read less of these
+    if not path or len(saved) < uploads.MAX_TEXT and path.suffix.lower() not in (".docx", ".ipynb", ".pdf"):
         return saved
     return uploads.extract_text(path, MAX_ANSWER)[0] or saved
 
@@ -46,7 +49,9 @@ def file_list(stored: str, answer: str) -> str:
     if not names:
         return ""
     seen = [name for name in names if Path(name).suffix.lower() in uploads.PICTURES][:uploads.MOST_PICTURES]
-    lines = [name if f"### {name}\n" in answer else f"{name} (picture)" if name in seen else f"{name} (NOT INCLUDED)" for name in names]
+    lines = [
+        name if f"### {name}\n" in answer else f"{name} (picture)" if name in seen else f"{name} (NOT INCLUDED)" for name in names
+    ]
     more = f"\n... and {len(names) - MAX_NAMES} more files" if len(names) > MAX_NAMES else ""
     return "ALL FILES OF THE WORK:\n" + "\n".join(lines[:MAX_NAMES]) + more + "\n\n"
 

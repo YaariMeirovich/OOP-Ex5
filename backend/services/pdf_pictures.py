@@ -32,7 +32,9 @@ def joined(boxes: list[tuple]) -> list[tuple]:
     """Boxes that touch each other are one picture."""
     whole = []
     for box in sorted(boxes, key=lambda box: -box[3]):
-        for other in [o for o in whole if box[0] <= o[2] + GAP and o[0] <= box[2] + GAP and box[1] <= o[3] + GAP and o[1] <= box[3] + GAP]:
+        for other in [
+            o for o in whole if box[0] <= o[2] + GAP and o[0] <= box[2] + GAP and box[1] <= o[3] + GAP and o[1] <= box[3] + GAP
+        ]:
             whole.remove(other)
             box = (min(box[0], other[0]), min(box[1], other[1]), max(box[2], other[2]), max(box[3], other[3]))
         whole.append(box)
@@ -65,7 +67,9 @@ def main(source: Path):
             image = page.render(scale=SIDE / max(1, width, height), rotation=(360 - turned) % 360).to_pil().convert("RGB")
             x, y = image.width / wide, image.height / high
             for b in seen:
-                cut = image.crop((round((b[0] - left) * x), round((top - b[3]) * y), round((b[2] - left) * x), round((top - b[1]) * y)))
+                cut = image.crop(
+                    (round((b[0] - left) * x), round((top - b[3]) * y), round((b[2] - left) * x), round((top - b[1]) * y))
+                )
                 number += 1
                 unfinished = source.with_name("unfinished")
                 cut.rotate(-turned, expand=True).save(unfinished, "JPEG", quality=88)

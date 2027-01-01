@@ -124,7 +124,9 @@ def course_members(db: Session, course_id: str) -> list[str]:
 
 def names_in(db: Session, course_id: str, emails) -> dict[str, str]:
     """Names of these people, also of those who left the course. Somebody without a name is not in the answer."""
-    names = {email: name for email, name in db.query(models.User.email, models.User.name).filter(models.User.email.in_(list(emails)))}
+    names = {
+        email: name for email, name in db.query(models.User.email, models.User.name).filter(models.User.email.in_(list(emails)))
+    }
     here = course_people(db, course_id)
     return names | {email: here[email] for email in emails if here.get(email)}
 

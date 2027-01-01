@@ -32,11 +32,16 @@ def ready() -> bool:
 
 def send_code(email: str, code: str):
     """In Hebrew and in English, like the updates, because the server does not know the language of the page."""
-    hebrew = ("קוד הכניסה שלכם ל-SmartClass:", "הקוד תקף ל-5 דקות. אל תעבירו אותו לאף אחד. אם לא ביקשתם קוד, אפשר להתעלם מההודעה.")
+    hebrew = (
+        "קוד הכניסה שלכם ל-SmartClass:",
+        "הקוד תקף ל-5 דקות. אל תעבירו אותו לאף אחד. אם לא ביקשתם קוד, אפשר להתעלם מההודעה.",
+    )
     english = f"Your SmartClass code is {code}. It is valid for 5 minutes. Do not share it."
-    page = (f'<div dir="rtl" lang="he" style="font-family:Arial,sans-serif;font-size:16px;line-height:1.5"><p>{hebrew[0]}</p>'
-            f'<p dir="ltr" style="text-align:right;font-size:28px;letter-spacing:3px"><strong>{code}</strong></p><p>{hebrew[1]}</p>'
-            f'<p dir="ltr" lang="en" style="color:#555">{english}</p></div>')
+    page = (
+        f'<div dir="rtl" lang="he" style="font-family:Arial,sans-serif;font-size:16px;line-height:1.5"><p>{hebrew[0]}</p>'
+        f'<p dir="ltr" style="text-align:right;font-size:28px;letter-spacing:3px"><strong>{code}</strong></p><p>{hebrew[1]}</p>'
+        f'<p dir="ltr" lang="en" style="color:#555">{english}</p></div>'
+    )
     send(email, "קוד כניסה / SmartClass sign-in code", "\n".join([f"{hebrew[0]} {code}", hebrew[1], "", english, ""]), page)
 
 
@@ -51,10 +56,18 @@ def send(email: str, subject: str, text: str, html: str = ""):
                          "subject": subject, "textContent": text, **({"htmlContent": html} if html else {})}).raise_for_status()
         return
     if provider == "RESEND":
-        httpx.post("https://api.resend.com/emails", timeout=12,
-                   headers={"Authorization": f"Bearer {os.environ['RESEND_API_KEY'].strip()}"},
-                   json={"from": os.environ["EMAIL_FROM"], "to": [email], "subject": subject, "text": text, **({"html": html} if html else {})},
-                   ).raise_for_status()
+        httpx.post(
+            "https://api.resend.com/emails",
+            timeout=12,
+            headers={"Authorization": f"Bearer {os.environ['RESEND_API_KEY'].strip()}"},
+            json={
+                "from": os.environ["EMAIL_FROM"],
+                "to": [email],
+                "subject": subject,
+                "text": text,
+                **({"html": html} if html else {}),
+            },
+        ).raise_for_status()
         return
     message = EmailMessage()
     message["From"], message["To"] = os.environ["SMTP_FROM"], email

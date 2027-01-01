@@ -18,14 +18,58 @@ from backend.core.database import DATA_DIR
 from backend.services import pdf_lines, pdf_pictures, pictures, word_text
 
 ROOT = DATA_DIR / "uploads"
-TEXT_FILES = {".txt", ".md", ".py", ".java", ".js", ".ts", ".jsx", ".tsx", ".html", ".css", ".json", ".csv",
-              ".cpp", ".c", ".h", ".hpp", ".cs", ".sql", ".xml", ".ipynb",
-              ".toml", ".ini", ".cfg", ".yml", ".yaml", ".properties", ".gradle", ".kts", ".kt", ".go", ".rs", ".rb", ".php", ".swift", ".scala",
-              ".sh", ".bat", ".ps1", ".cc", ".cxx", ".hh", ".fxml", ".rst", ".vue", ".scss"}
+TEXT_FILES = {
+    ".txt",
+    ".md",
+    ".py",
+    ".java",
+    ".js",
+    ".ts",
+    ".jsx",
+    ".tsx",
+    ".html",
+    ".css",
+    ".json",
+    ".csv",
+    ".cpp",
+    ".c",
+    ".h",
+    ".hpp",
+    ".cs",
+    ".sql",
+    ".xml",
+    ".ipynb",
+    ".toml",
+    ".ini",
+    ".cfg",
+    ".yml",
+    ".yaml",
+    ".properties",
+    ".gradle",
+    ".kts",
+    ".kt",
+    ".go",
+    ".rs",
+    ".rb",
+    ".php",
+    ".swift",
+    ".scala",
+    ".sh",
+    ".bat",
+    ".ps1",
+    ".cc",
+    ".cxx",
+    ".hh",
+    ".fxml",
+    ".rst",
+    ".vue",
+    ".scss",
+}
 NOT_CODE = {".txt", ".md", ".rst", ".json", ".csv", ".xml", ".toml", ".ini", ".cfg", ".yml", ".yaml", ".properties"}
 PICTURES = pictures.FILE_ENDINGS  # a photo of the notebook, or a screenshot
 VIEW_TYPES = {".pdf": "application/pdf", ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp",
-              **dict.fromkeys(TEXT_FILES, "text/plain; charset=utf-8")}  # what a browser shows by itself. Code is shown, never run
+              # what a browser shows by itself. Code is shown, never run
+              **dict.fromkeys(TEXT_FILES, "text/plain; charset=utf-8")}
 ALLOWED_FILES = TEXT_FILES | PICTURES | {".pdf", ".docx", ".zip"}
 MAX_UPLOAD = 50 * 1024 * 1024  # ZIPs often include data files; only text and code inside is sent to the AI
 FORM_OVERHEAD = 2 * 1024 * 1024  # form fields and multipart headers
@@ -203,10 +247,18 @@ def _pictures_of_archive(archive: zipfile.ZipFile, word: bool, inside_zip: bool)
                if not word or entry.filename.startswith("word/media/")]
     if word:  # image2 comes before image10
         members.sort(key=lambda member: (len(member[0].filename), member[0].filename))
-    yield from (place.read(entry) for entry, place in members if Path(entry.filename).suffix.lower() in PICTURES and entry.file_size <= pictures.MAX_BYTES)
+    yield from (
+        place.read(entry)
+        for entry, place in members
+        if Path(entry.filename).suffix.lower() in PICTURES and entry.file_size <= pictures.MAX_BYTES
+    )
     if word or inside_zip:
         return
-    documents = [(entry, place) for entry, place in members if Path(entry.filename).suffix.lower() in (".docx", ".pdf") and entry.file_size <= ZIP_DOCUMENT_ENTRY]
+    documents = [
+        (entry, place)
+        for entry, place in members
+        if Path(entry.filename).suffix.lower() in (".docx", ".pdf") and entry.file_size <= ZIP_DOCUMENT_ENTRY
+    ]
     for entry, place in documents[:ZIP_DOCUMENTS]:
         yield from _pictures(Path(entry.filename).suffix.lower(), io.BytesIO(place.read(entry)), inside_zip=True)
 
@@ -220,8 +272,8 @@ def shown_name(entry: zipfile.ZipInfo) -> str:
 
 
 def _members(archive: zipfile.ZipFile, zips: int):
-    """(shown name, entry, the archive that holds it) for every file, without the folders that tools fill. Students hand in code.zip
-    beside a report, so up to this many ZIP files inside are opened too. Deeper ones are only named."""
+    """(shown name, entry, the archive that holds it) for every file, without the folders that tools fill. Students hand in
+    code.zip beside a report, so up to this many ZIP files inside are opened too. Deeper ones are only named."""
     for entry in archive.infolist():
         if entry.is_dir() or SKIPPED_FOLDERS & set(Path(entry.filename).parts):
             continue
@@ -267,7 +319,9 @@ def _pdf(stream) -> str:
     from pypdf import PdfReader
     parts, used = [], 0
     for page in PdfReader(stream).pages[:60]:
-        parts.append(pdf_lines.page_text(page.extract_text() or "", lambda page=page: page.extract_text(extraction_mode="layout")))
+        parts.append(
+            pdf_lines.page_text(page.extract_text() or "", lambda page=page: page.extract_text(extraction_mode="layout"))
+        )
         used += len(parts[-1])
         if used > ZIP_TEXT:
             break
@@ -284,9 +338,18 @@ def _docx(stream) -> str:
 
 
 def _notebook(raw: bytes) -> str:
-    """The cells of a Jupyter notebook and the words they printed. In the file itself the code is hidden between long encoded plots."""
+    """The cells of a Jupyter notebook and the words they printed. In the file itself the code is hidden between long encoded
+    plots."""
+
     def words(value) -> str:
-        return value if isinstance(value, str) else "".join(line for line in value if isinstance(line, str)) if isinstance(value, list) else ""
+        return (
+            value
+            if isinstance(value, str)
+            else "".join(line for line in value if isinstance(line, str))
+            if isinstance(value, list)
+            else ""
+        )
+
     try:
         parts = []
         for cell in json.loads(decode(raw))["cells"]:
@@ -355,7 +418,9 @@ def extract_text(path: Path, limit: int = MAX_TEXT) -> tuple[str, str | None]:
     except Exception as exc:
         return "", f"Could not extract document text: {type(exc).__name__}"
     text = text.replace("\x00", "").strip()[:limit]
-    return text, None if text or pictures_in(path.name) else "No machine-readable text found; scanned PDFs or binary files need conversion"
+    return text, None if text or pictures_in(
+        path.name
+    ) else "No machine-readable text found; scanned PDFs or binary files need conversion"
 
 
 def can_view(stored: str | None) -> bool:

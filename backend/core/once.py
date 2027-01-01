@@ -32,7 +32,9 @@ class Tries:
         return (person, request.url.path, number) if request.method == "POST" and person and 8 <= len(number) <= 64 else None
 
     def forget_old(self):
-        while self.known and (len(self.known) >= MOST or time.monotonic() - next(iter(self.known.values())).started > KEEP_SECONDS):
+        while self.known and (
+            len(self.known) >= MOST or time.monotonic() - next(iter(self.known.values())).started > KEEP_SECONDS
+        ):
             del self.known[next(iter(self.known))]
 
     async def run(self, request: Request, work) -> Response:
@@ -47,7 +49,11 @@ class Tries:
         self.known[name] = this
         try:
             response = await work(request)
-            if response.status_code != 200 or "set-cookie" in response.headers or int(response.headers.get("content-length", LARGEST + 1)) > LARGEST:
+            if (
+                response.status_code != 200
+                or "set-cookie" in response.headers
+                or int(response.headers.get("content-length", LARGEST + 1)) > LARGEST
+            ):
                 return response
             body = b"".join([part async for part in response.body_iterator])
             answer = {"content": body, "status_code": 200, "headers": dict(response.headers)}

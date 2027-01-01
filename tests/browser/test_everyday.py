@@ -342,7 +342,7 @@ def test_practice_opens_in_another_course_while_an_answer_is_checked(people, api
             expect(student.locator(".pr-answer button[type=submit]")).to_be_enabled()
 
 
-def test_code_in_a_question_keeps_its_steps_and_its_direction(people, api, classroom):
+def test_code_in_a_question_keeps_its_steps_and_its_direction(people, api, classroom, server):
     """Code between Hebrew lines was read from the right and lost its steps."""
     student = people("student@example.com", hebrew=True, phone=True)
     python = "def push(self, item):\n    if item is None:  # ריק\n\n        raise ValueError('אין איבר')"
@@ -357,6 +357,11 @@ def test_code_in_a_question_keeps_its_steps_and_its_direction(people, api, class
     assert [part.strip("\u200f") for part in student.locator(".forum-post > p .said-part").all_text_contents()] == ["למה זה נופל?", "pop אחרי push A. מה חוזר?"]
     assert student.locator(".forum-reply .said-code").text_content() == "int x = 1;"
     assert sideways(student) <= 0
+    homework = classroom.lecturer.request.post(f"{server.url}/api/courses/{COURSE}/assignments", multipart={
+        "title": "Stacks", "description": f"כתבו פונקציה כזאת:\n{python}\nבהצלחה", "due_date": "2030-01-01T21:59Z"}).json()
+    student.evaluate("id => openAssignmentView(id, 'Stacks')", homework["assignment_id"])
+    student.wait_for_selector("#assignment-instructions .said-code")
+    assert student.text_content("#assignment-instructions .said-code") == python and sideways(student) <= 0
     # Words are not code: a list, one line with a call, and an English sentence that returns to something.
     plain = ["מה עושה pop()?", "1. first\n2. second", "I have two questions:\nreturn to slide 3 please", "x = 5"]
     assert student.evaluate("texts => texts.map(text => saidText('p', '', text).querySelectorAll('code').length)", plain) == [0, 0, 0, 0]

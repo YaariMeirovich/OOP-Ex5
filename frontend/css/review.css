@@ -69,3 +69,4 @@ html[dir="rtl"] .my-criteria td:first-child { text-align: right; }  /* an Englis
 .said-code.said-code { display: block; margin: 6px 0; padding: 10px 14px; overflow-x: auto; border-radius: 8px; background: #7f9aa52e; color: inherit; font: .88em/1.55 ui-monospace, Consolas, "Cascadia Mono", Menlo, monospace; text-align: left; white-space: pre; overflow-wrap: normal; }
 html[dir="ltr"] .said-part { text-align: left; }
 html[dir="rtl"] .said-part { text-align: right; }
+h3 > .said-code.said-code { font-size: 16px; }

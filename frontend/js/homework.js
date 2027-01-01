@@ -277,7 +277,8 @@ async function loadAssignmentDetails() {
     showPageTitle();
     updateSideNav();
     showDueDates();
-    byId('assignment-instructions').textContent = readingOrder(data.description) || 'Instructions are included in the attached official brief.';
+    const said = data.description ? saidText('div', '', data.description).childNodes : ['Instructions are included in the attached official brief.'];
+    byId('assignment-instructions').replaceChildren(...said);
     const rubric = byId('assignment-rubric-text');
     rubric.classList.toggle('hidden',!data.rubric);
     rubric.textContent = data.rubric ? 'Evaluation rubric\n'+readingOrder(data.rubric) : '';
@@ -411,7 +412,7 @@ function answeredChecklist(revision) {
 }
 
 function lecturerWords(version) {
-  return version.feedback ? [reviewTitle('Feedback from your lecturer'), el('p', 'my-review-text lecturer-words', version.feedback, true)] : [];
+  return version.feedback ? [reviewTitle('Feedback from your lecturer'), saidText('p', 'my-review-text lecturer-words', version.feedback)] : [];
 }
 
 // Only when the lecturer was first. When the student was first, nothing is said (backend/homework/imports.py).

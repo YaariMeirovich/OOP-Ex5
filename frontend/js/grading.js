@@ -152,7 +152,7 @@ function versionsPanel(sub) {
   panel.append(el('summary', '', `Compare with the previous version · Grade: ${old.grade}`));
   const answer = el('div', 'versions-answer');
   if (old.revision) answer.append(el('h5', '', 'Revision checklist, as the student marked it'), answeredChecklist(old.revision));
-  if (old.feedback) answer.append(el('h5', '', 'Your feedback'), el('p', 'revision-note', old.feedback, true));
+  if (old.feedback) answer.append(el('h5', '', 'Your feedback'), saidText('p', 'revision-note', old.feedback));
   const link = el('a', 'file-link'); link.append('↓ ', el('span', 'file-name', old.file_url, true)); link.href = `/api/submissions/${sub.id}/previous-file`;
   link.target = '_blank'; link.rel = 'noopener'; answer.append(link);
   const body = el('div', 'versions-body');

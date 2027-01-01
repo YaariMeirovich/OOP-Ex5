@@ -87,13 +87,14 @@ function partsWithCode(text) {
     return parts;
   }).map(part => ({...part, text: part.code ? part.text.replace(/^\s*\n|\s+$/g, '') : part.text.trim()})).filter(part => part.text);
 }
-function saidText(tag, className, text) {
+// show: how the words between the code are written (aiLine for words of the AI).
+function saidText(tag, className, text, show = userText) {
   const parts = partsWithCode(String(text ?? ''));
-  if (!parts.some(part => part.code)) return userText(tag, className, text);
+  if (!parts.some(part => part.code)) return show(tag, className, text);
   const node = makeNode(tag, className);
   node.setAttribute('data-no-translate', '');
   node.append(...parts.map(part => {
-    if (!part.code) return userText('span', 'said-part', part.text);
+    if (!part.code) return show('span', 'said-part', part.text);
     const code = makeNode('code', 'said-code', part.text);
     return Object.assign(code, {dir: 'ltr', tabIndex: 0});
   }));

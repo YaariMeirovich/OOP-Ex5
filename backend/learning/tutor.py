@@ -14,6 +14,7 @@ from backend.classroom import media
 from backend.core import models
 from backend.core.common import lecture_title, limited_text, member_course, one_at_a_time, refuse, write_lock
 from backend.homework.review import instructions_of, redact
+from backend.learning.fitting import about
 from backend.learning.practice import shown, stuck_slides, student_course
 from backend.services import ai
 
@@ -51,8 +52,9 @@ def view(db, course_id: str, user: models.User) -> dict:
             "can_ask": ai.ready() and sandbox.may_ask_ai(user.email)}
 
 
-def background_of(db, course: models.Course, user: models.User) -> str:
-    """What Gemini knows about the course. Homework comes first, so that many slides never push it out."""
+def background_of(db, course: models.Course, user: models.User, question: str) -> str:
+    """What Gemini knows about the course. Homework comes first, so that many slides never push it out.
+    question: what the student asks about, so that slides of an old lecture come too."""
     homework = [{"assignment": row.title, "instructions": instructions_of(row)[:2000]} for row in sorted(course.assignments, key=lambda row: -row.id)]
     slides = [{"lecture": lecture_title(row), "slides": [{"slide": number, "text": text} for number, text in
                                                          enumerate(media.slide_texts(row.id)[:shown(row)], 1) if text]}
@@ -64,7 +66,7 @@ def background_of(db, course: models.Course, user: models.User) -> str:
         return json.dumps(rows, ensure_ascii=False)[:limit]
     return (f"{RULES}\n\nCOURSE: {course.title}\n\nGRADED ASSIGNMENTS:\n{written(homework)}\n\n"
             f"SLIDES THAT THIS STUDENT MARKED AS NOT UNDERSTOOD:\n{written(stuck)}\n\n"
-            f"SLIDES, THE NEWEST LECTURE FIRST:\n{written(slides, MAX_SLIDES)}")
+            f"SLIDES, THE NEWEST LECTURE FIRST:\n{written(about(question, slides, MAX_SLIDES), MAX_SLIDES)}")
 
 
 def ask_gemini(background: str, history: list[dict], question: str) -> str:
@@ -92,7 +94,8 @@ def ask(course_id: str, body: Question, user: auth.CurrentUser, db: auth.Db):
         sandbox.take_ai_call(user.email)
         history = [{"role": "model" if row.by_ai else "user", "parts": [{"text": row.text if row.by_ai else redact(row.text, [user.name])}]}
                    for row in messages_of(db, course_id, user)[-REMEMBERED:]]
-        background, question = background_of(db, course, user), redact(body.text, [user.name])
+        asked = [row.text for row in messages_of(db, course_id, user) if not row.by_ai][-1:]  # "and why?" goes on from the last question
+        background, question = background_of(db, course, user, " ".join([body.text, *asked])), redact(body.text, [user.name])
         db.commit()  # release the connection while Gemini writes
         with limits.counted("practice chat", user.email, QUESTIONS_PER_DAY, 86400, "You reached today's limit of questions in the chat. Try again tomorrow"):
             answer = ask_gemini(background, history, question)

@@ -101,7 +101,7 @@ html[dir="rtl"] .chosen { padding: 8px 16px 8px 8px; }
   .search svg { top: 14px; }
   .table { overflow: visible; }
   table, tbody { display: block; }
-  thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  thead { display: none; } /* every card names its own values, and a hidden button to sort must not take the keyboard */
   tbody tr, tbody tr:last-child { position: relative; display: flex; align-items: center; flex-wrap: wrap; gap: 6px 14px; margin-bottom: 10px; padding: 14px 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--paper); }
   td { display: block; height: auto; min-width: 0; padding: 0; border: 0; }
   td:empty { display: none; }

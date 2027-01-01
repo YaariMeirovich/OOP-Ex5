@@ -374,3 +374,23 @@ def test_a_window_on_a_very_low_screen_leaves_room_for_its_fields(site, visit):
     assert seen > 180, seen  # a field with its name, and the one before it
     page.get_by_role("button", name="Save", exact=True).scroll_into_view_if_needed()
     assert sideways(page) <= 0
+
+
+def test_the_keyboard_never_lands_on_something_hidden_on_a_phone(site, visit):
+    """The heads of the table are not shown as cards. Their buttons used to take the focus one after the other."""
+    page = visit(PHONE)
+    enter(site, page, ADMIN)
+    page.wait_for_url("**/admin")
+    press(page.locator(".page-actions"), "Add institution")
+    page.fill("#field-name", "Ariel University")
+    press(page, "Save")
+    expect(row(page, "Ariel University")).to_be_visible()
+    page.evaluate("document.activeElement.blur()")
+    seen = []
+    while len(seen) < 40:
+        page.keyboard.press("Tab")
+        place = page.evaluate("() => { const e = document.activeElement, r = e.getBoundingClientRect(); return e === document.body ? null : [e.textContent.trim() || e.ariaLabel || e.id, r.width > 2 && r.height > 2 && !e.closest('thead')]; }")
+        if place is None or place in seen:
+            break
+        seen.append(place)
+    assert len(seen) > 4 and [name for name, shown in seen if not shown] == []

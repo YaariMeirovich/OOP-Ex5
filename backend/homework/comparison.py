@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session, undefer
 
 from backend.accounts import auth, sandbox
 from backend.core import models
-from backend.core.common import require
+from backend.core.common import one_at_a_time, require
 from backend.homework.assignments import assignment_for_lecturer
 from backend.homework.work import instructions_of, names_by_email
 from backend.services import ai
@@ -20,7 +20,6 @@ router = APIRouter(prefix="/api", tags=["homework"])
 
 MAX_COMPARED = 40
 OVERLAP_NOTE = ("Similar words are not proof of copying. Open both works before you decide.")
-_comparing: set[int] = set()
 
 
 def overlaps(texts: dict[str, str]) -> list[dict]:
@@ -41,17 +40,8 @@ def readable(db: Session, assignment: models.Assignment) -> list[tuple[str, mode
     return [(f"Student {number}", s) for number, s in enumerate(ordered, 1) if s.extracted_text]
 
 
-@router.post("/assignments/{assignment_id}/comparison")
-def run_comparison(assignment_id: int, user: auth.CurrentUser, db: auth.Db):
-    assignment = assignment_for_lecturer(db, assignment_id, user)
-    started = models.utcnow()  # work that arrives while Gemini writes makes the report outdated
-    items = readable(db, assignment)
-    require(len(items) >= 2, 400, "At least two readable submissions are required")
-    require(ai.ready(), 503, "Set GEMINI_API_KEY to enable real AI comparison")
-    require(assignment_id not in _comparing, 409, "A comparison is already being generated")
-    sandbox.take_ai_call(user.email)
-    names = names_by_email(db, assignment.submissions).values()
-    boundary, compared = f"SUBMISSION-{secrets.token_hex(8)}", items[:MAX_COMPARED]
+def comparison_prompt(assignment: models.Assignment, compared: list[tuple[str, models.Submission]], names) -> str:
+    boundary = f"SUBMISSION-{secrets.token_hex(8)}"
     prompt = ("Compare these university assignment submissions against the SAME requirements. Produce an "
               "evidence-based comparative report for the lecturer ONLY: quality of solutions, strengths and "
               "weaknesses of each, common learning gaps and areas of similarity. Do not assert plagiarism; text "
@@ -61,14 +51,24 @@ def run_comparison(assignment_id: int, user: auth.CurrentUser, db: auth.Db):
               f"REQUIREMENTS:\n{instructions_of(assignment)[:18000]}\n")
     for label, submission in compared:
         prompt += f"\n{label}:\n{boundary}\n{redact(submission.extracted_text, names)[:7000]}\n{boundary}\n"
-    _comparing.add(assignment_id)
-    db.close()
-    try:
-        report = ai.generate([{"text": prompt}], timeout=120)[:24000]
-    except ai.GeminiError as exc:
-        raise HTTPException(502, f"AI comparison failed: {exc}") from None
-    finally:
-        _comparing.discard(assignment_id)
+    return prompt
+
+
+@router.post("/assignments/{assignment_id}/comparison")
+def run_comparison(assignment_id: int, user: auth.CurrentUser, db: auth.Db):
+    assignment = assignment_for_lecturer(db, assignment_id, user)
+    started = models.utcnow()  # work that arrives while Gemini writes makes the report outdated
+    compared = readable(db, assignment)[:MAX_COMPARED]
+    require(len(compared) >= 2, 400, "At least two readable submissions are required")
+    require(ai.ready(), 503, "Set GEMINI_API_KEY to enable real AI comparison")
+    with one_at_a_time("comparison", assignment_id):
+        sandbox.take_ai_call(user.email)
+        prompt = comparison_prompt(assignment, compared, names_by_email(db, assignment.submissions).values())
+        db.close()
+        try:
+            report = ai.generate([{"text": prompt}], timeout=120)[:24000]
+        except ai.GeminiError as exc:
+            raise HTTPException(502, f"AI comparison failed: {exc}") from None
     assignment = assignment_for_lecturer(db, assignment_id, user)
     assignment.comparison_report = json.dumps({"report": report, "count": len(compared)}, ensure_ascii=False)
     assignment.comparison_at = started

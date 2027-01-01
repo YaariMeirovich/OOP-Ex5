@@ -270,7 +270,7 @@ The arrows show the main dependencies, not every import. `backend/` and `fronten
 ```mermaid
 flowchart LR
     subgraph Client["Browser: frontend/"]
-        HOME["Course pages: app.js, courses.js, lecture.js, homework.js, grading.js, import-submissions.js, course-page.js and others"]
+        HOME["Course pages: app.js, courses.js, lecture.js, homework.js, submission.js, review-view.js, grading.js, import-submissions.js, course-page.js and others"]
         CHECK["Attendance: scanner.js, attendance.js, room-photos.js, exceptions.js, mobile-photo.html"]
         SCAN["Guided photo: smartscan/"]
         LIVEJS["Live lecture: live.js, discussion.js, polls.js"]

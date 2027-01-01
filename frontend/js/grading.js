@@ -1,4 +1,4 @@
-/* The desk of the lecturer for one assignment: the submissions, the grades, revisions and comparisons. The rest is in homework.js. */
+/* The desk of the lecturer for one assignment: the submissions, the grades, revisions and comparisons. The assignment itself is in homework.js. */
 async function loadAssignmentSubmissions() {
   if (currentUser.role!=='lecturer') return;
   loadAssignmentProgress();

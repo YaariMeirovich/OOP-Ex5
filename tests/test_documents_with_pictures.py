@@ -1,5 +1,6 @@
-"""Homework in a Word file or a PDF: the formulas and the photos that were pasted into it reach the reviewer."""
+"""Homework in a Word file, a PDF or a notebook: the formulas and the photos that were pasted into it reach the reviewer."""
 import io
+import json
 import zipfile
 
 import pytest
@@ -131,3 +132,28 @@ def test_pictures_of_a_word_file_keep_their_order(tmp_path, monkeypatch):
     monkeypatch.setattr(uploads, "ROOT", tmp_path)
     (tmp_path / "a.docx").write_bytes(word("", *(bytes([number]) for number in range(1, 12))))
     assert uploads.pictures_in("a.docx", limit=11) == [bytes([number]) for number in range(1, 12)]
+
+
+NOTEBOOK = json.dumps({"cells": [
+    {"cell_type": "markdown", "source": ["# שאלה 1\n", "The mean"]},
+    {"cell_type": "code", "source": "print(mean([1, 2]))", "outputs": [
+        {"output_type": "stream", "text": ["1.5\n"]},
+        {"output_type": "display_data", "data": {"image/png": "iVBORw0KGgo" * 60_000, "text/plain": ["<Figure size 640x480>"]}},
+        {"output_type": "error", "ename": "ValueError", "evalue": "empty", "traceback": ["..."]}]},
+    {"cell_type": "code", "source": ["def last():\n", "    return 3"], "outputs": []}]}).encode()
+
+
+def test_a_notebook_is_read_without_its_plots(tmp_path):
+    """One plot used to push the code after it out of the text, and a notebook with plots was left out of a ZIP."""
+    for name, content in (("a.ipynb", NOTEBOOK), ("a.zip", packed(**{"hw_ipynb": NOTEBOOK}))):
+        (tmp_path / name).write_bytes(content)
+        text, note = uploads.extract_text(tmp_path / name)
+        assert note is None and "iVBOR" not in text and len(text) < 400
+        for words in ("שאלה 1", "print(mean([1, 2]))", "1.5", "ValueError empty", "def last():\n    return 3"):
+            assert words in text
+
+
+@pytest.mark.parametrize("content", [b"{}", b"print(1)", b'{"cells": [1]}', b'{"cells": {"a": 1}}', b'{"cells": [{"source": 5, "outputs": [{"data": [1]}]}]}'])
+def test_a_strange_notebook_is_read_as_it_is(tmp_path, content):
+    (tmp_path / "a.ipynb").write_bytes(content)
+    assert uploads.extract_text(tmp_path / "a.ipynb")[0] == content.decode()

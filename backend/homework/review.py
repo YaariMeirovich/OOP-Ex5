@@ -102,7 +102,7 @@ def instructions_of(assignment: models.Assignment) -> str:
 def whole_text(stored: str, saved: str) -> str:
     """The database keeps the start of a long work. The reviewer reads all of it, from the file."""
     path = uploads.path_of(stored)
-    if not path or len(saved) < uploads.MAX_TEXT and path.suffix.lower() != ".docx":  # an older version kept no formulas of Word
+    if not path or len(saved) < uploads.MAX_TEXT and path.suffix.lower() not in (".docx", ".ipynb", ".pdf"):  # an older version read less of these
         return saved
     return uploads.extract_text(path, MAX_ANSWER)[0] or saved
 

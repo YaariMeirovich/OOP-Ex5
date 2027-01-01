@@ -2,6 +2,7 @@
 import codecs
 import io
 import itertools
+import json
 import logging
 import re
 import shutil
@@ -15,7 +16,7 @@ from starlette.datastructures import UploadFile
 
 from backend.core.common import require
 from backend.core.database import DATA_DIR
-from backend.services import pdf_pictures, pictures, word_text
+from backend.services import hebrew_lines, pdf_pictures, pictures, word_text
 
 ROOT = DATA_DIR / "uploads"
 TEXT_FILES = {".txt", ".md", ".py", ".java", ".js", ".ts", ".jsx", ".tsx", ".html", ".css", ".json", ".csv",
@@ -34,6 +35,7 @@ MAX_TEXT = 45_000
 # ZIP limits: a small archive must not be able to fill the memory.
 ZIP_ENTRIES, ZIP_TEXT, ZIP_TOTAL = 300, 600_000, 60_000_000
 ZIP_TEXT_ENTRY, ZIP_DOCUMENT_ENTRY, ZIP_RATIO = 220_000, 15_000_000, 80
+OUTPUT_TEXT = 3000       # characters of what one cell of a notebook printed
 ZIP_DOCUMENTS = 10       # PDF and DOCX files opened inside one ZIP; reading them is the slow part
 DOCX_XML = 5_000_000     # the part of a DOCX that is read
 # Files that a tool wrote. They would push the student's own code out of what the reviewer reads.
@@ -237,7 +239,7 @@ def _pdf(stream) -> str:
     from pypdf import PdfReader
     parts, used = [], 0
     for page in PdfReader(stream).pages[:60]:
-        parts.append(page.extract_text() or "")
+        parts.append(hebrew_lines.page_text(page.extract_text() or "", lambda page=page: page.extract_text(extraction_mode="layout")))
         used += len(parts[-1])
         if used > ZIP_TEXT:
             break
@@ -249,9 +251,27 @@ def _docx(stream) -> str:
         return word_text.read(document.read(DOCX_XML).decode("utf-8", errors="replace"), ZIP_TEXT)
 
 
+def _notebook(raw: bytes) -> str:
+    """The cells of a Jupyter notebook and the words they printed. In the file itself the code is hidden between long encoded plots."""
+    def words(value) -> str:
+        return value if isinstance(value, str) else "".join(line for line in value if isinstance(line, str)) if isinstance(value, list) else ""
+    try:
+        parts = []
+        for cell in json.loads(decode(raw))["cells"]:
+            parts.append(("# --- code ---\n" if cell.get("cell_type") == "code" else "") + words(cell.get("source")))
+            for output in cell.get("outputs") or []:
+                shown = words(output.get("text")) or words((output.get("data") or {}).get("text/plain")) or " ".join(
+                    words(output.get(name)) for name in ("ename", "evalue")).strip()
+                if shown:
+                    parts.append("# --- output ---\n" + shown[:OUTPUT_TEXT])
+        return "\n\n".join(parts)
+    except (ValueError, KeyError, TypeError, AttributeError, RecursionError):
+        return decode(raw)  # not a notebook of today: whatever is written in it
+
+
 def _readable(entry: zipfile.ZipInfo) -> bool:
     extension = Path(entry.filename).suffix.lower()
-    limit = ZIP_DOCUMENT_ENTRY if extension in (".pdf", ".docx") else ZIP_TEXT_ENTRY
+    limit = ZIP_DOCUMENT_ENTRY if extension in (".pdf", ".docx", ".ipynb") else ZIP_TEXT_ENTRY
     return (not entry.is_dir() and extension in ALLOWED_FILES - PICTURES - {".zip"}  # nested archives are not opened
             and not SKIPPED_FOLDERS & set(Path(entry.filename).parts) and not GENERATED.search(entry.filename)
             and entry.compress_type in (zipfile.ZIP_STORED, zipfile.ZIP_DEFLATED)
@@ -277,8 +297,8 @@ def _zip(stream) -> str:
                 continue
             try:
                 raw = archive.read(entry)
-                content = {".pdf": _pdf, ".docx": _docx}[extension](io.BytesIO(raw)) if extension in (
-                    ".pdf", ".docx") else decode(raw)
+                content = (_pdf(io.BytesIO(raw)) if extension == ".pdf" else _docx(io.BytesIO(raw)) if extension == ".docx"
+                           else _notebook(raw) if extension == ".ipynb" else decode(raw))
             except Exception:  # one damaged or encrypted file does not hide the others
                 continue
             content = content[:ZIP_TEXT_ENTRY]
@@ -296,6 +316,8 @@ def extract_text(path: Path, limit: int = MAX_TEXT) -> tuple[str, str | None]:
         with path.open("rb") as stream:
             if extension in (".pdf", ".docx", ".zip"):
                 text = {".pdf": _pdf, ".docx": _docx, ".zip": _zip}[extension](stream)
+            elif extension == ".ipynb":
+                text = _notebook(stream.read(ZIP_DOCUMENT_ENTRY))
             else:
                 text = decode(stream.read(limit * 4))
     except Exception as exc:

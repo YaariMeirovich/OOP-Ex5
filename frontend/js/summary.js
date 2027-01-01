@@ -210,11 +210,16 @@ function directionOf(text) {
   return hebrew + latin === 0 ? 'auto' : hebrew * 2 >= latin ? 'rtl' : 'ltr';
 }
 
-/* Lecture summaries come from Gemini as light Markdown: headings of two sizes with a time, lists, tables, code, and > for a definition.
-   Every part is escaped first, so nothing in the text becomes a tag of its own. */
-function renderSummaryText(text) {
-  const inline = part => escapeHtml(part).split(/(`[^`]+`)/).map(piece => (/^`[^`]+`$/.test(piece) ? `<code dir="ltr">${piece.slice(1, -1)}</code>`
+/* The marks inside one line of light Markdown: code, bold, and the time of a lecture.
+   The text is escaped first, so nothing in it becomes a tag of its own. */
+function inlineMarks(line) {
+  return escapeHtml(line).split(/(`[^`]+`)/).map(piece => (/^`[^`]+`$/.test(piece) ? `<code dir="ltr">${piece.slice(1, -1)}</code>`
     : piece.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>').replace(/\[((?:\d{1,2}:)?\d{1,3}:\d{2})\]/g, '<time dir="ltr">$1</time>'))).join('');
+}
+
+/* What Gemini writes comes as light Markdown: headings of two sizes, lists, tables, code, and > for a definition. */
+function renderSummaryText(text) {
+  const inline = inlineMarks;
   const out = [], dir = directionOf(text), lines = String(text || '').split(/\r?\n/);
   const cells = line => line.trim().replace(/^\||\|$/g, '').split('|').map(cell => cell.trim());
   const isRow = line => /^\|.*\|$/.test((line || '').trim()), isRule = line => isRow(line) && cells(line).every(cell => /^:?-+:?$/.test(cell));

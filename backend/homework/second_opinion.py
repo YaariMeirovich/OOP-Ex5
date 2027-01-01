@@ -15,6 +15,7 @@ SOLVE = (
     "input or a short series of calls, and the exact result that the requirements demand. Choose the inputs where a mistake would show: limits, "
     "special cases, repeated values, an order that matters, and every rule that the assignment states.\n"
     "If the lecturer already wrote the answers, use them. Do not add requirements that the assignment does not have. "
+    "Write formulas with plain Unicode symbols (×, ≤, x²), never LaTeX. "
     f"If it has neither kind, such as an essay, answer only {NOTHING}.\n\n")
 MIXED = re.compile(r"[\u05d0-\u05ea][\u0400-\u04ff\u0600-\u06ff]|[\u0400-\u04ff\u0600-\u06ff][\u05d0-\u05ea]")  # foreign letters inside a Hebrew word
 _solutions: dict[tuple, str] = {}

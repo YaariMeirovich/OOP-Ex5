@@ -45,8 +45,7 @@ async function loadAssignmentSubmissions() {
     if (comparison.ai_comparison_report) {
       const h=document.createElement('strong');h.className='cmp-sub';
       h.textContent=comparison.ai_comparison_fresh?'AI report':'Outdated AI report — regenerate after new submissions';
-      const report=document.createElement('p');report.className='cmp-report';report.dir='auto';
-      report.setAttribute('data-no-translate','');report.textContent=comparison.ai_comparison_report;
+      const report=aiText('cmp-report',comparison.ai_comparison_report);
       insights.append(h,report);
     }
     if (comparison.ai_comparison_report) {  // who is behind each numbered label; only the lecturer gets this
@@ -79,9 +78,8 @@ async function loadAssignmentSubmissions() {
       score.innerHTML=`<strong>${escapeHtml(sub.llm_grade??'—')}</strong><span>${st==='approved'?'Final grade':sub.llm_grade!=null&&sub.llm_review?'AI grade':'No grade yet'}</span>`;
       header.append(face,who,chip,score);card.append(header);
       const parsed=parseReview(sub.llm_review);
-      const review=document.createElement('p');review.className=sub.ai_status==='pending_configuration'&&!parsed?'sub-review needs-ai':'sub-review';
-      if (parsed) review.setAttribute('data-no-translate','');
-      review.textContent=(parsed&&parsed.review)||sub.ai_error||'No AI review yet.';
+      const review=parsed?.review?aiText('sub-review',parsed.review)
+        :el('p',sub.ai_status==='pending_configuration'&&!parsed?'sub-review needs-ai':'sub-review',sub.ai_error||'No AI review yet.');
       card.append(review);
       if (parsed && sub.ai_status==='review_failed' && sub.ai_error) card.append(el('p','cmp-note',sub.ai_error));
       if (sub.previous) card.append(versionsPanel(sub));
@@ -170,7 +168,7 @@ function versionsPanel(sub) {
       [['Previous version', data.old], ['New version', data.new]].forEach(([title, version]) => {
         const col = el('div'), review = parseReview(version.review);
         col.append(el('h5', '', title), el('p', 'versions-grade', version.grade != null ? `Grade: ${version.grade}` : 'No grade yet'));
-        col.append(review ? el('p', 'sub-review', review.review || '', true) : el('p', 'cmp-note', 'No AI review of this version.'));
+        col.append(review ? aiText('sub-review', review.review || '') : el('p', 'cmp-note', 'No AI review of this version.'));
         cols.appendChild(col);
       });
       body.replaceChildren(cols, el('h5', '', 'Changes in the text'));

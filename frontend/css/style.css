@@ -307,7 +307,6 @@ body:has(#user-badge.hidden) .topbar { display: none; }
 .lecture-chevron { color: var(--ink-3); font-size: 20px; }
 .course-assignment-tile { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; padding: 13px 14px; border: 1px solid var(--rule); border-radius: var(--r); background: var(--sheet); text-align: start; }
 .course-assignment-tile:hover { border-color: var(--rule-2); background: var(--tint); }
-.assignment-mini-icon { display: grid; place-items: center; flex: 0 0 34px; width: 34px; height: 34px; border-radius: 9px; background: var(--tint); color: var(--ink); }
 .course-assignment-title { display: block; font-size: 15px; font-weight: 600; color: var(--ink); overflow-wrap: anywhere; }
 .course-assignment-due { display: block; margin-top: 2px; color: var(--ink-3); font-size: 14px; }
 .student-roster { display: flex; flex-direction: column; }
@@ -518,8 +517,8 @@ button.sc-poll-option:hover { background: var(--tint); border-color: var(--rule-
 .assignment-submission-state { margin-top: 18px; padding: 16px; border: 1px solid var(--rule); border-radius: var(--r); background: var(--tint); color: var(--ink-2); font-size: 14.5px; line-height: 1.7; white-space: pre-wrap; }
 .assignment-submission-state strong { color: var(--ink); }
 .feedback-item { margin: 10px 0; padding: 14px 16px; border: 1px solid var(--rule); border-radius: var(--r); background: var(--sheet); }
-.feedback-item strong { display: block; font-size: 14px; }
-.feedback-item p { margin-top: 6px; color: var(--ink-2); font-size: 14px; line-height: 1.6; white-space: pre-wrap; }
+.feedback-item > strong { display: block; font-size: 14px; }
+.feedback-item > div { margin-top: 6px; color: var(--ink-2); font-size: 14px; line-height: 1.6; }
 .comparison-panel { margin-bottom: 14px; padding: 16px 18px; border: 1px solid var(--rule); border-radius: var(--r); background: var(--tint); color: var(--ink-2); font-size: 14px; line-height: 1.65; }
 .comparison-panel > strong { display: block; color: var(--ink); font-size: 15px; }
 .comparison-panel p { margin-top: 4px; }
@@ -679,7 +678,7 @@ html[dir="rtl"] .notice-entry.unread { box-shadow: inset -3px 0 var(--marker); }
    so English text and its punctuation display correctly */
 html[dir="rtl"] :is(#current-course-title, #course-description-text, #assignment-view-title, #assignment-instructions, #assignment-rubric-text,
   .course-title, .course-assignment-title, .poll-card > strong, .sc-poll-option > span:first-child, .sc-poll-comment span,
-  .forum-post > p, .forum-post > strong, .forum-reply, .feedback-item p, .my-review-text, .my-review-cols li, .my-criteria td,
+  .forum-post > p, .forum-post > strong, .forum-reply, .my-review-text, .my-review-cols li, .my-criteria td,
   .roster-name, .sc-checkin-row, .side-link span, #session-course-name) { unicode-bidi: plaintext; }
 
 /* rename in place */
@@ -914,7 +913,7 @@ html[dir="rtl"] .feedback-item { border-radius: var(--r) 0 0 var(--r); }
 .student-submission-card .sub-score { grid-column: 3; grid-row: 1 / span 2; }
 .student-submission-card .sub-head > .avatar { grid-row: 1 / span 2; }
 /* Text written by users takes its direction from its own first letters (English in a Hebrew page and vice versa) */
-.forum-post > p, .forum-reply, .feedback-item p,
+.forum-post > p, .forum-reply,
 .my-review-text, .my-review-cols li, .sub-review, .sub-lists li { unicode-bidi: plaintext; }
 
 /* Unread counts on the lecture tabs */

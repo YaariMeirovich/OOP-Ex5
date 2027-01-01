@@ -92,7 +92,6 @@ html[dir="rtl"] :is(.lecture-chevron, .tile-chevron) { transform: scaleX(-1); }
 .course-assignment-tile { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; padding: 16px 16px 16px 18px; border: 0; border-radius: var(--sheet) 22px 22px var(--sheet); background: var(--mist-2); text-align: start; }
 html[dir="rtl"] .course-assignment-tile { border-radius: 22px var(--sheet) var(--sheet) 22px; }
 .course-assignment-tile:hover { background: var(--mist); }
-.assignment-mini-icon { display: none; }
 .course-assignment-title { display: block; font-size: 17px; line-height: 1.3; overflow-wrap: anywhere; }
 .course-assignment-due { display: block; margin-top: 2px; color: var(--soft); font-size: 15px; }
 .assignment-chip { margin-top: 8px; }

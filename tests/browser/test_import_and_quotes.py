@@ -202,3 +202,27 @@ def test_a_server_that_started_again_says_so(homework, classroom, api):
     page.evaluate("setSessionTab('summary')")
     page.locator("#video-summary-progress", has_text="in the middle of the summary. Start it again").wait_for(state="attached")  # hidden: no key here
     assert not page.is_disabled("#summarize-video-button")
+
+
+def test_what_the_ai_writes_is_shown_without_its_marks(homework, people, server):
+    """Gemini writes light Markdown. A Hebrew line that starts with code is read from the right, and nothing in the text becomes a tag."""
+    page, number = homework()
+    student = people("student@example.com", phone=True)
+    assert student.request.post(f"{server.url}/api/assignments/{number}/submissions", multipart={
+        "files": {"name": "a_very_long_name_of_a_source_file_of_the_first_homework.py", "mimeType": "text/plain", "buffer": b"def push(): pass"}}).ok
+    review = {"score": 90, "review": "### סיכום\n`push` עובדת.\n1. **בדיקות:** <i>חסרות</i>", "strengths": ["`pop` בודקת רשימה ריקה"], "improvements": [],
+              "criteria": [{"name": "Push", "score": 90, "max_score": 100, "notes": "`push` **עובדת**", "evidence": ["**kwargs and **more"], "unproved": False}]}
+    change(server, "UPDATE submissions SET llm_review = ?, llm_grade = '90', ai_status = 'reviewed'", json.dumps(review))
+    page.set_viewport_size({"width": 390, "height": 800})
+    open_homework(page, number)
+    change(server, "UPDATE submissions SET final_grade_approved = 1")
+    student.evaluate("id => openAssignmentView(id, 'Stacks')", number)
+    for who, words in ((page, ".sub-review"), (student, ".my-review-text"), (page, ".feedback-item .ai-words")):
+        text = who.locator(words)
+        text.wait_for()
+        assert "**" not in text.inner_text() and "###" not in text.inner_text() and "`" not in text.inner_text() and "<i>חסרות</i>" in text.inner_text()
+        assert text.locator("h5").count() == 1 and text.locator("ol > li > strong").count() == 1
+        line = text.locator("p").evaluate("p => ({all: p.getBoundingClientRect().right, code: p.querySelector('code').getBoundingClientRect().right})")
+        assert abs(line["all"] - line["code"]) < 3  # the first word of the line stands at its right
+        assert who.locator(".evidence").first.inner_text() == "**kwargs and **more"  # a quote stays as the student wrote it
+        assert sideways(who) <= 0

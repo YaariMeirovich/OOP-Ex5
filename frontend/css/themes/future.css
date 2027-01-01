@@ -191,7 +191,6 @@ html[dir="rtl"] .course-title { letter-spacing: 0; }
 .lecture-tile.live .lecture-status { padding: 0; background: none; color: var(--live-dark); }
 .lecture-tile.live .lecture-tile-text strong { color: var(--ink); font-size: 21px; }
 .lecture-tile.live .lecture-tile-text small { color: var(--ink-2); }
-.assignment-mini-icon { display: none; }
 .assignment-chip, .my-status, .sub-chip, .fq-chip, .pv-tag, .assignment-intro .due, .fq-role { border-radius: 5px; font: 500 12px/1.6 var(--mono); }
 .assignment-chip.todo { background: var(--light-soft); color: var(--live-dark); }
 .join-requests { border-color: var(--light); background: var(--light-soft); }

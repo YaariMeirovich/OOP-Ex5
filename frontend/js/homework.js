@@ -304,6 +304,19 @@ let mySubmission = null;   // {assignmentId, ...my-submission}, also used by the
 // own: written by a person or by the AI
 const el = (tag, className, text, own = false) => (own ? userText : makeNode)(tag, className, text);
 
+/* Words of the AI, which writes light Markdown. A whole text gets its headings and lists, and one line only its code and bold words. */
+function aiText(className, text) {
+  const node = el('div', `ai-words ${className}`, '', true);
+  node.dir = directionOf(text);
+  node.innerHTML = renderSummaryText(text);
+  return withLongWords(node);
+}
+function aiLine(tag, className, text) {
+  const node = el(tag, className, text, true);
+  node.innerHTML = inlineMarks(node.textContent);
+  return node;
+}
+
 function parseReview(raw) {
   try { return raw ? JSON.parse(raw) : null; } catch (e) { return {review: raw}; }
 }
@@ -315,14 +328,15 @@ function reviewLists(parsed, className) {
   const cols = el('div', className);
   lists.forEach(([title, items]) => {
     const col = el('div'), ul = el('ul', '', '', true);
-    items.forEach(item => ul.appendChild(el('li', '', item)));
+    ul.dir = directionOf(items.join(' '));
+    items.forEach(item => ul.appendChild(aiLine('li', '', item)));
     col.append(el('h5', '', title), ul); cols.appendChild(col);
   });
   return [cols];
 }
 
 function reviewParts(parsed) {
-  const parts = [reviewTitle('Feedback'), el('p', 'my-review-text', parsed.review || '', true)];
+  const parts = [reviewTitle('Feedback'), aiText('my-review-text', parsed.review || '')];
   parts.push(...reviewLists(parsed, 'my-review-cols'), ...criteriaTable(parsed));
   return parts;
 }
@@ -332,14 +346,16 @@ function reviewParts(parsed) {
 function criteriaTable(parsed, lecturer = false) {
   if (!Array.isArray(parsed.criteria) || !parsed.criteria.length) return [];
   const table = el('table', 'my-criteria'), body = el('tbody');
+  table.setAttribute('role', 'table');  // on a phone each row is a block, and a screen reader still reads a table
   table.innerHTML = '<thead><tr><th>Criterion</th><th>Score</th><th>Notes</th></tr></thead>';
   parsed.criteria.forEach(c => {
     const tr = el('tr'), notes = el('td'), points = el('td', '', c.max_score ? `${c.score ?? '—'}/${c.max_score}` : c.score ?? '', true);
     points.dir = 'ltr';
-    notes.append(el('span', '', c.notes ?? '', true), ...(c.evidence || []).map(quote => Object.assign(el('code', 'evidence', quote, true), {dir: 'auto'})));
+    notes.append(aiLine('span', '', c.notes ?? ''), ...(c.evidence || []).map(quote => Object.assign(el('code', 'evidence', quote, true), {dir: 'auto'})));
     if (lecturer && c.unproved) notes.append(el('small', 'evidence-missing', '⚠ The quote of the AI was not found in the work. Check this one yourself.'));
     if (lecturer && c.corrected) notes.append(el('small', 'evidence-missing', '⚠ The AI gave points outside the range of this criterion, and we corrected them. Check this one yourself.'));
     tr.append(el('td', '', c.name ?? '', true), points, notes);
+    tr.setAttribute('role', 'row'); [...tr.cells].forEach(cell => cell.setAttribute('role', 'cell'));
     body.appendChild(tr);
   });
   table.appendChild(body);
@@ -353,9 +369,9 @@ function reviewDoubts(parsed) {
   if (parsed.far) box.append(el('p', 'review-doubt', `⚠ Two separate AI reviews are far apart: ${parsed.score} and ${second.score}. Check this work yourself.`));
   else if (second) box.append(el('p', 'cmp-note', `Two separate AI reviews: ${parsed.score} and ${second.score}. ${parsed.model === second.model ? 'The lower one is shown.' : 'The one of the main model is shown.'}`));
   else if (second === null) box.append(el('p', 'review-doubt', '⚠ The second AI review did not arrive, so this one was not compared.'));
-  if (second && second.score !== parsed.score) box.append(foldedPart('The other AI review', el('p', '', second.review || '', true), ...criteriaTable(second, true)));
+  if (second && second.score !== parsed.score) box.append(foldedPart('The other AI review', aiText('', second.review || ''), ...criteriaTable(second, true)));
   if (parsed.solution) box.append(foldedPart('What the AI compared the work with',
-    el('p', 'cmp-note', 'The AI wrote it before it saw the work. It can have mistakes.'), Object.assign(el('div', 'review-solution', parsed.solution, true), {dir: directionOf(parsed.solution)})));
+    el('p', 'cmp-note', 'The AI wrote it before it saw the work. It can have mistakes.'), aiText('review-solution', parsed.solution)));
   if (models.length) box.append(el('p', 'cmp-note', `Written by: ${[...new Set(models)].join(', ')}`));
   const instead = parsed.instead || second?.instead;
   if (instead) box.append(foldedPart('The main model did not answer, so the backup one wrote both reviews', userText('p', 'cmp-note', instead)));
@@ -715,8 +731,7 @@ async function loadAssignmentFeedbackForum() {
     items.forEach(item=>{
       const node=document.createElement('div');node.className='feedback-item';
       const label=document.createElement('strong');label.textContent=item.approved?item.label:`${item.label} · Not shared yet`;
-      const text=document.createElement('p');text.setAttribute('data-no-translate','');text.textContent=item.review;
-      node.append(label,text);list.appendChild(node);
+      node.append(label,aiText('',item.review));list.appendChild(node);
     });
   } catch(e) {if (id===currentAssignmentId && !list.childElementCount) list.replaceChildren(makeNode('div','course-empty',e.message));}
 }

@@ -137,7 +137,7 @@ Object.assign((window.SC_HE = window.SC_HE || {}), {
   'PDF, Word or text, up to 5 MB': 'PDF, Word או טקסט, עד 5MB', '✓ Students see this page': '✓ הסטודנטים רואים את הדף',
   'Only you see this page. Read it, correct what is needed, and publish.': 'רק אתם רואים את הדף. קראו, תקנו מה שצריך ופרסמו.',
   'Hide from students': 'הסתרה מהסטודנטים', 'The page is hidden': 'הדף מוסתר', 'Publish to students': 'פרסום לסטודנטים', '✓ The page is published': '✓ הדף פורסם',
-  'Title of this part': 'כותרת החלק', 'Text of this part': 'הטקסט של החלק', 'The page needs at least one part.': 'בדף צריך להישאר לפחות חלק אחד.',
+  'Title of this part': 'כותרת החלק', 'Text of this part': 'הטקסט של החלק', 'The page needs at least one part.': 'בדף צריך להישאר לפחות חלק אחד.', 'Up to 40 lines in one part, and up to 1,500 letters in a line.': 'בכל חלק עד 40 שורות, ובכל שורה עד 1,500 תווים.', 'Still working on this page. It will appear here by itself.': 'הדף עדיין בהכנה. הוא יופיע כאן לבד.',
   'Remove this part from the page?': 'להסיר את החלק הזה מהדף?',
   'One line for each item. Text after a colon stands beside it, for example: Week 1: Stacks': 'שורה אחת לכל פריט. מה שאחרי נקודתיים מופיע לידו, למשל: שבוע 1: מחסנית',
   'The course page is ready': 'דף הקורס מוכן', 'This course has no page yet': 'אין עדיין דף לקורס', 'Course page deleted': 'דף הקורס נמחק',

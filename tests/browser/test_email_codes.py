@@ -126,6 +126,22 @@ def test_a_new_student_signs_in_with_a_code_from_the_email(site, visit):
     expect(page.locator("#dashboard-user-name")).to_have_text("נועה כהן")
 
 
+@pytest.mark.parametrize("site", [{"OPEN_STUDENT_SIGNUP": "1"}], indirect=True)
+def test_enter_twice_sends_one_request(site, visit):
+    """The second Enter used to ask again, and its refusal covered the answer of the first."""
+    page = visit()
+    sent = []
+    page.on("request", lambda request: request.method == "POST" and "/api/auth/" in request.url and sent.append(request.url.rsplit("/", 1)[1]))
+    twice = """id => [1, 2].forEach(() => document.getElementById(id).dispatchEvent(new KeyboardEvent('keydown', {key: 'Enter', bubbles: true, cancelable: true})))"""
+    page.fill("#email-input", NEW)
+    page.evaluate(twice, "email-input")
+    expect(page.locator("#login-msg")).to_contain_text("חפשו קוד בן 8 ספרות")
+    page.fill("#otp-input", site.code(NEW))
+    page.evaluate(twice, "otp-input")
+    expect(page.locator("#badge-role")).to_have_text("סטודנט")
+    assert sent == ["request-otp", "verify-otp"]
+
+
 def test_only_listed_people_sign_in_and_the_answers_are_the_same(site, visit):
     """Without open sign-up: a lecturer of the roster, and a student whose email the lecturer added to a course."""
     teacher = visit()

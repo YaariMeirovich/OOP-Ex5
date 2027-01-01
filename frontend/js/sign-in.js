@@ -197,6 +197,7 @@ async function requestOtp() {
   if (!email) { byId('email-input').focus(); return setLoginMessage('Please enter your institutional email.', true); }
   const wait = Math.ceil((otpResendAt - Date.now()) / 1000);
   if (email === otpEmail && wait > 0) return setLoginMessage(`You can request a new code in ${wait} ${wait === 1 ? 'second' : 'seconds'}.`, true);
+  if (byId('otp-request').disabled) return;  // a second Enter, before the first was answered
   const buttons = [byId('otp-request'), byId('otp-resend')];
   buttons.forEach(b => { b.disabled = true; });
   setLoginMessage('Requesting your verification code…');
@@ -244,6 +245,7 @@ async function verifyOtp() {
   const code = byId('otp-input').value.trim();
   if (!/^\d{8}$/.test(code)) { byId('otp-input').focus(); return setLoginMessage('Enter the 8-digit code to continue.', true); }
   if (otpDeadline && Date.now() >= otpDeadline) return setLoginMessage('Code expired. Request a fresh code.', true);
+  if (byId('otp-signin').disabled) return;  // the same code was sent a moment ago, and it works only once
   byId('otp-signin').disabled = true;
   try {
     enterApp(await api('/api/auth/verify-otp', {method: 'POST', json: {email, code, name: byId('signup-name').value.trim()}}));

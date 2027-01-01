@@ -177,6 +177,9 @@ def test_a_syllabus_becomes_a_page_that_students_see_after_publishing(people, he
     student.wait_for_selector("#course-page .course-empty")
     assert "Stacks" not in student.inner_text("body")
     lecturer.click(".row-edit >> nth=0")
+    lecturer.fill(".cp-edit textarea", "\n".join(f"Week {week}: Stacks" for week in range(1, 42)))
+    lecturer.click(".cp-edit button[type=submit]")
+    lecturer.wait_for_selector("#app-toast.show:has-text('40')")  # says what is wrong, and nothing is lost
     lecturer.fill(".cp-edit textarea", "Week 1: Stacks and lists\nWeek 2: Queues")
     lecturer.click(".row-edit >> nth=0")  # another part: what was typed here stays
     assert lecturer.input_value(".cp-edit textarea").startswith("Week 1: Stacks and lists")
@@ -259,4 +262,15 @@ def test_another_course_shows_its_page_while_a_syllabus_is_read(people, api):
     page.evaluate("id => openCourseView(id)", other)
     page.click("#course-tabs [data-go=page]")
     page.wait_for_selector(".cp-upload .cp-drop:enabled", timeout=5000)
+    # Back in the first course, a second syllabus waits for the first, and the page says so.
+    page.evaluate("id => openCourseView(id)", COURSE)
+    page.click("#course-tabs [data-go=page]")
+    page.wait_for_selector(".cp-state, .cp-upload")
+    if page.locator(".cp-state").count():
+        page.click("#course-page button:has-text('Replace the syllabus')")
+    page.click(".cp-paste summary")
+    page.fill(".cp-upload textarea", "Week 1: Queues")
+    page.click(".cp-upload button[type=submit]")
+    page.wait_for_selector("#app-toast.show:has-text('Still working on this page')")
+    assert len(waiting) == 1 and page.input_value(".cp-upload textarea") == "Week 1: Queues"
     waiting[0].abort()

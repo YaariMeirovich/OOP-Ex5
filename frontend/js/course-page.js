@@ -51,7 +51,7 @@
 
   async function work(node, call, done) {
     const wanted = course;
-    if (busy.has(wanted)) return;
+    if (busy.has(wanted)) return showToast('Still working on this page. It will appear here by itself.', true);
     busy.add(wanted);
     node.querySelectorAll('button').forEach(button => { button.disabled = true; });
     try {
@@ -81,7 +81,7 @@
     const send = content => {
       const data = new FormData();
       data.append(typeof content === 'string' ? 'text' : 'file', content);
-      status.textContent = page.can_ask_ai ? 'Gemini is reading the syllabus. This can take a minute.' : 'Building the page…';
+      if (!busy.has(course)) status.textContent = page.can_ask_ai ? 'Gemini is reading the syllabus. This can take a minute.' : 'Building the page…';
       work(form, () => api(path('/syllabus'), {method: 'POST', form: data}), '✓ The page is ready. Read it and publish it.').finally(() => { status.textContent = ''; });
     };
     input.addEventListener('change', () => { if (input.files[0]) send(input.files[0]); input.value = ''; });
@@ -130,6 +130,7 @@
         return short ? {name: line.slice(0, at).trim(), detail: line.slice(at + 2).trim()} : {name: line, detail: ''};
       });
       if (!items.length) return lines.focus();
+      if (items.length > 40 || items.some(item => item.name.length > 1500 || item.detail.length > 1500)) return showToast('Up to 40 lines in one part, and up to 1,500 letters in a line.', true);
       save(form, page.sections.map((old, at) => (at === index ? {title: title.value.trim(), items} : old)), page.published, '✓ Saved');
     });
     return form;

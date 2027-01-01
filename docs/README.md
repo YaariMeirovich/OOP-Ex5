@@ -12,7 +12,8 @@ New here? Start with the [README of the project](../README.md).
 | [Class & Sequence Diagrams](project/class-and-sequence-diagrams.md) | Low-level design |
 | [Traceability](project/traceability.md) | From each requirement to its use case, code and tests |
 | [Security](project/security.md) | What could go wrong, what stops it and which test checks it |
-| [Testing Strategy](project/testing-strategy.md) | How we test, bugs, results, known limits |
+| [Testing Strategy](project/testing-strategy.md) | How we test, results, known limits |
+| [Accuracy of the AI](project/ai-accuracy.md) | What we measured with the real Gemini |
 
 ## `guides/` – how to use it
 | Document | Content |
@@ -33,4 +34,5 @@ New here? Start with the [README of the project](../README.md).
 |---|---|
 | [What changed since Ex2](history/changes-from-ex2.md) | The main additions, why, and their limits |
 | [Design decisions](history/design-decisions.md) | What we built, what we took out, and why |
+| [Bugs we found](history/bugs-found.md) | The most instructive bugs, and the test of each one |
 | [How features were chosen](history/feature-selection.md) | Ideas and scores of simulated reviewers |

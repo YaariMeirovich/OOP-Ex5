@@ -1,5 +1,5 @@
 """What a review is compared with, because one answer of an AI is not enough: a solution that was written without seeing the
-work, and a second review. The measurements behind this are in docs/project/testing-strategy.md."""
+work, and a second review. The measurements behind this are in docs/project/ai-accuracy.md."""
 import logging
 import re
 import time

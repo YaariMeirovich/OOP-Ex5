@@ -18,7 +18,7 @@ python manage.py load-test
 
 GitHub Actions runs all of this on every push to `main`, with the browser tests in the three looks, and builds and starts the Docker image. [See the runs](https://github.com/YaariMeirovich/OOP-Ex5/actions).
 
-Every push is also checked with `ruff check .` for unused and unknown names and risky patterns.
+Every push is also checked with `ruff check .` for unused and unknown names, risky patterns and long lines.
 
 ## Tests per area
 Which test checks which requirement is in the [traceability table](traceability.md).
@@ -45,72 +45,36 @@ Which test checks which requirement is in the [traceability table](traceability.
 | Documents | Every link opens, and every requirement leads to a test that exists | [docs](../../tests/test_docs.py) |  |
 
 ## Bugs we found and fixed (with a test)
-These are the 32 most instructive ones. The others are in the tests. "Simulated class", "Simulated users" and the reviewers are AI agents, not real people ([their review](../history/feature-selection.md#review-by-simulated-users)).
+Every bug that was proved got a test. Eight examples, and [the full list](../history/bugs-found.md):
 
 | Bug | Found in | Test |
 |---|---|---|
 | Any student could read the current QR code from the server and check in from home | Ex2 | `test_student_never_receives_the_code` |
 | The server trusted the email in the URL, so one student could act as another | Ex2 | `test_client_cannot_choose_an_identity` |
-| Knowing or guessing a course code was enough to enter a course | Ex2 and our prototype | `test_outsider_who_guessed_the_course_id_gets_nothing` |
-| The limit of one code a minute gave another answer for registered emails, so it revealed who is registered | This project | `test_unregistered_email_gets_the_same_answers` |
 | One frozen phone delayed the updates of the whole class | This project | `test_slow_phone_does_not_delay_the_class` |
-| After a failed database read, screens stayed old until the next change | This project | `test_failed_snapshot_is_retried` |
-| Starting a lecture filled the lecturer's screen with the QR, and leaving that view showed names on the wall | Review | `test_lecturer_page_hides_names_and_ends_once` |
-| Comments gave the answer away while a concept vote was open | Review | `test_comments_wait_until_a_concept_vote_closes` |
-| A slow vote of the first round counted in the second | Review | `test_late_first_vote_is_not_a_second_vote` |
-| Two tabs could overwrite each other's summary, and words typed while saving were lost | Review | `test_a_second_tab_never_overwrites_an_unseen_summary`<br>`test_summary_is_saved_without_losing_words` |
 | A second lecturer tab replaced an approved grade without a warning | Review | `test_second_tab_cannot_replace_an_approved_grade` |
-| After an assignment was deleted, an open page could send the work to the next one | Review | `test_numbers_of_deleted_work_are_not_reused` |
 | A tiny Word file could keep the processor busy, and files were read before checking who sends them | Security review | `test_docx_text_and_a_tiny_bomb`<br>`test_large_body_is_refused_before_sign_in` |
 | An unsaved summary was lost, and the next lecturer on the same computer saw a half-written assignment | Simulated class | `test_typed_text_waits_for_its_owner_only` |
-| Poll results on the projector were too small for the back row | Design review | `test_results_can_be_read_from_the_back_row` |
-| After an update a browser could run old scripts with the new page | Last review | `test_the_browser_never_mixes_two_versions` |
-| An old headcount still approved check-ins that came after **Reopen check-ins** | Simulated users | `test_opening_check_in_again_needs_a_new_count` |
-| On the public site one visitor with wrong codes could block the check-in of the next one | Simulated users | `test_wrong_codes_of_one_visitor_do_not_lock_the_next_one_out` |
-| The brackets of `stack.pop()` jumped to the other side of a Hebrew line | Simulated users | `test_code_inside_a_hebrew_sentence_keeps_its_brackets` |
-| Five wrong guesses of a stranger cancelled the code of the only administrator | Security review (AI agent) | `test_a_stranger_who_guesses_does_not_cancel_the_code_of_the_administrator` |
-| A late upload removed a grade that was already approved and only waited for the due date | Last review (AI agent) | `test_a_late_upload_keeps_the_grade_that_waited` |
-| A new name for the lecture during an upload lost the slides | Last review (AI agent) | `test_a_new_name_during_the_upload_does_not_lose_the_slides` |
-| A server that stopped exactly while a prepared lecture started lost its slides | Last review (AI agent) | `test_a_server_that_stops_while_a_lecture_starts_keeps_the_slides` |
 | In Firefox a Hebrew sentence that changed during the lecture was drawn backwards | First run in Firefox | `test_the_way_firefox_gets_its_hebrew_translates_the_whole_page_too` checks our side. The drawing itself was checked by eye |
-| In Firefox the hint inside an empty Hebrew text field was invisible | First run in Firefox | By eye |
-| In the engine of Safari the due time 23:59 was shown as 59:23 on a Hebrew page | First run in WebKitGTK | By eye |
-| In the high contrast mode of Windows buttons had no edges, and nothing showed which tab was open | Screens in that mode | `test_high_contrast_of_windows_keeps_edges_the_open_tab_and_icons` |
-| On paper the bars of the screen covered the text | Pages saved as PDF | `test_on_paper_only_the_open_part_without_the_bars` |
-| Next, back and next again, quickly: the class stayed one slide behind the clicker | A test that failed now and then | `test_quick_presses_on_the_clicker_are_never_lost` |
-| A half-written assignment, grade or feedback was lost when the page was loaded again | Reading the code | `test_words_of_the_lecturer_that_were_not_sent_survive_a_reload` |
 | When one student of the course had no name yet, the import gave them the work of every line with an empty cell | Reading the code | `test_an_empty_cell_is_not_a_student_without_a_name` |
-| In the admin portal an error was never seen when the window was closed before the answer | Reading the code | `test_a_refusal_is_seen_also_after_its_window_was_closed` |
 
 ## Results
 | Check | Last result |
 |---|---|
-| Unit and API tests | **1062 of 1062 passed** on 1 January 2027 (Linux, Python 3.13) |
-| Browser tests | 471 tests. On 1 January 2027 GitHub ran 461 of them in the three looks for version `075d770`, and all passed. The newest ones passed here. GitHub runs all of them again on every push |
+| Unit and API tests | **1063 of 1063 passed** on 1 January 2027 (Linux, Python 3.13) |
+| Browser tests | 471 tests. On 1 January 2027 GitHub ran the 470 of version `1e50bc7`: all passed in the light look, and in each of the other two looks 462 passed and 8 were skipped. GitHub runs all of them again on every push |
 | Firefox and Safari | On 31 December 2026 a script opened the main screens in Firefox 162 and in WebKitGTK 2.52, the engine of Safari, in Hebrew and in the three looks. A lecturer and a student in two different browsers held one lecture: sign-in, check-in by code, slides, a poll, a question and the projector. Later runs covered homework with a grade and a revision, a summary, the practice chat and both cameras (with a drawn picture instead of a real camera). The three faults that it found are fixed (in the table above) |
 | Load test, 100 students | **Pass**, nothing lost ([times](#load-test)) |
 | Public site | On 25 December we uploaded slides, a syllabus and homework with test accounts, handed in a file and deleted it all |
-| Real Gemini | [One small trial](#one-trial-with-the-real-gemini) on 25 December |
+| Real Gemini | [One small trial](ai-accuracy.md#one-trial-with-the-real-gemini) on 25 December |
 | Import from GitHub | On 30 December one public repository was really downloaded and became a submission |
-| Homework review, transcript and summary with the real Gemini | [Measured](#accuracy-of-the-review-and-the-summary) on 30 December and 31 December, with work and recordings that we wrote |
+| Homework review, transcript and summary with the real Gemini | [Measured](ai-accuracy.md) on 30 December and 31 December, with work and recordings that we wrote |
 | The new photo count with the real Gemini | **Not done yet** |
 | Real phones on the class network | **Not done yet** |
 | Guided photo with a real phone or class | **Not done yet** |
 | Admin portal with a real code on the live site | **Not done yet** |
 
-**Seven browser tests failed now and then, on slow computers.** On 30 December we looked for the reason of each one:
-
-| Test | Reason | What we changed |
-|---|---|---|
-| `test_scanner_in_the_page_reads_the_board` | The filmed code grew old while a busy computer started the camera | The film shows the current code, like a real board. On 31 December also: it waits until the camera closes |
-| `test_picture_of_the_qr_checks_in` | Probably the same: the picture was read after its code changed | Like a student, the test then takes a new picture |
-| `test_little_motion_and_a_window_that_changes` | It looked while the page was still moving to its new place | It waits until the page stands, for at most 10 seconds |
-| `test_a_clicker_moves_the_slides_on_the_page_of_the_lecturer` | Probably the key was pressed before the live connection was ready | It waits for the connection |
-| `test_after_class_the_desk_opens_at_its_top` | Not proved. We suspect a smooth scroll that a closing window started | Closing a window no longer scrolls the page |
-| `test_open_poll_calls_for_a_vote` | A smooth scroll still ran and carried the page away, or the slide had not arrived yet | It waits for both |
-| `test_the_file_opens_and_the_grade_waits_for_the_due_date` | It read the link before the assignment had loaded | It waits until the link is visible |
-
-A rare failure needs many runs to show that it is gone, so we do not claim that yet.
+Seven browser tests once failed now and then on slow computers. [The reason of each one and what we changed](../history/bugs-found.md#browser-tests-that-failed-now-and-then).
 
 ### Load test
 100 students, one worker, server and clients on one computer: the version of 30 December, Linux, Python 3.13, 4 processors. Times are in milliseconds.
@@ -141,49 +105,9 @@ On 24 December it also passed on Windows with 16 processors, with faster check-i
 - **Not tested:** real email and Zoom, an iPhone or a Mac (only the engine of Safari, on Linux, without a camera), a screen reader, and a real class. So we have no evidence about learning.
 - **The permission tests find missing checks,** not every possible security problem.
 
-## Accuracy of the review and the summary
-On 30 and 31 December 2026, on the live site, with test accounts and with work and recordings that we wrote ourselves, so we knew every mistake in them. "Before" is one review of the whole work. "Now" is two reviews beside an independent solution (FR-142). Each number is the grade that the AI suggested and the lecturer sees.
+## Accuracy of the AI
+Measured on 30 and 31 December 2026 with work and recordings that we wrote ourselves, so we knew every mistake in them. [All numbers](ai-accuracy.md).
 
-| Work | What we expect | Before | Now, light model | Now, main model |
-|---|---:|---:|---:|---:|
-| Correct program | 100 | 100, 100, 100 | 100 | not run |
-| Correct large program | 100 | 100, 100, 100 | 100, 100 | did not answer in time |
-| Program with 6 planted faults | about 61 | 66, 71 | 69, 66 | 62 |
-| Correct mathematics | 100 | 100, 100, 100 | 100, 100 | 100 |
-| Mathematics with small mistakes | about 68 | 88, 88, 90 | 72, 66 | 67 |
-| Mathematics with wrong answers | about 35 | 80, 84, 84 | 50, 58 | 42 |
-| Mathematics, answers without the way | about 40 | 84, 40, 40 | 32, 32, 38 | did not answer |
-| Large program with 4 functions that give wrong results | about 60 | 100, 100, 100 | **100, 100** | 60, 78, 60 |
-
-- **The main model found all four wrong functions in each of three runs. The light model found none.** The lecturer sees which model wrote, and a warning when the two are far apart.
-- **The free plan of Google gives the main model 20 requests a day for the whole site.** So it writes one review for each work, and the light model writes the solution and the second review. After about 20 works in a day, or when Google is busy, the light model writes both. We learned about this limit on 30 December, and do not know which model wrote the reviews of "Before".
-- The code is still not run, and the lecturer is told so.
-- The work is ours and there is little of it. This is not a measurement of a real class.
-
-**The summary** (three recordings with computer voices, on the free plan):
-
-| Recording | Before | Now |
-|---|---|---|
-| Hebrew, 4 minutes | Written in English. 4 details missing | In Hebrew, with clean headings and the 4 details. One term that the lecturer invented is wrong, because the transcript already heard it wrong |
-| English, 4 minutes | Right facts. Our instructions in the headings | Right facts, clean headings. That an invented term will be in the exam is missing |
-| English, 67 minutes | A full transcript and no summary | A summary after a wait of a minute, with 9 of the 10 planted announcements and rules. Written again from the transcript it kept only half of them. After we made it read the transcript in pieces: 10 and 9 |
-
-- The first long summary held code that nobody said, from the memory of the model. Now such code is removed when the summary was written without the recording. The rule compares words, so it can miss some.
-- In both short recordings a sentence that was covered by noise is not in the summary, and nothing says so.
-
-## One trial with the real Gemini
-This was before the changes of 30 December. The questions about counting, summaries and homework are different now.
-
-On 25 December 2026, on the live site, with test accounts and material that we entered ourselves.
-
-| What | Result |
-|---|---|
-| Syllabus: a scanned Hebrew PDF | The goal, 4 weeks, grade parts, book and office hour were on the course page. A parking notice and two advertisements were left out. About 32 seconds |
-| Counting people: 6 public photos from the COCO dataset | People marked in the dataset → count: 13 → 13, 12 → 13, 11 → 15, 11 → 11, 9 → 9, 9 → 9. Up to about 90 seconds each |
-| Practice: 3 questions from slides about stacks | 2 choice questions and 1 open question, all about the slides |
-| Checking the open answer "I don't know" | "Not yet", with a hint and without the solution |
-| Topics from 2 notes and 1 question | 1 topic, linked to the right slide |
-
-On 28 December we also tried the practice chat on the live site (5 answers, 1 to 6 seconds each), 3 new questions (28 seconds) and 2 hints (6 and 8 seconds).
-
-This shows that the connection works. It is not a measure of accuracy: the photos were not of our classroom, and each room had one angle. Notebook photos were not tried with the real service.
+- **Homework review:** the main model found all four wrong functions of a large program in each of three runs, and the light model found none. So the lecturer sees which model wrote, and a warning when two reviews are far apart.
+- **Summary:** 9 or 10 of the 10 announcements that we planted in a lecture of 67 minutes reached the summary.
+- This is not a measurement of a real class.

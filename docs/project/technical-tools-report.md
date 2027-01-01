@@ -44,7 +44,7 @@ Every phone gets the same images, but animations are lost.
 | YOLOv8 | Good detection, but needs PyTorch, which made the server heavy |
 | **Gemini vision** ✓ | Counted sitting and distant students well, no extra libraries |
 
-In this project we made [one small trial](testing-strategy.md#one-trial-with-the-real-gemini) and **measured no accuracy**. The lecturer's headcount decides, and the photos are advice.
+In this project we made [one small trial](ai-accuracy.md#one-trial-with-the-real-gemini) and **measured no accuracy**. The lecturer's headcount decides, and the photos are advice.
 
 **One photo.** We built a scan with up to four photos, and nothing showed that it counted better. Our lecturer asked for something simpler, so it is one photo again.
 
@@ -94,7 +94,7 @@ We wrote this comparison at the end of the project, to explain the choices. **We
 | Tool | State |
 |---|---|
 | Sending email | Simulated in tests |
-| Gemini | Simulated in tests, and [one small trial](testing-strategy.md#one-trial-with-the-real-gemini). The review and the summary were [measured](testing-strategy.md#accuracy-of-the-review-and-the-summary) with our own examples. Notebook photos were not tried in this project |
+| Gemini | Simulated in tests, and [one small trial](ai-accuracy.md#one-trial-with-the-real-gemini). The review and the summary were [measured](ai-accuracy.md) with our own examples. Notebook photos were not tried in this project |
 | Zoom API and webhook | Simulated in tests |
 | PPTX conversion | One real PPTX was converted on Linux with LibreOffice. Not tried in the Docker image |
 | Docker image | Built, started and restarted on GitHub (24 December). Not built on our own computers |

@@ -120,7 +120,7 @@ A real lecturer looked at the project, and these are the first opinions here tha
 
 ## What we do not claim
 - **Learning:** a change between two votes describes answers, not knowledge.
-- **Accuracy of Gemini:** [one small trial](../project/testing-strategy.md#one-trial-with-the-real-gemini) is not a measurement.
+- **Accuracy of Gemini:** [one small trial](../project/ai-accuracy.md#one-trial-with-the-real-gemini) is not a measurement.
 - **Better counting:** we did not measure the photo count, before the change or after it.
 - **Presence:** a QR code can be shared for up to 20 seconds, so the lecturer's count is the check.
 

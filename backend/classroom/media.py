@@ -26,7 +26,7 @@ from starlette.concurrency import run_in_threadpool
 from backend.core import hub, models
 from backend.core.config import services_allowed
 from backend.core.database import DATA_DIR, SessionLocal
-from backend.services.hebrew_lines import HEBREW, page_text
+from backend.services.pdf_lines import HEBREW, page_text
 
 router = APIRouter(tags=["zoom"])
 log = logging.getLogger("smartclass.media")

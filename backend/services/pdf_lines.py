@@ -1,7 +1,8 @@
 """A PDF knows where every letter stands, and not in which order a Hebrew line is read.
 
 Programs that take text out of a PDF guess the order, and a Hebrew line with code or numbers comes out with its words or its
-brackets turned around. Here the letters of a line are put in the order of the screen, and then in the order of reading."""
+brackets turned around. Here the letters of a line are put in the order of the screen, and then in the order of reading.
+The steps of a code are lost too when the file has places for them and no spaces (LaTeX does that). Without them Python looks broken."""
 import logging
 import re
 
@@ -10,6 +11,7 @@ HEBREW, LATIN = re.compile(r"[\u0590-\u05ff]"), re.compile(r"[A-Za-z0-9\u00c0-\u
 FINAL_FIRST, FINAL_LAST = re.compile(r"\b[םןץףך][א-ת]"), re.compile(r"[א-ת][םןץףך]\b")  # five letters stand only at the end of a word
 WORD = re.compile(r"[\u0590-\u05ff]+")
 CODE = re.compile(r"(?:#|//|/\*|--) ?[\u0590-\u05ff][^A-Za-z]*$|^\s*(?:(?:return|print|if|elif|for|while|def|class|const|let|var|int|String|public|private|import)\b|[A-Za-z_][\w.]*\([\"'])")
+OPENS = re.compile(r"^(?:def|class|if|elif|else|for|while|try|except|finally|with|match|case|async)\b.*:\s*(?:#.*)?$|\{\s*(?://.*)?$", re.MULTILINE)  # the next line has a step
 NUMBER = re.compile(r"\d+(?:[.,:/-]\d+)*")
 MIRROR = str.maketrans("()[]{}<>", ")(][}{><")
 PAIRS = {"(": ")", "[": "]", "{": "}"}
@@ -82,12 +84,24 @@ def whole_words(text: str, plain: str) -> str:
     return re.sub(r"(?<![\u0590-\u05ff])([\u0590-\u05ff]+)( +)(?=([\u0590-\u05ff]+))", join, text)
 
 
+def with_steps(plain: str, layout) -> str:
+    """Code whose lines all begin at the same place gets its steps back from the places on the page. The words stay as they are."""
+    if len(OPENS.findall(plain)) < 2 or re.search(r"^[ \t]+\S", plain, re.MULTILINE):
+        return plain
+    places: dict[str, list[int]] = {}
+    for line in reversed(layout().split("\n")):
+        places.setdefault("".join(line.split()), []).append(len(line) - len(line.lstrip()))
+    lines = [(places.get("".join(line.split())) or [None]).pop() if line.strip() else None for line in plain.split("\n")]
+    steps = {place: number * 4 for number, place in enumerate(sorted({place for place in lines if place is not None}))}  # the measured ones are not exact
+    return "\n".join(" " * steps.get(place, 0) + line for place, line in zip(lines, plain.split("\n"), strict=True))
+
+
 def page_text(plain: str, layout) -> str:
     """The text of one page. plain: the guess of the program. layout(): the same lines as they look from left to right, with the
-    steps of the code in spaces. The guess stays when there is no Hebrew, or when the lines look wrong."""
-    if not HEBREW.search(plain):
-        return plain
+    steps of the code in spaces. The guess stays when the lines look wrong."""
     try:
+        if not HEBREW.search(plain):
+            return with_steps(plain, layout)
         lines = layout().split("\n")
     except Exception as error:  # a strange font: the guess is better than nothing
         log.info("The lines of a PDF page could not be read: %s", type(error).__name__)

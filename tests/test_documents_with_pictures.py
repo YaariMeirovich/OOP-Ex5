@@ -246,3 +246,9 @@ def test_ten_photos_are_all_seen_and_the_reviewer_knows_what_is_left_out(student
     asked = gemini.prompts[-1][0]["text"]
     assert len(sent_pictures(gemini)) == 12
     assert "page12.png (picture)\npage13.png (NOT INCLUDED)\npage14.png (NOT INCLUDED)" in asked
+
+
+def test_a_tab_in_word_is_a_step_and_not_a_new_line():
+    text = ('<w:p><w:pPr><w:tabs><w:tab w:val="left" w:pos="720"/></w:tabs></w:pPr><w:r><w:t>def f():</w:t><w:br/><w:tab/><w:t>return x</w:t>'
+            '<w:noBreakHyphen/><w:t>1</w:t></w:r></w:p>')
+    assert word_text.read(text, 999) == "def f():\n\treturn x-1\n"

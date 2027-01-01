@@ -21,7 +21,7 @@ def docx(xml: str) -> bytes:
 def test_docx_text_and_a_tiny_bomb():
     text = uploads._docx(io.BytesIO(docx(
         '<w:p><w:r><w:t>a &lt; b</w:t></w:r><w:tab/><w:t xml:space="preserve"> שלום</w:t></w:p><w:p><w:t>end</w:t></w:p>')))
-    assert text == "a < b\n שלום\nend\n"
+    assert text == "a < b\t שלום\nend\n"
     started = time.perf_counter()
     for bomb in ("<w:p/>" * 2_000_000, "<w:p></w:p>" * 1_000_000, "<w:t " * 2_000_000):
         uploads._docx(io.BytesIO(docx(bomb)))

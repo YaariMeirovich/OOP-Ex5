@@ -16,7 +16,7 @@ from starlette.datastructures import UploadFile
 
 from backend.core.common import require
 from backend.core.database import DATA_DIR
-from backend.services import hebrew_lines, pdf_pictures, pictures, word_text
+from backend.services import pdf_lines, pdf_pictures, pictures, word_text
 
 ROOT = DATA_DIR / "uploads"
 TEXT_FILES = {".txt", ".md", ".py", ".java", ".js", ".ts", ".jsx", ".tsx", ".html", ".css", ".json", ".csv",
@@ -240,7 +240,7 @@ def _pdf(stream) -> str:
     from pypdf import PdfReader
     parts, used = [], 0
     for page in PdfReader(stream).pages[:60]:
-        parts.append(hebrew_lines.page_text(page.extract_text() or "", lambda page=page: page.extract_text(extraction_mode="layout")))
+        parts.append(pdf_lines.page_text(page.extract_text() or "", lambda page=page: page.extract_text(extraction_mode="layout")))
         used += len(parts[-1])
         if used > ZIP_TEXT:
             break

@@ -8,7 +8,7 @@ import re
 from backend.services.word_lists import Lists
 
 TOKEN = re.compile(r"<(?:w|m):t(?: [^<>]*)?>(?P<text>[^<]*)</(?:w|m):t>"
-                   r"|<(?P<end>/?)(?P<tag>w:(?:br|cr|tab|p|tc|tr|pStyle|ilvl|numId)|m:(?:nary|rad|num|den|sub|sup|deg|e|d|mr|chr|begChr|endChr)|mc:Fallback)(?P<more>(?: [^<>]*)?/?)>")
+                   r"|<(?P<end>/?)(?P<tag>w:(?:br|cr|tab|noBreakHyphen|p|tc|tr|pStyle|ilvl|numId)|m:(?:nary|rad|num|den|sub|sup|deg|e|d|mr|chr|begChr|endChr)|mc:Fallback)(?P<more>(?: [^<>]*)?/?)>")
 HEADING = re.compile(r'w:val="(?:Heading ?\d|Title|[1-6])"', re.IGNORECASE)  # Word in Hebrew calls the headings 1, 2 and 3
 VALUE = re.compile(r'w:val="(\d{1,9})"')
 SIGN = re.compile(r'm:val="([^"]{0,8})"')
@@ -51,7 +51,9 @@ def read(xml: str, most: int, numbering: str = "") -> str:
         elif tag[0] == "w":
             if (tag == "w:p") != closing:  # the end of a paragraph, or a break
                 continue
-            part = "\n"
+            part = {"w:tab": "\t", "w:noBreakHyphen": "-"}.get(tag, "\n")
+            if tag == "w:tab" and "w:pos" in token["more"]:  # a mark on the ruler, and not a tab in the text
+                continue
             if tag == "w:p":
                 level, counted = 0, False
         elif tag in ("m:chr", "m:begChr", "m:endChr"):

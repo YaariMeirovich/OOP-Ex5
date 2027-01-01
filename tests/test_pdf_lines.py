@@ -4,7 +4,7 @@ import pytest
 from backend.classroom import media
 from backend.core import config
 from backend.services import uploads
-from backend.services.hebrew_lines import page_text, reading_order
+from backend.services.pdf_lines import page_text, reading_order
 
 
 @pytest.mark.parametrize("seen, text, mirrored", [
@@ -64,3 +64,13 @@ def test_slides_stay_when_their_lines_cannot_be_read():
     texts, titles = ["מחסנית"], ["מחסנית"]
     media.in_reading_order(b"not a PDF", texts, titles)
     assert (texts, titles) == (["מחסנית"], ["מחסנית"])
+
+
+def test_code_without_spaces_gets_its_steps_from_the_page():
+    plain = "Question 1\ndef f(n):\nfor i in range(n):\nif i % 2 == 0:\nprint(i)\n\nprint(i)\nreturn n"
+    seen = "  Question 1\n  def f(n):\n      for i in range(n):\n           if i  % 2 == 0:\n                print(i)\n\n           print(i)\n      return n"
+    steps = "Question 1\ndef f(n):\n    for i in range(n):\n        if i % 2 == 0:\n            print(i)\n\n        print(i)\n    return n"
+    assert page_text(plain, lambda: seen) == steps
+    assert page_text(steps, lambda: 1 / 0) == steps  # it has its steps already, so the page is not even asked
+    assert page_text("Two words: here\nand no code", lambda: 1 / 0) == "Two words: here\nand no code"
+    assert page_text(plain, lambda: 1 / 0) == plain

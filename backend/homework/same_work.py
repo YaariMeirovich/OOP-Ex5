@@ -5,7 +5,6 @@ So only the contents of the files are compared, without folders and names, and w
 import hashlib
 import logging
 import zipfile
-import zlib
 from functools import lru_cache
 from pathlib import Path
 
@@ -47,7 +46,7 @@ def fingerprint(stored: str) -> tuple[str, ...] | None:
                 return None
             contents = (content_of(entry.filename, archive.read(entry)) for entry in entries)
             return tuple(sorted(hashlib.sha256(content).hexdigest() for content in contents if content)) or None
-    except (OSError, ValueError, RuntimeError, NotImplementedError, EOFError, zipfile.BadZipFile, zlib.error) as error:
+    except Exception as error:  # every kind of packing in a ZIP has an error of its own
         log.info("A submission could not be compared: %s", type(error).__name__)  # damaged, or locked with a password
         return None
 

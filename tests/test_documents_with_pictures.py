@@ -10,7 +10,7 @@ from PIL import Image
 from backend.core import models
 from backend.core.database import SessionLocal
 from backend.courses import page
-from backend.homework import review
+from backend.homework import review, same_work
 from backend.services import pdf_pictures, uploads, word_lists, word_text
 from test_assignments import assignment, create, gemini, sent_pictures, submit  # noqa: F401  (two of them are fixtures)
 
@@ -302,3 +302,25 @@ def test_a_zip_is_read_from_the_readme_to_the_data(tmp_path):
             archive.writestr(name, "x = 1")
     names = re.findall(r"### (\S+)", uploads.extract_text(path)[0])
     assert names[0] == "README.md" and set(names[1:3]) == {"main.py", "stack.py"} and set(names[3:]) == {"data.json", "table.csv"}
+
+
+@pytest.mark.parametrize("packing", [zipfile.ZIP_DEFLATED, zipfile.ZIP_BZIP2, zipfile.ZIP_LZMA])
+def test_a_damaged_zip_inside_a_zip_is_named_and_stops_nothing(tmp_path, monkeypatch, packing):
+    """Each kind of packing fails with an error of its own, and the page of the lecturer must open in every case."""
+    monkeypatch.setattr(uploads, "ROOT", tmp_path)
+    file, noise = io.BytesIO(), bytes(number * number % 251 for number in range(3000))
+    with zipfile.ZipFile(file, "w", packing) as archive:
+        archive.writestr("main.py", "print('hello')", zipfile.ZIP_STORED)
+        archive.writestr("more.zip", noise)
+        archive.writestr("photo.png", noise)
+        places = [archive.getinfo(name).header_offset for name in ("more.zip", "photo.png")]
+    content = bytearray(file.getvalue())
+    for place in places:
+        content[place + 60:place + 90] = b"\xff" * 30
+    (tmp_path / "work.zip").write_bytes(content)
+    same_work.fingerprint.cache_clear()
+    assert uploads.files_in("work.zip") == ["main.py", "more.zip", "photo.png"]
+    assert uploads.has_code("work.zip")
+    assert "print('hello')" in uploads.extract_text(tmp_path / "work.zip")[0]
+    assert uploads.pictures_in("work.zip") == []
+    assert same_work.fingerprint("work.zip") is None

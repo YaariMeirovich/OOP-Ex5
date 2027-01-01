@@ -8,7 +8,6 @@ import re
 import shutil
 import uuid
 import zipfile
-import zlib
 from pathlib import Path
 
 from fastapi import Request
@@ -195,8 +194,8 @@ def _pictures(extension: str, stream, inside_zip: bool = False):
         elif extension in (".docx", ".zip"):
             with zipfile.ZipFile(stream) as archive:
                 yield from _pictures_of_archive(archive, extension == ".docx", inside_zip)
-    except (OSError, ValueError, RuntimeError, NotImplementedError, EOFError, zlib.error, zipfile.BadZipFile):
-        return  # damaged, or locked with a password
+    except Exception:
+        return  # damaged, or locked with a password: every kind of packing in a ZIP has an error of its own
 
 
 def _pictures_of_archive(archive: zipfile.ZipFile, word: bool, inside_zip: bool):
@@ -233,7 +232,7 @@ def _members(archive: zipfile.ZipFile, zips: int):
                 inside = zipfile.ZipFile(io.BytesIO(archive.read(entry)))
                 yield from ((f"{name}/{inner}", *found) for inner, *found in _members(inside, 0))
                 continue
-            except (OSError, ValueError, RuntimeError, NotImplementedError, EOFError, zlib.error, zipfile.BadZipFile):
+            except Exception:
                 pass  # damaged, or locked with a password: it is named like a file that cannot be read
         yield name, entry, archive
 
@@ -246,7 +245,7 @@ def files_in(stored: str | None) -> list[str]:
     try:
         with zipfile.ZipFile(path) as archive:
             return [name for name, *_ in _members(archive, ZIPS_INSIDE)]
-    except (OSError, ValueError, zipfile.BadZipFile):
+    except Exception:  # damaged
         return []
 
 

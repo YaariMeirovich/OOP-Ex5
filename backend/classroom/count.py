@@ -6,7 +6,6 @@ with the marks on it and see who was missed.
 The estimate is advice for the lecturer. It never changes the headcount or an attendance record.
 """
 import itertools
-import json
 import logging
 import secrets
 from statistics import median
@@ -89,7 +88,7 @@ def ask_gemini(photo: dict) -> list[list[int]]:
 
 
 def read_heads(reply: str) -> list[list[int]]:
-    marks = json.loads(reply)["heads"]
+    marks = ai.read_json(reply)["heads"]
     if not isinstance(marks, list) or len(marks) > MAX_PEOPLE:
         raise ValueError
     heads = []

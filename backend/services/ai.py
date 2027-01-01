@@ -2,6 +2,7 @@
 
 Nothing here invents an answer. Without a key, or when Google fails, callers get a GeminiError.
 """
+import json
 import logging
 import os
 import threading
@@ -65,6 +66,22 @@ def _error(resp: httpx.Response, action: str = "", hint: str = "") -> GeminiErro
                        resp.status_code)
 
 
+def whole(text: str) -> str:
+    """Half of an emoji, which a model may write, cannot be saved or sent. A question mark takes its place."""
+    return text.encode("utf-8", "replace").decode()
+
+
+def read_json(reply: str):
+    """The JSON of an answer, or ValueError. A model that repeats itself may write endless brackets or digits."""
+    def number(digits: str):
+        return int(digits) if len(digits) < 19 else float(digits)
+    try:
+        data = json.loads(reply, parse_int=number)
+        return json.loads(whole(json.dumps(data, ensure_ascii=False)), parse_int=number)
+    except RecursionError:
+        raise ValueError("the answer is nested too deep") from None
+
+
 def _call(model_name: str, body: dict, timeout: float, finish: dict | None = None) -> str:
     try:
         with httpx.Client(timeout=timeout) as client:
@@ -90,7 +107,7 @@ def _call(model_name: str, body: dict, timeout: float, finish: dict | None = Non
         raise GeminiError("Gemini returned an unreadable answer") from None
     if not text:
         raise GeminiError("Gemini returned an empty answer")
-    return text
+    return whole(text)
 
 
 # Settings that some models refuse, and a word that their refusal contains. The answer matters more than the setting.

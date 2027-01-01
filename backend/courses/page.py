@@ -3,7 +3,6 @@
 Gemini reads the syllabus, a scanned one too, and takes out only what is about the course. Without a key the text is
 arranged by simple rules, so the page always works.
 Students see it after the lecturer read it and published it."""
-import json
 import logging
 import re
 
@@ -111,7 +110,7 @@ def by_gemini(text: str, pdf: dict | None = None) -> list[dict]:
     parts = [{"text": prompt + (text[:30_000] if not pdf else "the attached file")}]
     if pdf:
         parts.append(pdf)
-    data = json.loads(ai.generate(parts, json_mode=True, timeout=90))
+    data = ai.read_json(ai.generate(parts, json_mode=True, timeout=90))
     sections = []
     for section in data["sections"][:MAX_SECTIONS]:
         items = [{"name": str(item.get("name") or item.get("detail") or "").strip()[:1500],

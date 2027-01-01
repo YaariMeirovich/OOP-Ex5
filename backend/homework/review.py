@@ -168,7 +168,7 @@ def total_of(criteria: list[dict]) -> int | None:
 
 def clean_assessment(reply: str, answer: str = "", pictures: bool = False) -> dict:
     """Validate the model's JSON and keep only the fields and types the page expects. answer: the text of the work, if it has one."""
-    data = json.loads(reply)
+    data = ai.read_json(reply)
     if not isinstance(data, dict):
         raise ValueError("no JSON object")
 

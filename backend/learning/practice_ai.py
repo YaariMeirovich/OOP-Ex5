@@ -30,7 +30,7 @@ def clean_questions(reply: str, wanted: str, count: int, texts: list[dict]) -> l
     """Keeps only complete questions of the wanted kind. A place that is not in the material is dropped."""
     places = {(item["lecture"], slide["slide"]) for item in texts if "lecture" in item for slide in item["slides"]}
     good = []
-    for item in json.loads(reply)["questions"]:
+    for item in ai.read_json(reply)["questions"]:
         if not isinstance(item, dict) or not isinstance(item.get("kind"), str):  # one odd question does not lose the others
             continue
         kind, text, solution = item.get("kind"), str(item.get("question") or "").strip(), str(item.get("solution") or "").strip()
@@ -67,7 +67,7 @@ def write_questions(texts: list[dict], kind: str, count: int, stuck: bool) -> li
 
 
 def clean_verdict(reply: str) -> tuple[str, str]:
-    data = json.loads(reply)
+    data = ai.read_json(reply)
     result, feedback = data["result"], str(data["feedback"]).strip()[:3000]
     if result not in RESULTS or not feedback:
         raise ValueError("no verdict")

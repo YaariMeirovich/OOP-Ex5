@@ -138,12 +138,13 @@ def material(db, lecture: models.Session) -> tuple[str, set[int]]:
 
 
 def clean_report(reply: str, known: set[int]) -> dict:
-    data = json.loads(reply)
+    data = ai.read_json(reply)
     overview, topics = str(data["overview"]).strip()[:1500], []
-    for topic in data["topics"][:MAX_TOPICS]:
-        slides = sorted({slide for slide in topic.get("slides", []) if type(slide) is int and slide in known})
-        if str(topic["title"]).strip():
-            topics.append({"title": str(topic["title"]).strip()[:200], "slides": slides, "why": str(topic.get("why") or "")[:800],
+    for topic in [topic for topic in data["topics"] if isinstance(topic, dict)][:MAX_TOPICS]:  # one odd topic does not lose the others
+        named = topic.get("slides")
+        slides = sorted({slide for slide in (named if isinstance(named, list) else []) if type(slide) is int and slide in known})
+        if title := str(topic.get("title") or "").strip():
+            topics.append({"title": title[:200], "slides": slides, "why": str(topic.get("why") or "")[:800],
                            "idea": str(topic.get("idea") or "")[:800]})
     if not overview or not topics:
         raise ValueError("empty report")

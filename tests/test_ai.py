@@ -5,6 +5,9 @@ import json
 import httpx
 import pytest
 
+from backend.classroom import count, unclear
+from backend.homework import review
+from backend.learning import practice_ai
 from backend.services import ai
 
 
@@ -192,3 +195,27 @@ def test_a_lost_question_does_not_lose_the_upload(google):
     google.replies = [failure(403, "bad key")]
     with pytest.raises(ai.GeminiError, match="bad key"):
         ai.wait_until_active({"name": "files/1", "state": "PROCESSING"})
+
+
+@pytest.mark.parametrize("clean", [review.clean_assessment, practice_ai.clean_verdict, count.read_heads, lambda reply: unclear.clean_report(reply, {1})])
+@pytest.mark.parametrize("reply", ["[" * 200_000, '{"a":' * 100_000])
+def test_an_answer_of_endless_brackets_is_refused_like_any_bad_answer(clean, reply):
+    with pytest.raises(ValueError):
+        clean(reply)
+
+
+def test_half_an_emoji_does_not_stop_the_saving():
+    _, feedback = practice_ai.clean_verdict(r'{"result": "right", "feedback": "Well done \ud83d"}')
+    assert feedback == "Well done ?"
+    assert practice_ai.clean_verdict(r'{"result": "right", "feedback": "\ud83d\ude00 כן"}')[1] == "😀 כן"
+
+
+def test_a_score_of_endless_digits_is_not_a_score():
+    with pytest.raises(ValueError, match="no valid score"):
+        review.clean_assessment('{"review": "Good", "score": 1%s}' % ("0" * 400))
+
+
+@pytest.mark.parametrize("odd", ["null", '"text"', "{}", '{"title": "No slides", "slides": null}'])
+def test_one_odd_topic_does_not_lose_the_report(odd):
+    report = unclear.clean_report('{"overview": "Stacks", "topics": [%s, {"title": "Push", "slides": [1, 9]}]}' % odd, {1})
+    assert report["topics"][-1] == {"title": "Push", "slides": [1], "why": "", "idea": ""}

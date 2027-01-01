@@ -167,7 +167,9 @@ async function resumeSummaryJobIfRunning() {
   try {
     const sessionId = currentSessionId;
     const job = await api(`/api/sessions/${sessionId}/summary-job`);
-    if (job.state === 'running' && sessionId === currentSessionId) pollSummaryJob(sessionId);
+    if (sessionId !== currentSessionId) return;
+    if (job.state === 'running') pollSummaryJob(sessionId);
+    else if (job.state === 'error' && !savedSummaryText) createProgress(byId('video-summary-progress')).fail('✕ ' + job.error);  // it failed while nobody looked
   } catch (e) { console.warn('Summary status unavailable:', e); }
 }
 

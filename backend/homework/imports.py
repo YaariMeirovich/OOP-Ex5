@@ -22,7 +22,7 @@ from backend.core.common import begin_write, course_members, course_people, noti
 from backend.core.database import SessionLocal
 from backend.homework import review, same_work
 from backend.homework.assignments import allow, assignment_for_lecturer
-from backend.homework.import_table import read_table, students_in
+from backend.homework.import_table import misspelled, read_table, students_in
 from backend.homework.publishing import publish_grades
 from backend.services import ai, uploads
 from backend.services.github import Repository, Unavailable
@@ -128,9 +128,11 @@ class ImportedWork:
 class ImportRow:
     """One line of the table: waiting, downloading, and then saved, kept (the work that was here stays) or failed."""
 
-    def __init__(self, line: int, who: str, repository: Repository | None, emails: list[str], problem: str = ""):
+    def __init__(self, line: int, who: str, repository: Repository | None, emails: list[str], problem: str = "",
+                 unknown: str = ""):
         self.line, self.who, self.repository, self.emails = line, who, repository, emails
         self.state, self.message = ("failed", problem) if problem else ("waiting", "")
+        self.note = f"No student of this course has the address {unknown}" if unknown else ""  # said after the work is saved
 
     @classmethod
     def read(cls, line: int, cells: list[str], members: dict[str, str], taken: set[str]) -> "ImportRow | None":
@@ -152,6 +154,7 @@ class ImportRow:
             repository,
             emails,
             problem,
+            misspelled(cells, members),
         )
 
     @property
@@ -178,7 +181,7 @@ class ImportRow:
                     ImportedWork(assignment_id, email, self.repository, archive).save()
                 except NotReplaced as reason:
                     kept.append(str(reason))
-        return "kept" if len(kept) == len(self.emails) else "saved", kept[0] if kept else ""
+        return "kept" if len(kept) == len(self.emails) else "saved", kept[0] if kept else self.note
 
     def view(self) -> dict:
         return {"line": self.line, "who": self.who, "link": self.repository.link if self.repository else "",

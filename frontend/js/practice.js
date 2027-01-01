@@ -11,7 +11,7 @@ const PRACTICE_DRAFTS = 'smartclass-practice';
   top.append(heading, newChat);
 
   const RESULTS = {right: '✓ Right', partly: 'Partly right', wrong: 'Not yet'};
-  let data = null, course = null, current = null, creating = false, busy = null, again = null;
+  let data = null, course = null, current = null, creating = false, again = null, working = new Set();
   let writing = null, arrived = new Set(), allTopics = false;  // what the AI writes now, the questions that just came, and whether every topic is shown
   const drafts = new Map(), pictures = new Map();  // answers that were typed or chosen, and not sent
   let owner = null;                                // whose answers these are
@@ -68,11 +68,11 @@ const PRACTICE_DRAFTS = 'smartclass-practice';
   async function load() {
     if (!currentCourseId || currentUser?.role !== 'student') return;
     openDrafts();
-    if (course !== currentCourseId) { course = currentCourseId; data = null; current = null; creating = false; again = null; writing = null; arrived = new Set(); allTopics = false; busy = null; body.replaceChildren(); chat.forget(); }
+    if (course !== currentCourseId) { course = currentCourseId; data = null; current = null; creating = false; again = null; writing = null; arrived = new Set(); allTopics = false; working = new Set(); body.replaceChildren(); chat.forget(); }
     const wanted = course;
     try {
       const fresh = await api(path());
-      if (wanted !== currentCourseId || busy) return;
+      if (wanted !== currentCourseId || working.size) return;
       const changed = JSON.stringify(fresh) !== JSON.stringify(data);
       data = fresh;
       if (changed) draw();
@@ -204,8 +204,12 @@ const PRACTICE_DRAFTS = 'smartclass-practice';
     creating = false;
     draw();
     body.querySelector('.pr-writing').scrollIntoView({block: 'nearest', behavior: 'instant'});
-    let fresh = null;
-    try { fresh = await api(path(), {method: 'POST', json: {kind: 'any', count: 3, ...wanted}}); } catch (error) { job.problem = error.message; }
+    let fresh = null, problem = '';
+    try { fresh = await api(path(), {method: 'POST', json: {kind: 'any', count: 3, ...wanted}}); } catch (error) {
+      problem = error.message;
+      if (error.status === 409 && problem === 'Already in progress') fresh = await theOnesOnTheWay(job);
+    }
+    if (!fresh) job.problem = problem;
     if (from !== course || writing !== job || !data) return;  // another course, or another person
     if (fresh) {
       const before = new Set(data.questions.map(question => question.id)), answering = drafts.get(current)?.trim() || pictures.has(current);
@@ -217,6 +221,17 @@ const PRACTICE_DRAFTS = 'smartclass-practice';
     draw();
     if (!body.checkVisibility()) showToast(fresh ? '✓ New questions are ready' : job.problem, !fresh);
     else if (fresh) { body.querySelector('.pr-arrived')?.scrollIntoView({block: 'nearest', behavior: 'instant'}); focusIfLost(body.querySelector('.pr-card h3')); }
+  }
+  // The page was reloaded while the AI was writing, so the questions of that request are coming.
+  async function theOnesOnTheWay(job) {
+    const known = new Set(data.questions.map(question => question.id));
+    for (let tries = 0; tries < 30; tries++) {
+      await new Promise(done => setTimeout(done, 4000));
+      if (writing !== job) return null;
+      const now = await api(path()).catch(() => null);
+      if (now?.questions.some(question => !known.has(question.id))) return now;
+    }
+    return null;
   }
   function writingNote() {
     const note = makeNode('div', `pr-writing${writing.problem ? ' failed' : ''}`), words = makeNode('div');
@@ -267,19 +282,24 @@ const PRACTICE_DRAFTS = 'smartclass-practice';
     return form;
   }
 
-  // One call at a time. The buttons wait, and an error is shown without losing what was typed.
-  async function work(node, call) {
-    if (busy) return null;
-    const wanted = course, job = busy = {}, buttons = [...node.querySelectorAll('button')].filter(button => !button.disabled);
+  // One call at a time for each question: while one is checked, the others can be answered. An error loses nothing of what was typed.
+  async function work(node, call, key = 'topics') {
+    if (working.has(key)) return null;
+    const wanted = course, mine = working, buttons = [...node.querySelectorAll('button')].filter(button => !button.disabled);
+    mine.add(key);
     buttons.forEach(button => { button.disabled = true; });
     try { const answer = await call(); return wanted === currentCourseId ? answer : null; }
     catch (error) { showToast(error.message, true); return null; }
-    finally { if (busy === job) busy = null; buttons.forEach(button => { button.disabled = false; }); }
+    finally {
+      mine.delete(key);
+      buttons.forEach(button => { button.disabled = false; });
+      if (key === current && mine === working && !node.isConnected) draw();  // the question was left and opened again meanwhile
+    }
   }
 
   async function remove(question, node) {
     if (!await sure('Remove this question?', 'Remove', {danger: true})) return;
-    if (await work(node, () => api(`/api/practice/${question.id}`, {method: 'DELETE'}))) await load();
+    if (await work(node, () => api(`/api/practice/${question.id}`, {method: 'DELETE'}), question.id)) await load();
   }
 
   /* ---- One question ---- */
@@ -313,13 +333,14 @@ const PRACTICE_DRAFTS = 'smartclass-practice';
     const done = Boolean(question.answer) && again !== question.id;
     if (!done) node.append(...hintBox(question));
     node.append(done ? result(question) : KINDS[question.kind].form(question));
+    if (working.has(question.id)) node.querySelectorAll('button').forEach(button => { button.disabled = true; });
     if (question.by_ai) node.append(makeNode('p', 'sc-hint', 'Written by AI. If something looks wrong, ask your lecturer.'));
     return node;
   }
   function show(fresh) {
     if (!fresh) return;
     data.questions = data.questions.map(question => (question.id === fresh.id ? fresh : question));
-    again = null;
+    if (again === fresh.id) again = null;
     drafts.delete(fresh.id);
     keepDrafts();
     pictures.delete(fresh.id);
@@ -357,7 +378,7 @@ const PRACTICE_DRAFTS = 'smartclass-practice';
     draw();
     if (id === current && fresh) focusIfLost(body.querySelector('.pr-hint:last-of-type'));
   }
-  const send = (node, question, where, options) => work(node, () => api(`/api/practice/${question.id}/${where}`, {method: 'POST', ...options})).then(show);
+  const send = (node, question, where, options) => work(node, () => api(`/api/practice/${question.id}/${where}`, {method: 'POST', ...options}), question.id).then(show);
 
   /* ---- The kinds of questions ---- */
   class OpenQuestion {
@@ -411,7 +432,7 @@ const PRACTICE_DRAFTS = 'smartclass-practice';
     rows = 10;
     takesPicture = false;
     fieldClass = 'pr-code';
-    text(words) { return codeBlock(words); }
+    text(words, show) { return show && words.includes('```') ? super.text(words, show) : codeBlock(words); }  // a solution may also explain
     tools(field) { return [codeEditor(field)]; }
   }
 

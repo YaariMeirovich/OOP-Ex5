@@ -76,7 +76,7 @@ html[dir="rtl"] .title-row h1 { text-align: right; }
 .btn-ink, .primary-btn, .join-submit { background: var(--ink); color: var(--on-ink); box-shadow: none; }
 .btn-ink:hover, .primary-btn:hover, .join-submit:hover { background: #fff; }
 .btn-marker, .btn-live, .success-btn { background: var(--light); color: var(--light-ink); box-shadow: none; }
-.btn-marker:hover, .btn-live:hover, .success-btn:hover { background: #a5f9e3; }
+.btn-marker:hover, .btn-live:hover, .success-btn:hover { background: #a5f9e3; color: var(--light-ink); }
 .btn-quiet, .secondary-btn, .join-cancel, .assignment-close { background: transparent; color: var(--ink); border: 1px solid var(--rule-2); }
 .btn-quiet:hover, .secondary-btn:hover, .join-cancel:hover, .assignment-close:hover { background: var(--tint); }
 .btn:disabled, .primary-btn:disabled { cursor: not-allowed; }

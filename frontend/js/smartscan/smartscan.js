@@ -338,7 +338,7 @@ const SmartScan = (() => {
 
   async function takePhoto() {
     if (grabbing) return;
-    const mine = run, wanted = view.progress < 1;  // the lecturer asked for it, so it is not refused
+    const mine = run, wanted = view.forced;  // the lecturer asked for it, so it is not refused
     grabbing = true;
     let file = null, sharp = true, blob = null;
     try {

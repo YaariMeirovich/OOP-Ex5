@@ -19,12 +19,19 @@ function startsWrong(text) {
   const hebrew = text.match(/[\u0590-\u05FF]/g).length, latin = text.match(/[A-Za-z]/g).length;
   return document.documentElement.dir === 'rtl' || hebrew > latin / 2;
 }
-/* Signs at the edge of an English word jump to its other side in a Hebrew line ("()stack.pop", "<Stack<T", "++C"), so the word
-   and its signs are held together. */
-const CALL = /[A-Za-z_][\w.]*(?:\([^()\u0590-\u05FF\n]*\)|\[[^[\]\u0590-\u05FF\n]*\]|<(?:[^<>\u0590-\u05FF\n]|<[^<>\u0590-\u05FF\n]*>)*>)+|\bC(?:\+\+|#)/g;
+/* Signs at the edge of an English word jump to its other side in a Hebrew line ("()stack.pop", "<Stack<T", "++C"), and a formula
+   turns around ("f(3) - f(1) = 4"). So a word and its signs, and a whole formula, are held together from left to right. */
+const FORMULA = (() => {
+  const call = String.raw`\([^()\u0590-\u05FF\n]*\)|\[[^[\]\u0590-\u05FF\n]*\]|<(?:[^<>\u0590-\u05FF\n]|<[^<>\u0590-\u05FF\n]*>)*>`;
+  const word = String.raw`(?:\bC(?:\+\+|#)|\d*[A-Za-z_][\w.]*(?:${call})*|\d(?:[\d.,:]*\d)?)`;
+  const group = String.raw`\((?:[^()\u0590-\u05FF\n]|\([^()\u0590-\u05FF\n]*\))*\)`, sign = String.raw`[ \t]*[-+*/%^=<>≤≥≠·×÷&|]+[ \t]*[-+!]?`;
+  return new RegExp(`(?:${word}|${group}(?=${sign}[\\w(]))(?:${sign}(?:${word}|${group}))*`, 'g');
+})();
+// Plain words, dates and hours are in order without help, and get no marks.
+const holdFormulas = text => text.replace(FORMULA, found => (/[()[\]<>#]|\+\+|^\d.*[+*^=≤≥≠·×÷]|^\d.*[-/].*[A-Za-z]/.test(found) ? `\u2066${found}\u2069` : found));
 function readingOrder(text) {
   if (typeof text !== 'string' || !/[\u0590-\u05FF]/.test(text)) return text;
-  return (startsWrong(text) ? '\u200F' : '') + text.replace(CALL, '\u2066$&\u2069').replace(/\n(.+)/g, (whole, line) => (startsWrong(line) ? `\n\u200F${line}` : whole));
+  return (startsWrong(text) ? '\u200F' : '') + holdFormulas(text).replace(/\n(.+)/g, (whole, line) => (startsWrong(line) ? `\n\u200F${line}` : whole));
 }
 /* The same for a field while somebody writes in it. The text itself gets no mark, because it is sent to the server. */
 ['input', 'focusin'].forEach(name => document.addEventListener(name, ({target}) => {

@@ -304,6 +304,17 @@ def test_the_lecturer_can_take_it_anyway(phone):
     assert "cut off on the left" in page.inner_text(f"{SCAN} .ss-page")
 
 
+def test_a_blurred_photo_is_taken_when_the_lecturer_asks(phone):
+    page = phone(detector=DETECTOR)
+    page.evaluate("person => { window.seenPeople = [person]; ScanMeasure.stillIsSharp = () => false; }", PERSON)
+    begin(page)
+    page.wait_for_selector(f"{SCAN} .ss-cue p:has-text('Not the whole class is in the picture')")
+    page.evaluate("() => { window.stills = 0; const real = ScanMeasure.stillIsSharp; ScanMeasure.stillIsSharp = (...all) => { stills += 1; return real(...all); }; }")
+    key(page, "Take the photo anyway").click()
+    in_state(page, "review", timeout=5000)
+    assert page.evaluate("stills") == 1  # the first one was good enough
+
+
 # ---- the camera
 
 @pytest.mark.parametrize("mode,title", [("NotAllowedError", "The camera is blocked"), ("NotFoundError", "No camera was found"),

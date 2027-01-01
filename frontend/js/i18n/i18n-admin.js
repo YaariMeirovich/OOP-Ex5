@@ -21,7 +21,7 @@ Object.assign((window.SC_HE = window.SC_HE || {}), {
   '✓ The institution was added': '✓ המוסד נוסף', '✓ The institution was disabled': '✓ המוסד הושבת', '✓ The institution is active again': '✓ המוסד פעיל שוב', '✓ The changes were saved': '✓ השינויים נשמרו',
   // ---- users
   'All users': 'כל המשתמשים', 'Full name': 'שם מלא', 'Email address': 'כתובת מייל', 'Role': 'תפקיד', 'Date added': 'תאריך הוספה', 'Add user': 'הוספת משתמש', 'Edit user': 'עריכת משתמש', 'User details': 'פרטי המשתמש', 'Courses': 'קורסים',
-  'Lecturers and students of all the institutions.': 'המרצים והסטודנטים של כל המוסדות.', 'This is you': 'החשבון שלכם', 'Before the admin console': 'לפני לוח הניהול', 'Choose this user': 'בחירת המשתמש', 'Choose everyone on this page': 'בחירת כל מי שבעמוד',
+  'Lecturers and students of all the institutions.': 'המרצים והסטודנטים של כל המוסדות.', 'This is you': 'החשבון שלכם', 'Not recorded': 'לא נרשם', 'The file was changed after you chose it. Choose it again': 'הקובץ השתנה אחרי שבחרתם אותו. בחרו אותו שוב', 'Choose this user': 'בחירת המשתמש', 'Choose everyone on this page': 'בחירת כל מי שבעמוד',
   'The user can sign in as soon as you save. No email is sent now.': 'אחרי השמירה המשתמש יכול להיכנס מיד. לא נשלחת אליו הודעה.', 'Choose an institution': 'בחרו מוסד', 'Save and add another': 'שמירה והוספת משתמש נוסף',
   'Without this mark the account is saved but cannot sign in.': 'אם לא מסמנים, החשבון נשמר אבל אי אפשר להיכנס אליו.', 'Fill in the marked field': 'מלאו את השדה המסומן',
   'This account already has courses or work, so its email and role cannot change.': 'לחשבון הזה כבר יש קורסים או עבודות, ולכן אי אפשר לשנות את המייל ואת התפקיד.',

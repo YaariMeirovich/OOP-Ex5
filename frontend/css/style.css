@@ -171,7 +171,7 @@ body:has(#user-badge.hidden) .topbar { display: none; }
   body:has(#user-badge:not(.hidden)) .notice-total { position: static; order: 2; margin-inline-start: auto; border: 0; }
   body:has(#user-badge:not(.hidden)) .notice-panel { position: fixed; top: auto; bottom: 16px; inset-inline-start: calc(var(--rail) + 12px); inset-inline-end: auto; }
   body:has(#user-badge:not(.hidden)) .topbar-account { justify-content: space-between; gap: 8px; margin-top: 8px; padding: 10px; border-radius: 12px; background: rgba(0,0,0,.2); }
-  body:has(#user-badge:not(.hidden)) #badge-name { color: var(--chalk); }
+  body:has(#user-badge:not(.hidden)) #badge-name { display: -webkit-box; max-width: none; overflow-wrap: anywhere; white-space: normal; color: var(--chalk); -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
   body:has(#user-badge:not(.hidden)) #badge-role { color: var(--chalk-dim); }
   body:has(#user-badge:not(.hidden)) .logout-btn { background: transparent; border-color: rgba(238,242,246,.25); color: var(--chalk); }
   body:has(#user-badge:not(.hidden)) .logout-btn:hover { border-color: rgba(255,128,119,.6); color: #ffd8d4; }

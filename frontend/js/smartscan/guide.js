@@ -58,7 +58,7 @@ const createScanGuide = (() => {
       const seen = judge(input.detecting);
       if (seen.capture) grabbing = {since: time, marks: [...marks(), ...(['dark', 'bright'].includes(problem) ? [problem] : [])]};
       say(done || !warm ? null : reasons(seen), gap);
-      return {cue: cue && {code: cue.code, direction: cue.direction}, capture: seen.capture, progress: grabbing ? 1 : Math.min(1, seen.held / HOLD),
+      return {cue: cue && {code: cue.code, direction: cue.direction}, capture: seen.capture, forced, progress: grabbing ? 1 : Math.min(1, seen.held / HOLD),
         quality: {ok: !problem, problem}, clipped: clipped(), done};
     }
 

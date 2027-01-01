@@ -25,8 +25,11 @@ function loginEmail() { return byId('email-input').value.trim().toLowerCase(); }
 // This server has no mail service, so a code would never arrive.
 function noMail() { return !serverFeatures.demo && serverFeatures.email === false; }
 
-async function loadServerFeatures() {
-  try { serverFeatures = await api('/api/health'); } catch (error) { console.warn('Server status unavailable:', error); }
+async function loadServerFeatures(wait = 3000) {
+  try { serverFeatures = await api('/api/health'); } catch (error) {
+    console.warn('Server status unavailable:', error);
+    setTimeout(() => loadServerFeatures(Math.min(wait * 2, 60000)), wait);  // without it the test accounts stay hidden
+  }
   byId('demo-note').classList.toggle('hidden', !serverFeatures.demo);
   byId('mail-on').classList.toggle('hidden', noMail());  // the form stays, and the button says that no code can be sent yet
   if (serverFeatures.invites) loadInviteAccounts();

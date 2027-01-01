@@ -41,7 +41,7 @@ def clean_questions(reply: str, wanted: str, count: int, texts: list[dict]) -> l
             continue
         try:
             extra = models.PracticeQuestion.of_kind(kind).extra_fields(item)
-        except ValueError:
+        except (ValueError, TypeError):
             continue
         lecture, slide = next((place for place in places if place == (item.get("lecture"), item.get("slide"))), (None, None))
         good.append({"kind": kind, "question": text[:3000], "solution": solution[:6000],

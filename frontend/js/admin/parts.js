@@ -18,7 +18,7 @@ Admin.api = async (path, {method = 'GET', json, form} = {}) => {
     return new Promise(() => {});
   }
   const text = typeof detail === 'string' ? detail : detail?.message;
-  throw Object.assign(new Error(text || (response.status >= 500 ? 'Something went wrong on the server. Please try again.'
+  throw Object.assign(new Error(text || (response.status === 413 ? 'The file is too large. Split it into smaller files' : response.status >= 500 ? 'Something went wrong on the server. Please try again.'
     : 'Please check what you entered and try again.')), {code: detail?.code});
 };
 

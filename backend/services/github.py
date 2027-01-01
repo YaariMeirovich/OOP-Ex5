@@ -2,7 +2,7 @@
 import re
 import zipfile
 from typing import NamedTuple
-from urllib.parse import quote
+from urllib.parse import quote, unquote
 
 import httpx
 
@@ -10,7 +10,7 @@ from backend.services import uploads
 
 MAX_REPOSITORY = uploads.MAX_UPLOAD
 LINK = re.compile(r"(?<![\w.-])(?:(?:https?://)?(?:www\.)?github\.com/|git@github\.com:)"
-                  r"([a-z0-9][a-z0-9-]{0,38})/([\w.-]{1,100})(?:/tree/([\w./-]{1,200}))?", re.ASCII | re.IGNORECASE)
+                  r"([a-z0-9][a-z0-9-]{0,38})/([\w.-]{1,100})(?:/tree/([^\s?#<>]{1,400}))?", re.ASCII | re.IGNORECASE)
 NO_ANSWER = "GitHub did not answer. Import the file again in a few minutes"
 
 
@@ -28,8 +28,8 @@ class Repository(NamedTuple):
         """The first link to GitHub."""
         for cell in cells:
             if match := LINK.search(cell):
-                name, branch = re.sub(r"\.git$", "", match[2].rstrip(".")), (match[3] or "").strip("/.")
-                if name.strip(".") and ".." not in branch:
+                name, branch = re.sub(r"\.git$", "", match[2].rstrip(".")), unquote(match[3] or "").strip("/.,;)")
+                if name.strip(".") and ".." not in branch and branch.isprintable():
                     return cls(match[1], name, branch)
         return None
 

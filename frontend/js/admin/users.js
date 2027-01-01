@@ -72,7 +72,7 @@ Admin.users = (() => {
     const line = (title, value) => [el('dt', {}, title), el('dd', {}, value)];
     const dialog = Admin.window({title: 'User details', body: el('div', {}, face(user), el('dl', {class: 'facts'},
       ...line('Role', Admin.role(user.role)), ...line('Institution', user.institution ? Admin.name(user.institution.name) : 'Not assigned'),
-      ...line('Status', Admin.state(user.state)), ...line('Date added', user.added_at ? Admin.fixed(Admin.date(user.added_at)) : 'Before the admin console'),
+      ...line('Status', Admin.state(user.state)), ...line('Date added', user.added_at ? Admin.fixed(Admin.date(user.added_at)) : 'Not recorded'),
       ...line('Courses', Admin.fixed(user.courses)))),
     foot: [Admin.button('Edit', {icon: 'edit', kind: 'main', onclick: () => { dialog.close(); edit(user, done); }}), Admin.button('Close', {kind: 'plain', onclick: () => dialog.close()})]});
   }

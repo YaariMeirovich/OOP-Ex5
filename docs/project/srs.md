@@ -101,7 +101,7 @@ Every requirement leads to its use case, code and tests in the [traceability tab
 | FR-101 | Starting a prepared lecture opens it with its slides ready and check-in open. | S ● |
 | FR-102 | Students see a prepared poll only after the lecturer opens it. | S ● |
 | FR-107 | **New lecture** always begins in preparation. When the lecture starts, it opens on the students' screens, and a student in the middle of something is asked first. | M ● |
-| FR-108 | After class every tab of the lecturer shows its result before it is opened. The list of slides shows the share that did not understand each one. | S ● |
+| FR-108 | In the light look, after class every tab of the lecturer shows its result before it is opened, and the list of slides shows the share that did not understand each one. | S ● |
 
 ### Questions
 | ID | Requirement | Priority |
@@ -150,7 +150,7 @@ Every requirement leads to its use case, code and tests in the [traceability tab
 | FR-132 | A grade approved before the due date is published by itself when the date passes, to the whole class together. A grade nobody approved stays hidden. | M ● |
 | FR-133 | The lecturer gets no notification about each submission, only one when everyone submitted. | S ● |
 | FR-134 | Students get emails about a new assignment, a published grade (without the grade itself) and an assignment or a revision due within 24 hours that they did not submit. They can turn these emails off. | S ● |
-| FR-135 | The lecturer imports an Excel or CSV file with a student (email or name) and a link to a public GitHub repository in each line. Every repository becomes an ordinary submission. | M ● |
+| FR-135 | The lecturer imports an Excel or CSV file with a student, or a few who worked together (email or name), and a link to a public GitHub repository in each line. Every repository becomes an ordinary submission. | M ● |
 | FR-136 | Every line of the file gets an answer: added, not replaced, or why not. Work that has a grade is never replaced, and imported work is never called late. | M ● |
 | FR-139 | When a student handed in for the same assignment too, the contents are compared without names, folders and line ends. The same content changes nothing. Other content: until the grade is out the work of the lecturer counts, whoever was first, and the newest one of the student is kept aside. Only a student who comes after the lecturer is told that the work of the lecturer is the one that will be graded. | M ● |
 | FR-141 | A course can be created as a trial, to try the import and the AI review on real work. Only its lecturer can open it. Its students are a list of names and emails: nobody on it gets access, an account, an email, a notification or a grade. A trial course cannot become an ordinary one. | S ● |

@@ -125,7 +125,7 @@ def by_gemini(text: str, pdf: dict | None = None) -> list[dict]:
                 "name": str(item.get("name") or item.get("detail") or "").strip()[:1500],
                 "detail": str(item.get("detail") or "").strip()[:1500] if item.get("name") else "",
             }
-            for item in section["items"][:MAX_ITEMS]
+            for item in section["items"][:MAX_ITEMS] if isinstance(item, dict)  # one odd item does not lose the page
         ]
         items = [item for item in items if item["name"]]
         if items and str(section["title"]).strip():
@@ -173,24 +173,27 @@ def syllabus_file(course_id: str, user: auth.CurrentUser, db: auth.Db):
 
 
 def may_change(db, course_id: str, user):
-    lecturer_course(db, course_id, user)
+    """Returns the time of the page as it is now."""
+    page = lecturer_course(db, course_id, user).page
+    seen = page and page.updated_at
     db.close()  # the upload can take a while
+    return seen
 
 
 @router.post("/courses/{course_id}/page/syllabus", max_body_size=uploads.MAX_BODY)
 async def add_syllabus(course_id: str, request: Request, user: auth.CurrentUser, db: auth.Db):
     """Multipart: file, or text that was pasted. The new page is a draft: students see it after it is published."""
-    await run_in_threadpool(may_change, db, course_id, user)
+    seen = await run_in_threadpool(may_change, db, course_id, user)
     form = await uploads.read_form(request, MAX_SYLLABUS, 1, "The syllabus is larger than 5 MB")
     try:
         files, text = uploads.form_files(form, "file"), uploads.form_text(form, "text", 40_000, "The syllabus")
         require(files or text, 400, "Choose a file or paste the syllabus")
-        return await run_in_threadpool(make_page, course_id, files, text, user, db)
+        return await run_in_threadpool(make_page, course_id, files, text, seen, user, db)
     finally:
         await form.close()
 
 
-def make_page(course_id: str, files, text: str, user, db) -> dict:
+def make_page(course_id: str, files, text: str, seen, user, db) -> dict:
     stored = name = None
     if files:
         name = uploads.safe_name(files[0].filename)
@@ -204,6 +207,9 @@ def make_page(course_id: str, files, text: str, user, db) -> dict:
             require(sections, 422, "No text was found in this file. Paste the syllabus as text instead")
             with write_lock(db):
                 course = lecturer_course(db, course_id, user)
+                if (course.page and course.page.updated_at) != seen:
+                    refuse(409, "CHANGED", "This page was changed in another window while the file was read, so nothing was"
+                           " replaced. Look at the page, and add the file again if you still want to")
                 old = course.page and course.page.stored_path
                 page = course.page or models.CoursePage(course_id=course_id)
                 page.sections, page.by_ai, page.published = sections, used_ai, False

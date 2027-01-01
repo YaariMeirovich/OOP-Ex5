@@ -11,6 +11,8 @@ MIN_GROUP = 3  # class totals about needs or answers are hidden from the lecture
 # Hebrew keyboards have (LRM, RLM) stay, and so do new lines and tabs.
 HIDDEN = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f-\x9f\u202a-\u202e\u2066-\u2069\ufeff]")
 
+DIRECTION = re.compile(r"[\u200e\u200f\u202a-\u202e\u2066-\u2069\ufeff]")  # come along when Hebrew is copied from a page or Excel
+
 
 def visible(text: str) -> str:
     return HIDDEN.sub("", text).strip()

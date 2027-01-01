@@ -16,6 +16,7 @@ from backend.admin.guard import Admin, record
 from backend.admin.institutions import find_active
 from backend.core import models
 from backend.core.common import refuse, require, write_lock
+from backend.core.rules import DIRECTION
 from backend.services.excel import safe_cell
 
 router = APIRouter(prefix="/api/admin", tags=["admin"])
@@ -35,6 +36,7 @@ def read_rows(content: bytes) -> list[tuple[int, dict | None]]:
             text = content.decode("cp1255")  # Excel on a Hebrew computer, saved as plain "CSV"
         except UnicodeDecodeError:
             refuse(422, "BAD_FILE", "This file could not be read. In Excel, save it as \"CSV UTF-8\"")
+    text = DIRECTION.sub("", text)
     first = next((line for line in text.splitlines() if line.strip()), "")
     separator = max(",;\t", key=first.count)
     reader = csv.reader(io.StringIO(text, newline=""), delimiter=separator, strict=True)

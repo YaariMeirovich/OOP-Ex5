@@ -12,10 +12,10 @@ function directionOf(text) {
    The code is put aside meanwhile, because ** in Python is not bold, and also outside of code 2**3 + 4**2 stays as it is. */
 function inlineMarks(line) {
   const text = String(line ?? ''), codes = [], hebrew = /[\u0590-\u05FF]/.test(text);
-  const words = escapeHtml(text.replace(/`([^`\n]+)`/g, (whole, code) => `\uE000${codes.push(code) - 1}\uE000`))
+  const bare = text.replace(/`([^`\n]+)`/g, (whole, code) => `\uE000${codes.push(code) - 1}\uE000`);
+  return escapeHtml(hebrew ? holdFormulas(bare) : bare)
     .replace(/(^|[^\w)\]*])\*\*(\S(?:.*?\S)??)\*\*(?![\w*])/gm, '$1<strong>$2</strong>')
-    .replace(/(^|\s)\[((?:\d{1,2}:)?\d{1,3}:\d{2})\]/g, '$1<time dir="ltr">$2</time>');
-  return (hebrew ? words.replace(CALL, '\u2066$&\u2069') : words)
+    .replace(/(^|\s)\[((?:\d{1,2}:)?\d{1,3}:\d{2})\]/g, '$1<time dir="ltr">$2</time>')
     .replace(/\uE000(\d+)\uE000/g, (whole, number) => `<code class="ai-code" dir="ltr">${escapeHtml(codes[number])}</code>`);
 }
 
@@ -37,7 +37,8 @@ function aiText(className, text) {
 /* What Gemini writes comes as light Markdown: headings of two sizes, lists, tables, code, and > for a definition. */
 function renderSummaryText(text) {
   const out = [], dir = directionOf(text), lines = String(text || '').split(/\r?\n/);
-  const cells = line => line.trim().replace(/^\||\|$/g, '').split('|').map(cell => cell.trim());
+  const cells = line => line.trim().replace(/^\||\|$/g, '').replace(/`[^`]*`|\\\|/g, part => part.replace(/\\?\|/g, '\uE001')).split('|')
+    .map(cell => cell.trim().replace(/\uE001/g, '|'));  // a || b inside code, or \|, is not the border of a cell
   const isRow = line => /^\|.*\|$/.test((line || '').trim()), isRule = line => isRow(line) && cells(line).every(cell => /^:?-+:?$/.test(cell));
   const isHeading = /^(#{1,6})\s+(.*)$/;
   let list = null, fenced = false;

@@ -35,8 +35,9 @@ Admin.importUsers = async ({institution}, done) => {
   drop.addEventListener('dragleave', () => drop.classList.remove('over'));
   drop.addEventListener('drop', event => { event.preventDefault(); drop.classList.remove('over'); if (event.dataTransfer.files.length) { file.files = event.dataTransfer.files; chooseFile(); } });
 
-  const send = (step, digest) => {
+  const send = async (step, digest) => {
     const form = new FormData();
+    try { await file.files[0].arrayBuffer(); } catch { throw new Error('The file was changed after you chose it. Choose it again'); }  // as after a correction in Excel
     form.append('file', file.files[0]);
     form.append('institution_id', place.value);
     if (digest) form.append('digest', digest);

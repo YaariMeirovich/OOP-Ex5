@@ -120,7 +120,7 @@
     const form = makeNode('form', 'cp-edit'), title = makeNode('input', 'field-control'), lines = makeNode('textarea', 'field-control');
     Object.assign(title, {type: 'text', maxLength: 120, required: true, dir: 'auto', defaultValue: section.title});
     title.setAttribute('aria-label', 'Title of this part');
-    const text = section.items.map(item => (item.detail ? `${item.name}: ${item.detail}` : item.name)).join('\n');
+    const text = section.items.map(item => (item.detail ? `${item.name}: ${item.detail}` : item.name).replace(/\s*\n\s*/g, ' ')).join('\n');
     Object.assign(lines, {rows: Math.min(14, section.items.length + 2), dir: 'auto', required: true, defaultValue: text});
     lines.setAttribute('aria-label', 'Text of this part');
     const ok = makeNode('button', 'btn btn-ink btn-sm', 'Save'), row = makeNode('div', 'cp-tools');
@@ -134,7 +134,7 @@
     form.addEventListener('input', () => keepWords(WORK_DRAFTS[3], draftKey(), {was: JSON.stringify(section), words: [title.value, lines.value]}));
     form.addEventListener('submit', event => {
       event.preventDefault();
-      const items = lines.value.split('\n').map(line => line.trim()).filter(Boolean).map(line => {
+      const items = lines.value === lines.defaultValue ? section.items : lines.value.split('\n').map(line => line.trim()).filter(Boolean).map(line => {
         const at = line.indexOf(': '), short = at > 0 && at <= 80;
         return short ? {name: line.slice(0, at).trim(), detail: line.slice(at + 2).trim()} : {name: line, detail: ''};
       });

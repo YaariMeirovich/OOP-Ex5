@@ -83,7 +83,7 @@ async function loadAssignmentSubmissions() {
       if (parsed && sub.ai_status==='review_failed' && sub.ai_error) card.append(el('p','cmp-note',sub.ai_error));
       if (sub.previous) card.append(versionsPanel(sub));
       if (parsed) card.append(...reviewLists(parsed,'sub-lists'),...criteriaTable(parsed,true),...reviewDoubts(parsed));
-      if (sub.ai_status!=='reviewed' && !sub.final_grade_approved) {
+      if (!sub.final_grade_approved) {  // also after a review: the assignment or its rubric may have changed
         const rerun=document.createElement('button');rerun.type='button';rerun.className='btn btn-quiet btn-sm';
         rerun.classList.add('needs-ai');rerun.textContent='↻ Re-run AI review';rerun.style.marginBottom='8px';
         rerun.onclick=()=>rerunSubmissionReview(sub.id,rerun);

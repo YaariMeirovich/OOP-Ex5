@@ -673,3 +673,6 @@ document.addEventListener('DOMContentLoaded', () => {
     problem: text => { byId('photo-message').textContent = text; }});
   classPhoto.clear();
 });
+
+// The language may have changed after the address was written.
+byId('attendance-report-link').addEventListener('click', ({currentTarget: link}) => { link.href = link.href.replace(/language=\w*/, `language=${document.documentElement.lang}`); });

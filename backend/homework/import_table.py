@@ -11,6 +11,7 @@ from pathlib import Path
 import openpyxl
 
 from backend.core.common import refuse, require
+from backend.core.rules import DIRECTION
 from backend.services import uploads
 from backend.services.github import Repository
 
@@ -72,16 +73,17 @@ def csv_lines(content: bytes) -> list[tuple[int, list[str]]]:
 
 
 def plain(name: str) -> str:
-    return " ".join((name or "").split()).casefold()
+    return " ".join(DIRECTION.sub("", name or "").split()).casefold()
+
+
+def emails_in(cells: list[str]) -> list[str]:
+    return [email.lower() for cell in cells for email in EMAIL.findall(cell)]
 
 
 def students_in(cells: list[str], members: dict[str, str]) -> list[str]:
-    """The students of the course in this line, by email, and otherwise by name. members: email -> name.
+    """The students of the course in this line, by email and by name. members: email -> name.
 
     A first name and a last name may be in two cells, in any order. A name that two students share finds nobody."""
-    found = [email.lower() for cell in cells for email in EMAIL.findall(cell)]
-    if any(email in members for email in found):
-        return list(dict.fromkeys(email for email in found if email in members))
     by_name = {}
     for email, name in members.items():
         if plain(name):  # an empty cell is not the name of a student who has none yet
@@ -89,4 +91,13 @@ def students_in(cells: list[str], members: dict[str, str]) -> list[str]:
     pairs = list(zip(cells, cells[1:]))
     words = [*cells, *(f"{one} {other}" for one, other in pairs), *(f"{other} {one}" for one, other in pairs)]
     owners = [by_name[plain(word)] for word in words if plain(word) in by_name]
-    return list(dict.fromkeys(owner[0] for owner in owners if len(owner) == 1))
+    return list(dict.fromkeys([*(email for email in emails_in(cells) if email in members),
+                               *(owner[0] for owner in owners if len(owner) == 1)]))
+
+
+def misspelled(cells: list[str], members: dict[str, str]) -> str:
+    """An address that is nearly one of ours: beside a student of the course, at the same place, and unknown. Otherwise empty.
+    A private address of somebody who was found by name is not a mistake."""
+    emails = emails_in(cells)
+    places = {email.split("@")[1] for email in emails if email in members}
+    return next((email for email in emails if email not in members and email.split("@")[1] in places), "")

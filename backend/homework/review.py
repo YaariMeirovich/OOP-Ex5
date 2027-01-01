@@ -169,8 +169,10 @@ class Review:
         log.exception("AI review of submission %s stopped", self.submission_id)
         with SessionLocal() as db:
             begin_write(db)
-            db.query(models.Submission).filter_by(id=self.submission_id, stored_path=self.version, ai_status="pending").update(
-                {"ai_status": "review_failed", "ai_error": "The review stopped. Re-run the review"})
+            db.query(models.Submission).filter_by(id=self.submission_id, stored_path=self.version).filter(
+                (models.Submission.ai_status == "pending") | models.Submission.ai_error.endswith(RETRYING)
+            ).update({"ai_status": "review_failed", "ai_error": "The review stopped. Re-run the review"},
+                     synchronize_session=False)
             db.commit()
 
 

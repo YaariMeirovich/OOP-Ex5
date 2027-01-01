@@ -17,7 +17,9 @@ Admin.institutions = (() => {
   }
   function edit(institution, done) {
     Admin.form({title: 'Edit institution', fields: FIELDS.map(field => ({...field, value: institution[field.name]})), submit: 'Save', save: async values => {
-      const saved = await Admin.api(`/institutions/${institution.id}`, {method: 'PATCH', json: values});
+      // Only what was changed here: another window may have changed the rest.
+      const changed = Object.fromEntries(Object.entries(values).filter(([name, value]) => value !== (institution[name] ?? '')));
+      const saved = await Admin.api(`/institutions/${institution.id}`, {method: 'PATCH', json: changed});
       Admin.toast('✓ The changes were saved');
       done(saved);
     }});

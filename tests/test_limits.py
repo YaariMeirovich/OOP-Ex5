@@ -65,3 +65,12 @@ def test_access_log_has_no_private_words():
     PrivateLog().filter(record)
     assert "dana" not in record.getMessage() and "worry" not in record.getMessage()
     assert "/api/courses/A/students/[email]" in record.getMessage()
+
+
+def test_a_full_name_is_hidden_in_every_form_it_is_written():
+    names = ["נועם אלון", "Dana Levi", "Dan"]
+    for text, hidden in [("שייך לנועם אלון.", "שייך ל[student]."), ("אלון נועם", "[student]"), ("ושנועם-אלון", "וש[student]"),
+                         ("hw1_dana_levi.py", "hw1_[student].py"), ("DanaLevi2", "[student]2"), ("Levi, Dana", "[student]")]:
+        assert review.redact(text, names) == hidden
+    for other in ("dan_count = danger", "danalevine", "נועם אלונים", "Dana and Levi"):  # words of the work itself
+        assert review.redact(other, names) == other

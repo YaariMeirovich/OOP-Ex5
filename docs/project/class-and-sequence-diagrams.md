@@ -296,6 +296,83 @@ classDiagram
     Room ..> Session : session_id
 ```
 
+### Long work in the background
+An import, an AI review and a summary of a recording go on after the page got its answer. Each one is an object that knows its own state. None of them is a table.
+
+```mermaid
+classDiagram
+    direction LR
+    class ImportJob {
+        +bool running
+        +plan(assignment_id, lines, members)$ ImportJob
+        +start()
+        +run()
+        +view()
+    }
+    class ImportRow {
+        +str state
+        +str message
+        +run(assignment_id)
+    }
+    class ImportedWork {
+        +str email
+        +save()
+    }
+    class Repository {
+        +str owner
+        +str name
+        +str branch
+        +download(target)
+    }
+    class Review {
+        +int submission_id
+        +str version
+        +start(delays)
+        +run_now()
+        +give_up()
+    }
+    class Reviewer {
+        +str solution
+        +assess()
+    }
+    class Work {
+        +str instructions
+        +str answer
+    }
+    class Assessment {
+        +int score
+        +str review
+        +read(reply, answer)$ Assessment
+    }
+    class Criterion {
+        +float score
+        +float max_score
+        +list evidence
+        +check_quotes(work, pictures)
+    }
+    class SummaryJob {
+        +str stage
+        +str error
+        +start(email)
+        +run()
+        +view(for_lecturer)
+    }
+    class Recording {
+        +str link
+        +send(name)
+        +forget()
+    }
+    ImportJob "1" *-- "1..*" ImportRow : rows
+    ImportRow --> "0..1" Repository : downloads
+    ImportRow ..> ImportedWork : one for each student
+    ImportedWork ..> Review : starts
+    Review ..> Reviewer : asks
+    Reviewer --> Work : reads without names
+    Reviewer ..> Assessment : checks the answer
+    Assessment "1" *-- "*" Criterion : criteria
+    SummaryJob --> "0..1" Recording : source
+```
+
 ### Questions and slides that were not understood
 
 ```mermaid
@@ -563,7 +640,7 @@ classDiagram
 | What was not understood | `unclear.mark_slide`, `unclear.write_report` |
 | Practice | `practice.practice`, `practice.shown`, `tutor.ask_gemini` |
 | Course page | `page.sections_from`, `page.page_view` |
-| Recordings | `recording.transcribe`, `recording.write`, `recording.check` |
+| Recordings | `SummaryJob.run`, `recording.transcribe`, `recording.write`, `recording.check` |
 | Homework | `ImportJob.plan`, `ImportRow.run`, `ImportedWork.save`, `Repository.download`, `Review.run`, `Reviewer.assess`, `Assessment.read`, `Criterion.check_quotes`, `grading.set_grade`, `publishing.publish_grades`, `overview.assignment_progress` |
 
 ## 2. Sequence diagrams
@@ -802,7 +879,7 @@ sequenceDiagram
 ```mermaid
 sequenceDiagram
     actor L as Lecturer
-    participant S as summaries.py
+    participant S as SummaryJob
     participant R as recording.py
     participant G as Gemini
     participant DB as SQLite

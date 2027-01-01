@@ -2,7 +2,7 @@
 import pytest
 
 from backend.core import models
-from backend.learning import recording, summaries
+from backend.learning import recording, summaries, summary_job
 from backend.services import ai
 
 LINK = "https://youtu.be/abcdefghijk"
@@ -16,10 +16,10 @@ def waited():
 
 @pytest.fixture(autouse=True)
 def clean_jobs(monkeypatch, waited):
-    summaries.JOBS.clear()
-    monkeypatch.setattr(summaries.time, "sleep", waited.append)
+    summary_job.SummaryJob.newest.clear()
+    monkeypatch.setattr(summary_job.time, "sleep", waited.append)
     yield
-    summaries.JOBS.clear()
+    summary_job.SummaryJob.newest.clear()
 
 
 @pytest.fixture
@@ -158,7 +158,7 @@ def test_lecture_deleted_during_the_job(lecturer, lecture, jobs, db):
     db.delete(db.get(models.Session, lecture))
     db.commit()
     jobs.pop()()
-    assert summaries.JOBS[lecture]["state"] == "error"
+    assert summary_job.SummaryJob.newest[lecture].state == "error"
 
 
 # ---- the three steps: transcript, summary, check
@@ -201,7 +201,7 @@ def transcript(client, lecture):
 
 
 def test_the_summary_is_checked_against_the_transcript_and_the_slides(lecturer, student, lecture, jobs, monkeypatch, steps):
-    monkeypatch.setattr(summaries.media, "slide_texts", lambda number: ["Stacks", "", "Queues"])
+    monkeypatch.setattr(summary_job.media, "slide_texts", lambda number: ["Stacks", "", "Queues"])
     assert run(lecturer, lecture, jobs, monkeypatch, steps) == "Checked summary about stacks"
     assert [step for step, *_ in steps.asked] == ["transcript", "summary", "checked"]
     for _, text, _ in steps.asked[1:]:

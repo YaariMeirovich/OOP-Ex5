@@ -299,7 +299,7 @@ flowchart LR
         STUDY["practice.py, tutor.py: practice questions, and the chat with the AI"]
         PAGE["page.py: course page from a syllabus"]
         HW["assignments.py, grading.py, publishing.py, review.py, imports.py and others: homework"]
-        SUM["summaries.py, recording.py: recordings"]
+        SUM["summaries.py, summary_job.py, recording.py: recordings"]
         HUB["hub.py: one room per lecture"]
         MEDIA["media.py: slide images, Zoom"]
         AI["ai.py: Gemini client"]
@@ -341,7 +341,7 @@ flowchart LR
 | **courses/** | `courses.py`: courses, joining, notifications. `links.py`: invitation links. `page.py`: the course page |
 | **classroom/** | `attendance.py`: QR, headcount, approval. `count.py`: photo estimate. `exceptions.py`: home, late, no phone. `live.py`: WebSocket and slides. `discussion.py`: questions. `polls.py`: polls. `drafts.py`: lectures in preparation. `unclear.py`: what was not understood. `media.py`: slide images and Zoom |
 | **homework/** | `assignments.py`: assignments and submissions. `grading.py`: approval, revision, comparing versions. `publishing.py`: when a grade reaches the student. `views.py`: what each side may see of a submission. `review.py`: the AI review from the upload to the result, with its retries. `work.py`: what the AI gets, without names. `review_prompt.py`: the words of the question. `second_opinion.py`: the solution it is compared with, and the choice between two reviews. `assessment.py`: what is kept from the answer. `import_table.py`: reading the Excel file. `imports.py`: the submissions from it, as an `ImportJob` with an `ImportRow` for each line. `same_work.py`: whether two submissions hold the same work. `comparison.py`: comparison for the lecturer. `deadlines.py`: looks every minute which due dates have passed. `email_updates.py`: updates to students |
-| **learning/** | `practice.py`: practice questions. `practice_ai.py`: what it asks of Gemini. `tutor.py`: the chat with the AI. `fitting.py`: which slides of a whole semester both of them send. `summaries.py`: summaries of recordings, and `recording.py`: the transcript, the summary and its check |
+| **learning/** | `practice.py`: practice questions. `practice_ai.py`: what it asks of Gemini. `tutor.py`: the chat with the AI. `fitting.py`: which slides of a whole semester both of them send. `summaries.py`: the routes of a summary. `summary_job.py`: writing it in the background, and `recording.py`: the transcript, the summary and its check |
 | **services/** | `ai.py`: all calls to Gemini, with retries and a backup model. `mail.py`: Brevo, Resend or SMTP. `uploads.py`: checks, stores and reads uploaded files. `redaction.py`: hides names and emails. `attachments.py`: the pictures and scanned pages that Gemini looks at. `github.py`: finds and downloads a public repository. `word_text.py` and `pdf_pictures.py`: the formulas of a Word file and the pictures inside a PDF. `word_lists.py`: the numbers that Word writes before a list. `pdf_lines.py`: the order of the words in a Hebrew PDF, and the steps of code. `pictures.py`: removes metadata from photos. `excel.py`: Excel files |
 
 ### Pages: `frontend/`

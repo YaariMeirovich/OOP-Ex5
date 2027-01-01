@@ -1,6 +1,7 @@
 """Homework in a Word file, a PDF or a notebook: the formulas and the photos that were pasted into it reach the reviewer."""
 import io
 import json
+import re
 import zipfile
 
 import pytest
@@ -291,3 +292,13 @@ def test_a_quote_from_a_photo_is_not_called_invented():
         return review.clean_assessment(json.dumps({"score": 90, "review": "Good", "criteria": criteria}), "See the photo below", pictures)["criteria"][0]
     assert reviewed(False)["unproved"] and not reviewed(True)["unproved"]
     assert reviewed(True)["evidence"] == []  # nobody checked it, so it is not shown as a quote
+
+
+def test_a_zip_is_read_from_the_readme_to_the_data(tmp_path):
+    """The text that goes to the AI is cut at its end, so what matters least stands there."""
+    path = tmp_path / "work.zip"
+    with zipfile.ZipFile(path, "w") as archive:
+        for name in ("data.json", "main.py", "README.md", "table.csv", "stack.py"):
+            archive.writestr(name, "x = 1")
+    names = re.findall(r"### (\S+)", uploads.extract_text(path)[0])
+    assert names[0] == "README.md" and set(names[1:3]) == {"main.py", "stack.py"} and set(names[3:]) == {"data.json", "table.csv"}

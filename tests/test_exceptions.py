@@ -75,7 +75,8 @@ def test_no_phone_counts_in_the_room_and_late_does_not(lecturer, student2, lectu
     check = post(lecturer, lecture, "headcount", people=1).json()["crosscheck"]
     assert (check["status"], check["without_phone"]) == ("match", 1)
     add(lecturer, lecture, STUDENT2, "late")
-    assert state(lecturer, lecture)["crosscheck"]["status"] == "match"
+    crosscheck = state(lecturer, lecture)["crosscheck"]
+    assert (crosscheck["status"], crosscheck["late"], crosscheck["without_phone"]) == ("match", 1, 1)
 
 
 def test_additions_after_the_approval_change_nothing_that_was_approved(lecturer, student, student2, lecture):
@@ -107,6 +108,8 @@ def test_a_mistake_is_corrected_after_the_approval_and_the_approved_numbers_stay
     assert details(lecturer, lecture)["Approved with a difference"] == "No"  # as it was at the approval
     assert mine(student, lecture)["said"] == "absent"
     assert error_code(add(lecturer, lecture, STUDENT, "late")) == (409, "KIND_APPROVED")  # never a silent other reason
+    assert "as without a working phone." in add(lecturer, lecture, STUDENT, "late").json()["detail"]["message"]
+    assert "as arrived late." in add(lecturer, lecture, STUDENT2, "no_phone").json()["detail"]["message"]
     assert add(lecturer, lecture, STUDENT, "no_phone").status_code == 200  # it was right after all
     assert rows(lecturer, lecture)[STUDENT][3] == "Present"
     assert error_code(add(lecturer, lecture, STUDENT, "late")) == (409, "ADDED")

@@ -231,6 +231,12 @@ def test_crosscheck_says_how_many_did_not_check_in():
     assert RoomCheck(3, 4).message.endswith("1 student did not check in.")
 
 
+def test_crosscheck_says_it_in_the_right_number():
+    assert RoomCheck(2, 1).message.startswith("2 checked in but 1 student was counted.")
+    assert RoomCheck(3, 2).message.startswith("3 checked in but 2 students were counted.")
+    assert RoomCheck(3, 5, late=2).message == "5 counted: 3 checked in and 2 added as late."
+
+
 @pytest.mark.parametrize("action", ["approve", "close"])
 def test_missing_headcount_needs_an_explicit_choice(lecturer, student, lecture, action):
     scan(student, lecture)

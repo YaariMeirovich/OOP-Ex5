@@ -772,6 +772,18 @@ def test_new_review_stays_hidden_and_history_is_never_shared(lecturer, student, 
     assert json.loads(data["new"]["review"])["score"] == 93 and json.loads(data["old"]["review"])["score"] == 77
 
 
+def test_a_revision_is_due_in_the_future_but_an_old_request_can_still_be_saved(lecturer, student, assignment, db):
+    submission = submitted(student, assignment)
+
+    def asked(date):
+        return grade(lecturer, submission, 70, revision={"items": ITEMS, "due_date": date}).status_code
+    assert (asked("2026-12-02T10:00Z"), asked("2099-01-10")) == (400, 200)
+    row = db.get(models.Submission, submission)  # time passes, and the lecturer corrects the grade
+    row.revision = row.revision | {"due_date": "2026-12-02T10:00Z"}
+    db.commit()
+    assert (asked("2026-12-02T10:00Z"), asked("2026-12-03T10:00Z")) == (200, 400)
+
+
 def test_compare_needs_two_versions_and_text(lecturer, student, assignment):
     submission = submitted(student, assignment)
     assert lecturer.get(f"/api/submissions/{submission}/compare").status_code == 404
@@ -825,6 +837,8 @@ def test_diff_limits():
     long = grading.text_diff("\n".join(map(str, range(3000))), "\n".join(f"x{n}" for n in range(3000)))
     assert long["truncated"] and len(long["lines"]) == grading.DIFF_OUTPUT
     assert grading.text_diff("a", "b" * 500)["lines"][1] == ["+", "b" * 300]
+    assert grading.text_diff("a", "b" * 500)["truncated"] and not grading.text_diff("a", "b" * 300)["truncated"]
+    assert grading.text_diff("a\n" * 1600, "a\n" * 1601)["truncated"]  # the change itself stands after the part that is read
 
 
 def test_same_status_new_review_changes_the_version(lecturer, student, assignment, gemini):

@@ -120,6 +120,15 @@ def test_one_odd_question_does_not_lose_the_others(ready, student, gemini):
     assert [row["session_id"] for row in questions if row["mine"]] == [None]
 
 
+def test_the_right_answer_is_one_of_the_options():
+    """Otherwise every student who answers is told that the answer is wrong."""
+    choice = models.ChoiceQuestion
+    assert choice.extra_fields({"options": ["a", "b"], "correct_option": 1}) == {"options": ["a", "b"], "correct_option": 1}
+    for correct in (2, -1, "1", None):
+        with pytest.raises(ValueError):
+            choice.extra_fields({"options": ["a", "b"], "correct_option": correct})
+
+
 def test_no_answer_from_gemini_does_not_use_up_the_day(ready, student, monkeypatch, gemini):
     monkeypatch.setattr(practice, "ROUNDS_PER_DAY", 1)
     monkeypatch.setattr(practice, "HINTS_PER_DAY", 1)

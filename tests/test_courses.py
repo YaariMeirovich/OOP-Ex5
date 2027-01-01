@@ -265,3 +265,16 @@ def test_a_new_grade_is_not_read_by_opening_the_course(student, lecture):
         db.commit()
     assert student.post("/api/notifications/read-course", json={"course_id": COURSE}).json()["updated"] == 2
     assert [n["kind"] for n in notifications(student)["items"] if not n["read"]] == ["grade_approved"]
+
+
+def test_the_lectures_are_numbered_and_say_which_has_a_summary(lecturer, student, db):
+    lectures = [lecturer.post("/api/sessions/start", json={"course_id": COURSE}).json()["session_id"]]
+    for _ in range(2):
+        lecturer.post(f"/api/sessions/{lectures[-1]}/close", json={"approve_mismatch": True})
+        lectures.append(lecturer.post("/api/sessions/start", json={"course_id": COURSE}).json()["session_id"])
+    db.get(models.Session, lectures[0]).transcript_summary = "From the recording"
+    db.get(models.Session, lectures[1]).ai_summary = "Written"
+    db.commit()
+    for person in (lecturer, student):
+        rows = {row["id"]: (row["number"], row["has_summary"]) for row in person.get(f"/api/courses/{COURSE}/sessions").json()}
+        assert [rows[number] for number in lectures] == [(1, True), (2, True), (3, False)]

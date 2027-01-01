@@ -90,6 +90,7 @@ def test_names_stay_here(lecturer, trial, github, now, monkeypatch):
 def test_the_list_can_be_corrected_and_everything_is_deleted(lecturer, trial, db):
     again = lecturer.post(f"/api/courses/{trial}/students", json={"emails": [STRANGER], "names": {STRANGER: "Noa Cohen"}}).json()
     assert again["already"] == [STRANGER]
+    lecturer.post(f"/api/courses/{trial}/students", json={"emails": [STRANGER]})  # without a name, the old one stays
     people = {row["email"]: row["name"] for row in lecturer.get(f"/api/courses/{trial}/students").json()}
     assert people[STRANGER] == "Noa Cohen" and len(people) == 3
     assert lecturer.get(f"/api/courses/{trial}/overview").json()["students_count"] == 3

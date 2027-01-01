@@ -564,7 +564,7 @@ classDiagram
 | Practice | `practice.practice`, `practice.shown`, `tutor.ask_gemini` |
 | Course page | `page.sections_from`, `page.page_view` |
 | Recordings | `recording.transcribe`, `recording.write`, `recording.check` |
-| Homework | `ImportJob.plan`, `ImportRow.run`, `ImportedWork.save`, `Repository.download`, `review.review_once`, `review.check_quotes`, `second_opinion.combine`, `grading.set_grade`, `publishing.publish_grades`, `overview.assignment_progress` |
+| Homework | `ImportJob.plan`, `ImportRow.run`, `ImportedWork.save`, `Repository.download`, `Review.run`, `Reviewer.assess`, `Assessment.read`, `Criterion.check_quotes`, `grading.set_grade`, `publishing.publish_grades`, `overview.assignment_progress` |
 
 ## 2. Sequence diagrams
 

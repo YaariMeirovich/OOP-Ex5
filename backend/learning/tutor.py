@@ -13,10 +13,11 @@ from backend.accounts import auth, limits, sandbox
 from backend.classroom import media
 from backend.core import models
 from backend.core.common import lecture_title, limited_text, member_course, one_at_a_time, refuse, write_lock
-from backend.homework.review import instructions_of, redact
+from backend.homework.work import instructions_of
 from backend.learning.fitting import about
 from backend.learning.practice import shown, stuck_slides, student_course
 from backend.services import ai
+from backend.services.redaction import redact
 
 router = APIRouter(prefix="/api/courses/{course_id}/practice/chat", tags=["training zone"])
 log = logging.getLogger("smartclass.tutor")

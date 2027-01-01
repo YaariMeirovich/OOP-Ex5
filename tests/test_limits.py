@@ -4,7 +4,7 @@ import logging
 import time
 import zipfile
 
-from backend.homework import review
+from backend.services.redaction import redact
 from backend.app import PrivateLog
 import pytest
 from backend.services import uploads
@@ -55,7 +55,7 @@ def test_removed_student_gets_no_more_course_content(lecturer, student, lecture)
 
 def test_redaction_is_fast():
     started = time.perf_counter()
-    assert review.redact("a" * 45_000 + " dana@example.com", ["Dana Levi"]).endswith("[email]")
+    assert redact("a" * 45_000 + " dana@example.com", ["Dana Levi"]).endswith("[email]")
     assert time.perf_counter() - started < 1
 
 
@@ -71,6 +71,6 @@ def test_a_full_name_is_hidden_in_every_form_it_is_written():
     names = ["נועם אלון", "Dana Levi", "Dan"]
     for text, hidden in [("שייך לנועם אלון.", "שייך ל[student]."), ("אלון נועם", "[student]"), ("ושנועם-אלון", "וש[student]"),
                          ("hw1_dana_levi.py", "hw1_[student].py"), ("DanaLevi2", "[student]2"), ("Levi, Dana", "[student]")]:
-        assert review.redact(text, names) == hidden
+        assert redact(text, names) == hidden
     for other in ("dan_count = danger", "danalevine", "נועם אלונים", "Dana and Levi"):  # words of the work itself
-        assert review.redact(other, names) == other
+        assert redact(other, names) == other

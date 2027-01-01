@@ -12,8 +12,9 @@ from backend.accounts import auth, sandbox
 from backend.core import models
 from backend.core.common import require
 from backend.homework.assignments import assignment_for_lecturer
-from backend.homework.review import instructions_of, names_by_email, redact
+from backend.homework.work import instructions_of, names_by_email
 from backend.services import ai
+from backend.services.redaction import redact
 
 router = APIRouter(prefix="/api", tags=["homework"])
 

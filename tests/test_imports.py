@@ -10,7 +10,8 @@ import openpyxl
 import pytest
 
 from backend.core import models
-from backend.homework import import_table, imports, review, same_work, views
+from backend.homework import import_table, imports, same_work, views
+from backend.homework.assessment import Assessment
 from backend.services import ai, github as github_service, uploads
 from backend.services.github import Repository
 from conftest import COURSE, STUDENT, STUDENT2
@@ -437,7 +438,7 @@ def test_a_large_repository_is_read_to_its_end(lecturer, homework, github, gemin
 
 
 def assess(criteria, answer="def push(self, x):\n    self.items.append(x)", score=10):
-    return review.clean_assessment(json.dumps({"score": score, "review": "ok", "criteria": criteria}), answer)
+    return Assessment.read(json.dumps({"score": score, "review": "ok", "criteria": criteria}), answer).view()
 
 
 def test_a_quote_that_is_not_in_the_work_is_removed_and_marked():

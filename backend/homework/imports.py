@@ -75,7 +75,7 @@ class ImportedWork:
         finally:
             uploads.remove(unused)
         if waiting:
-            ai.background(review.review_in_background, waiting, self.stored)
+            review.Review(waiting, self.stored).start()
 
     def _assignment(self, db: Session) -> models.Assignment:
         assignment = db.get(models.Assignment, self.assignment_id)

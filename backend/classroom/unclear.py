@@ -14,8 +14,8 @@ from backend.core import hub, models
 from backend.core.common import (is_lecturer, iso, lecture_for_lecturer, lecture_for_member, one_at_a_time,
                                  refuse, require, require_student, write_lock)
 from backend.core.database import SessionLocal
-from backend.homework.review import redact
 from backend.services import ai
+from backend.services.redaction import redact
 
 router = APIRouter(prefix="/api", tags=["what was not clear"])
 log = logging.getLogger("smartclass.unclear")

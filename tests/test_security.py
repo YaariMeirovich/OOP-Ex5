@@ -63,7 +63,7 @@ def test_interrupted_reviews_start_again(lecturer, student, monkeypatch, db):
     db.commit()
     started = []
     monkeypatch.setattr(ai, "ready", lambda: True)
-    monkeypatch.setattr(ai, "background", lambda function, *args: started.append(args[0]))
+    monkeypatch.setattr(ai, "background", lambda function, *args: started.append(function.__self__.submission_id))
     review.requeue_reviews()
     assert started == [db.query(models.Submission).filter_by(student_email=STUDENT).one().id]
 
@@ -136,7 +136,7 @@ def test_late_first_vote_is_not_a_second_vote(lecturer, student, student2, lectu
 
 def test_review_waiting_for_a_retry_starts_again(lecturer, student, monkeypatch, db):
     started = []
-    monkeypatch.setattr(ai, "background", lambda function, *args: started.append(args[0]))  # first, or the review of the upload writes its own state later
+    monkeypatch.setattr(ai, "background", lambda function, *args: started.append(function.__self__.submission_id))  # first, or the review of the upload writes its own state later
     made = make_assignment(lecturer)
     student.post(f"/api/assignments/{made}/submissions", files={"files": ("a.py", b"class Stack: pass")})
     db.query(models.Submission).update({"ai_status": "review_failed", "ai_error": "Busy" + review.RETRYING})

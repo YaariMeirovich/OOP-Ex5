@@ -10,7 +10,8 @@ from PIL import Image
 from backend.core import models
 from backend.core.database import SessionLocal
 from backend.courses import page
-from backend.homework import review, same_work
+from backend.homework import same_work
+from backend.homework.assessment import Assessment
 from backend.services import pdf_pictures, uploads, word_lists, word_text
 from test_assignments import assignment, create, gemini, sent_pictures, submit  # noqa: F401  (two of them are fixtures)
 
@@ -289,7 +290,7 @@ def test_only_a_few_zips_inside_are_opened(tmp_path, monkeypatch):
 def test_a_quote_from_a_photo_is_not_called_invented():
     def reviewed(pictures):
         criteria = [{"name": "Proof", "notes": "", "evidence": ["the sum is n(n+1)/2"], "max_score": 100, "score": 90}]
-        return review.clean_assessment(json.dumps({"score": 90, "review": "Good", "criteria": criteria}), "See the photo below", pictures)["criteria"][0]
+        return Assessment.read(json.dumps({"score": 90, "review": "Good", "criteria": criteria}), "See the photo below", pictures).view()["criteria"][0]
     assert reviewed(False)["unproved"] and not reviewed(True)["unproved"]
     assert reviewed(True)["evidence"] == []  # nobody checked it, so it is not shown as a quote
 

@@ -14,6 +14,7 @@ from PIL import Image
 from backend.core import models
 from backend.core.database import SessionLocal
 from backend.homework import assignments, grading, review, views, second_opinion
+from backend.homework.assessment import Assessment
 from backend.services import ai, uploads
 from conftest import COURSE, LECTURER, STUDENT, STUDENT2
 
@@ -48,7 +49,7 @@ def gemini(monkeypatch):
                 function(*args)
     fake = Fake()
     fake.jobs, fake.prompts, fake.solved, fake.reply = [], [], [], json.dumps(REVIEW)
-    second_opinion._solutions.clear()
+    second_opinion.solutions.clear()
     monkeypatch.setenv("GEMINI_API_KEY", "test-key")
     monkeypatch.setattr(ai, "background", lambda function, *args: fake.jobs.append((function, args)))
     monkeypatch.setattr(ai, "generate", fake.generate)
@@ -384,8 +385,8 @@ def test_invalid_ai_answers_give_no_grade(lecturer, student, assignment, gemini,
 
 
 def test_odd_fields_are_cleaned():
-    result = review.clean_assessment('{"score": 80.4, "review": "ok", "criteria": [1, {"name": 5, "score": NaN}],'
-                                          '"strengths": "no", "improvements": [1, "yes"]}')
+    result = Assessment.read('{"score": 80.4, "review": "ok", "criteria": [1, {"name": 5, "score": NaN}],'
+                             '"strengths": "no", "improvements": [1, "yes"]}').view()
     assert result == {"score": 80, "review": "ok", "strengths": [], "improvements": ["yes"],
                       "criteria": [{"name": "5", "score": None, "max_score": None, "notes": "", "evidence": []}]}
 
@@ -815,7 +816,7 @@ def test_a_mistake_of_ours_does_not_leave_a_review_pending(lecturer, student, as
 
     def broken(*args, **kwargs):
         raise RuntimeError("a mistake of ours")
-    monkeypatch.setattr(review, "review_once", broken)
+    monkeypatch.setattr(review.Review, "once", broken)
     lecturer.post(f"/api/submissions/{submission}/rerun-review") if again else gemini.run()
     row = listing(lecturer, assignment)[0]
     assert (row["ai_status"], row["ai_error"]) == ("review_failed", "The review stopped. Re-run the review")

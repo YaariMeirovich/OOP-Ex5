@@ -3,7 +3,8 @@ lists and the lecturer's overview are in overview.py.
 
 The AI only advises. A student sees neither the review nor the grade before the lecturer approves,
 and grading by hand always works without AI. A grade that is approved before the due date waits (HeldGrade) and comes
-out by itself when the date passes, for the whole class together (publishing.py). What may happen to a submission is in its class, core/models/homework.py.
+out by itself when the date passes, for the whole class together (publishing.py). What may happen to a submission
+is in its class, core/models/homework.py.
 """
 import json
 from contextlib import asynccontextmanager
@@ -20,7 +21,8 @@ from backend.homework import email_updates, review, same_work
 from backend.homework.due import due_moment, due_utc
 from backend.homework.publishing import publish_grades
 from backend.homework.views import lecturer_view, student_view
-from backend.services import ai, uploads
+from backend.homework.work import names_by_email
+from backend.services import uploads
 from backend.core.common import (begin_write, course_members, find_course, lecturer_course, member_course,
                                  notify, one_at_a_time, require)
 
@@ -287,7 +289,7 @@ def save_submission(form, db: Session, assignment_id: int, user: models.User) ->
         raise
     uploads.remove(old_path)
     if counts and answer["ai_status"] == "pending":
-        ai.background(review.review_in_background, answer["submission_id"], stored)
+        review.Review(answer["submission_id"], stored).start()
     return answer
 
 
@@ -316,7 +318,7 @@ def my_submission(assignment_id: int, user: auth.CurrentUser, db: auth.Db):
 @router.get("/assignments/{assignment_id}/submissions")
 def list_submissions(assignment_id: int, user: auth.CurrentUser, db: auth.Db):
     submissions = sorted(assignment_for_lecturer(db, assignment_id, user).submissions, key=lambda s: s.id)
-    names = review.names_by_email(db, submissions)
+    names = names_by_email(db, submissions)
     return [lecturer_view(s, names.get(s.student_email)) for s in submissions]
 
 

@@ -3,7 +3,7 @@
 import pytest
 
 from backend.core import models
-from backend.homework import deadlines, email_updates, review, second_opinion
+from backend.homework import deadlines, email_updates, second_opinion
 from backend.services import ai
 from conftest import LECTURER, STUDENT
 from test_deadlines import at, sent  # noqa: F401  (sent is a fixture)
@@ -77,8 +77,8 @@ def test_names_stay_here(lecturer, trial, github, now, monkeypatch):
     """The work of two: both names are hidden from Gemini, and a name of one word hides nothing in the work of others."""
     read = []
     monkeypatch.setattr(ai, "ready", lambda: True)
-    monkeypatch.setattr(review, "ask_for_review", lambda work, *_: read.append(work.answer) or {"score": 80, "review": "Good"})
-    monkeypatch.setattr(second_opinion, "solution_of", lambda *_: "")
+    monkeypatch.setattr(second_opinion.Reviewer, "ask", lambda self, quick=False: read.append(self.work.answer) or {"score": 80, "review": "Good"})
+    monkeypatch.setattr(second_opinion.solutions, "of", lambda *_: "")
     lecturer.post(f"/api/courses/{trial}/students", json={"emails": ["or@school.ac.il"], "names": {"or@school.ac.il": "Or"}})
     work = homework(lecturer, trial)
     github.sites["noa/stack"] = repository(**{"README.md": f"By Noa Levi and Dan Bar, {PARTNER}", "main.py": "x = a or b\n"})

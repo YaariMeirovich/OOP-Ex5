@@ -15,8 +15,8 @@ from backend.accounts import auth, sandbox
 from backend.core import models
 from backend.core.common import (course_members, iso, lecturer_course, limited_text, member_course, notify, one_at_a_time, refuse, require,
                                  write_lock)
-from backend.homework.review import pdf_part
 from backend.services import ai, uploads
+from backend.services.attachments import pdf_part
 
 router = APIRouter(prefix="/api", tags=["course page"])
 log = logging.getLogger("smartclass.page")

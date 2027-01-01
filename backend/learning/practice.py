@@ -19,9 +19,10 @@ from backend.classroom.unclear import slide_titles
 from backend.core import models
 from backend.core.common import (lecture_title, member_course, one_at_a_time, refuse, require,
                                  require_student, write_lock)
-from backend.homework.review import instructions_of, redact
+from backend.homework.work import instructions_of
 from backend.learning import practice_ai
 from backend.services import ai, pictures, uploads
+from backend.services.redaction import redact
 
 router = APIRouter(prefix="/api", tags=["training zone"])
 MAX_KEPT, MAX_HINTS = 100, 3

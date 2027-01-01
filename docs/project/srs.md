@@ -157,7 +157,7 @@ Every requirement leads to its use case, code and tests in the [traceability tab
 | FR-137 | The AI review gives points for each criterion with quotes from the work. A quote that is not in the work is removed, and the lecturer is told. The server adds up the points. | S ● |
 | FR-142 | Every work gets two separate AI reviews, and both are compared with a solution or checks that the AI wrote without seeing the work. The review of the main model is shown, and when one model wrote both, the stricter one. The lecturer, and not the student, sees when the two are 10 points apart or more, that code was not run, points that were corrected, the solution, and which model wrote. | S ● |
 | FR-54 | The lecturer cannot approve a version that changed after they opened it. | S ● |
-| FR-55 | With the approval the lecturer can ask for a revision: 1–5 checklist items and an optional due date, which must be after the student can see the request. A new version without a date is never late. The approved grade stays until the new one is approved. | S ● |
+| FR-55 | With the approval the lecturer can ask for a revision: 1–5 checklist items and an optional due date, which must be after the student can see the request. Without that date the new version is never marked late. The approved grade stays until the new one is approved. | S ● |
 | FR-56 | The lecturer sees the old and new version, with a text comparison when both have text. | S ● |
 | FR-57 | Approved AI reviews appear in the class feedback without name or grade. A student sees those of classmates, and their own in their review. | M |
 | FR-58 | The lecturer compares submissions. Text overlap is a hint, not proof of copying. | M |

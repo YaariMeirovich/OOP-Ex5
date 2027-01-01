@@ -61,16 +61,27 @@ def read_table(name: str, content: bytes) -> list[tuple[int, list[str]]]:
 
 
 def excel_lines(content: bytes) -> list[tuple[int, list[str]]]:
+    """The first sheet that has a link to GitHub, because a cover page may come before it. Otherwise the first sheet."""
     with zipfile.ZipFile(io.BytesIO(content)) as archive:
         if sum(entry.file_size for entry in archive.infolist()) > MAX_UNPACKED:
             raise ValueError("too large")
-    book = openpyxl.load_workbook(io.BytesIO(content))
-    lines = []
-    for row in book.worksheets[0].iter_rows(max_row=MAX_LINES + 2, max_col=MAX_CELLS):
-        # The address may be behind the words of the cell ("My project"), so both are read.
-        cells = [" ".join(str(part) for part in (cell.value, cell.hyperlink and cell.hyperlink.target) if part is not None) for cell in row]
-        lines.append((row[0].row, [cell.strip()[:MAX_CELL] for cell in cells]))
-    return lines
+    written, results = (openpyxl.load_workbook(io.BytesIO(content), data_only=kind).worksheets for kind in (False, True))
+    first = None
+    for sheet, shown in zip(written, results, strict=True):
+        rows = zip(*(page.iter_rows(max_row=MAX_LINES + 2, max_col=MAX_CELLS) for page in (sheet, shown)), strict=True)
+        lines = [(row[0].row, [cell_text(*pair) for pair in zip(row, same_row, strict=True)]) for row, same_row in rows]
+        if any(repository_in(cells) for _, cells in lines):
+            return lines
+        first = first or lines
+    return first or []
+
+
+def cell_text(cell, shown) -> str:
+    """The address may be behind the words of the cell ("My project"), and a formula has a result, or a link inside it."""
+    parts = [shown.value, cell.hyperlink and cell.hyperlink.target]
+    if str(cell.value).startswith("=") and (shown.value is None or "://" in str(cell.value)):
+        parts.append(cell.value)
+    return " ".join(str(part) for part in parts if part is not None).strip()[:MAX_CELL]
 
 
 def csv_lines(content: bytes) -> list[tuple[int, list[str]]]:

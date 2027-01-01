@@ -454,3 +454,27 @@ def test_the_reviewer_knows_which_files_it_does_not_get(lecturer, homework, gith
     text = asked[0]
     assert "name = 'stack'" in text and "project-abc123/app.jar (NOT INCLUDED)" in text and "node_modules" not in text
     assert "project-abc123/main.py\n" in text and "main.py (NOT INCLUDED)" not in text and "pyproject.toml (NOT INCLUDED)" not in text
+
+
+def test_the_links_may_be_on_another_sheet():
+    book = openpyxl.Workbook()
+    book.active.append(["Assignment 4, submissions"])
+    for title, row in (("Empty", []), ("Links", [NOA, "https://github.com/noa/stack"]), ("Old", [OMER, "https://github.com/omer/old"])):
+        book.create_sheet(title).append(row)
+    output = io.BytesIO()
+    book.save(output)
+    [(number, cells)] = imports.read_table("class.xlsx", output.getvalue())
+    assert cells[:2] == [NOA, "https://github.com/noa/stack"] and not any(cells[2:])
+
+
+def test_a_cell_that_excel_calculated():
+    """Excel keeps the formula and its result. The result is what the lecturer sees."""
+    table, changed = excel([["=Sheet2!A2", '=HYPERLINK("https://github.com/noa/stack","My work")', "=1/0"]]), io.BytesIO()
+    with zipfile.ZipFile(io.BytesIO(table)) as before, zipfile.ZipFile(changed, "w") as after:
+        for entry in before.infolist():
+            content = before.read(entry).decode()
+            for result in ("Noa Student", "My work"):
+                content = content.replace("<v></v>", f"<v>{result}</v>", 1).replace("<v />", f"<v>{result}</v>", 1).replace("<v/>", f"<v>{result}</v>", 1)
+            after.writestr(entry, content.replace("<c r=", '<c t="str" r='))
+    [(number, cells)] = imports.read_table("class.xlsx", changed.getvalue())
+    assert cells[0] == "Noa Student" and imports.repository_in(cells) == ("noa", "stack", "")

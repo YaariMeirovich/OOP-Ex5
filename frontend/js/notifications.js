@@ -182,13 +182,18 @@ async function openNotification(note) {
       else if (/poll/.test(note.kind)) setSessionTab('polls');
       return;
     }
+    let turn = turns;
     const course = await api(`/api/courses/${encodeURIComponent(note.course_id)}`);
-    await openCourseView(course.course_id, course.title, course.description);
+    if (turn !== turns) return;  // another page was opened meanwhile, and it stays
+    const shown = openCourseView(course.course_id, course.title, course.description);
+    turn = turns;
+    await shown;
+    if (turn !== turns) return;
     if (note.kind === 'join_request') showCourseTab('students');
     if (note.kind === 'course_page') showCourseTab('page');
     if (note.target_type === 'assignment' && note.target_id) {
       const assignment = await api(`/api/assignments/${note.target_id}`);
-      openAssignmentView(assignment.id, assignment.title);
+      if (turn === turns) openAssignmentView(assignment.id, assignment.title);
     }
   } catch (e) { if (currentUser) { goHome(); showToast(e.message, true); } }
 }

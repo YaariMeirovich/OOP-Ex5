@@ -1,5 +1,6 @@
 /* Hebrew for the homework revision flow. Read by t() in i18n.js. */
 Object.assign((window.SC_HE = window.SC_HE || {}), {
+  'Close without saving? The changes in this assignment will be lost.': 'לסגור בלי לשמור? השינויים במטלה הזאת יאבדו.', 'Close without saving': 'לסגור בלי לשמור',
   // ---- import-submissions.js and imports.py
   "↑ Import submissions from Excel": "↑ ייבוא הגשות מאקסל",
   "An Excel or CSV file with a line for each student: name or email, and a link to a public GitHub repository.": "קובץ Excel או CSV עם שורה לכל סטודנט: שם או אימייל, וקישור לריפו ציבורי ב-GitHub.",

@@ -140,7 +140,7 @@ def test_a_double_press_does_not_close_the_question(people, classroom):
     assert lecturer.is_hidden("#sure-dialog")
 
 
-def test_a_poll_that_is_written_in_class_survives_a_reload(classroom):
+def test_a_poll_that_is_written_in_class_survives_a_reload(classroom, api):
     lecturer = classroom.lecturer
     open_lecture(lecturer, classroom.id)
     lecturer.evaluate("setSessionTab('polls')")
@@ -150,6 +150,28 @@ def test_a_poll_that_is_written_in_class_survives_a_reload(classroom):
     lecturer.reload()
     lecturer.wait_for_function("byId('poll-question').value === 'Which end?'")
     assert lecturer.locator(".poll-option-input").first.input_value() == "Top"
+    # It belongs to this lecture, and does not wait in the form of the next one.
+    api(lecturer, "POST", f"/api/sessions/{classroom.id}/close", {"approve_mismatch": True})
+    following = api(lecturer, "POST", "/api/sessions/start", {"course_id": COURSE})["session_id"]
+    open_lecture(lecturer, following)
+    assert lecturer.input_value("#poll-question") == "" == lecturer.locator(".poll-option-input").first.input_value()
+
+
+def test_a_lecture_that_ends_does_not_cancel_the_page_that_is_loading(classroom, api):
+    lecturer = classroom.lecturer
+    open_lecture(lecturer, classroom.id)
+    api(lecturer, "POST", f"/api/sessions/{classroom.id}/close", {"approve_mismatch": True})
+    following = api(lecturer, "POST", "/api/sessions/start", {"course_id": COURSE})["session_id"]
+    waiting = []
+    lecturer.route(f"**/api/sessions/{following}/status", waiting.append)
+    lecturer.evaluate("id => void openLecture(id)", following)
+    lecturer.evaluate("refreshSessionStatus()")
+    expect(lecturer.locator("#session-status-text")).to_have_text("This lecture has ended")
+    lecturer.wait_for_timeout(100)
+    waiting[0].continue_()
+    lecturer.unroute(f"**/api/sessions/{following}/status")
+    expect(lecturer.locator("#session-status-text")).to_contain_text("Live now")
+    assert lecturer.evaluate("currentSessionId") == following
 
 
 def test_a_student_who_joins_during_the_lecture_appears_at_once(classroom, server):

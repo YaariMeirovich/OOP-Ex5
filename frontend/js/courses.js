@@ -89,9 +89,9 @@ async function copyCurrentCourseId(button = document.querySelector('.course-code
   try {
     await navigator.clipboard.writeText(currentCourseId);
     SCMotion.copied(byId('course-code-value'));
-    const before = button.innerHTML;
-    button.textContent = '✓ Copied';
-    setTimeout(() => { if (button) button.innerHTML = before; }, 1400);
+    const label = button.querySelector('span');  // the code itself stays: another course can open meanwhile
+    label.textContent = '✓ Copied';
+    setTimeout(() => { label.textContent = 'Course code:'; }, 1400);
   } catch (error) { copyByHand('Copy course code:', currentCourseId); }
 }
 
@@ -373,10 +373,11 @@ function deleteCurrentCourse() { deleteCourse({course_id: currentCourseId, title
 function renameCurrentCourse() {
   editTitleInPlace(byId('current-course-title'), currentCourseTitle, 'Course name', async (title) => {
     if (!title) throw Error('Course name cannot be empty.');
-    await api(`/api/courses/${encodeURIComponent(currentCourseId)}`, {method: 'PATCH', json: {title}});
-    showCourseDetails(title, currentCourseDescription);
+    const id = currentCourseId;
+    await api(`/api/courses/${encodeURIComponent(id)}`, {method: 'PATCH', json: {title}});
+    if (id === currentCourseId) showCourseDetails(title, currentCourseDescription);
     lastDashboardPayload = '';
-    renderSideCourses(sideCourses.map(c => c.course_id === currentCourseId ? {...c, title: currentCourseTitle} : c));
+    renderSideCourses(sideCourses.map(c => c.course_id === id ? {...c, title} : c));
     showToast('✓ Course renamed');
   });
 }

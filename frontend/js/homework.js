@@ -491,10 +491,17 @@ function openEditAssignment() {
     ? `Current file: ${d.reference_name}. Choose a new file below to replace it.` : 'No file attached. You can add one below.';
   byId('edit-remove-file-row').classList.toggle('hidden', !d.reference_name);
   byId('edit-assignment-error').textContent = '';
+  editedFrom = editedWords();
   openDialog('edit-assignment-overlay', 'edit-assignment-title');
 }
 
-function closeEditAssignment() { closeDialog('edit-assignment-overlay'); }
+let editedFrom = '';
+const editedWords = () => JSON.stringify([...byId('edit-assignment-form').elements].map(field => (field.type === 'checkbox' ? field.checked : field.value)));
+async function closeEditAssignment() {
+  const changed = currentUser && !byId('edit-assignment-overlay').classList.contains('hidden') && editedWords() !== editedFrom;
+  if (changed && !await sure('Close without saving? The changes in this assignment will be lost.', 'Close without saving', {danger: true})) return;
+  closeDialog('edit-assignment-overlay');
+}
 
 async function saveEditedAssignment(event) {
   event.preventDefault();
@@ -513,7 +520,7 @@ async function saveEditedAssignment(event) {
   const btn = byId('edit-assignment-save'); btn.disabled = true; btn.textContent = 'Saving…'; error.textContent = '';
   try {
     await api(`/api/assignments/${currentAssignmentId}`, {method: 'PATCH', form: body});
-    closeEditAssignment();
+    closeDialog('edit-assignment-overlay');
     await loadAssignmentDetails();
     showToast('✓ Assignment updated. Students were notified.');
   } catch (e) { error.textContent = e.message; }

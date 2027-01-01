@@ -155,6 +155,13 @@ def test_a_name_of_two_students_finds_nobody(lecturer, homework, github, now, db
     assert rows(lecturer, homework)[0]["message"] == "No student of this course was found in this line"
 
 
+def test_an_empty_cell_is_not_a_student_without_a_name():
+    """One student of the course had no name yet, and got the work of everybody whose line had an empty cell."""
+    people = {NOA: "Noa Cohen", OMER: ""}
+    assert imports.students_in(["Noa Cohen", "", "https://github.com/noa/stack"], people) == [NOA]
+    assert imports.students_in(["Somebody else", "", "https://github.com/x/stack"], people) == []
+
+
 def test_the_branch_of_the_link(lecturer, homework, github, now, db):
     github.sites["noa/stack@refs/heads/dev"] = repository(**{"dev.py": "branch = 1"})
     send(lecturer, homework, excel([[NOA, "https://github.com/noa/stack/tree/dev/ex5"]]))  # a folder inside the branch

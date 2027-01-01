@@ -309,6 +309,9 @@ def test_a_lost_connection_and_an_empty_name_in_the_portal(site, visit):
     page.get_by_role("button", name="Try again").wait_for()
     page.locator(".lang-toggle:visible").first.click()
     expect(page.locator(".message strong")).to_contain_text("אין חיבור")
+    page.unroute("**/api/admin/me")
+    page.locator(".side nav a[href='/admin/users']").click()  # the menu starts the portal again
+    expect(row(page, NOA)).to_be_visible()
 
 
 def test_clearing_a_search_keeps_the_tab_of_disabled_users(site, visit):

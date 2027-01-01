@@ -110,6 +110,7 @@
     return open(location.pathname.match(pattern)?.[1]);
   }
   async function go(address) {
+    if (!Admin.me) return location.assign(address);  // the portal could not start, so the menu tries again
     history.pushState(null, '', address);
     menu(false);
     await show();

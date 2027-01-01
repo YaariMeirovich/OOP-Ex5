@@ -96,7 +96,8 @@ def students_in(cells: list[str], members: dict[str, str]) -> list[str]:
         return list(dict.fromkeys(email for email in found if email in members))
     by_name = {}
     for email, name in members.items():
-        by_name.setdefault(plain(name), []).append(email)
+        if plain(name):  # an empty cell is not the name of a student who has none yet
+            by_name.setdefault(plain(name), []).append(email)
     pairs = zip(cells, cells[1:])
     words = [*cells, *(f"{one} {other}" for one, other in pairs), *(f"{other} {one}" for one, other in zip(cells, cells[1:]))]
     owners = [by_name[plain(word)] for word in words if plain(word) in by_name]

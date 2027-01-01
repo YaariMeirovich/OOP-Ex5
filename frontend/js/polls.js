@@ -382,6 +382,9 @@ function keepPollDraft() {
 }
 function forgetPollDraft() { try { sessionStorage.removeItem(POLL_DRAFT); } catch (e) {} }
 function returnPollDraft() {
+  const form = byId('poll-compose-form');
+  if (form.dataset.of && form.dataset.of !== lectureKey()) { form.reset(); resetPollComposer(); }  // the words of another lecture
+  form.dataset.of = lectureKey();
   let kept = null;
   try { kept = JSON.parse(sessionStorage.getItem(POLL_DRAFT)); } catch (e) {}
   if (currentUser?.role !== 'lecturer' || kept?.key !== lectureKey() || byId('poll-question').value) return;

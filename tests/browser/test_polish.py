@@ -293,3 +293,89 @@ def test_a_file_dropped_beside_its_box_does_not_replace_the_page(people):
         const event = new DragEvent('drop', {bubbles: true, cancelable: true, dataTransfer: data}); node.dispatchEvent(event); return event.defaultPrevented; };
         return [drop(document.querySelector('h1, h2')), drop(document.body, 'words')]; }""")
     assert stopped == [True, False]  # dragging words into a field still works
+
+
+@pytest.mark.parametrize("hebrew", [False, True], ids=["en", "he"])
+def test_a_window_with_changes_does_not_close_by_mistake(people, server, hebrew):
+    page = people("lecturer@example.com", hebrew=hebrew)
+    made = page.request.post(f"{server.url}/api/courses/{COURSE}/assignments", multipart={
+        "title": "Stack", "description": "Write a stack", "due_date": "2030-12-01"})
+    page.evaluate("id => openAssignmentView(id)", made.json()["assignment_id"])
+    page.wait_for_function("currentAssignmentDetails")
+    window, question = page.locator("#edit-assignment-overlay"), page.locator("#sure-overlay")
+    page.evaluate("openEditAssignment()")
+    page.wait_for_timeout(700)  # a double press is over
+    # The mouse marks the text of a field and is let go outside of the window.
+    field = page.locator("#edit-assignment-title").bounding_box()
+    page.mouse.move(field["x"] + 40, field["y"] + 10)
+    page.mouse.down()
+    page.mouse.move(4, 4, steps=4)
+    page.mouse.up()
+    expect(window).to_be_visible()
+    page.keyboard.press("Escape")  # nothing was changed, so there is nothing to ask
+    expect(window).to_be_hidden()
+    page.evaluate("openEditAssignment()")
+    page.fill("#edit-assignment-description", "Write a stack and a queue")
+    page.keyboard.press("Escape")
+    expect(page.locator("#sure-title")).to_have_text("לסגור בלי לשמור?" if hebrew else "Close without saving?")
+    page.keyboard.press("Escape")
+    expect(question).to_be_hidden()
+    expect(page.locator("#edit-assignment-description")).to_have_value("Write a stack and a queue")
+    page.wait_for_timeout(700)
+    page.mouse.click(4, 4)  # beside the window
+    page.click("#sure-yes")
+    expect(window).to_be_hidden()
+    page.evaluate("openEditAssignment()")
+    expect(page.locator("#edit-assignment-description")).to_have_value("Write a stack")
+
+
+def test_the_course_code_stays_while_it_says_copied(people, api):
+    page = people("lecturer@example.com")
+    other = api(page, "POST", "/api/courses", {"title": "Another course"})["course_id"]
+    page.context.grant_permissions(["clipboard-read", "clipboard-write"])
+    page.evaluate("id => openCourseView(id)", COURSE)
+    page.click("#course-code")
+    page.click("#course-code")
+    expect(page.locator("#course-code")).to_contain_text("Copied")
+    page.evaluate("id => openCourseView(id)", other)  # at once
+    expect(page.locator("#course-code-value")).to_have_text(other)
+    expect(page.locator("#course-code")).to_contain_text("Course code:")
+    expect(page.locator("#course-code-value")).to_have_text(other)
+
+
+def test_a_notification_does_not_replace_a_page_that_was_opened_meanwhile(people, server):
+    lecturer, student = people("lecturer@example.com"), people(STUDENT)
+    lecturer.request.post(f"{server.url}/api/courses/{COURSE}/assignments", multipart={
+        "title": "Stack", "description": "Write a stack", "due_date": "2030-12-01"})
+    student.evaluate("loadNotifications()")
+    waiting = []
+    student.route("**/api/assignments/*", waiting.append)  # a slow connection
+    entry = ".notice-entry:has-text('Stack')"
+    student.click("#notification-button")
+    student.click(entry)
+    student.wait_for_selector("#course-view-section:not(.hidden)")
+    for _ in range(50):
+        if waiting:
+            break
+        student.wait_for_timeout(100)
+    student.evaluate("goHome()")
+    waiting[0].continue_()
+    student.wait_for_timeout(600)
+    assert student.is_visible("#dashboard-section") and student.is_hidden("#assignment-view-section")
+    student.unroute("**/api/assignments/*")
+    student.click("#notification-button")
+    student.click(entry)
+    student.wait_for_selector("#assignment-view-section:not(.hidden)")
+
+
+def test_a_new_name_that_was_not_saved_does_not_go_to_another_course(people, api):
+    page = people("lecturer@example.com")
+    other = api(page, "POST", "/api/courses", {"title": "Another course"})["course_id"]
+    page.evaluate("id => openCourseView(id)", COURSE)
+    page.click("#btn-rename-course")
+    page.fill("#course-view-section .title-edit input", "A name for the first course")
+    page.evaluate("id => openCourseView(id, 'Another course')", other)
+    expect(page.locator(".title-edit")).to_have_count(0)
+    expect(page.locator("#current-course-title")).to_be_visible()
+    page.click("#btn-rename-course")
+    expect(page.locator("#course-view-section .title-edit input")).to_have_value("Another course")

@@ -16,9 +16,14 @@ function closeDialog(id) {
   if (dialogOpeners.get(id)?.isConnected) dialogOpeners.get(id).focus({preventScroll: true});  // a smooth scroll would still run while the next page opens
   dialogOpeners.delete(id);
 }
-// The second press of a double press lands beside the window that the first one opened. It must not close it.
+/* Only a press that starts beside the window closes it. The second press of a double press lands there when the first
+   one opened the window, and so does a mouse that marks text in a field and is let go outside. */
+let pressedOn = null;
+document.addEventListener('pointerdown', event => { pressedOn = event.target; }, true);
 document.addEventListener('click', event => {
-  if (event.target.matches?.('.join-overlay') && performance.now() - openedAt < 600) event.stopPropagation();
+  const fromInside = pressedOn !== event.target && event.target.contains(pressedOn);
+  pressedOn = null;
+  if (event.target.matches?.('.join-overlay') && (performance.now() - openedAt < 600 || fromInside)) event.stopPropagation();
 }, true);
 document.addEventListener('keydown', event => {
   const dialog = event.key === 'Tab' && [...document.querySelectorAll('.join-overlay:not(.hidden)')].pop();
@@ -122,7 +127,9 @@ function editTitleInPlace(heading, currentValue, placeholder, save) {
   const input = document.createElement('input'); input.value = currentValue; input.placeholder = placeholder; input.maxLength = 200; input.dir = 'auto'; input.setAttribute('aria-label', heading.id === 'current-course-title' ? 'Course name' : 'Lecture name');
   const ok = document.createElement('button'); ok.type = 'submit'; ok.className = 'btn btn-ink btn-sm'; ok.textContent = 'Save';
   const cancel = document.createElement('button'); cancel.type = 'button'; cancel.className = 'btn btn-quiet btn-sm'; cancel.textContent = 'Cancel';
-  const close = () => { form.remove(); row.classList.remove('editing'); };
+  // On another page the same heading is the name of something else, so the form never goes along.
+  const close = () => { form.remove(); row.classList.remove('editing'); document.removeEventListener('sc:leave', close); };
+  document.addEventListener('sc:leave', close);
   cancel.onclick = close;
   input.addEventListener('keydown', e => { if (e.key === 'Escape') { e.stopPropagation(); close(); } });
   form.onsubmit = async (e) => {

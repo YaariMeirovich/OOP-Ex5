@@ -45,7 +45,7 @@ Which test checks which requirement is in the [traceability table](traceability.
 | Documents | Every link opens, and every requirement leads to a test that exists | [docs](../../tests/test_docs.py) |  |
 
 ## Bugs we found and fixed (with a test)
-These are the 31 most instructive ones. The others are in the tests. "Simulated class", "Simulated users" and the reviewers are AI agents, not real people ([their review](../history/feature-selection.md#review-by-simulated-users)).
+These are the 32 most instructive ones. The others are in the tests. "Simulated class", "Simulated users" and the reviewers are AI agents, not real people ([their review](../history/feature-selection.md#review-by-simulated-users)).
 
 | Bug | Found in | Test |
 |---|---|---|
@@ -79,13 +79,14 @@ These are the 31 most instructive ones. The others are in the tests. "Simulated 
 | On paper the bars of the screen covered the text | Pages saved as PDF | `test_on_paper_only_the_open_part_without_the_bars` |
 | Next, back and next again, quickly: the class stayed one slide behind the clicker | A test that failed now and then | `test_quick_presses_on_the_clicker_are_never_lost` |
 | A half-written assignment, grade or feedback was lost when the page was loaded again | Reading the code | `test_words_of_the_lecturer_that_were_not_sent_survive_a_reload` |
+| When one student of the course had no name yet, the import gave them the work of every line with an empty cell | Reading the code | `test_an_empty_cell_is_not_a_student_without_a_name` |
 | In the admin portal an error was never seen when the window was closed before the answer | Reading the code | `test_a_refusal_is_seen_also_after_its_window_was_closed` |
 
 ## Results
 | Check | Last result |
 |---|---|
-| Unit and API tests | **939 of 939 passed** on 31 December 2026 (Linux, Python 3.13) |
-| Browser tests | 453 tests. On 31 December 2026 GitHub ran them in the three looks for version `3b07e3e`, and all passed. The tests that were added later the same day passed here. GitHub runs all of them again on every push |
+| Unit and API tests | **940 of 940 passed** on 1 January 2027 (Linux, Python 3.13) |
+| Browser tests | 459 tests. On 31 December 2026 GitHub ran them in the three looks for version `3b07e3e`, and all passed. The tests that were added later the same day passed here. GitHub runs all of them again on every push |
 | Firefox and Safari | On 31 December 2026 a script opened the main screens in Firefox 162 and in WebKitGTK 2.52, the engine of Safari, in Hebrew and in the three looks. A lecturer and a student in two different browsers held one lecture: sign-in, check-in by code, slides, a poll, a question and the projector. Later runs covered homework with a grade and a revision, a summary, the practice chat and both cameras (with a drawn picture instead of a real camera). The three faults that it found are fixed (in the table above) |
 | Load test, 100 students | **Pass**, nothing lost ([times](#load-test)) |
 | Public site | On 25 December we uploaded slides, a syllabus and homework with test accounts, handed in a file and deleted it all |

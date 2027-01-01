@@ -145,7 +145,7 @@ Every requirement leads to its use case, code and tests in the [traceability tab
 | ID | Requirement | Priority |
 |---|---|---|
 | FR-51 | The lecturer creates, edits and deletes assignments, with an optional file and rubric. The due hour is shown in the reader's time zone, and later work is marked late. A PDF, picture or text file opens in the browser without a download. The AI review reads this file too, with the drawings in it. | M ◐ |
-| FR-52 | A student submits up to 10 files (50 MB together), also photos and screenshots (12 MB each), and can open them again. The AI review also reads the formulas of a Word file and sees the pictures inside a Word file or a PDF, up to 12 for each work. A long screenshot is sent in pages. | M ◐ |
+| FR-52 | A student submits up to 10 files (50 MB together), also photos and screenshots (12 MB each), and can open them again. The AI review also reads the formulas of a Word file and sees the pictures inside a Word file or a PDF, up to 12 for each work. A long screenshot is sent in pages, and the files of a ZIP that is beside or inside the work are read too. | M ◐ |
 | FR-53 | Gemini suggests a review and a grade, and the lecturer can add feedback. The student sees none of it before the lecturer approves. | M ◐ |
 | FR-132 | A grade approved before the due date is published by itself when the date passes, to the whole class together. A grade nobody approved stays hidden. | M ● |
 | FR-133 | The lecturer gets no notification about each submission, only one when everyone submitted. | S ● |

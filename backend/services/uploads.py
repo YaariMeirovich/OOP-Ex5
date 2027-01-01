@@ -38,6 +38,7 @@ ZIP_TEXT_ENTRY, ZIP_DOCUMENT_ENTRY, ZIP_RATIO = 220_000, 15_000_000, 80
 OUTPUT_TEXT = 3000       # characters of what one cell of a notebook printed
 MOST_PICTURES = 12       # of one work that the AI sees: a student hands in up to 10 files
 ZIP_DOCUMENTS = 10       # PDF and DOCX files opened inside one ZIP; reading them is the slow part
+ZIPS_INSIDE, ZIP_INSIDE = 3, 20_000_000  # ZIP files opened inside one ZIP, and the size of each
 DOCX_XML = 5_000_000     # the part of a DOCX that is read
 # Files that a tool wrote. They would push the student's own code out of what the reviewer reads.
 GENERATED = re.compile(r"(^|/)(package-lock\.json|npm-shrinkwrap\.json)$|\.min\.(js|css)$", re.IGNORECASE)
@@ -199,16 +200,16 @@ def _pictures(extension: str, stream, inside_zip: bool = False):
 
 
 def _pictures_of_archive(archive: zipfile.ZipFile, word: bool, inside_zip: bool):
-    entries = [entry for entry in archive.infolist() if not entry.is_dir() and not SKIPPED_FOLDERS & set(Path(entry.filename).parts)
-               and (not word or entry.filename.startswith("word/media/"))]
+    members = [(entry, place) for _, entry, place in _members(archive, 0 if word or inside_zip else ZIPS_INSIDE)
+               if not word or entry.filename.startswith("word/media/")]
     if word:  # image2 comes before image10
-        entries.sort(key=lambda entry: (len(entry.filename), entry.filename))
-    yield from (archive.read(entry) for entry in entries if Path(entry.filename).suffix.lower() in PICTURES and entry.file_size <= pictures.MAX_BYTES)
+        members.sort(key=lambda member: (len(member[0].filename), member[0].filename))
+    yield from (place.read(entry) for entry, place in members if Path(entry.filename).suffix.lower() in PICTURES and entry.file_size <= pictures.MAX_BYTES)
     if word or inside_zip:
         return
-    documents = [entry for entry in entries if Path(entry.filename).suffix.lower() in (".docx", ".pdf") and entry.file_size <= ZIP_DOCUMENT_ENTRY]
-    for entry in documents[:ZIP_DOCUMENTS]:
-        yield from _pictures(Path(entry.filename).suffix.lower(), io.BytesIO(archive.read(entry)), inside_zip=True)
+    documents = [(entry, place) for entry, place in members if Path(entry.filename).suffix.lower() in (".docx", ".pdf") and entry.file_size <= ZIP_DOCUMENT_ENTRY]
+    for entry, place in documents[:ZIP_DOCUMENTS]:
+        yield from _pictures(Path(entry.filename).suffix.lower(), io.BytesIO(place.read(entry)), inside_zip=True)
 
 
 def shown_name(entry: zipfile.ZipInfo) -> str:
@@ -219,6 +220,24 @@ def shown_name(entry: zipfile.ZipInfo) -> str:
     return hebrew if re.search("[א-ת]{2}", hebrew) else entry.filename
 
 
+def _members(archive: zipfile.ZipFile, zips: int):
+    """(shown name, entry, the archive that holds it) for every file, without the folders that tools fill. Students hand in code.zip
+    beside a report, so up to this many ZIP files inside are opened too. Deeper ones are only named."""
+    for entry in archive.infolist():
+        if entry.is_dir() or SKIPPED_FOLDERS & set(Path(entry.filename).parts):
+            continue
+        name = shown_name(entry)
+        if zips > 0 and name.lower().endswith(".zip") and entry.file_size <= ZIP_INSIDE:
+            zips -= 1
+            try:
+                inside = zipfile.ZipFile(io.BytesIO(archive.read(entry)))
+                yield from ((f"{name}/{inner}", *found) for inner, *found in _members(inside, 0))
+                continue
+            except (OSError, ValueError, RuntimeError, NotImplementedError, EOFError, zlib.error, zipfile.BadZipFile):
+                pass  # damaged, or locked with a password: it is named like a file that cannot be read
+        yield name, entry, archive
+
+
 def files_in(stored: str | None) -> list[str]:
     """The names of all the files of a submission that is a ZIP, without the folders that tools fill."""
     path = path_of(stored)
@@ -226,7 +245,7 @@ def files_in(stored: str | None) -> list[str]:
         return []
     try:
         with zipfile.ZipFile(path) as archive:
-            return [shown_name(entry) for entry in archive.infolist() if not entry.is_dir() and not SKIPPED_FOLDERS & set(Path(entry.filename).parts)]
+            return [name for name, *_ in _members(archive, ZIPS_INSIDE)]
     except (OSError, ValueError, zipfile.BadZipFile):
         return []
 
@@ -286,8 +305,7 @@ def _notebook(raw: bytes) -> str:
 def _readable(entry: zipfile.ZipInfo) -> bool:
     extension = Path(entry.filename).suffix.lower()
     limit = ZIP_DOCUMENT_ENTRY if extension in (".pdf", ".docx", ".ipynb") else ZIP_TEXT_ENTRY
-    return (not entry.is_dir() and extension in ALLOWED_FILES - PICTURES - {".zip"}  # nested archives are not opened
-            and not SKIPPED_FOLDERS & set(Path(entry.filename).parts) and not GENERATED.search(entry.filename)
+    return (not entry.is_dir() and extension in ALLOWED_FILES - PICTURES - {".zip"} and not GENERATED.search(entry.filename)
             and entry.compress_type in (zipfile.ZIP_STORED, zipfile.ZIP_DEFLATED)
             and entry.file_size <= limit and entry.file_size <= ZIP_RATIO * max(1, entry.compress_size))
 
@@ -301,7 +319,8 @@ def _reading_order(entry: zipfile.ZipInfo) -> tuple[bool, bool]:
 def _zip(stream) -> str:
     parts, characters, unpacked, documents = [], 0, 0, 0
     with zipfile.ZipFile(stream) as archive:
-        for entry in sorted(filter(_readable, archive.infolist()), key=_reading_order)[:ZIP_ENTRIES]:
+        readable = [member for member in _members(archive, ZIPS_INSIDE) if _readable(member[1])]
+        for name, entry, place in sorted(readable, key=lambda member: _reading_order(member[1]))[:ZIP_ENTRIES]:
             unpacked += entry.file_size  # zipfile never returns more than this declared size
             if characters > ZIP_TEXT or unpacked > ZIP_TOTAL:
                 break
@@ -310,14 +329,14 @@ def _zip(stream) -> str:
             if extension in (".pdf", ".docx") and documents > ZIP_DOCUMENTS:
                 continue
             try:
-                raw = archive.read(entry)
+                raw = place.read(entry)
                 content = (_pdf(io.BytesIO(raw)) if extension == ".pdf" else _docx(io.BytesIO(raw)) if extension == ".docx"
                            else _notebook(raw) if extension == ".ipynb" else decode(raw))
             except Exception:  # one damaged or encrypted file does not hide the others
                 continue
             content = content[:ZIP_TEXT_ENTRY]
             characters += len(content)
-            parts.append(f"\n### {shown_name(entry)}\n{content}")
+            parts.append(f"\n### {name}\n{content}")
     return "\n".join(parts)
 
 

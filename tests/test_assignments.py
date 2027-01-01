@@ -287,8 +287,10 @@ def test_zip_bombs_are_not_unpacked(tmp_path):
     assert text == "" and note
     text, note = extract(tmp_path, "bomb.docx", packed({"word/document.xml": b" " * 70_000_000}))
     assert text == "" and note
-    nested = packed({"inner.zip": packed({"a.txt": "deep"}, zipfile.ZIP_STORED)}, zipfile.ZIP_STORED)
-    assert extract(tmp_path, "nested.zip", nested)[0] == ""
+    nested = packed({"inner.zip": packed({"a.txt": b"0" * 200_000, "big.txt": b"1" * 30_000_000})}, zipfile.ZIP_STORED)
+    assert extract(tmp_path, "nested.zip", nested)[0] == ""  # one ZIP inside is opened, with the same limits
+    deep = packed({"inner.zip": packed({"more.zip": packed({"a.txt": "deep"})}, zipfile.ZIP_STORED)}, zipfile.ZIP_STORED)
+    assert extract(tmp_path, "deep.zip", deep)[0] == ""
     many = packed({f"{i}.txt": f"file{i}" for i in range(uploads.ZIP_ENTRIES + 10)}, zipfile.ZIP_STORED)
     assert extract(tmp_path, "many.zip", many)[0].count("###") == uploads.ZIP_ENTRIES
 

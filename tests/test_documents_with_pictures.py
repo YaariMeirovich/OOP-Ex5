@@ -265,3 +265,20 @@ def test_hebrew_names_in_a_zip_of_an_older_windows(tmp_path, monkeypatch):
     (tmp_path / "work.zip").write_bytes(file.getvalue().replace(name, old))
     assert uploads.files_in("work.zip") == ["תרגיל.py", "café.py"]
     assert "### תרגיל.py\nprint(1)" in uploads.extract_text(tmp_path / "work.zip")[0]
+
+
+def test_code_in_a_zip_beside_a_report_is_read(tmp_path, monkeypatch):
+    monkeypatch.setattr(uploads, "ROOT", tmp_path)
+    deep = packed(deep_py=b"print('deep')")
+    code = packed(main_py=b"print('code')", page_png=photo(YELLOW), more_zip=deep)
+    (tmp_path / "work.zip").write_bytes(packed(report_txt=b"My report", code_zip=code, broken_zip=b"PK no"))
+    assert uploads.files_in("work.zip") == ["report.txt", "code.zip/main.py", "code.zip/page.png", "code.zip/more.zip", "broken.zip"]
+    text, _ = uploads.extract_text(tmp_path / "work.zip")
+    assert "### code.zip/main.py\nprint('code')" in text and "My report" in text and "deep" not in text
+    assert uploads.has_code("work.zip") and len(uploads.pictures_in("work.zip")) == 1
+
+
+def test_only_a_few_zips_inside_are_opened(tmp_path, monkeypatch):
+    monkeypatch.setattr(uploads, "ROOT", tmp_path)
+    (tmp_path / "work.zip").write_bytes(packed(**{f"z{number}_zip": packed(a_py=b"1") for number in range(5)}))
+    assert uploads.files_in("work.zip") == ["z0.zip/a.py", "z1.zip/a.py", "z2.zip/a.py", "z3.zip", "z4.zip"]

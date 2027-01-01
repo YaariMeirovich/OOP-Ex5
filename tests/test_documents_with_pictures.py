@@ -252,3 +252,16 @@ def test_a_tab_in_word_is_a_step_and_not_a_new_line():
     text = ('<w:p><w:pPr><w:tabs><w:tab w:val="left" w:pos="720"/></w:tabs></w:pPr><w:r><w:t>def f():</w:t><w:br/><w:tab/><w:t>return x</w:t>'
             '<w:noBreakHyphen/><w:t>1</w:t></w:r></w:p>')
     assert word_text.read(text, 999) == "def f():\n\treturn x-1\n"
+
+
+def test_hebrew_names_in_a_zip_of_an_older_windows(tmp_path, monkeypatch):
+    monkeypatch.setattr(uploads, "ROOT", tmp_path)
+    placeholder, old = "abcdef.py", "תרגיל.py".encode("cp862")
+    file = io.BytesIO()
+    with zipfile.ZipFile(file, "w") as archive:
+        archive.writestr(placeholder[:len(old)].rjust(len(old), "x"), "print(1)")
+        archive.writestr("café.py", "print(2)")
+    name = placeholder[:len(old)].rjust(len(old), "x").encode()
+    (tmp_path / "work.zip").write_bytes(file.getvalue().replace(name, old))
+    assert uploads.files_in("work.zip") == ["תרגיל.py", "café.py"]
+    assert "### תרגיל.py\nprint(1)" in uploads.extract_text(tmp_path / "work.zip")[0]

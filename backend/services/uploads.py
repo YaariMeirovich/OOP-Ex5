@@ -42,6 +42,7 @@ DOCX_XML = 5_000_000     # the part of a DOCX that is read
 # Files that a tool wrote. They would push the student's own code out of what the reviewer reads.
 GENERATED = re.compile(r"(^|/)(package-lock\.json|npm-shrinkwrap\.json)$|\.min\.(js|css)$", re.IGNORECASE)
 DATA_FILES = {".json", ".csv", ".xml", ".css"}  # read last, after code and documents
+DOS_HEBREW = str.maketrans(bytes(range(0x80, 0x9B)).decode("cp437"), bytes(range(0x80, 0x9B)).decode("cp862"))
 SKIPPED_FOLDERS = {"__MACOSX", "node_modules", ".git", ".venv", "venv", "__pycache__", ".idea", ".vscode", ".gradle"}
 
 log = logging.getLogger("smartclass.uploads")
@@ -210,6 +211,14 @@ def _pictures_of_archive(archive: zipfile.ZipFile, word: bool, inside_zip: bool)
         yield from _pictures(Path(entry.filename).suffix.lower(), io.BytesIO(archive.read(entry)), inside_zip=True)
 
 
+def shown_name(entry: zipfile.ZipInfo) -> str:
+    """Older Windows programs write Hebrew names in the letters of DOS and do not say so, and Python reads Ç in place of א."""
+    if entry.flag_bits & 0x800:  # the name says that it is UTF-8
+        return entry.filename
+    hebrew = entry.filename.translate(DOS_HEBREW)
+    return hebrew if re.search("[א-ת]{2}", hebrew) else entry.filename
+
+
 def files_in(stored: str | None) -> list[str]:
     """The names of all the files of a submission that is a ZIP, without the folders that tools fill."""
     path = path_of(stored)
@@ -217,7 +226,7 @@ def files_in(stored: str | None) -> list[str]:
         return []
     try:
         with zipfile.ZipFile(path) as archive:
-            return [entry.filename for entry in archive.infolist() if not entry.is_dir() and not SKIPPED_FOLDERS & set(Path(entry.filename).parts)]
+            return [shown_name(entry) for entry in archive.infolist() if not entry.is_dir() and not SKIPPED_FOLDERS & set(Path(entry.filename).parts)]
     except (OSError, ValueError, zipfile.BadZipFile):
         return []
 
@@ -308,7 +317,7 @@ def _zip(stream) -> str:
                 continue
             content = content[:ZIP_TEXT_ENTRY]
             characters += len(content)
-            parts.append(f"\n### {entry.filename}\n{content}")
+            parts.append(f"\n### {shown_name(entry)}\n{content}")
     return "\n".join(parts)
 
 

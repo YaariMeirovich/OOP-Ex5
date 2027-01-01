@@ -30,13 +30,13 @@ RETRYING = ". Trying again automatically"
 
 def first_status(submission: models.Submission) -> tuple[str, str | None]:
     """The honest state right after an upload, before any AI call."""
+    if not submission.extracted_text.strip() and not sendable_pdf(submission.stored_path)\
+            and not uploads.pictures_in(submission.stored_path, limit=1):
+        return "pending_content", "The submitted file has no readable text (try PDF, DOCX, ZIP, a picture or source files)"
     if not ai.ready():
         return "pending_configuration", "Gemini API key is not configured on the server"
     if not sandbox.may_ask_ai(submission.student_email):
         return "pending_configuration", sandbox.NO_AI_LEFT
-    if not submission.extracted_text.strip() and not sendable_pdf(submission.stored_path)\
-            and not uploads.pictures_in(submission.stored_path, limit=1):
-        return "pending_content", "The submitted file has no readable text (try PDF, DOCX, ZIP, a picture or source files)"
     return "pending", None
 
 
@@ -109,12 +109,12 @@ class Review:
             if not submission:
                 return False
             outcome = Outcome(*first_status(submission))
-            student, grade_before = submission.student_email, submission.llm_grade
+            student = submission.student_email
             # Names and emails stay here: Gemini receives the redacted work only.
             work = Work.of(submission, names_to_hide(db, submission)) if outcome.status == "pending" else None
         if work:
             outcome = self._ask(Reviewer(work, lambda: sandbox.may_ask_ai(student, count=True), waits), more_tries)
-        return self._save(outcome, grade_before, notify_ready) and outcome.retry
+        return self._save(outcome, notify_ready) and outcome.retry
 
     def _wanted(self, db: Session) -> models.Submission | None:
         """None when the student handed in again or the lecturer approved a grade meanwhile."""
@@ -131,7 +131,7 @@ class Review:
             reason, retry = f"Gemini answered in an unexpected format ({error})", True
         return Outcome("review_failed", reason + (RETRYING if retry and more_tries else ". Re-run the review"), retry=retry)
 
-    def _save(self, outcome: Outcome, grade_before: str | None, notify_ready: bool) -> bool:
+    def _save(self, outcome: Outcome, notify_ready: bool) -> bool:
         """False when the result is no longer wanted."""
         with SessionLocal() as db:
             begin_write(db)
@@ -140,8 +140,9 @@ class Review:
                 return False
             submission.ai_status, submission.ai_error = outcome.status, outcome.error
             if outcome.assessment:
+                earlier = str(json.loads(submission.llm_review).get("score")) if submission.llm_review else None
                 submission.llm_review = json.dumps(outcome.assessment, ensure_ascii=False)
-                if submission.llm_grade == grade_before:  # keep a draft grade the lecturer typed meanwhile
+                if submission.llm_grade in (None, earlier):  # another number is a draft grade of the lecturer
                     submission.llm_grade = str(outcome.assessment["score"])
                 if notify_ready:
                     self._tell_lecturer(db, submission)

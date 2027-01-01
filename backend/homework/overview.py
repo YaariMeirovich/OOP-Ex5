@@ -92,8 +92,10 @@ def assignment_progress(assignment_id: int, user: auth.CurrentUser, db: auth.Db)
     }
 
 
-def is_late(submitted_at: datetime, due: str, clock: Clock) -> bool:
+def is_late(submitted_at: datetime, due: str | None, clock: Clock) -> bool:
     """After the due moment. A due date without an hour ends with the day of the lecturer."""
+    if not due:
+        return False
     moment, whole_day = due_moment(due)
     return (clock.local(submitted_at) if whole_day else submitted_at) > moment
 

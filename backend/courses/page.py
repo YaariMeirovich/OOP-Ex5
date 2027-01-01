@@ -40,6 +40,7 @@ class Section(BaseModel):
 class PageText(BaseModel):
     sections: list[Section] = Field(min_length=1, max_length=MAX_SECTIONS)
     published: StrictBool
+    seen: str | None = None  # updated_at of the page that was corrected, when one was open
 
 
 # ---- From a syllabus to sections ----
@@ -234,6 +235,9 @@ def save_page(course_id: str, body: PageText, user: auth.CurrentUser, db: auth.D
     with write_lock(db):
         course = lecturer_course(db, course_id, user)
         page = course.page or models.CoursePage(course_id=course_id, by_ai=False, published=False)
+        if body.seen and body.seen != iso(page.updated_at):
+            refuse(409, "CHANGED", "This page was changed in another window. Copy your text, press Cancel and edit the part"
+                   " again")
         if body.published and not page.published:
             notify(db, course_members(db, course_id), course_id, "course_page", "The course page is ready", course.title)
         page.sections, page.published = with_kinds([section.model_dump() for section in body.sections]), body.published

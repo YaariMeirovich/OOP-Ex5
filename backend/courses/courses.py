@@ -86,6 +86,8 @@ def create_course(body: NewCourse, request: Request, user: auth.CurrentUser, db:
 def enroll(db, course, email: str, title: str, message: str) -> bool:
     """Add the student inside the open transaction. False if already enrolled."""
     require(access.may_join(db, course, email), 404, "Student is not registered in the institution")
+    # An invitation from before the account would bring a removed student back at the next sign-in.
+    db.query(models.CourseInvite).filter_by(course_id=course.course_id, email=email).delete()
     if db.query(models.StudentCourse).filter_by(course_id=course.course_id, student_email=email).first():
         return False
     db.query(models.JoinRequest).filter_by(course_id=course.course_id, student_email=email).delete()
@@ -304,12 +306,13 @@ def remove_student(course_id: str, email: str, user: auth.CurrentUser, db: auth.
     email = email.strip().lower()
     with write_lock(db):
         course = lecturer_course(db, course_id, user)
-        enrollment = (db.query(models.StudentCourse).filter_by(course_id=course_id, student_email=email).first()
-                      or db.get(models.TrialStudent, (course_id, email))
-                      or db.query(models.CourseInvite).filter_by(course_id=course_id, email=email).first())
+        enrollment = [*db.query(models.StudentCourse).filter_by(course_id=course_id, student_email=email),
+                      *db.query(models.TrialStudent).filter_by(course_id=course_id, email=email),
+                      *db.query(models.CourseInvite).filter_by(course_id=course_id, email=email)]
         require(enrollment, 404, "Student is not enrolled in this course")
         lecture_ids = {lecture.id for lecture in course.sessions}
-        db.delete(enrollment)
+        for row in enrollment:
+            db.delete(row)
         live = [lecture.id for lecture in course.sessions if lecture.is_active]
         db.query(models.SlideFlag).filter(models.SlideFlag.session_id.in_(live), models.SlideFlag.student_email == email).delete()
     hub.kick(email, session_ids=lecture_ids)

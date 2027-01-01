@@ -8,6 +8,7 @@ is in its class, core/models/homework.py.
 """
 import json
 from contextlib import asynccontextmanager
+from hashlib import sha256
 from pathlib import Path
 
 from fastapi import APIRouter, HTTPException, Request
@@ -24,7 +25,7 @@ from backend.homework.views import lecturer_view, student_view
 from backend.homework.work import names_by_email
 from backend.services import uploads
 from backend.core.common import (begin_write, course_members, find_course, lecturer_course, member_course,
-                                 notify, one_at_a_time, require)
+                                 notify, one_at_a_time, refuse, require)
 from backend.core.rules import one_line
 
 router = APIRouter(prefix="/api", tags=["homework"])
@@ -92,6 +93,12 @@ def tell_course(db: Session, assignment: models.Assignment, created: bool):
         email_updates.announce(db, assignment, due_utc(assignment.due_date))
 
 
+def version_of(assignment: models.Assignment) -> str:
+    """Changes with every edit, so an older window cannot undo a newer one without knowing."""
+    words = (assignment.title, assignment.due_date, assignment.description, assignment.rubric, assignment.reference_path)
+    return sha256(repr(words).encode()).hexdigest()[:16]
+
+
 def save_assignment(form, db: Session, user: models.User, course_id: str | None = None,
                     assignment_id: int | None = None) -> dict:
     """Create (course_id) or edit (assignment_id). Existing submissions and grades are kept on edit."""
@@ -109,6 +116,9 @@ def save_assignment(form, db: Session, user: models.User, course_id: str | None 
             db.add(assignment)
         else:
             assignment = assignment_for_lecturer(db, assignment_id, user)
+            if form.get("seen") not in (None, version_of(assignment)):
+                refuse(409, "CHANGED", "This assignment was changed in another window. Press Save again to replace that change,"
+                       " or close and open Edit again to see it")
         for name, value in fields.items():
             setattr(assignment, name, value)
         if new or drop_file:
@@ -159,7 +169,8 @@ async def create_assignment(course_id: str, request: Request, user: auth.Current
 def get_assignment(assignment_id: int, user: auth.CurrentUser, db: auth.Db):
     a = assignment_for_member(db, assignment_id, user)
     lecturer = find_course(db, a.course_id).lecturer_email == user.email
-    return {"id": a.id, "course_id": a.course_id, "title": a.title, "description": a.description,
+    return {"id": a.id, "course_id": a.course_id, "trial": bool(a.course.trial), "version": version_of(a) if lecturer else None,
+            "title": a.title, "description": a.description,
             "due_date": a.due_date, "rubric": a.rubric, "reference_name": a.reference_name,
             "reference_text_available": bool(a.reference_text),
             "reference_can_view": uploads.can_view(a.reference_path),

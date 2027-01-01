@@ -171,6 +171,7 @@ def send_waiting():
             models.EmailUpdate.tries, models.EmailUpdate.id).limit(IN_ONE_ROUND)]
         db.rollback()
         for update_id in waiting:
+            day = int(time.time()) // 86400
             try:
                 message = claim(db, update_id)
             except LimitReached:
@@ -185,7 +186,12 @@ def send_waiting():
                 status = error.response.status_code if isinstance(error, httpx.HTTPStatusError) else ""
                 log.error("An update by email failed: %s %s", type(error).__name__, status)
                 state = "waiting"
+                not_sent = mail.surely_not_sent(error)
+            else:
+                not_sent = False
             begin_write(db)
+            if not_sent:  # it does not use up the emails of the day
+                db.query(models.MailCount).filter_by(day=day).update({"sent": models.MailCount.sent - 1})
             update = db.get(models.EmailUpdate, update_id)
             if update:  # the assignment may have been deleted meanwhile
                 update.state = "failed" if state == "waiting" and update.tries >= MAX_TRIES else state

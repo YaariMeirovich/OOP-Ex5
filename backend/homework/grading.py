@@ -4,6 +4,7 @@ Nothing here publishes an AI grade by itself. The lecturer sends the version tha
 that changed meanwhile is refused (409)."""
 import json
 import threading
+from contextlib import suppress
 from difflib import SequenceMatcher
 from typing import Annotated
 
@@ -19,7 +20,7 @@ from backend.homework.publishing import tell_grade
 from backend.homework.review import Review
 from backend.homework.views import previous_view, version_of
 from backend.homework.work import names_by_email
-from backend.services import uploads
+from backend.services import ai, uploads
 from backend.services.redaction import redact
 
 router = APIRouter(prefix="/api", tags=["homework"])
@@ -129,7 +130,8 @@ def rerun_review(submission_id: int, user: auth.CurrentUser, db: auth.Db):
 
     worker = threading.Thread(target=review.run_now, daemon=True)
     worker.start()
-    worker.join(RERUN_WAIT)
+    with suppress(ai.GeminiError), ai.seat():  # when many people wait already, the page shows the review later
+        worker.join(RERUN_WAIT)
     submission = db.get(models.Submission, submission_id)
     require(submission, 404, "Submission not found")
     return {"ai_status": submission.ai_status, "ai_error": submission.ai_error, "llm_grade": submission.llm_grade}

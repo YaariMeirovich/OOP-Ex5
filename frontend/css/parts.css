@@ -452,3 +452,6 @@ html:not(.studio) {
   :root :is(#course-view-section, #session-view-section, #assignment-view-section):not(.hidden) { display: block !important; }
   :root :is(body, main, section, .panel) { min-height: 0 !important; margin-bottom: 0 !important; padding-bottom: 0 !important; }
 }
+
+/* A page zoomed to 400%, or a low window: the heading of the notifications would fill their whole window, so it scrolls away. */
+@media (max-height: 480px) { #notification-panel .notice-panel-head { position: static; } }

@@ -385,3 +385,15 @@ def test_code_in_a_question_keeps_its_steps_and_its_direction(people, api, class
     # Words are not code: a list, one line with a call, and an English sentence that returns to something.
     plain = ["מה עושה pop()?", "1. first\n2. second", "I have two questions:\nreturn to slide 3 please", "x = 5"]
     assert student.evaluate("texts => texts.map(text => saidText('p', '', text).querySelectorAll('code').length)", plain) == [0, 0, 0, 0]
+
+
+def test_notifications_are_read_on_a_page_zoomed_to_400_percent(people, api, classroom):
+    """That is a window of 320 by 256. The heading used to stay over the whole list."""
+    api(classroom.lecturer, "POST", f"/api/sessions/{classroom.id}/polls", {"question": "Which?", "options": ["A", "B"]})
+    page = people("student@example.com", hebrew=True)
+    page.set_viewport_size({"width": 320, "height": 256})
+    page.click("#notification-button")
+    last = page.locator("#notification-items .notice-entry").last
+    last.scroll_into_view_if_needed()
+    seen = last.evaluate("e => { const r = e.getBoundingClientRect(); return e.contains(document.elementFromPoint(r.left + r.width / 2, r.bottom - 12)); }")
+    assert seen and sideways(page) == 0

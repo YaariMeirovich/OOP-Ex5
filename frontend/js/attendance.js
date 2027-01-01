@@ -121,12 +121,15 @@ function recountRoom() {
 }
 
 async function approveAttendance(approveMismatch) {
+  if (savingAttendance) return;
+  savingAttendance = true;
   try {
     await api(`/api/sessions/${currentSessionId}/approve`, {method: 'POST', json: {approve_mismatch: Boolean(approveMismatch)}});
     await loadLecturerLiveState();
     focusIfLost(byId('summary-count-text'));
     showToast('✓ Attendance approved · The report is ready to download');
   } catch (error) { showToast(error.message, true); }
+  finally { savingAttendance = false; }
 }
 
 async function resetAttendanceFlow(round) {
@@ -633,11 +636,14 @@ async function confirmHeadcount(people) {
   return sure(`The estimate is ${photo.people}. Save ${people} anyway?`, 'Save');
 }
 
+let savingAttendance = false;  // a second press while the first is on its way does nothing
 async function submitManualCount() {
+  if (savingAttendance) return;
   const raw = byId('manual-people-count').value.trim();
   const count = Number(raw);
   if (raw === '' || !Number.isInteger(count) || count < 0 || count > 1000) return showToast(WRONG_COUNT, true);
   if (!await confirmHeadcount(count)) return recountRoom();
+  savingAttendance = true;
   try {
     await api(`/api/sessions/${currentSessionId}/headcount`, {method: 'POST', json: {people: count}});
     byId('class-photo-message').textContent = '✓ Headcount saved';
@@ -646,6 +652,7 @@ async function submitManualCount() {
     await loadLecturerLiveState();
     document.querySelector('.sc-verify-card').scrollIntoView({behavior: 'smooth', block: 'nearest'});
   } catch (error) { showToast(error.message, true); }
+  finally { savingAttendance = false; }
 }
 
 /* ---- live updates (js/live.js) ---- */

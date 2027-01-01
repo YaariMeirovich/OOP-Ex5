@@ -255,6 +255,26 @@ def test_adding_a_late_student_can_be_tried_again(classroom):
     expect(page.locator("#attendance-exceptions .ax-list li")).to_have_count(1)
 
 
+def test_a_double_press_in_attendance_is_sent_once(people, api, classroom):
+    """The second request would get an error, such as "already approved", over a step that worked."""
+    page, sent = classroom.lecturer, []
+    api(page, "POST", f"/api/sessions/{classroom.id}/exceptions", {"email": "student2@example.com", "kind": "no_phone"})
+    api(page, "POST", f"/api/sessions/{classroom.id}/exceptions", {"email": "student3@example.com", "kind": "no_phone"})
+    open_lecture(page, classroom.id)
+    page.click("#qr-toggle-button")
+    page.fill("#manual-people-count", "1")
+    page.on("request", lambda request: request.method in ("POST", "DELETE") and sent.append(request.url.split(f"/sessions/{classroom.id}")[-1]))
+    page.dblclick(".headcount-form button")
+    page.get_by_text("✓ Headcount saved").wait_for()
+    page.click("#attendance-exceptions summary")
+    page.locator("#attendance-exceptions li", has_text="Student").first.get_by_role("button", name="Remove").evaluate("button => { button.click(); button.click(); }")
+    page.get_by_text("✓ The numbers match").wait_for()
+    page.dblclick("#attendance-crosscheck .success-btn")
+    page.wait_for_selector("#attendance-crosscheck.approved", state="attached")
+    assert [path.split("/")[1] for path in sent] == ["headcount", "exceptions", "approve"]
+    assert "already" not in page.inner_text("body")
+
+
 def test_words_written_while_a_question_is_sent_stay(people, classroom):
     student = people(STUDENT)
     open_checkin(student, classroom.id)

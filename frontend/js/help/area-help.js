@@ -80,7 +80,7 @@ const SCAreaHelp = (() => {
     now = step;
     const {parts, press} = steps[step], last = step === steps.length - 1;
     example.replaceChildren(...parts.map(([kind, ...words]) => PARTS[kind](...words)));
-    if (press) example.append(makeButton('btn btn-ink btn-sm', press, () => show(now + 1, true)));
+    if (press) example.append(makeButton('btn btn-ink btn-sm', press, () => show(step + 1, true)));
     else if (last && step > 0) example.append(makeButton('btn btn-quiet btn-sm', 'Show it again', () => show(0, true)));
     if (!focus) return;
     example.querySelector('button')?.focus({preventScroll: true});  // the one that was pressed is gone

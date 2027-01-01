@@ -73,9 +73,14 @@
 
   /* ---- Lecturer ---- */
   let open = false, openFor = 0, last = null;
+  const onItsWay = new Set();
   const send = async (path, options, done) => {
+    const wanted = JSON.stringify([currentSessionId, path, options]);
+    if (onItsWay.has(wanted)) return;  // a second press on the same button; another student can be answered meanwhile
+    onItsWay.add(wanted);
     try { await api(`/api/sessions/${currentSessionId}/exceptions${path}`, options); if (done) showToast(done); }
     catch (error) { showToast(error.message, true); }
+    finally { onItsWay.delete(wanted); }
     await loadLecturerLiveState();
   };
   function drawLecturer(state) {

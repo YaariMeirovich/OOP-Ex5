@@ -56,8 +56,8 @@
     showVideoName: (event, input) => { byId('video-drop-name').textContent = input.files[0]?.name || 'Choose a video file'; },
     submitJoinCourse,
     summarizeFromTranscript: (event, button) => summarizeFromTranscript(button),
-    sureNo: () => answerSure(false),
-    sureYes: () => answerSure(true),
+    sureNo: () => answerSure?.(false),
+    sureYes: () => answerSure?.(true),  // a second press finds no question
     takeRoomPhoto: (event, input) => { classPhoto.set(input.files[0]); input.value = ''; },
   };
 

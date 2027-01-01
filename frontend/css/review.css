@@ -59,3 +59,7 @@ html[dir="rtl"] .my-criteria td:first-child { text-align: right; }  /* an Englis
 
 /* ---- For a student whose lecturer was first ---- */
 .lecturer-first { margin: 0 0 14px; padding: 12px 16px; border-radius: 8px; background: #7f9aa529; font-weight: 600; }
+
+/* ---- A long file name or word is cut or broken inside its card, and the card keeps its width ---- */
+#lecturer-submissions-container > *, .versions { min-width: 0; }
+@media (max-width: 1023px) { #lecturer-submissions-container { grid-template-columns: minmax(0, 1fr); } }

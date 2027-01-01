@@ -234,3 +234,22 @@ def test_marks_of_the_ai_and_signs_of_python_are_told_apart(people):
         "2**3 + 4**2", "f(**a, **b)", "`**kwargs` and `**args`", "**a** **b**", "**`pop`:** works", "**<b>**", "items[10:20]", "Loops [10:20]"])
     assert shown == ["2**3 + 4**2", "f(**a, **b)", "<code>**kwargs</code> and <code>**args</code>", "<strong>a</strong> <strong>b</strong>",
                      "<strong><code>pop</code>:</strong> works", "<strong>&lt;b&gt;</strong>", "items[10:20]", 'Loops <time dir="ltr">10:20</time>']
+
+
+def test_a_long_file_name_does_not_widen_the_comparison_of_two_versions(homework, people, server):
+    page, number = homework()
+    student = people("student@example.com")
+
+    def hand_in(code):
+        assert student.request.post(f"{server.url}/api/assignments/{number}/submissions", multipart={"files": {
+            "name": "final_version_of_homework_number_four_really_the_last_one_group_17.py", "mimeType": "text/plain", "buffer": code}}).ok
+    hand_in(b"first = 1")
+    work, = page.request.get(f"{server.url}/api/assignments/{number}/submissions").json()
+    assert page.request.post(f"{server.url}/api/submissions/{work['id']}/grade", data={
+        "grade": 70, "approved": True, "version": work["version"], "feedback": "a_long_word_" * 9, "revision": {"items": ["x" * 90]}}).ok
+    hand_in(b"second = " + b"2" * 300)
+    page.set_viewport_size({"width": 360, "height": 740})
+    open_homework(page, number)
+    page.locator(".versions > summary").click()
+    page.wait_for_selector(".versions-diff")
+    assert sideways(page) <= 0

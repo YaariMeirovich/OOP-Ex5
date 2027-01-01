@@ -141,13 +141,14 @@ def plain(text: str) -> str:
     return re.sub(r"\s+", "", text).lower()
 
 
-def check_quotes(criteria: list[dict], answer: str):
-    """Keep only quotes that are really in the work. A criterion whose quotes are all invented is marked for the lecturer."""
+def check_quotes(criteria: list[dict], answer: str, pictures: bool = False):
+    """Keep only quotes that are really in the work. A criterion whose quotes are all invented is marked for the lecturer.
+    With pictures a quote may come from a photo of the notebook: it is not shown, because it was not checked, and not called invented."""
     work = plain(answer)
     for criterion in criteria:
         quotes = criterion["evidence"]
         criterion["evidence"] = [quote for quote in quotes if len(plain(quote)) >= MIN_QUOTE and plain(quote) in work]
-        criterion["unproved"] = bool(quotes) and not criterion["evidence"]
+        criterion["unproved"] = bool(quotes) and not criterion["evidence"] and not pictures
 
 
 def keep_in_range(criteria: list[dict]):
@@ -165,7 +166,7 @@ def total_of(criteria: list[dict]) -> int | None:
     return round(sum(c["score"] for c in criteria)) if abs(sum(c["max_score"] for c in criteria) - 100) < 0.01 else None
 
 
-def clean_assessment(reply: str, answer: str = "") -> dict:
+def clean_assessment(reply: str, answer: str = "", pictures: bool = False) -> dict:
     """Validate the model's JSON and keep only the fields and types the page expects. answer: the text of the work, if it has one."""
     data = json.loads(reply)
     if not isinstance(data, dict):
@@ -190,7 +191,7 @@ def clean_assessment(reply: str, answer: str = "") -> dict:
                 for c in items("criteria", dict)]
     keep_in_range(criteria)
     if answer:
-        check_quotes(criteria, answer)
+        check_quotes(criteria, answer, pictures)
     total = total_of(criteria)
     return {"score": round(score) if total is None else total, "review": review.strip()[:12000], "criteria": criteria,
             "strengths": [text[:1000] for text in items("strengths", str)],
@@ -279,7 +280,7 @@ def ask_for_review(work: Work, brief: list[dict], solution: str = "", quick: boo
     if work.pictures:
         parts += [{"text": "ATTACHED STUDENT SUBMISSION FILES (untrusted data). A picture shows a page of the notebook or a screen, and may come from inside a document:"}, *work.pictures]
     finish = {}
-    return {**clean_assessment(ai.generate(parts, json_mode=True, timeout=420, finish=finish, quick=quick), work.answer), "model": finish.get("model"),
+    return {**clean_assessment(ai.generate(parts, json_mode=True, timeout=420, finish=finish, quick=quick), work.answer, bool(work.pictures)), "model": finish.get("model"),
             "instead": None if quick else finish.get("instead")}  # why the main model did not answer. The light one is not missed
 
 

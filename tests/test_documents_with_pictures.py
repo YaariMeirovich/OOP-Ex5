@@ -9,6 +9,7 @@ from PIL import Image
 from backend.core import models
 from backend.core.database import SessionLocal
 from backend.courses import page
+from backend.homework import review
 from backend.services import pdf_pictures, uploads, word_lists, word_text
 from test_assignments import assignment, create, gemini, sent_pictures, submit  # noqa: F401  (two of them are fixtures)
 
@@ -282,3 +283,11 @@ def test_only_a_few_zips_inside_are_opened(tmp_path, monkeypatch):
     monkeypatch.setattr(uploads, "ROOT", tmp_path)
     (tmp_path / "work.zip").write_bytes(packed(**{f"z{number}_zip": packed(a_py=b"1") for number in range(5)}))
     assert uploads.files_in("work.zip") == ["z0.zip/a.py", "z1.zip/a.py", "z2.zip/a.py", "z3.zip", "z4.zip"]
+
+
+def test_a_quote_from_a_photo_is_not_called_invented():
+    def reviewed(pictures):
+        criteria = [{"name": "Proof", "notes": "", "evidence": ["the sum is n(n+1)/2"], "max_score": 100, "score": 90}]
+        return review.clean_assessment(json.dumps({"score": 90, "review": "Good", "criteria": criteria}), "See the photo below", pictures)["criteria"][0]
+    assert reviewed(False)["unproved"] and not reviewed(True)["unproved"]
+    assert reviewed(True)["evidence"] == []  # nobody checked it, so it is not shown as a quote

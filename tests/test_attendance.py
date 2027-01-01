@@ -558,3 +558,17 @@ def test_the_size_of_the_class_is_the_one_that_was_approved(lecturer, student, l
     db.add(models.StudentCourse(course_id=COURSE, student_email="late@example.com"))
     db.commit()
     assert state(lecturer, lecture)["student_count"] == before
+
+
+def test_a_summer_lecture_keeps_its_hour_in_a_file_of_the_winter(lecturer, student, lecture, db):
+    """One clock for the whole file moved the lectures before the change of the clock by an hour."""
+    scan(student, lecture)
+    post(lecturer, lecture, "close", approve_mismatch=True)
+    row = db.get(models.Session, lecture)
+    dates = []
+    for month in (7, 12):
+        row.started_at = datetime(2026, month, 5, 15, 0)
+        db.commit()
+        sheet = openpyxl.load_workbook(io.BytesIO(course_file(lecturer, utc_offset=120, time_zone="Asia/Jerusalem").content))["Lectures"]
+        dates.append([cells[1] for cells in sheet.values])
+    assert dates == [["Date (Israel time)", "2026-07-05 18:00:00"], ["Date (Israel time)", "2026-12-05 17:00:00"]]

@@ -1,8 +1,7 @@
 """Where the homework stands: the lists of assignments, and for the lecturer who submitted, who did not, and what waits for a grade."""
-from datetime import datetime, timedelta
-from typing import Annotated
+from datetime import datetime
 
-from fastapi import APIRouter, Query, Response
+from fastapi import APIRouter, Response
 from sqlalchemy.orm import Session
 
 from backend.accounts import auth
@@ -10,7 +9,8 @@ from backend.core import models
 from backend.core.common import Language, course_members, member_course, names_in
 from backend.homework.assignments import assignment_for_lecturer
 from backend.homework.due import due_moment
-from backend.services.excel import EXCEL, excel_file, safe_cell, zone_name
+from backend.services.clock import Clock, ReaderClock
+from backend.services.excel import EXCEL, excel_file, safe_cell
 
 router = APIRouter(prefix="/api", tags=["homework"])
 
@@ -82,17 +82,17 @@ def assignment_progress(assignment_id: int, user: auth.CurrentUser, db: auth.Db)
                                                     key=lambda row: (row["name"] or row["email"]).lower())}
 
 
-def is_late(submitted_at: datetime, due: str, utc_offset: int) -> bool:
-    """After the due moment. A due date without an hour ends with the day of the lecturer (utc_offset: minutes east of UTC)."""
+def is_late(submitted_at: datetime, due: str, clock: Clock) -> bool:
+    """After the due moment. A due date without an hour ends with the day of the lecturer."""
     moment, whole_day = due_moment(due)
-    return submitted_at + timedelta(minutes=utc_offset if whole_day else 0) > moment
+    return (clock.local(submitted_at) if whole_day else submitted_at) > moment
 
 
-def due_row(due: str, utc_offset: int) -> list[str]:
+def due_row(due: str, clock: Clock) -> list[str]:
     moment, whole_day = due_moment(due)
     if whole_day:
         return ["Due date", due]
-    return [f"Due date ({zone_name(utc_offset)})", f"{moment + timedelta(minutes=utc_offset):%Y-%m-%d %H:%M}"]
+    return [f"Due date ({clock.name})", f"{clock.local(moment):%Y-%m-%d %H:%M}"]
 
 
 def state_of(submission: models.Submission | None) -> str:
@@ -105,7 +105,7 @@ def state_of(submission: models.Submission | None) -> str:
 
 @router.get("/assignments/{assignment_id}/grades-report")
 def grades_report(assignment_id: int, user: auth.CurrentUser, db: auth.Db,
-                  utc_offset: Annotated[int, Query(ge=-840, le=840)] = 0, language: Language = "en"):
+                  clock: ReaderClock, language: Language = "en"):
     """For the lecturer only: one row for each student. Only an approved grade is in the file."""
     assignment = assignment_for_lecturer(db, assignment_id, user)
     progress = Progress(assignment, course_members(db, assignment.course_id))
@@ -115,13 +115,13 @@ def grades_report(assignment_id: int, user: auth.CurrentUser, db: auth.Db,
         row = progress.by_email.get(email)
         cells = [safe_cell(names.get(email, "")), safe_cell(email), state_of(row)]
         if row:
-            sent, grade = f"{row.submitted_at + timedelta(minutes=utc_offset):%Y-%m-%d %H:%M}", row.grade_that_counts
-            late = "" if row.imported else "Yes" if is_late(row.submitted_at, row.due, utc_offset) else "No"  # unknown for work that the lecturer brought
+            sent, grade = f"{clock.local(row.submitted_at):%Y-%m-%d %H:%M}", row.grade_that_counts
+            late = "" if row.imported else "Yes" if is_late(row.submitted_at, row.due, clock) else "No"  # unknown for work that the lecturer brought
             cells += [sent, late, int(grade) if grade else ""]
         rows.append(cells)
     rows.sort(key=lambda row: (row[0] or row[1]).lower())
     head = ["Student Name", "Institutional Email", "Status", "Submitted at", "Late", "Grade"]
     about = [["Detail", "Value"], ["Assignment", safe_cell(assignment.title)], ["Course", safe_cell(assignment.course.title)],
-             due_row(assignment.due_date, utc_offset)]
+             due_row(assignment.due_date, clock)]
     return Response(excel_file([("Grades", [head, *rows], (28, 34, 24, 20, 10, 10)), ("Assignment", about, (24, 44))], language),
                     media_type=EXCEL, headers={"Content-Disposition": f'attachment; filename="grades_assignment_{assignment_id}.xlsx"'})

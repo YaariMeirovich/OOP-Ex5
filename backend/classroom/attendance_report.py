@@ -1,10 +1,8 @@
 """The attendance files: Excel and CSV of one lecture, and one Excel file of the whole course."""
 import csv
 import io
-from datetime import timedelta
-from typing import Annotated
 
-from fastapi import APIRouter, Query, Response
+from fastapi import APIRouter, Response
 from sqlalchemy.orm import joinedload, selectinload
 
 from backend.accounts import auth
@@ -13,7 +11,8 @@ from backend.classroom import exceptions
 from backend.classroom.attendance import check_in_count, enrolled_now
 from backend.core.common import (find_course, Language, lecture_for_lecturer, lecture_title, lecturer_course, refuse,
                                  require)
-from backend.services.excel import EXCEL, excel_file, safe_cell, zone_name
+from backend.services.clock import UTC, Clock, ReaderClock
+from backend.services.excel import EXCEL, excel_file, safe_cell
 from backend.services.report_words import in_language
 
 router = APIRouter(tags=["lectures and attendance"])
@@ -34,47 +33,46 @@ def title_cell(lecture, before: str = "") -> str:
     return safe_cell(text) if lecture.title else text
 
 
-def local_time(moment, offset: int) -> str:
-    """The database keeps UTC. offset is minutes east of UTC, sent by the lecturer's browser."""
-    return f"{moment + timedelta(minutes=offset):%Y-%m-%d %H:%M:%S}"
+def local_time(moment, clock: Clock) -> str:
+    return f"{clock.local(moment):%Y-%m-%d %H:%M:%S}"
 
 
-def added_text(lecture, row, offset: int) -> str:
+def added_text(lecture, row, clock: Clock) -> str:
     """A request from home was made by the student, so only a decision about a late one is mentioned."""
     if row.kind == "home":
         return "Asked after approval" if exceptions.is_later(lecture, row) else ""
     after = ", after approval" if exceptions.is_later(lecture, row) else ""
-    return f"{ADDED[row.kind]}, {local_time(row.created_at, offset)}{after}"
+    return f"{ADDED[row.kind]}, {local_time(row.created_at, clock)}{after}"
 
 
-def report_people(db, lecture, offset: int = 0) -> list[list[str]]:
+def report_people(db, lecture, clock: Clock = UTC) -> list[list[str]]:
     """The class list of the approval, plus students who checked in and left the course before it. For the file and the page."""
     saved = lecture.class_list
     missing = "Absent" if saved else NOT_KNOWN
     people = {email: (name, "", missing, "", "") for email, name in
               (saved.people if saved else enrolled_now(db, lecture.course_id).items())}
     for record in lecture.attendance_records:
-        people[record.student_email] = (record.student_name, local_time(record.timestamp, offset), "Present", "Room", "")
+        people[record.student_email] = (record.student_name, local_time(record.timestamp, clock), "Present", "Room", "")
     came = {record.student_email for record in lecture.attendance_records}
     for row in lecture.exceptions:
         if row.student_email in came:  # only a request from home stays beside a check-in
             name, time, status, _, _ = people[row.student_email]
-            people[row.student_email] = (name, time, status, "Room", f"Asked from home at {local_time(row.created_at, offset)}, then checked in")
+            people[row.student_email] = (name, time, status, "Room", f"Asked from home at {local_time(row.created_at, clock)}, then checked in")
         elif row.status == "declined" and row.kind != "home":
             name, *rest = people.get(row.student_email, (row.student_name, "", missing, "", ""))
             people[row.student_email] = (name, *rest[:3], f"{ADDED[row.kind]}, removed after approval")
         elif row.status != "declined":  # a declined request leaves the student as they were
             home = row.kind == "home"
-            people[row.student_email] = (row.student_name, local_time(row.created_at, offset) if home else "",
+            people[row.student_email] = (row.student_name, local_time(row.created_at, clock) if home else "",
                                          "Present" if row.status == "accepted" else NOT_DECIDED,
-                                         HOME if home else "Room", added_text(lecture, row, offset))
+                                         HOME if home else "Room", added_text(lecture, row, clock))
     return sorted(([name, email, *rest] for email, (name, *rest) in people.items()),
                   key=lambda row: (row[0].casefold(), row[1]))
 
 
-def report_rows(db, lecture, offset: int) -> list[list[str]]:
-    rows = report_people(db, lecture, offset)
-    return [["Student Name", "Institutional Email", f"Check-in time ({zone_name(offset)})", "Status", "Where",
+def report_rows(db, lecture, clock: Clock) -> list[list[str]]:
+    rows = report_people(db, lecture, clock)
+    return [["Student Name", "Institutional Email", f"Check-in time ({clock.name})", "Status", "Where",
              "Added by the lecturer"], *([safe_cell(name), safe_cell(email), *rest] for name, email, *rest in rows)]
 
 
@@ -101,25 +99,25 @@ def exception_totals(lecture) -> list[tuple[str, int]]:
             ("From home, declared", number("home", "accepted")), ("From home, not decided", number("home", "waiting"))]
 
 
-def lecture_rows(db, lecture, offset: int) -> list[list]:
+def lecture_rows(db, lecture, clock: Clock) -> list[list]:
     """The second sheet: what the list was compared with, and when it was approved."""
     checked_in = check_in_count(db, lecture.id)
     saved = lecture.class_list
     return [["Detail", "Value"],
             ["Course", safe_cell(find_course(db, lecture.course_id).title)],
             ["Lecture", title_cell(lecture)],
-            [f"Date ({zone_name(offset)})", local_time(lecture.started_at, offset)],
+            [f"Date ({clock.name})", local_time(lecture.started_at, clock)],
             ["Headcount", "Not counted" if lecture.headcount is None else lecture.headcount],
             ["Check-ins", checked_in],
             ["Students in the course", len(saved.people if saved else enrolled_now(db, lecture.course_id))],
             ["Class list", CLASS_LIST_SAVED if saved else CLASS_LIST_MISSING],
-            [f"Approved at ({zone_name(offset)})", local_time(lecture.approved_at, offset)],
+            [f"Approved at ({clock.name})", local_time(lecture.approved_at, clock)],
             ["Approved with a difference", difference_text(lecture, checked_in)],
             *(list(pair) for pair in exception_totals(lecture)),
             ["Compared with the headcount", "Check-ins and students without a phone, as they were at the approval. Late students may explain a higher count"]]
 
 
-def course_sheets(db, course, offset: int) -> list[tuple]:
+def course_sheets(db, course, clock: Clock) -> list[tuple]:
     """One row for each student and one column for each approved lecture, and a second sheet about the lectures."""
     lectures = (db.query(models.Session).options(selectinload(models.Session.attendance_records),
                                                  selectinload(models.Session.exceptions),
@@ -154,13 +152,13 @@ def course_sheets(db, course, offset: int) -> list[tuple]:
         rows.append([safe_cell(name), safe_cell(email), "Yes" if email in now else "No", present,
                      present + row.count("Absent"), *row])
     header = ["Student Name", "Institutional Email", "In the course today", "Present", "Out of",
-              *(title_cell(lecture, f"{local_time(lecture.started_at, offset)[:10]} ") for lecture in lectures)]
-    about = [["Lecture", f"Date ({zone_name(offset)})", "Students in the course", "Check-ins", "Headcount",
+              *(title_cell(lecture, f"{local_time(lecture.started_at, clock)[:10]} ") for lecture in lectures)]
+    about = [["Lecture", f"Date ({clock.name})", "Students in the course", "Check-ins", "Headcount",
               "Approved with a difference", "Class list", "Without a phone", "Arrived late", "From home, declared",
               "From home, not decided"]]
     for lecture in lectures:
         saved, scanned = lists[lecture.id], len(came[lecture.id])
-        about.append([title_cell(lecture), local_time(lecture.started_at, offset),
+        about.append([title_cell(lecture), local_time(lecture.started_at, clock),
                       "Not saved" if saved is None else len(saved), scanned,
                       "Not counted" if lecture.headcount is None else lecture.headcount,
                       difference_text(lecture, scanned),
@@ -186,9 +184,9 @@ READING = [["Word", "Meaning"],
 
 @router.get("/api/courses/{course_id}/attendance-report")
 def course_attendance_report(course_id: str, user: auth.CurrentUser, db: auth.Db,
-                             utc_offset: Annotated[int, Query(ge=-840, le=840)] = 0, language: Language = "en"):
+                             clock: ReaderClock, language: Language = "en"):
     course = lecturer_course(db, course_id, user)
-    return Response(excel_file(course_sheets(db, course, utc_offset), language), media_type=EXCEL, headers={
+    return Response(excel_file(course_sheets(db, course, clock), language), media_type=EXCEL, headers={
         "Content-Disposition": 'attachment; filename="course_attendance.xlsx"'})
 
 
@@ -206,19 +204,19 @@ def attendance_names(session_id: int, user: auth.CurrentUser, db: auth.Db):
 
 
 @router.get("/api/sessions/{session_id}/attendance-report")
-def attendance_report(session_id: int, user: auth.CurrentUser, db: auth.Db, format: str = "xlsx",
-                      utc_offset: Annotated[int, Query(ge=-840, le=840)] = 0, language: Language = "en"):
+def attendance_report(session_id: int, user: auth.CurrentUser, db: auth.Db, clock: ReaderClock,
+                      format: str = "xlsx", language: Language = "en"):
     lecture = lecture_for_lecturer(db, session_id, user)
     require(format in ("xlsx", "csv"), 422, "Choose xlsx or csv")
     if not lecture.approved_at:
         refuse(409, "NOT_APPROVED", "Approve the attendance list before downloading it")
-    rows = report_rows(db, lecture, utc_offset)
+    rows = report_rows(db, lecture, clock)
     if format == "csv":
         text = io.StringIO(newline="")
         csv.writer(text).writerows(in_language(rows, language))
         content, mime = text.getvalue().encode("utf-8-sig"), "text/csv"  # the BOM makes Excel show Hebrew
     else:
         content, mime = excel_file([("Attendance Report", rows, (28, 34, 30, 14, 18, 44)),
-                                    ("Lecture", lecture_rows(db, lecture, utc_offset), (32, 44))], language), EXCEL
+                                    ("Lecture", lecture_rows(db, lecture, clock), (32, 44))], language), EXCEL
     return Response(content, media_type=mime, headers={
         "Content-Disposition": f'attachment; filename="attendance_lecture_{session_id}.{format}"'})

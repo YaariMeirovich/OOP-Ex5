@@ -303,7 +303,7 @@ flowchart LR
         HUB["hub.py: one room per lecture"]
         MEDIA["media.py: slide images, Zoom"]
         AI["ai.py: Gemini client"]
-        FILE["uploads.py, pictures.py, excel.py, report_words.py: files"]
+        FILE["uploads.py, pictures.py, excel.py, clock.py, report_words.py: files"]
     end
 
     DB[("SQLite: models/, database.py, backup.py")]

@@ -925,6 +925,9 @@ def test_the_due_hour_is_kept_and_named_with_its_time_zone(student, lecturer, as
         return [*book.worksheets[1].iter_rows(values_only=True)][-1]
     assert about("utc_offset=120") == ("Due date (UTC+02:00)", "2027-01-03 23:59")
     assert about("utc_offset=180&language=he") == ("מועד הגשה (UTC+03:00)", "2027-01-04 00:59")
+    assert about("utc_offset=120&time_zone=Asia/Jerusalem") == ("Due date (Israel time)", "2027-01-03 23:59")
+    assert about("utc_offset=120&time_zone=Europe/Paris&language=he") == ("מועד הגשה (Europe/Paris)", "2027-01-03 22:59")
+    assert about("utc_offset=120&time_zone=../secret") == about("utc_offset=120&time_zone=Asia") == ("Due date (UTC+02:00)", "2027-01-03 23:59")
 
 
 def test_the_home_page_lists_the_assignments_of_all_my_courses(student, lecturer, outsider, assignment):

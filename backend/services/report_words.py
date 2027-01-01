@@ -45,11 +45,17 @@ HEBREW = {
     "Only lectures with an approved attendance list": "רק הרצאות שרשימת הנוכחות שלהן אושרה",
 }
 REASONS = {"Arrived late": "הגעה באיחור", "No working phone": "אין טלפון תקין"}
+
+
+def zone(name: str) -> str:
+    return "שעון ישראל" if name == "Israel time" else name
+
+
 PATTERNS = [
-    (r"Check-in time \((.+)\)", lambda m: f"שעת הרישום ({m[1]})"),
-    (r"Due date \((.+)\)", lambda m: f"מועד הגשה ({m[1]})"),
-    (r"Date \((.+)\)", lambda m: f"תאריך ({m[1]})"),
-    (r"Approved at \((.+)\)", lambda m: f"מועד האישור ({m[1]})"),
+    (r"Check-in time \((.+)\)", lambda m: f"שעת הרישום ({zone(m[1])})"),
+    (r"Due date \((.+)\)", lambda m: f"מועד הגשה ({zone(m[1])})"),
+    (r"Date \((.+)\)", lambda m: f"תאריך ({zone(m[1])})"),
+    (r"Approved at \((.+)\)", lambda m: f"מועד האישור ({zone(m[1])})"),
     (r"(\S+ )?Lecture #(\d+)", lambda m: f"{m[1] or ''}הרצאה {m[2]}"),
     (r"Asked from home at (.+), then checked in", lambda m: f"ביקש להירשם מהבית ב-{m[1]}, ואחר כך נרשם בכיתה"),
     (r"(Arrived late|No working phone), removed after approval", lambda m: f"{REASONS[m[1]]}, הוסר אחרי האישור"),

@@ -45,11 +45,13 @@ function apiError(status, detail) {
   return error;
 }
 
+// The clock of this computer for a file. The name of the zone lets the server keep the hour of a summer lecture in the winter.
+const fileClock = (when = new Date()) => `utc_offset=${-when.getTimezoneOffset()}&time_zone=${encodeURIComponent(Intl.DateTimeFormat().resolvedOptions().timeZone || '')}`;
 // An Excel file in the language of the page, with times of this computer's time zone.
 async function downloadExcel(button, path, name) {
   button.disabled = true;
   try {
-    const answer = await fetch(`${path}?utc_offset=${-new Date().getTimezoneOffset()}&language=${document.documentElement.lang}`).catch(() => { throw new Error(OFFLINE); });
+    const answer = await fetch(`${path}?${fileClock()}&language=${document.documentElement.lang}`).catch(() => { throw new Error(OFFLINE); });
     if (!answer.ok) {
       const {detail} = await answer.json().catch(() => ({}));
       throw new Error(detail?.message || detail || 'Could not download the file. Try again.');

@@ -116,11 +116,10 @@ function openSessionView(sessionId, isActive) {
   if (isActive && currentUser.role === 'lecturer') {
     qrIsEnabled = true;
     updateQrToggleUI();
-    mobilePhotoPath = '';
+    mobilePhotoPath = null;  // asked for with the first state, when the check-ins are open
     byId('mobile-photo-link').textContent = 'Preparing phone link…';
     refreshQrCode();
     qrInterval = setInterval(tickQrTimer, 200);
-    loadMobilePhotoUrl();
   }
   loadSessionForum();
   loadSessionPolls();

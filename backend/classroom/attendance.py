@@ -11,7 +11,7 @@ from backend.classroom.room_check import RoomCheck
 from backend.classroom.rotating_code import RotatingCode
 from backend.services import ai
 from backend.core.common import (course_members, course_people, CourseRef, find_course, is_lecturer, iso,
-                                 lecture_for_lecturer, lecture_for_member, lecturer_course,
+                                 lecture_for_lecturer, lecture_for_member, lecturer_course, limited_title,
                                  notify, refuse, require, write_lock)
 
 router = APIRouter(tags=["lectures and attendance"])
@@ -19,7 +19,7 @@ WRONG_CODES, WRONG_SECONDS = 20, 300  # nobody types so many by mistake
 
 
 class LectureName(BaseModel):
-    title: str = Field(max_length=200)
+    title: limited_title(200, empty=True)
 
 
 class Restart(BaseModel):
@@ -84,7 +84,7 @@ def lecture_status(session_id: int, user: auth.CurrentUser, db: auth.Db):
 @router.patch("/api/sessions/{session_id}")
 def rename_lecture(session_id: int, body: LectureName, user: auth.CurrentUser, db: auth.Db):
     """An empty name goes back to the default "Lecture #<number>"."""
-    title = body.title.strip() or None
+    title = body.title or None
     with write_lock(db):
         lecture = lecture_for_lecturer(db, session_id, user)
         lecture.title = title

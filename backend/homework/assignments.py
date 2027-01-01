@@ -25,6 +25,7 @@ from backend.homework.work import names_by_email
 from backend.services import uploads
 from backend.core.common import (begin_write, course_members, find_course, lecturer_course, member_course,
                                  notify, one_at_a_time, require)
+from backend.core.rules import one_line
 
 router = APIRouter(prefix="/api", tags=["homework"])
 
@@ -62,7 +63,7 @@ def submission_for_lecturer(db: Session, submission_id: int, user: models.User) 
 
 # ---- Assignments ----
 def assignment_fields(form) -> dict:
-    title = uploads.form_text(form, "title", 200, "The title")
+    title = one_line(uploads.form_text(form, "title", 200, "The title"))
     require(title, 400, "Enter a title")
     due_date = uploads.form_text(form, "due_date", 20, "The due date")
     try:

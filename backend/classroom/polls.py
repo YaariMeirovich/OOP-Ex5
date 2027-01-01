@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session, object_session, selectinload
 from backend.accounts import auth, sandbox
 from backend.core import hub, models
 from backend.core.common import (course_members, find_course, is_lecturer, iso, lecture_for_lecturer,
-                                 lecture_for_member, limited_text, notify, require, shorten, write_lock)
+                                 lecture_for_member, limited_text, limited_title, notify, require, shorten, write_lock)
 
 router = APIRouter(prefix="/api", tags=["polls"])
 
@@ -20,7 +20,7 @@ MIN_MOVEMENT = 5  # students who voted twice, before the lecturer sees how they 
 class PollText(BaseModel):
     """What the lecturer writes, now or while preparing the lecture."""
     question: limited_text(300)
-    options: list[limited_text(100)] = Field(min_length=2, max_length=12)
+    options: list[limited_title(100)] = Field(min_length=2, max_length=12)
     allow_multiple: bool = False
     is_concept: bool = False
     correct_option: int | None = None

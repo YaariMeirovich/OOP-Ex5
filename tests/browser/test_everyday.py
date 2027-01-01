@@ -397,3 +397,37 @@ def test_notifications_are_read_on_a_page_zoomed_to_400_percent(people, api, cla
     last.scroll_into_view_if_needed()
     seen = last.evaluate("e => { const r = e.getBoundingClientRect(); return e.contains(document.elementFromPoint(r.left + r.width / 2, r.bottom - 12)); }")
     assert seen and sideways(page) == 0
+
+
+def test_the_words_of_a_course_title_are_not_broken(people):
+    """Two buttons beside the title left so little room that "Introduction" stood in two lines."""
+    page = people("lecturer@example.com")
+    for width in (1024, 1300, 375):
+        page.set_viewport_size({"width": width, "height": 800})
+        page.evaluate("id => openCourseView(id, 'Introduction to Computer Science')", COURSE)
+        page.wait_for_function("() => document.querySelector('#current-course-title').textContent.includes('Introduction')")
+        lines = page.evaluate("""() => {
+            const text = document.querySelector('#current-course-title').firstChild, found = [];
+            for (const word of text.data.matchAll(/\\S+/g)) {
+                const range = document.createRange(); range.setStart(text, word.index); range.setEnd(text, word.index + word[0].length);
+                found.push(new Set([...range.getClientRects()].map(r => Math.round(r.top))).size);
+            }
+            return found;
+        }""")
+        assert set(lines) == {1}, (width, lines)
+        assert sideways(page) <= 0
+
+
+def test_an_approved_lecture_does_not_ask_for_a_phone_link(classroom, api):
+    """The server refuses it after the approval, and the page used to ask each time it was opened."""
+    page, asked = classroom.lecturer, []
+    page.on("request", lambda request: "/photo-link" in request.url and asked.append(request.url))
+    open_lecture(page, classroom.id)
+    page.wait_for_function("() => document.querySelector('#mobile-photo-link').href.includes('/mobile-photo')")
+    assert len(asked) == 1
+    api(page, "POST", f"/api/sessions/{classroom.id}/approve", {})
+    page.reload()
+    open_lecture(page, classroom.id)
+    page.wait_for_function("() => lastAttendanceState?.attendance_approved")
+    page.wait_for_timeout(300)
+    assert len(asked) == 1

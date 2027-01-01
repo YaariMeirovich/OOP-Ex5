@@ -7,6 +7,7 @@ import zipfile
 from backend.services.redaction import redact
 from backend.app import PrivateLog
 import pytest
+from backend.core import models
 from backend.services import uploads
 from conftest import COURSE, STUDENT
 
@@ -74,3 +75,24 @@ def test_a_full_name_is_hidden_in_every_form_it_is_written():
         assert redact(text, names) == hidden
     for other in ("dan_count = danger", "danalevine", "נועם אלונים", "Dana and Levi"):  # words of the work itself
         assert redact(other, names) == other
+
+
+HIDDEN = "\x07\u202e\x00"
+
+
+def test_characters_that_nobody_sees_do_not_enter(lecturer, lecture, db):
+    """Not in a title, where they can turn the whole line around, and not in a text. New lines and the marks of a Hebrew keyboard stay."""
+    made = lecturer.post("/api/courses", json={"title": f"Data{HIDDEN}\n structures", "description": f"One{HIDDEN}\nTwo \u200f(2)"})
+    course = db.query(models.Course).filter_by(course_id=made.json()["course_id"]).one()
+    assert (course.title, course.description) == ("Data structures", "One\nTwo \u200f(2)")
+    assert lecturer.post("/api/courses", json={"title": HIDDEN}).status_code == 422
+    assert lecturer.patch(f"/api/sessions/{lecture}", json={"title": f"Week{HIDDEN} 2"}).status_code == 200
+    assert db.get(models.Session, lecture).title == "Week 2"
+    poll = {"question": f"Why{HIDDEN}?\nThink", "options": [f"A{HIDDEN}", "B"]}
+    assert lecturer.post(f"/api/sessions/{lecture}/polls", json=poll).status_code == 200
+    kept = db.query(models.Poll).one()
+    assert kept.question == "Why?\nThink" and kept.options == ["A", "B"]
+    form = {name: (None, value) for name, value in {"title": f"Ex{HIDDEN}\n1", "description": f"a\n\tb{HIDDEN}", "due_date": "2099-01-01"}.items()}
+    assert lecturer.post(f"/api/courses/{course.course_id}/assignments", files=form).status_code == 200
+    work = db.query(models.Assignment).one()
+    assert (work.title, work.description) == ("Ex 1", "a\n\tb")

@@ -4,18 +4,19 @@ from collections import Counter
 from typing import Annotated
 
 from fastapi import APIRouter, HTTPException, Request
-from pydantic import BaseModel, Field, StringConstraints
+from pydantic import BaseModel, Field
 
 from backend.accounts import auth, limits, sandbox
 from backend.classroom import exceptions, media
 from backend.core import access, config, hub, invites, models
-from backend.core.common import (course_members, course_people, CourseRef, iso, lecturer_course, member_course, notify,
-                                 refuse, require, same_world, valid_email, write_lock)
+from backend.core.common import (course_members, course_people, CourseRef, iso, lecturer_course, limited_title, member_course,
+                                 notify, refuse, require, same_world, valid_email, write_lock)
+from backend.core.rules import visible
 from backend.homework import assignments
 from backend.services import uploads
 
 router = APIRouter(tags=["courses"])
-CourseTitle = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100)]
+CourseTitle = limited_title(100)
 
 
 class NewCourse(BaseModel):
@@ -77,7 +78,7 @@ def create_course(body: NewCourse, request: Request, user: auth.CurrentUser, db:
                 break
         else:
             raise HTTPException(503, "Could not allocate a course ID")
-        db.add(models.Course(course_id=course_id, title=body.title, description=body.description.strip(),
+        db.add(models.Course(course_id=course_id, title=body.title, description=visible(body.description),
                              lecturer_email=user.email, trial=models.TrialCourse() if body.trial else None))
     return {"course_id": course_id}
 

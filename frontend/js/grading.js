@@ -34,9 +34,8 @@ async function loadAssignmentSubmissions() {
         const pc=document.createElement('b');pc.textContent=`${pair.token_overlap_percent}%`;
         line.append(who,pc);insights.appendChild(line);
       });
+      insights.appendChild(el('p','cmp-note',comparison.comparison_insights));
     }
-    const note=document.createElement('p');note.className='cmp-note';note.textContent=comparison.comparison_insights;
-    insights.appendChild(note);
     const aiButton=document.createElement('button');
     aiButton.className='btn btn-quiet btn-sm';aiButton.type='button';
     aiButton.style.marginTop='12px';aiButton.textContent='✧ Generate AI comparative report';aiButton.classList.add('needs-ai');

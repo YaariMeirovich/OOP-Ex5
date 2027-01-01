@@ -2,7 +2,7 @@
 
 start() turns it into a live lecture. Its polls then wait on the lecturer's screen until each one is opened."""
 from fastapi import APIRouter, Request
-from pydantic import BaseModel, Field
+from pydantic import BaseModel
 from starlette.concurrency import run_in_threadpool
 
 from backend.accounts import auth, sandbox
@@ -10,14 +10,15 @@ from backend.classroom import media
 from backend.classroom.attendance import LectureName, open_lecture
 from backend.classroom.polls import NewPoll, PollText, add_poll
 from backend.core import hub, models
-from backend.core.common import iso, lecture_for_lecturer, lecturer_course, one_at_a_time, refuse, require, write_lock
+from backend.core.common import (iso, lecture_for_lecturer, lecturer_course, limited_title, one_at_a_time, refuse,
+                                 require, write_lock)
 from backend.services import uploads
 
 router = APIRouter(prefix="/api", tags=["preparing a lecture"])
 
 
 class NewDraft(BaseModel):
-    title: str = Field(default="", max_length=200)
+    title: limited_title(200, empty=True) = ""
 
 
 def find_draft(db, draft_id: int, user: models.User) -> models.LectureDraft:
@@ -64,7 +65,7 @@ def create_draft(course_id: str, body: NewDraft, user: auth.CurrentUser, db: aut
     with write_lock(db):
         course = lecturer_course(db, course_id, user)
         sandbox.check_room(db, user, models.LectureDraft, course_id=course_id, session_id=None)
-        draft = models.LectureDraft(course_id=course.course_id, title=body.title.strip() or None)
+        draft = models.LectureDraft(course_id=course.course_id, title=body.title or None)
         db.add(draft)
         db.flush()
         view = draft_view(draft)
@@ -80,7 +81,7 @@ def get_draft(draft_id: int, user: auth.CurrentUser, db: auth.Db):
 def rename_draft(draft_id: int, body: LectureName, user: auth.CurrentUser, db: auth.Db):
     with write_lock(db):
         draft = find_draft(db, draft_id, user)
-        draft.title = body.title.strip() or None
+        draft.title = body.title or None
         title = draft.title
     return {"title": title}
 

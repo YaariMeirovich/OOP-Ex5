@@ -4,11 +4,11 @@ from contextlib import contextmanager
 from threading import Lock
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, Field, StringConstraints
+from pydantic import AfterValidator, BaseModel, Field, StringConstraints
 from sqlalchemy.orm import Session
 
 from backend.core import invites, models
-from backend.core.rules import MIN_GROUP, refuse, require
+from backend.core.rules import MIN_GROUP, one_line, refuse, require, visible
 
 __all__ = ["MIN_GROUP", "refuse", "require"]  # used by almost every module together with the functions below
 
@@ -50,8 +50,13 @@ def require_student(user: models.User):
 
 
 def limited_text(limit: int):
-    """A text field that is not empty and not longer than limit."""
-    return Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=limit)]
+    """A text field that is not empty and not longer than limit, without characters that nobody can see."""
+    return Annotated[str, StringConstraints(max_length=limit), AfterValidator(visible), Field(min_length=1)]
+
+
+def limited_title(limit: int, empty: bool = False):
+    """The same in one line."""
+    return Annotated[str, StringConstraints(max_length=limit), AfterValidator(one_line), Field(min_length=0 if empty else 1)]
 
 
 def iso(moment):

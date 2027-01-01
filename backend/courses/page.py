@@ -13,8 +13,8 @@ from starlette.concurrency import run_in_threadpool
 
 from backend.accounts import auth, sandbox
 from backend.core import models
-from backend.core.common import (course_members, iso, lecturer_course, limited_text, member_course, notify,
-                                 one_at_a_time, refuse, require, write_lock)
+from backend.core.common import (course_members, iso, lecturer_course, limited_text, limited_title, member_course,
+                                 notify, one_at_a_time, refuse, require, write_lock)
 from backend.services import ai, uploads
 from backend.services.attachments import pdf_part
 
@@ -33,7 +33,7 @@ class Item(BaseModel):
 
 
 class Section(BaseModel):
-    title: limited_text(120)
+    title: limited_title(120)
     items: list[Item] = Field(min_length=1, max_length=MAX_ITEMS)
 
 

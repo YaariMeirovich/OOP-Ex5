@@ -14,6 +14,7 @@ from fastapi import Request
 from starlette.datastructures import UploadFile
 
 from backend.core.common import require
+from backend.core.rules import visible
 from backend.core.database import DATA_DIR
 from backend.services import pdf_lines, pdf_pictures, pictures, word_text
 
@@ -118,7 +119,7 @@ def form_files(form, *names) -> list[UploadFile]:
 
 def form_text(form, name: str, limit: int, label: str) -> str:
     value = form.get(name, "")
-    value = value.replace("\r\n", "\n").strip() if isinstance(value, str) else ""  # browsers send CRLF
+    value = visible(value.replace("\r\n", "\n")) if isinstance(value, str) else ""  # browsers send CRLF
     require(len(value) <= limit, 400, f"{label} is limited to {limit} characters")
     return value
 

@@ -225,6 +225,7 @@ async function loadLecturerLiveState() {
     if (before && state.attendance_round < before.attendance_round) return;  // an answer that was late
     lastAttendanceState = state;
     if (before && state.attendance_round !== before.attendance_round) startNewRound();
+    else if (mobilePhotoPath === null && state.is_active && !state.attendance_approved) loadMobilePhotoUrl();
     if (typeof state.qr_enabled === 'boolean' && state.qr_enabled !== qrIsEnabled) {
       qrIsEnabled = state.qr_enabled;
       updateQrToggleUI();
@@ -397,6 +398,7 @@ function setPhoneOrigin(qrText) {
 async function loadMobilePhotoUrl() {
   const id = currentSessionId;
   try {
+    mobilePhotoPath ??= '';
     const data = await api(`/api/sessions/${id}/photo-link`);
     if (id !== currentSessionId) return;
     mobilePhotoPath = data.path;

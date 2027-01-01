@@ -88,7 +88,8 @@ html[dir="rtl"] .role-btn { background-position: -140px 0; }
   .login-brand::after { content: ""; position: absolute; top: 66px; inset-inline: 0; height: var(--stage); background: var(--ultra) url("/static/art/hall.svg") center calc(var(--stage) - 54.4vw) / 100% auto no-repeat; }
   html[dir="rtl"] .login-brand::after { background-image: url("/static/art/hall-he.svg"); }
   .login-brand .brand-mark { width: 40px; height: 34px; }
-  .login-brand .brand-name { font-size: 20px; }
+  .login-brand .brand-name { display: block; font-size: 20px; }
+  @media (max-width: 359px) { .login-brand .brand-name { display: none; } }
   .login-board h1 { margin-top: 20px; font-size: 34px; }
   .ld-lead { margin-top: 10px; font-size: 16px; }
   .login-features { display: none; }

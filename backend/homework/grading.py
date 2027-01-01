@@ -8,11 +8,11 @@ from difflib import SequenceMatcher
 from typing import Annotated
 
 from fastapi import APIRouter, HTTPException
-from pydantic import BaseModel, Field, StringConstraints, field_validator
+from pydantic import AfterValidator, BaseModel, Field, StringConstraints, field_validator
 
 from backend.accounts import auth, sandbox
 from backend.core import models
-from backend.core.common import begin_write, find_course, iso, require
+from backend.core.common import begin_write, find_course, iso, limited_text, require, visible
 from backend.homework.assignments import assignment_for_member, submission_for_lecturer
 from backend.homework.due import due_moment, due_utc
 from backend.homework.publishing import tell_grade
@@ -58,7 +58,7 @@ def compare_versions(submission_id: int, user: auth.CurrentUser, db: auth.Db):
             "diff": text_diff(submission.history[-1]["text"], submission.extracted_text)}
 
 
-ItemText = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=300)]
+ItemText = limited_text(300)
 
 
 class Revision(BaseModel):
@@ -79,7 +79,7 @@ class Grade(BaseModel):
     version: str = Field(max_length=100)  # from the submission the lecturer is looking at
     revision: Revision | None = None      # left out: an open request stays; null: it is withdrawn
     # The lecturer's own words to this student. Left out: they stay as they are; empty: removed.
-    feedback: Annotated[str, StringConstraints(strip_whitespace=True, max_length=3000)] | None = None
+    feedback: Annotated[str, StringConstraints(max_length=3000), AfterValidator(visible)] | None = None
 
 
 @router.post("/submissions/{submission_id}/grade")

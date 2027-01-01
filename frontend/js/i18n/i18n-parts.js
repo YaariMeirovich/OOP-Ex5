@@ -157,7 +157,7 @@ Object.assign((window.SC_HE = window.SC_HE || {}), {
   // ---- longer messages of the server
   "Only public YouTube links are supported directly. Download other recordings and upload the video file": "רק קישורי YouTube ציבוריים נתמכים. הורידו הקלטות אחרות והעלו את הקובץ",
   "Gemini API key is not configured. Add GEMINI_API_KEY to the server's environment variables, or write the summary yourself": "מפתח Gemini לא מוגדר בשרת. הוסיפו GEMINI_API_KEY למשתני הסביבה, או כתבו את הסיכום בעצמכם",
-  "Text-token overlap is a limited lexical indicator, not proof of copying or plagiarism. Interpret manually alongside the assignment brief.": "חפיפת מילים היא סימן חלקי בלבד, לא הוכחה להעתקה. בדקו ידנית מול הנחיות המטלה.",
+  "Similar words are not proof of copying. Open both works before you decide.": "מילים דומות הן לא הוכחה להעתקה. פתחו את שתי העבודות לפני שמחליטים.",
   "This submission changed: a new version, AI review or grade. Check it before you save": "ההגשה השתנתה: גרסה חדשה, משוב AI או ציון. בדקו אותה לפני השמירה",
   // ---- the slides I marked
   'What I did not understand': 'מה לא הבנתי',

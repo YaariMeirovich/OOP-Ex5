@@ -19,8 +19,7 @@ from backend.services.redaction import redact
 router = APIRouter(prefix="/api", tags=["homework"])
 
 MAX_COMPARED = 40
-OVERLAP_NOTE = ("Text-token overlap is a limited lexical indicator, not proof of copying or plagiarism. "
-                "Interpret manually alongside the assignment brief.")
+OVERLAP_NOTE = ("Similar words are not proof of copying. Open both works before you decide.")
 _comparing: set[int] = set()
 
 

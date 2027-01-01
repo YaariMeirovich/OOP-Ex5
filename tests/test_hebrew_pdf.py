@@ -1,6 +1,7 @@
 """The text of a Hebrew PDF, in the order in which a person reads it."""
 import pytest
 
+from backend.classroom import media
 from backend.core import config
 from backend.services import uploads
 from backend.services.hebrew_lines import page_text, reading_order
@@ -42,3 +43,24 @@ def test_the_plain_text_stays_when_the_lines_look_wrong():
     for layout in (broken, lambda: "", lambda: "שלום לכולם"):  # the last one would come out with every word backwards
         assert page_text(plain, layout) == plain
     assert page_text("no Hebrew", broken) == "no Hebrew"
+
+
+def test_the_empty_brackets_of_a_function_stay_beside_its_name():
+    assert reading_order("תינסחמ לש ()  pop הלועפה", True) == "הפעולה pop() של מחסנית"
+
+
+def test_a_slide_gets_its_title_and_text_in_reading_order(monkeypatch):
+    class Page:
+        def extract_text(self, extraction_mode="plain"):
+            return "(Stack) תינסחמ\nO(1) הריזחמ pop" if extraction_mode == "layout" else ")Stack( מחסנית\n.O(1) מחזירה pop"
+    monkeypatch.setattr(media, "PdfReader", lambda data: type("Deck", (), {"pages": [Page(), Page(), Page()]}))
+    texts, titles = [")Stack( מחסנית O(1) מחזירה pop", "Only English", "מחסנית ועוד מילים"], [")Stack( מחסנית", "Only English", "מחסנית"]
+    media.in_reading_order(b"", texts, titles)
+    assert titles == ["מחסנית (Stack)", "Only English", "מחסנית"]
+    assert texts == ["מחסנית (Stack) pop מחזירה O(1)", "Only English", "מחסנית ועוד מילים"]  # the third slide has other words in the two readings
+
+
+def test_slides_stay_when_their_lines_cannot_be_read():
+    texts, titles = ["מחסנית"], ["מחסנית"]
+    media.in_reading_order(b"not a PDF", texts, titles)
+    assert (texts, titles) == (["מחסנית"], ["מחסנית"])

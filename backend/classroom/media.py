@@ -9,6 +9,7 @@ import subprocess
 import time
 import zipfile
 from collections import Counter
+from io import BytesIO
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from threading import Lock
@@ -18,12 +19,14 @@ import httpx
 import pypdfium2 as pdf
 from fastapi import APIRouter, BackgroundTasks, HTTPException, Request
 from fastapi.responses import FileResponse
+from pypdf import PdfReader
 from sqlalchemy import update
 from starlette.concurrency import run_in_threadpool
 
 from backend.core import hub, models
 from backend.core.config import services_allowed
 from backend.core.database import DATA_DIR, SessionLocal
+from backend.services.hebrew_lines import HEBREW, page_text
 
 router = APIRouter(tags=["zoom"])
 log = logging.getLogger("smartclass.media")
@@ -65,20 +68,73 @@ def key_sentences(text: str, count=3, limit=350) -> str:
     return result if len(result) <= limit else result[:limit - 1] + "…"
 
 
-def slide_title(page_text) -> str:
-    """The biggest line on the slide, because many decks start with a small running header."""
-    boxes = [page_text.get_rect(number) for number in range(min(page_text.count_rects(), 400))]
-    best = max(boxes, key=lambda box: box[3] - box[1], default=None)
-    if not best:
-        return ""
-    # A Hebrew line often arrives as one box for each letter: the neighbours on the line belong to the title.
-    left, bottom, right, top = best
+def letter_size(page_text, box) -> float:
+    """The size of the font at this box. The height of a box says less: it depends on the letters in it."""
+    at = pdf.raw.FPDFText_GetCharIndexAtPos(page_text, (box[0] + box[2]) / 2, (box[1] + box[3]) / 2, box[2] - box[0], box[3] - box[1])
+    matrix = pdf.raw.FS_MATRIX()
+    if at < 0 or not pdf.raw.FPDFText_GetMatrix(page_text, at, matrix):
+        return 0
+    return pdf.raw.FPDFText_GetFontSize(page_text, at) * (matrix.c ** 2 + matrix.d ** 2) ** .5
+
+
+def title_line(boxes: list[tuple], start: tuple) -> tuple:
+    """The whole line around one box. A Hebrew line often arrives as one box for each letter."""
+    left, bottom, right, top = start
     room = top - bottom  # a wider gap is another column
     line = sorted(box for box in boxes if bottom <= (box[1] + box[3]) / 2 <= top)
     for box in [*line, *reversed(line)]:
         if box[0] - right <= room and left - box[2] <= room:
             left, bottom, right, top = min(left, box[0]), min(bottom, box[1]), max(right, box[2]), max(top, box[3])
-    return " ".join(page_text.get_text_bounded(left, bottom, right, top).split())[:200]
+    return left, bottom, right, top
+
+
+def slide_title(page_text) -> str:
+    """The biggest line on the slide, because many decks start with a small running header. A long title goes on in the next line."""
+    boxes = [page_text.get_rect(number) for number in range(min(page_text.count_rects(), 400))]
+    if not boxes:
+        return ""
+    sizes = {box: letter_size(page_text, box) for box in boxes}
+    # A big bullet or a quotation mark is a small box in a big font, and not a title.
+    best = max(boxes, key=lambda box: (round(sizes[box]) if box[3] - box[1] > sizes[box] / 3 else 0, box[3] - box[1]))
+    size, lines = sizes[best], [title_line(boxes, best)]
+    for step in (1, -1):  # the lines above it, and then the lines below it
+        edge = lines[0] if step == 1 else lines[-1]
+        while size and len(lines) < 5:
+            near = [box for box in boxes if 0 < step * ((box[1] + box[3]) - (edge[1] + edge[3])) / 2 <= 1.7 * size
+                    and (box[1] >= edge[3] - size / 3 if step == 1 else box[3] <= edge[1] + size / 3)
+                    and box[0] < edge[2] and box[2] > edge[0] and abs(sizes[box] - size) <= size / 30]
+            if not near:
+                break
+            edge = title_line(boxes, max(near, key=lambda box: box[3] - box[1]))
+            lines = [edge, *lines] if step == 1 else [*lines, edge]
+    if len(lines) > 3:  # all the text of this slide has one size
+        lines = [title_line(boxes, best)]
+    return " ".join(" ".join(page_text.get_text_bounded(*line) for line in lines).split())[:200]
+
+
+def in_reading_order(data: bytes, texts: list[str], titles: list[str]):
+    """Hebrew slides once more, with the brackets, the numbers and the code in their places: "מחסנית (Stack)" came as ")Stack( מחסנית".
+    Changes the two lists. A title stays as it is when no line of the slide has the same letters."""
+    def letters(text):
+        return sorted(re.findall(r"\w", text))
+    numbers = [number for number, text in enumerate(texts) if HEBREW.search(text)]
+    if not numbers:
+        return
+    try:
+        pages, until = PdfReader(BytesIO(data)).pages, time.monotonic() + 15
+        for number in numbers:
+            if time.monotonic() > until:  # the lecturer waits for the upload
+                break
+            page = pages[number]
+            better = page_text(page.extract_text() or "", lambda page=page: page.extract_text(extraction_mode="layout"))
+            if letters(better) != letters(texts[number]) and len(texts[number]) < MAX_SLIDE_TEXT // 2:
+                continue  # something is missing in one of them
+            texts[number] = " ".join(better.split())[:MAX_SLIDE_TEXT]
+            lines = better.split("\n")
+            parts = (" ".join(" ".join(lines[at:at + count]).split()) for count in (1, 2, 3) for at in range(len(lines)))
+            titles[number] = next((part for part in parts if letters(part) == letters(titles[number])), titles[number])
+    except Exception as error:  # the slides themselves are fine, and the texts of before stay
+        log.info("The Hebrew lines of a deck could not be read: %s", type(error).__name__)
 
 
 # ---- Slides ----
@@ -126,6 +182,7 @@ def save_deck(session_id: int, filename: str, data: bytes) -> int:
                     texts.append(" ".join(page_text.get_text_bounded()[:MAX_SLIDE_TEXT].split()))
                     titles.append(slide_title(page_text))
                     page.close()
+            in_reading_order(data, texts, titles)
             (images / "slides.json").write_text(json.dumps(texts), encoding="utf-8")
             (images / "titles.json").write_text(json.dumps(titles), encoding="utf-8")
         except (pdf.PdfiumError, OSError, ValueError, zipfile.BadZipFile, subprocess.SubprocessError) as error:

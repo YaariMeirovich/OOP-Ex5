@@ -51,7 +51,7 @@ def reading_order(seen: str, mirrored: bool) -> str:
         pieces.append(between.translate(MIRROR) if mirrored else between)
         pieces.append(seen[start:end])
         at = end
-    return "".join(reversed(pieces))
+    return re.sub(r"(?<=[A-Za-z0-9_]) +\(\)", "()", "".join(reversed(pieces)))  # the brackets of pop() stand on the other side of it
 
 
 def from_left(seen: str, mirrored: bool) -> str:

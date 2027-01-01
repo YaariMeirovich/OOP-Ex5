@@ -198,3 +198,28 @@ def test_slide_title_is_the_biggest_line():
     """demo.pdf starts every slide with a small running header; a plan topic needs the real title."""
     with pdf.PdfDocument(config.EXAMPLES / "demo.pdf") as deck:
         assert media.slide_title(deck[2].get_textpage()) == "What if the stack is empty?"
+
+
+def one_page(*lines: tuple) -> bytes:
+    """A PDF of one slide. A line: the size of its letters, its place from the left and from the bottom, its words."""
+    words = "\n".join(f"BT /F {size} Tf {left} {bottom} Td ({text}) Tj ET" for size, left, bottom, text in lines)
+    return f"""%PDF-1.4
+1 0 obj <</Type/Catalog/Pages 2 0 R>> endobj
+2 0 obj <</Type/Pages/Kids[3 0 R]/Count 1>> endobj
+3 0 obj <</Type/Page/Parent 2 0 R/MediaBox[0 0 720 540]/Contents 4 0 R/Resources<</Font<</F 5 0 R>>>>>> endobj
+4 0 obj <</Length {len(words)}>> stream
+{words}
+endstream endobj
+5 0 obj <</Type/Font/Subtype/Type1/BaseFont/Helvetica>> endobj
+trailer <</Root 1 0 R>>""".encode()
+
+
+@pytest.mark.parametrize("lines, title", [
+    ([(12, 60, 510, "Course 101"), (44, 60, 440, "Exceptions: how they"), (44, 60, 387, "propagate on the stack"), (32, 60, 330, "A body line")],
+     "Exceptions: how they propagate on the stack"),
+    ([(44, 60, 440, "sum on no xs"), (36, 60, 390, "But (a body) Line")], "sum on no xs"),  # the size of the font, and not of the letters in it
+    ([(28, 60, 400 - 34 * number, f"Line {number}") for number in range(6)], "Line 0"),  # a slide that is all text
+])
+def test_a_title_of_two_lines_is_read_whole(lines, title):
+    with pdf.PdfDocument(one_page(*lines)) as deck:
+        assert media.slide_title(deck[0].get_textpage()) == title

@@ -437,7 +437,7 @@ window.SCLive = (() => {
   // Other slides instead of the ones that are here. The old ones stay until the new ones are ready.
   function replaceButton() {
     const holder = makeNode('span', 'ls-replace'), input = slidesInput(async file => {
-      if (!await sure('Replace the slides? The new file takes the place of the old one at once. Marks and questions stay with the number of their slide.', 'Replace the slides')) return;
+      if (!await sure('Replace the slides? The new file takes the place of the old one at once. Marks and questions stay with the number of their slide, and marks on a slide that the new file does not have are deleted.', 'Replace the slides')) return;
       button.disabled = true;
       button.textContent = 'Preparing the slides…';
       try { await sendSlides(file); showToast('✓ The slides were replaced'); } catch (error) { showToast(error.message, true); }

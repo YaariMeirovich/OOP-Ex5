@@ -264,7 +264,7 @@ def test_a_double_press_in_attendance_is_sent_once(people, api, classroom):
     page.click("#qr-toggle-button")
     page.fill("#manual-people-count", "1")
     page.on("request", lambda request: request.method in ("POST", "DELETE") and sent.append(request.url.split(f"/sessions/{classroom.id}")[-1]))
-    page.dblclick(".headcount-form button")
+    page.locator(".headcount-form button").evaluate("button => { button.click(); button.click(); }")  # the page may still be scrolling to it
     page.get_by_text("✓ Headcount saved").wait_for()
     page.click("#attendance-exceptions summary")
     page.locator("#attendance-exceptions li", has_text="Student").first.get_by_role("button", name="Remove").evaluate("button => { button.click(); button.click(); }")

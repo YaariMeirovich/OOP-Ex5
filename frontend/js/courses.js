@@ -35,8 +35,7 @@ async function openCourseView(courseId, title, description = '') {
   byId('course-code').classList.toggle('hidden', !isLecturer);
   document.querySelector('#course-tabs [data-go="students"]').classList.toggle('hidden', !isLecturer);
   document.querySelector('#course-tabs [data-go="practice"]').classList.toggle('hidden', isLecturer);
-  if (tabOfCourse !== courseId) showCourseTab('lectures');
-  tabOfCourse = courseId;
+  showCourseTab(tabOfCourse.get(courseId) || 'lectures');
   showLiveLecture(null);
   ['btn-rename-course', 'btn-delete-course'].forEach(id => byId(id).classList.toggle('hidden', !isLecturer));
   byId('btn-create-assignment').classList.toggle('hidden', !isLecturer);
@@ -54,8 +53,9 @@ function prepareCourseLists(courseId) {
 }
 
 // One part of the course at a time. Coming back to the same course opens the part that was on the screen.
-let tabOfCourse = null;
+const tabOfCourse = new Map();
 function showCourseTab(name) {
+  tabOfCourse.set(currentCourseId, name);
   document.querySelectorAll('.course-place').forEach(place => { place.hidden = place.dataset.place !== name; });
   document.querySelectorAll('#course-tabs button').forEach(button => {
     if (button.dataset.go === name) button.setAttribute('aria-current', 'true'); else button.removeAttribute('aria-current');

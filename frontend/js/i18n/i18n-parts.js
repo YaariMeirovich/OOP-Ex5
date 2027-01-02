@@ -166,7 +166,7 @@ Object.assign((window.SC_HE = window.SC_HE || {}), {
   'Write an answer first': 'כתבו תשובה קודם', 'You see the results after you vote': 'התוצאות יוצגו אחרי שתצביעו',
   // ---- slides
   'Replace the slides': 'החלפת המצגת', 'Preparing the slides…': 'מכינים את השקופיות…', '✓ The slides were replaced': '✓ המצגת הוחלפה',
-  'Replace the slides? The new file takes the place of the old one at once. Marks and questions stay with the number of their slide.': 'להחליף את המצגת? הקובץ החדש יופיע מיד במקום הקודם. סימונים ושאלות נשארים לפי מספר השקופית.',
+  'Replace the slides? The new file takes the place of the old one at once. Marks and questions stay with the number of their slide, and marks on a slide that the new file does not have are deleted.': 'להחליף את המצגת? הקובץ החדש יופיע מיד במקום הקודם. סימונים ושאלות נשארים לפי מספר השקופית, וסימונים על שקופית שאין בקובץ החדש יימחקו.',
   // ---- yes or no
   'Continue?': 'להמשיך?', 'Press Ctrl+C to copy': 'לחצו Ctrl+C כדי להעתיק', 'Delete assignment': 'מחיקת המטלה',
   // ---- assignments

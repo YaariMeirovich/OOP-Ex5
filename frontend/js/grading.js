@@ -85,7 +85,8 @@ async function loadAssignmentSubmissions() {
       if (parsed) card.append(...reviewLists(parsed,'sub-lists'),...criteriaTable(parsed,true),...reviewDoubts(parsed));
       if (!sub.final_grade_approved) {  // also after a review: the assignment or its rubric may have changed
         const rerun=document.createElement('button');rerun.type='button';rerun.className='btn btn-quiet btn-sm';
-        rerun.classList.add('needs-ai');rerun.textContent='↻ Re-run AI review';rerun.style.marginBottom='8px';
+        const waits=sub.ai_status==='pending';
+        rerun.classList.add('needs-ai');rerun.textContent=waits?'Gemini is reviewing':'↻ Re-run AI review';rerun.disabled=waits;rerun.style.marginBottom='8px';
         rerun.onclick=()=>rerunSubmissionReview(sub.id,rerun);
         card.append(rerun);
       }
@@ -119,17 +120,18 @@ function revisionRequest(sub, review, gradeInput) {
   const key = `${currentUser.email}/${sub.id}`;
   const feedback = sub.feedback || '';
   const saved = sub.revision ? {on: true, feedback, text: sub.revision.items.map(i => i.text).join('\n'), due: dueFields(sub.revision.due_date)}
-    : {on: false, feedback, text: ((review && review.improvements) || []).slice(0, 3).map(i => i.replace(/\s+/g, ' ').slice(0, 300)).join('\n'), due: dueFields()};
+    : {on: false, feedback, text: ((review && review.improvements) || []).slice(0, 3).map(i => i.replace(/```[^]*?(?:```|$)/g, ' ').replace(/^\s*[-*•]\s+/, '').replace(/\s+/g, ' ').trim().slice(0, 300)).join('\n'), due: dueFields()};
   let draft = revisionDrafts.get(key) || saved;
-  // After a resubmission the lecturer decides again; only the typed texts are kept.
-  if (draft !== saved && draft.version !== sub.version) draft = {on: false, text: draft.text, due: dueFields(), feedback: draft.feedback};
+  // After a resubmission the lecturer decides again; only the typed texts are kept. A new review of the AI changes nothing that was typed.
+  if (draft !== saved && draft.sent !== sub.submitted_at) draft = {on: false, text: draft.text, due: dueFields(), feedback: draft.feedback};
+  const offered = gradeInput.value;
   const wordsLabel = el('label', 'field-label', 'Feedback for the student (optional)'), words = el('textarea', 'field-control');
   words.rows = 3; words.dir = 'auto'; words.maxLength = 3000; words.id = `feedback-${sub.id}`; wordsLabel.htmlFor = words.id; words.value = draft.feedback;
   const node = el('div', 'revision-request'), toggle = el('label', 'revision-toggle'), box = el('input'), fields = el('div', 'revision-fields');
   box.type = 'checkbox'; box.checked = draft.on;
   toggle.append(box, el('span', '', 'Ask for a revision with this grade'));
   const itemsLabel = el('label', 'field-label', 'What to improve: one item per line, up to 5'), items = el('textarea', 'field-control');
-  items.rows = 3; items.dir = 'auto'; items.id = `revision-items-${sub.id}`; itemsLabel.htmlFor = items.id; items.value = draft.text;
+  items.rows = 3; items.dir = 'auto'; items.id = `revision-items-${sub.id}`; itemsLabel.htmlFor = items.id; items.value = draft.text ?? saved.text;
   const dueLabel = el('label', 'field-label', 'Revision due date (optional)'), due = el('input', 'field-control');
   due.type = 'date'; due.id = `revision-due-${sub.id}`; dueLabel.htmlFor = due.id; due.value = draft.due.date;
   const hourLabel = el('label', 'field-label', 'Hour'), hour = el('input', 'field-control'), when = el('div', 'due-fields');
@@ -138,7 +140,8 @@ function revisionRequest(sub, review, gradeInput) {
   fields.append(itemsLabel, items, when);
   const show = () => fields.classList.toggle('hidden', !box.checked);
   if (draft.grade !== undefined) gradeInput.value = draft.grade;
-  const remember = () => { revisionDrafts.set(key, {on: box.checked, feedback: words.value, text: items.value, due: {date: due.value, hour: hour.value}, grade: gradeInput.value, version: sub.version}); show(); };
+  const remember = () => { revisionDrafts.set(key, {on: box.checked, feedback: words.value, text: items.value === saved.text ? undefined : items.value,
+    due: {date: due.value, hour: hour.value}, grade: gradeInput.value === offered ? undefined : gradeInput.value, sent: sub.submitted_at}); show(); };
   [box, words, items, due, hour, gradeInput].forEach(input => input.addEventListener('input', remember));
   show();
   node.append(wordsLabel, words, el('p', 'cmp-note', 'Only this student sees it, together with the grade.'), toggle, fields);
@@ -195,7 +198,7 @@ async function rerunSubmissionReview(submissionId, button) {
   const {ok,data}=await requestWithProgress({url:`/api/submissions/${submissionId}/rerun-review`,
     holder, expectedSeconds:70, aiLabel:'Gemini is reviewing', doneLabel:'Review finished'});
   if (!ok) { showToast(data.detail,true); button.disabled=false; return; }
-  showToast(data.ai_status==='reviewed'?'✓ AI review completed':(data.ai_error||'The review takes longer than usual. It will appear here by itself'),data.ai_status!=='reviewed');
+  showToast(data.ai_status==='reviewed'?'✓ AI review completed':(data.ai_error||'The review takes longer than usual. It will appear here by itself'),!['reviewed','pending'].includes(data.ai_status));
   setTimeout(async()=>{byId('lecturer-submissions-container').dataset.signature='';await loadAssignmentSubmissions();},900);
 }
 

@@ -212,7 +212,7 @@ function openAssignmentView(assignmentId, title) {
   currentAssignmentId = assignmentId;
   mySubmission = null;
   hideAllSections();
-  if (tabOfCourse !== currentCourseId) { tabOfCourse = currentCourseId; showCourseTab('work'); }  // after a reload too, the way back leads to the assignments
+  if (!tabOfCourse.has(currentCourseId)) tabOfCourse.set(currentCourseId, 'work');  // after a reload too, the way back leads to the assignments
   rememberPage({assignment: assignmentId, name: title, of: currentCourseId, title: currentCourseTitle, about: currentCourseDescription});
   byId('assignment-view-section').classList.remove('hidden');
   byId('assignment-view-title').textContent = readingOrder(title);

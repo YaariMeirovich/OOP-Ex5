@@ -644,9 +644,9 @@ async function submitManualCount() {
   const raw = byId('manual-people-count').value.trim();
   const count = Number(raw);
   if (raw === '' || !Number.isInteger(count) || count < 0 || count > 1000) return showToast(WRONG_COUNT, true);
-  if (!await confirmHeadcount(count)) return recountRoom();
   savingAttendance = true;
   try {
+    if (!await confirmHeadcount(count)) return recountRoom();
     await api(`/api/sessions/${currentSessionId}/headcount`, {method: 'POST', json: {people: count}});
     byId('class-photo-message').textContent = '✓ Headcount saved';
     hideToast(COUNT_NOW);

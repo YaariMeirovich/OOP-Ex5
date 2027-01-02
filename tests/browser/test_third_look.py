@@ -32,6 +32,9 @@ def practice(page, questions):
     ("אז T(n) = 2T(n/2) + n כי", ["T(n) = 2T(n/2) + n"]), ("בדקו 2 + 3 = 5 וגם pop() כאן", ["2 + 3 = 5", "pop()"]),
     ("תרגיל 2 - Linked lists, שיעור 4 / Trees, מחסנית (LIFO) - Stack", []), ("הרצאה 3 - stack.pop() ואז i++ או ++i", ["stack.pop()", "i++", "++i"]),
     ("ראו https://en.wikipedia.org/wiki/Stack_(data), ואת https://a.test/b-1/c", ["https://en.wikipedia.org/wiki/Stack_(data)"]),
+    ("הריצו git push --force ואז git commit --amend --no-edit, hw2--final.zip", ["hw2--final.zip"]), ("הריצו --force עכשיו", ["--force"]),
+    ("הזהות 1 - sin(x) נכונה, (https://example.com/a)", ["1 - sin(x)"]), ("חשבו 100 - price * 2 = 50 כאן", ["100 - price * 2 = 50"]),
+    ("הרצאה 3 - pop() ו-push(), תרגיל 2 - HTML + CSS", ["pop()", "push()"]),
     ("בין 10:00 - 12:00 ב-12/05/2026, Stack - Queue", [])])
 def test_a_formula_in_a_hebrew_line_is_not_turned_around(people, text, held):
     page = people(STUDENT, hebrew=True)
@@ -226,6 +229,60 @@ def test_a_revision_without_a_date_is_not_called_late(people):
     page = people(STUDENT)
     words = page.evaluate("""() => assignmentTile({id: 1, title: 'A', due_date: '2020-01-01', my_submission: {revision: true, revision_due: null}}).textContent""")
     assert "Original due date" in words and "has passed" not in words
+
+
+def review(words, **more):
+    return json.dumps({"score": 75, "review": "Good", "improvements": [words], **more})
+
+
+def test_what_the_lecturer_typed_stays_when_the_review_arrives(people, api, server):
+    lecturer, student = people("lecturer@example.com"), people(STUDENT)
+    assignment = publish(lecturer, api, "2099-01-01")
+    hand_in(student, api, server, assignment)
+    change(server, "UPDATE submissions SET llm_review = ?, llm_grade = '75', ai_status = 'reviewed'", review("Old item"))
+    lecturer.evaluate("document.body.classList.remove('no-ai')")
+    lecturer.evaluate("id => openAssignmentView(id, 'Build a stack')", assignment)
+    lecturer.fill(".grade-input", "88")
+    lecturer.click(".revision-toggle input")
+    lecturer.evaluate("document.activeElement.blur()")  # the cards are not drawn again under somebody who types
+    change(server, "UPDATE submissions SET ai_status = 'pending'")
+    lecturer.evaluate("loadAssignmentSubmissions()")
+    expect(lecturer.get_by_role("button", name="Gemini is reviewing")).to_be_disabled()
+    change(server, "UPDATE submissions SET llm_review = ?, llm_grade = '60', ai_status = 'reviewed'", review("- New item:\n```python\nx = 1\n```"))
+    lecturer.evaluate("loadAssignmentSubmissions()")
+    expect(lecturer.get_by_role("button", name="Re-run AI review")).to_be_enabled()
+    expect(lecturer.locator(".grade-input")).to_have_value("88")
+    expect(lecturer.locator(".revision-toggle input")).to_be_checked()
+    expect(lecturer.locator("[id^=revision-items]")).to_have_value("New item:")  # of the new review, because nobody changed it
+    expect(lecturer.locator(".sub-lists .to-improve pre")).to_have_text("x = 1")
+
+
+def test_each_course_keeps_its_own_tab(people, api):
+    page = people("lecturer@example.com")
+    assignment = publish(page, api, "2099-01-01")
+    open_tab(page, "students")
+    page.evaluate("id => { currentCourseId = 'another'; openAssignmentView(id, 'Build a stack'); goHome(); }", assignment)
+    course_of(page)
+    expect(page.locator("#course-tabs [aria-current]")).to_have_attribute("data-go", "students")
+    page.reload()
+    expect(page.locator("#course-tabs [aria-current]")).to_have_attribute("data-go", "students")
+
+
+def test_the_next_person_does_not_get_the_tab_of_the_last_one(people):
+    page = people("lecturer@example.com")
+    open_tab(page, "students")
+    page.evaluate("showSignIn()")
+    assert page.evaluate("tabOfCourse.size") == 0
+
+
+def test_a_title_of_the_lecturer_is_not_translated(people, api):
+    lecturer, page = people("lecturer@example.com"), people(STUDENT, hebrew=True)
+    assignment = publish(lecturer, api, "2099-01-01")
+    page.evaluate("id => openAssignmentView(id, 'Build a stack')", assignment)
+    page.wait_for_function("() => currentAssignmentDetails")
+    page.click("#open-submit-popup")
+    page.wait_for_timeout(200)
+    expect(page.locator("#submit-popup-title")).to_have_text("Build a stack")
 
 
 # ---- The sign-in page, the admin page and the other designs ----

@@ -69,7 +69,7 @@
       draw();
       if (done) showToast(done);
     } catch (error) {
-      if (error.code === 'CHANGED' && editing === null && wanted === currentCourseId) {
+      if (error.code === 'CHANGED' && editing === null && !uploading && wanted === currentCourseId) {
         const now = await api(path()).catch(() => null);
         if (now && wanted === currentCourseId) { page = now; draw(); return showToast('This page was changed in another window. Look at it, and press again if it is still needed', true); }
       }

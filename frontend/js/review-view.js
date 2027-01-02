@@ -12,9 +12,14 @@ function reviewLists(parsed, className) {
   if (!lists.length) return [];
   const cols = el('div', className);
   lists.forEach(([title, items]) => {
-    const col = el('div'), ul = el('ul', '', '', true);
+    const col = el('div', items === parsed.improvements ? 'to-improve' : ''), ul = el('ul', '', '', true);
     ul.dir = directionOf(items.join(' '));
-    items.forEach(item => ul.appendChild(aiLine('li', '', item)));
+    items.map(item => String(item).replace(/^\s*[-*•]\s+/, '')).forEach(item => {
+      if (!item.includes('```')) return ul.appendChild(aiLine('li', '', item));
+      const line = el('li');
+      line.append(aiText('', item));
+      ul.appendChild(line);
+    });
     col.append(el('h5', '', title), ul); cols.appendChild(col);
   });
   return [cols];

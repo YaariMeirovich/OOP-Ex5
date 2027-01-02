@@ -41,8 +41,8 @@ These are the 39 most instructive ones. The others are in the tests. "Simulated 
 | When one student of the course had no name yet, the import gave them the work of every line with an empty cell | Reading the code | `test_an_empty_cell_is_not_a_student_without_a_name` |
 | In the admin portal an error was never seen when the window was closed before the answer | Reading the code | `test_a_refusal_is_seen_also_after_its_window_was_closed` |
 | In a Hebrew line a formula was shown from its end to its start: `f(3) - f(1) = 4` looked like `4 = f(1) - f(3)` | Third look | `test_a_formula_in_a_hebrew_line_is_not_turned_around` |
-| In the import, a partner who was written by name got nothing, without a word, when the other student was written by email | Third look | `test_a_partner_who_is_written_by_name_gets_the_work_too` |
-| The fix for that partner gave one student the work of another with a similar name. It was live for under an hour, until the next review found it | Review of our own changes | `test_a_name_beside_an_email_never_takes_the_work_of_somebody_else` |
+| In the import, a partner who was written by name got nothing, without a word, when the other student was written by email | Third look | `test_a_partner_who_is_written_by_name_is_not_forgotten` |
+| The first fix for that partner gave one student the work of another with a similar name. It was live for under an hour, until the next review found it | Review of our own changes | `test_the_work_goes_only_to_whoever_is_surely_in_the_line` |
 
 ## Browser tests that failed now and then
 Seven browser tests failed now and then, on slow computers. On 30 December we looked for the reason of each one:
@@ -54,6 +54,7 @@ Seven browser tests failed now and then, on slow computers. On 30 December we lo
 | `test_little_motion_and_a_window_that_changes` | It looked while the page was still moving to its new place | It waits until the page stands, for at most 10 seconds |
 | `test_a_clicker_moves_the_slides_on_the_page_of_the_lecturer` | Probably the key was pressed before the live connection was ready | It waits for the connection |
 | `test_after_class_the_desk_opens_at_its_top` | Not proved. We suspect a smooth scroll that a closing window started | Closing a window no longer scrolls the page |
+| `test_a_double_press_in_attendance_is_sent_once` | Not proved. It failed once in one look, probably because the page was still scrolling to the button | Both presses go to the button itself |
 | `test_open_poll_calls_for_a_vote` | A smooth scroll still ran and carried the page away, or the slide had not arrived yet | It waits for both |
 | `test_the_file_opens_and_the_grade_waits_for_the_due_date` | It read the link before the assignment had loaded | It waits until the link is visible |
 

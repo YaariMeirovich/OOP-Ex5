@@ -23,17 +23,22 @@ function startsWrong(text) {
    turns around ("f(3) - f(1) = 4"). So a word and its signs, and a whole formula, are held together from left to right. */
 const FORMULA = (() => {
   const call = String.raw`\([^()\u0590-\u05FF\n]*\)|\[[^[\]\u0590-\u05FF\n]*\]|<(?:[^<>\u0590-\u05FF\n]|<[^<>\u0590-\u05FF\n]*>)*>`;
-  const word = String.raw`(?:\bC(?:\+\+|#)|(?:\+\+|--)?\d*[A-Za-z_][\w.]*(?:${call})*(?:\+\+|--)?|\d(?:[\d.,:]*\d)?)`;
+  const word = String.raw`(?:\bC(?:\+\+|#)|(?:\+\+|--)?\d*[A-Za-z_][\w.]*(?:${call})*(?:(?:\+\+|--)(?![\w\u0590-\u05FF]))?|\d(?:[\d.,:]*\d)?)`;
   const group = String.raw`\((?:[^()\u0590-\u05FF\n]|\([^()\u0590-\u05FF\n]*\))*\)`, sign = String.raw`[ \t]*[-+*/%^=<>≤≥≠·×÷&|]+[ \t]*[-+!]?`;
   return new RegExp(String.raw`https?:\/\/[^\s\u0590-\u05FF]*[^\s\u0590-\u05FF.,;:!?]|(?:${word}|${group}(?=${sign}[\w(]))(?:${sign}(?:${word}|${group}))*`, 'g');
 })();
 // Plain words, dates, hours and addresses are in order without help, and get no marks.
 function holdFormulas(text) {
   const held = found => (/[()[\]<>#]|\+\+|--|^\d.*[+*^=≤≥≠·×÷]/.test(found) ? `\u2066${found}\u2069` : found);
-  return text.replace(FORMULA, found => {
-    if (/^https?:/.test(found)) return /\w$/.test(found) ? found : `\u2066${found}\u2069`;
+  return text.replace(FORMULA, (found, at) => {
+    if (/^https?:/.test(found)) {
+      const end = found.includes('(') ? '' : /[).,;:!?]*$/.exec(found)[0], address = end ? found.slice(0, -end.length) : found;  // "(https://a.com)"
+      return (/\w$/.test(address) ? address : `\u2066${address}\u2069`) + end;
+    }
+    if (/--[A-Za-z]{2}/.test(found) && !/[()[\]<>]/.test(found) && /[\w.][ \t]+$/.test(text.slice(0, at))) return found;  // the rest of "git push --force"
     // "Exercise 2 - Linked lists" and "(LIFO) - Stack" are a title and its name, and not a subtraction
-    const [title] = /^(?:\d[\d.,:/]*|\([^()\d+*/%^=<>]*\))[ \t]+[-/|][ \t]+(?=[A-Za-z_]{2})/.exec(found) || [''];
+    const named = /(?:תרגיל|תרגול|הרצאה|שיעור|מטלה|שבוע|פרק|מעבדה|שאלה|חלק|מפגש|יחידה|נושא|מבחן|שלב|סעיף|עבודה|דוגמה)[ \t]+$/.test(text.slice(0, at));
+    const [title] = (named ? /^\d[\d.,:/]*[ \t]+[-/|][ \t]+(?=[A-Za-z_])/ : /^(?:\d[\d.,:/]*|\([^()\d+*/%^=<>]*\))[ \t]+[-/|][ \t]+(?=[A-Za-z_]{2})(?!\w+\(|[^]*[=+*^])/).exec(found) || [''];
     return title + (found === title ? '' : held(found.slice(title.length)));
   });
 }

@@ -315,6 +315,7 @@
     [/^(\d+) live$/, (m, n) => n === '1' ? 'מתקיימת עכשיו' : `${n} מתקיימות עכשיו`],
     [/^(\d+) (past|ended)$/, (m, n) => n === '1' ? 'הרצאה אחת הסתיימה' : `${n} הסתיימו`],
     [/^No student of this course has the address (\S+)$/, (m, email) => `אין בקורס סטודנט עם הכתובת ${email}`],
+    [/^(.+) may be somebody else in this line\. Write the email too$/, (m, name) => `לא בטוח שהכוונה בשורה הזאת לסטודנט ${name}. הוסיפו לשורה גם אימייל`],
     [/^(.+) is written without an email, so only the student with the email got this work$/, (m, name) => `${name} מופיע בשורה בלי אימייל, ולכן רק הסטודנט שהאימייל שלו בשורה קיבל את העבודה`],
     [/^Due: (.+)$/, (m, d) => `להגשה עד: ${day(d)}`],
     [/^Due · (.+)$/, (m, d) => `להגשה עד · ${day(d)}`],

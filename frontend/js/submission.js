@@ -139,6 +139,7 @@ function openSubmitPopup() {
   pendingFiles = []; renderPendingFiles();
   byId('submit-progress').classList.add('hidden');
   byId('submit-popup-title').textContent = m.title || 'Submit assignment';
+  byId('submit-popup-title').toggleAttribute('data-no-translate', Boolean(m.title));
   const mine = mySubmission && mySubmission.assignmentId === m.id ? mySubmission : null;
   const revision = askedRevision(mine);
   const due = revision ? revision.due_date : m.due_date;  // a revision without a date is never late

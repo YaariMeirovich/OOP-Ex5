@@ -353,6 +353,7 @@ function showSignIn() {
   answerSure?.(false);
   closeWindows();  // no window of the person before stands over the sign-in
   hideAllSections();
+  tabOfCourse.clear();
   if (autoSyncInterval) clearInterval(autoSyncInterval);
   autoSyncInterval = null;
   resetSummaryPanel();

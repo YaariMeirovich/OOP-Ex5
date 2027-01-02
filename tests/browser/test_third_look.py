@@ -9,9 +9,10 @@ from .test_admin import ADMIN, enter, press, row, site, visit  # noqa: F401  (fi
 from .test_course_tools import open_tab
 from .test_import_and_quotes import change
 from .test_polish import STUDENT, hand_in, publish
+from .test_second_look import course_of
 
 TOAST = "#app-toast.show"
-QUESTION = {"topic": None, "by_ai": True, "source": None, "slide": None, "session_id": None, "options": [], "hints": [], "answer": None}
+QUESTION = {"topic": None, "by_ai": True, "mine": True, "source": None, "slide": None, "session_id": None, "options": [], "hints": [], "answer": None}
 CODE = {**QUESTION, "id": 1, "kind": "code", "question": "Write push", "solution": "קודם בודקים:\n```python\nself.items.append(x)\n```\nוזה הכול."}
 CHOICE = {**QUESTION, "id": 2, "kind": "choice", "question": "Which one?", "solution": "Stack", "options": ["Stack", "Queue"]}
 
@@ -29,6 +30,8 @@ def practice(page, questions):
 @pytest.mark.parametrize("text, held", [
     ("חשבו f(3) - f(1) = 4 עכשיו", ["f(3) - f(1) = 4"]), ("הסכום n(n+1)/2 = 5050 נכון", ["n(n+1)/2 = 5050"]),
     ("אז T(n) = 2T(n/2) + n כי", ["T(n) = 2T(n/2) + n"]), ("בדקו 2 + 3 = 5 וגם pop() כאן", ["2 + 3 = 5", "pop()"]),
+    ("תרגיל 2 - Linked lists, שיעור 4 / Trees, מחסנית (LIFO) - Stack", []), ("הרצאה 3 - stack.pop() ואז i++ או ++i", ["stack.pop()", "i++", "++i"]),
+    ("ראו https://en.wikipedia.org/wiki/Stack_(data), ואת https://a.test/b-1/c", ["https://en.wikipedia.org/wiki/Stack_(data)"]),
     ("בין 10:00 - 12:00 ב-12/05/2026, Stack - Queue", [])])
 def test_a_formula_in_a_hebrew_line_is_not_turned_around(people, text, held):
     page = people(STUDENT, hebrew=True)
@@ -42,7 +45,26 @@ def test_a_cell_with_two_lines_of_or_is_one_cell(people):
     assert table.count("<td>") == 2 and "a || b</code>" in table and "x | y" in table
 
 
+def test_a_call_alone_in_a_hebrew_table_keeps_its_brackets(people):
+    page = people(STUDENT, hebrew=True)
+    assert page.evaluate("renderSummaryText('| פעולה | קוד |\\n|---|---|\\n| הוצאה | pop() |')").count("\u2066pop()\u2069") == 1
+
+
 # ---- The practice zone ----
+def test_a_removed_question_leaves_at_once_while_another_is_checked(people):
+    page = people(STUDENT, hebrew=True)
+    page.route("**/api/practice/1/answer", lambda route: None)
+    page.route("**/api/practice/2", lambda route: route.fulfill(json={"message": "Removed"}))
+    answer = {"text": None, "option": 0, "result": "right", "feedback": None, "correct_option": 0, "has_picture": False}
+    practice(page, [CODE, {**CHOICE, "answer": answer}])
+    page.fill(".pr-answer textarea", "push")
+    page.click(".pr-answer button[type=submit]")
+    page.click(".pr-step >> nth=1")
+    page.click(".pr-card .row-remove")
+    page.click("#sure-yes")
+    expect(page.locator(".pr-step")).to_have_count(1)
+
+
 def test_another_question_can_be_answered_while_one_is_checked(people):
     page, waiting = people(STUDENT, phone=True, hebrew=True), []
     page.route("**/api/practice/1/answer", lambda route: waiting.append(route))
@@ -115,6 +137,95 @@ def test_saving_a_part_without_a_change_changes_nothing(people, api):
     page.click(".cp-edit button[type=submit]")
     expect(page.locator(".cp-part h3")).to_have_text("The plan")
     assert api(page, "GET", f"/api/courses/{COURSE}/page")["sections"][0]["items"] == items
+
+
+def test_the_other_change_is_seen_after_opening_the_window_again(people, api, server):
+    page = people("lecturer@example.com")
+    assignment = publish(page, api, "2099-01-01")
+    page.evaluate("id => openAssignmentView(id, 'Build a stack')", assignment)
+    page.wait_for_function("() => currentAssignmentDetails")
+    page.evaluate("openEditAssignment()")
+    page.fill("#edit-assignment-title", "Mine")
+    change(server, "UPDATE assignments SET description='Changed elsewhere'")
+    page.click("#edit-assignment-save")
+    expect(page.locator("#edit-assignment-error")).to_contain_text("another window")
+    page.evaluate("closeDialog('edit-assignment-overlay'); openEditAssignment()")
+    expect(page.locator("#edit-assignment-description")).to_have_value("Changed elsewhere")
+
+
+def test_publishing_an_old_course_page_shows_the_new_one(people, api):
+    page = people("lecturer@example.com")
+    body = {"sections": [{"title": "Plan", "items": [{"name": "Week 1", "detail": ""}]}], "published": False}
+    api(page, "PUT", f"/api/courses/{COURSE}/page", body)
+    open_tab(page, "page")
+    page.get_by_role("button", name="Publish to students").wait_for()
+    api(page, "PUT", f"/api/courses/{COURSE}/page", {**body, "sections": [{**body["sections"][0], "title": "The new plan"}]})
+    page.get_by_role("button", name="Publish to students").click()
+    expect(page.locator(TOAST)).to_contain_text("press again")
+    expect(page.locator(".cp-part h3")).to_have_text("The new plan")
+    page.get_by_role("button", name="Publish to students").click()
+    expect(page.locator(".cp-state.published")).to_be_visible()
+
+
+def test_a_summary_written_by_hand_is_not_called_a_failure(classroom, api):
+    page = classroom.lecturer
+    api(page, "POST", f"/api/sessions/{classroom.id}/close", {"approve_mismatch": True})
+    page.route("**/summary-job", lambda route: route.fulfill(json={
+        "state": "error", "stage": None, "error": "The video could not be read", "stage_elapsed": 0, "elapsed": 9}))
+    open_lecture(page, classroom.id)
+    page.evaluate("async () => { savedSummaryText = ''; loadSessionSummary = () => new Promise(done => setTimeout(() => { savedSummaryText = 'By hand'; done(); }, 300)); }")
+    page.evaluate("id => openLecture(id)", classroom.id)
+    page.wait_for_timeout(700)
+    assert "hidden" in page.get_attribute("#video-summary-progress", "class")
+
+
+def test_the_unclear_share_is_there_again_after_coming_back(api, classroom):
+    page = classroom.lecturer
+    api(page, "POST", f"/api/sessions/{classroom.id}/close", {"approve_mismatch": True})
+    open_lecture(page, classroom.id)
+    page.wait_for_timeout(500)
+    page.evaluate("() => { window.marked = 0; const real = SCAfter.marked; SCAfter.marked = (...all) => { window.marked += 1; return real(...all); }; }")
+    page.evaluate("id => openCourseView(id)", COURSE)
+    open_lecture(page, classroom.id)
+    page.wait_for_function("() => window.marked > 0")
+
+
+def test_the_files_and_the_grade_speak_hebrew(people, api, server):
+    lecturer, student = people("lecturer@example.com", hebrew=True), people(STUDENT)
+    assignment = publish(lecturer, api, "2099-01-01")
+    hand_in(student, api, server, assignment)
+    change(server, "UPDATE submissions SET filename='2 files: a.py, b.py'")
+    lecturer.evaluate("id => openAssignmentView(id, 'Build a stack')", assignment)
+    expect(lecturer.locator(".sub-who .file-name")).to_have_text("\u2068a.py\u2069, \u2068b.py\u2069")
+    lecturer.evaluate("updateGrade({id: 1}, '77.5', {value: () => null}, document.createElement('button'))")
+    expect(lecturer.locator(TOAST)).to_contain_text("מספר שלם")
+
+
+def test_the_way_back_from_an_assignment_leads_to_the_assignments_after_a_reload(people, api):
+    page = people("lecturer@example.com")
+    assignment = publish(page, api, "2099-01-01")
+    course_of(page)
+    page.evaluate("id => openAssignmentView(id, 'Build a stack')", assignment)
+    page.reload()
+    page.wait_for_selector("#assignment-view-section:not(.hidden)")
+    page.locator("#assignment-view-section button", has_text="Back").first.click()
+    expect(page.locator("#course-tabs [aria-current]")).to_have_attribute("data-go", "work")
+
+
+def test_no_window_of_the_last_person_stays_over_the_sign_in_page(people):
+    page = people("lecturer@example.com")
+    open_tab(page, "students")
+    page.evaluate("addStudents()")
+    page.fill("#ask-lines", "someone@example.com")
+    page.evaluate("showSignIn()")
+    expect(page.locator("#ask-overlay")).to_be_hidden()
+    expect(page.locator("#sure-yes")).to_be_hidden()
+
+
+def test_a_revision_without_a_date_is_not_called_late(people):
+    page = people(STUDENT)
+    words = page.evaluate("""() => assignmentTile({id: 1, title: 'A', due_date: '2020-01-01', my_submission: {revision: true, revision_due: null}}).textContent""")
+    assert "Original due date" in words and "has passed" not in words
 
 
 # ---- The sign-in page, the admin page and the other designs ----

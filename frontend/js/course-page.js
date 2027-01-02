@@ -69,6 +69,10 @@
       draw();
       if (done) showToast(done);
     } catch (error) {
+      if (error.code === 'CHANGED' && editing === null && wanted === currentCourseId) {
+        const now = await api(path()).catch(() => null);
+        if (now && wanted === currentCourseId) { page = now; draw(); return showToast('This page was changed in another window. Look at it, and press again if it is still needed', true); }
+      }
       showToast(error.message, true);
       node.querySelectorAll('button').forEach(button => { button.disabled = false; });
     } finally { busy.delete(wanted); }

@@ -90,7 +90,7 @@ async function loadNotifications() {
       btn.type = 'button';
       btn.className = 'notice-entry' + (!note.read ? ' unread' : '');
       const title = document.createElement('strong'); title.dir = 'auto'; title.textContent = readingOrder(note.title);
-      const message = document.createElement('span'); message.dir = /[א-ת]/.test(note.message) ? 'rtl' : 'auto'; message.textContent = note.message.replace(/( · due )(\d{4}-\d\d-\d\dT\d\d:\d\dZ)$/, (all, words, due) => words + dueText(due));
+      const message = document.createElement('span'); message.dir = /[א-ת]/.test(note.message) ? 'rtl' : 'auto'; message.textContent = (/[א-ת]/.test(note.message) ? holdFormulas(note.message) : note.message).replace(/( · due )(\d{4}-\d\d-\d\dT\d\d:\d\dZ)$/, (all, words, due) => words + dueText(due));
       const meta = document.createElement('small'); meta.append(userText('bdi', '', note.course_title || note.course_id), ` · ${formatNoticeTime(note.created_at)}`);
       [title, message].forEach(withLongWords);
       btn.append(title,message,meta);

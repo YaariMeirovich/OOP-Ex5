@@ -129,8 +129,7 @@ function openSessionView(sessionId, isActive) {
   loadSessionForum();
   loadSessionPolls();
   resetSummaryPanel();
-  loadSessionSummary();
-  resumeSummaryJobIfRunning();
+  loadSessionSummary().then(resumeSummaryJobIfRunning);
   if (currentUser.role === 'lecturer') loadLecturerLiveState();
   else if (isActive) { byId('student-active-tools').classList.remove('is-done'); byId('student-checkin-controls').classList.remove('hidden'); byId('student-attendance-closed').classList.add('hidden'); }
   refreshSessionStatus();  // title, attendance state, and whether the lecture is really still live

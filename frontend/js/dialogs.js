@@ -94,7 +94,7 @@ function closeAsk() { askSave = null; closeDialog('ask-overlay'); }
 // The person closes the window. A list that was pasted or typed is not thrown away by one key.
 async function leaveAsk() {
   const list = byId('ask-lines');
-  if (askSave && askInput === 'ask-lines' && list.value.trim() && !await sure('Close without adding? The list that you wrote will be lost.', 'Close without saving', {danger: true})) return;
+  if (currentUser && askSave && askInput === 'ask-lines' && list.value.trim() && !await sure('Close without adding? The list that you wrote will be lost.', 'Close without saving', {danger: true})) return;
   closeAsk();
 }
 byId('ask-form').addEventListener('submit', async event => {

@@ -27,11 +27,11 @@
   }
 
   function draw(data) {
+    SCAfter.marked(data);  // also when nothing changed: leaving the lecture cleared the tabs
     const signature = JSON.stringify([data, asking]);
     if (box.dataset.signature === signature) return;
     box.dataset.signature = signature;
     classSize = data.class_size;
-    SCAfter.marked(data);
     const line = byId('unclear-line');
     line.innerHTML = inlineMarks(data.report?.overview || '');
     line.dir = directionOf(data.report?.overview);

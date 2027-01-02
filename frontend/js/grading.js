@@ -65,7 +65,7 @@ async function loadAssignmentSubmissions() {
       const who=document.createElement('div');who.className='sub-who';
       const name=document.createElement('strong');name.textContent=sub.student_name;name.title=sub.student_email;name.setAttribute('data-no-translate','');
       const download=document.createElement('a');download.href=`/api/submissions/${sub.id}/file`;
-      download.append('↓ ',el('span','file-name',sub.file_url));download.lastChild.setAttribute('data-no-translate','');download.title=sub.file_url;download.target='_blank';download.rel='noopener';
+      download.append('↓ ',el('span','file-name',fileNames(sub.file_url)));download.lastChild.setAttribute('data-no-translate','');download.title=sub.file_url;download.target='_blank';download.rel='noopener';
       who.append(name,download);
       const chip=document.createElement('span');chip.className='sub-chip '+st;
       chip.textContent=sub.held?'✓ Grade saved, not published yet':st==='approved'?'✓ Grade approved':st==='review'?'Waiting for your approval':
@@ -152,7 +152,7 @@ function versionsPanel(sub) {
   const answer = el('div', 'versions-answer');
   if (old.revision) answer.append(el('h5', '', 'Revision checklist, as the student marked it'), answeredChecklist(old.revision));
   if (old.feedback) answer.append(el('h5', '', 'Your feedback'), saidText('p', 'revision-note', old.feedback));
-  const link = el('a', 'file-link'); link.append('↓ ', el('span', 'file-name', old.file_url, true)); link.href = `/api/submissions/${sub.id}/previous-file`;
+  const link = el('a', 'file-link'); link.append('↓ ', el('span', 'file-name', fileNames(old.file_url), true)); link.href = `/api/submissions/${sub.id}/previous-file`;
   link.target = '_blank'; link.rel = 'noopener'; answer.append(link);
   const body = el('div', 'versions-body');
   panel.append(answer, body);
@@ -177,7 +177,7 @@ function versionsPanel(sub) {
       diff.setAttribute('role', 'region'); diff.setAttribute('aria-label', SC_I18N.t('Changes in the text'));
       data.diff.lines.forEach(([sign, line]) => {
         const row = el('div', {'+': 'added', '-': 'removed', gap: 'gap'}[sign] || '');
-        const text = el('span', '', sign === 'gap' ? '…' : line || ' '); text.dir = 'auto';
+        const text = el('span', '', sign === 'gap' ? '…' : /^[^A-Za-z\u0590-\u05FF]*[\u0590-\u05FF]/.test(line) ? holdFormulas(line) : line || ' '); text.dir = 'auto';
         row.append(el('b', '', sign === 'gap' ? ' ' : sign), text); diff.appendChild(row);
       });
       body.append(diff);
@@ -211,7 +211,7 @@ async function runAiComparison(button) {
 }
 
 async function updateGrade(submission,grade,request,button) {
-  if (!/^\d{1,3}$/.test(String(grade)) || Number(grade)>100) return showToast('Enter a valid grade between 0 and 100.',true);
+  if (!/^\d{1,3}$/.test(String(grade)) || Number(grade)>100) return showToast('Enter a whole number between 0 and 100.',true);
   const revision=request.value();
   if (revision && (!revision.items.length || revision.items.length>5 || revision.items.some(item=>item.length>300))) {
     request.focus();

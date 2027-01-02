@@ -1,6 +1,6 @@
 # Bugs we found and fixed
 
-These are the 38 most instructive ones. The others are in the tests. "Simulated class", "Simulated users" and the reviewers are AI agents, not real people ([their review](feature-selection.md#review-by-simulated-users)).
+These are the 39 most instructive ones. The others are in the tests. "Simulated class", "Simulated users" and the reviewers are AI agents, not real people ([their review](feature-selection.md#review-by-simulated-users)).
 
 | Bug | Found in | Test |
 |---|---|---|
@@ -42,6 +42,7 @@ These are the 38 most instructive ones. The others are in the tests. "Simulated 
 | In the admin portal an error was never seen when the window was closed before the answer | Reading the code | `test_a_refusal_is_seen_also_after_its_window_was_closed` |
 | In a Hebrew line a formula was shown from its end to its start: `f(3) - f(1) = 4` looked like `4 = f(1) - f(3)` | Third look | `test_a_formula_in_a_hebrew_line_is_not_turned_around` |
 | In the import, a partner who was written by name got nothing, without a word, when the other student was written by email | Third look | `test_a_partner_who_is_written_by_name_gets_the_work_too` |
+| The fix for that partner gave one student the work of another with a similar name. It was live for under an hour, until the next review found it | Review of our own changes | `test_a_name_beside_an_email_never_takes_the_work_of_somebody_else` |
 
 ## Browser tests that failed now and then
 Seven browser tests failed now and then, on slow computers. On 30 December we looked for the reason of each one:

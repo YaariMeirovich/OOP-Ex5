@@ -299,7 +299,11 @@ const PRACTICE_DRAFTS = 'smartclass-practice';
 
   async function remove(question, node) {
     if (!await sure('Remove this question?', 'Remove', {danger: true})) return;
-    if (await work(node, () => api(`/api/practice/${question.id}`, {method: 'DELETE'}), question.id)) await load();
+    if (await work(node, () => api(`/api/practice/${question.id}`, {method: 'DELETE'}), question.id)) {
+      data.questions = data.questions.filter(({id}) => id !== question.id);
+      draw();
+      await load();
+    }
   }
 
   /* ---- One question ---- */

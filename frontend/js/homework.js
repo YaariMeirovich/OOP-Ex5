@@ -9,7 +9,7 @@ function assignmentTile(assignment, {inCourse = true} = {}) {
   if (!inCourse) words.append(userText('small', 'tile-course', assignment.course_title));
   const due = dueOf(assignment), when = dueText(due), asked = mine?.revision && !mine.revision_due;
   words.append(makeNode('small', 'course-assignment-due', mine?.revision_due ? `Revision due: ${when}` : `${asked ? 'Original due date' : 'Due'}: ${when}`));
-  if (needsWork(assignment)) words.append(...timeLeft(due));
+  if (needsWork(assignment) && !asked) words.append(...timeLeft(due));
   words.append(...(assignment.progress ? progressChips(assignment.progress) : [myState(mine)]));
   tile.append(words, Object.assign(makeNode('span', 'tile-chevron', '›'), {ariaHidden: 'true'}));
   tile.addEventListener('click', () => {
@@ -212,6 +212,7 @@ function openAssignmentView(assignmentId, title) {
   currentAssignmentId = assignmentId;
   mySubmission = null;
   hideAllSections();
+  if (tabOfCourse !== currentCourseId) { tabOfCourse = currentCourseId; showCourseTab('work'); }  // after a reload too, the way back leads to the assignments
   rememberPage({assignment: assignmentId, name: title, of: currentCourseId, title: currentCourseTitle, about: currentCourseDescription});
   byId('assignment-view-section').classList.remove('hidden');
   byId('assignment-view-title').textContent = readingOrder(title);
@@ -349,7 +350,7 @@ async function saveEditedAssignment(event) {
     showToast(trial ? '✓ Assignment updated' : '✓ Assignment updated. Students were notified.');
   } catch (e) {
     error.textContent = e.message;
-    if (e.code === 'CHANGED') editedVersion = (await api(`/api/assignments/${id}`).catch(() => ({version: editedVersion}))).version;  // pressing Save again replaces the other change knowingly
+    if (e.code === 'CHANGED') { await loadAssignmentDetails(); if (id === currentAssignmentId) editedVersion = currentAssignmentDetails?.version ?? editedVersion; }  // Save again replaces the other change knowingly, and Edit shows it
   } finally { btn.disabled = false; btn.textContent = 'Save changes'; }
 }
 

@@ -6,11 +6,11 @@ let currentAssignmentMeta = null;   // {id, title, due_date, submitted}
 let mySubmission = null;   // {assignmentId, ...my-submission}, also used by the submit dialog
 
 /* The names of the files as the server keeps them: "a.py", or "2 files: a.py, b.py". Each name keeps its own direction. */
-function handedIn(names) {
+function fileNames(names) {
   const [, several] = /^\d+ files: (.+)$/s.exec(names) || [];
-  const own = name => `\u2068${name}\u2069`;
-  return several ? `Submitted files: ${several.split(', ').map(own).join(', ')}` : `Submitted file: ${own(names)}`;
+  return several ? several.split(', ').map(name => `\u2068${name}\u2069`).join(', ') : names;
 }
+const handedIn = names => (fileNames(names) === names ? `Submitted file: \u2068${names}\u2069` : `Submitted files: ${fileNames(names)}`);
 function gradeCard(value, statusText, fileName) {
   const top = el('div', 'my-result-top final'), grade = el('div', 'my-grade'), meta = el('div', 'my-grade-meta');
   grade.dir = 'ltr';  // "70/100" also on a Hebrew page

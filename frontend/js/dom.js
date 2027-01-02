@@ -23,12 +23,20 @@ function startsWrong(text) {
    turns around ("f(3) - f(1) = 4"). So a word and its signs, and a whole formula, are held together from left to right. */
 const FORMULA = (() => {
   const call = String.raw`\([^()\u0590-\u05FF\n]*\)|\[[^[\]\u0590-\u05FF\n]*\]|<(?:[^<>\u0590-\u05FF\n]|<[^<>\u0590-\u05FF\n]*>)*>`;
-  const word = String.raw`(?:\bC(?:\+\+|#)|\d*[A-Za-z_][\w.]*(?:${call})*|\d(?:[\d.,:]*\d)?)`;
+  const word = String.raw`(?:\bC(?:\+\+|#)|(?:\+\+|--)?\d*[A-Za-z_][\w.]*(?:${call})*(?:\+\+|--)?|\d(?:[\d.,:]*\d)?)`;
   const group = String.raw`\((?:[^()\u0590-\u05FF\n]|\([^()\u0590-\u05FF\n]*\))*\)`, sign = String.raw`[ \t]*[-+*/%^=<>≤≥≠·×÷&|]+[ \t]*[-+!]?`;
-  return new RegExp(`(?:${word}|${group}(?=${sign}[\\w(]))(?:${sign}(?:${word}|${group}))*`, 'g');
+  return new RegExp(String.raw`https?:\/\/[^\s\u0590-\u05FF]*[^\s\u0590-\u05FF.,;:!?]|(?:${word}|${group}(?=${sign}[\w(]))(?:${sign}(?:${word}|${group}))*`, 'g');
 })();
-// Plain words, dates and hours are in order without help, and get no marks.
-const holdFormulas = text => text.replace(FORMULA, found => (/[()[\]<>#]|\+\+|^\d.*[+*^=≤≥≠·×÷]|^\d.*[-/].*[A-Za-z]/.test(found) ? `\u2066${found}\u2069` : found));
+// Plain words, dates, hours and addresses are in order without help, and get no marks.
+function holdFormulas(text) {
+  const held = found => (/[()[\]<>#]|\+\+|--|^\d.*[+*^=≤≥≠·×÷]/.test(found) ? `\u2066${found}\u2069` : found);
+  return text.replace(FORMULA, found => {
+    if (/^https?:/.test(found)) return /\w$/.test(found) ? found : `\u2066${found}\u2069`;
+    // "Exercise 2 - Linked lists" and "(LIFO) - Stack" are a title and its name, and not a subtraction
+    const [title] = /^(?:\d[\d.,:/]*|\([^()\d+*/%^=<>]*\))[ \t]+[-/|][ \t]+(?=[A-Za-z_]{2})/.exec(found) || [''];
+    return title + (found === title ? '' : held(found.slice(title.length)));
+  });
+}
 function readingOrder(text) {
   if (typeof text !== 'string' || !/[\u0590-\u05FF]/.test(text)) return text;
   return (startsWrong(text) ? '\u200F' : '') + holdFormulas(text).replace(/\n(.+)/g, (whole, line) => (startsWrong(line) ? `\n\u200F${line}` : whole));

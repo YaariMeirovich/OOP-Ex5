@@ -1,5 +1,6 @@
 """Faults that a third look at the server found (2 January 2027). Each test failed before its fix."""
 import json
+import random
 from datetime import datetime
 
 import pytest
@@ -7,7 +8,7 @@ import pytest
 from backend.core import models
 from backend.core.database import SessionLocal
 from backend.courses import page as course_page
-from backend.homework import imports, review
+from backend.homework import import_table, imports, review
 from backend.learning import practice_ai
 from backend.services import ai
 from backend.services.github import Repository
@@ -20,11 +21,12 @@ STACK = "https://github.com/noa/stack"
 
 
 # ---- The table of the submissions ----
-def test_a_partner_who_is_written_by_name_gets_the_work_too(lecturer, homework, github, now, db):  # noqa: F811
+def test_a_partner_who_is_written_by_name_is_not_forgotten(lecturer, homework, github, now, db):  # noqa: F811
     db.query(models.User).filter_by(email=OMER).update({"name": "Omer Levi"})
     db.commit()
     send(lecturer, homework, excel([[NOA, "\u200fOmer  Levi\u200e", STACK]]))
-    assert set(submissions(lecturer, homework)) == {NOA, OMER}
+    assert set(submissions(lecturer, homework)) == {NOA}  # a name alone is not sure enough, and the lecturer is told
+    assert rows(lecturer, homework)[0]["message"].startswith("Omer Levi is written without an email")
 
 
 def planned(lines, members):
@@ -33,16 +35,42 @@ def planned(lines, members):
     return [(row.emails, row.state, row.note) for row in job.rows]
 
 
-def test_a_name_beside_an_email_never_takes_the_work_of_somebody_else():
-    members = {NOA: "Noa", OMER: "Noa Levi"}
-    assert planned([["Noa", "Levi", OMER], ["Noa", "Cohen", NOA]], members) == [([OMER], "waiting", ""), ([NOA], "waiting", "")]
-    members = {NOA: "", OMER: "Dana Levi"}  # two people with one name, and one of them has no name here yet
-    assert planned([["Dana Levi", NOA], ["Dana Levi", OMER]], members) == [([NOA], "waiting", ""), ([OMER], "waiting", "")]
-    [(emails, _, note)] = planned([["Dana Levi", NOA]], members)
-    assert emails == [NOA] and note.startswith("Dana Levi is written without an email")
-    members = {NOA: "Noa Cohen", OMER: "Omer Levi"}  # each partner sent a line, and names the other
+LEVI, BAR = "noa.levi@example.com", "noa.bar@example.com"
+
+
+@pytest.mark.parametrize("cells, members, emails, told", [
+    (["Noa", "Levi", OMER], {NOA: "Noa", OMER: "Noa Levi"}, [OMER], ""),
+    (["Noa", "Cohen", NOA], {NOA: "Noa", OMER: "Noa Levi"}, [NOA], ""),
+    (["Noa", "Levi"], {NOA: "Noa", OMER: "Noa Levi"}, [OMER], ""),
+    (["Noa", "Bar"], {NOA: "Noa"}, [], ""),  # Noa Bar has no name in the course yet
+    (["Dana Levi", NOA], {NOA: "", OMER: "Dana Levi"}, [NOA], "Dana Levi"),
+    (["Noa Levi", BAR], {BAR: "Noa Levi Bar", LEVI: "Noa Levi"}, [BAR], "Noa Levi"),
+    (["Noa", "Ruth", "Levi", NOA], {NOA: "Noa Levi", OMER: "Ruth Levi"}, [NOA], "Ruth Levi"),
+    (["Noa", "Levi", "Dana", "Cohen"], {NOA: "Noa Levi", OMER: "Dana Cohen", LEVI: "Dana Levi"}, [NOA, OMER], ""),
+    (["Noa", "Levi", "Dana", "Cohen"], {OMER: "Dana Cohen", LEVI: "Dana Levi"}, [], ""),  # Noa Levi is not in the course
+    (["A", "Noa", "Levi", "Dana"], {NOA: "Noa Levi", OMER: "Dana Levi"}, [], ""),  # whose Levi is it?
+    (["A", "Noa", "Levi", "Python"], {NOA: "Noa Levi"}, [NOA], ""),
+    (["Noa", "Ben David"], {NOA: "Noa"}, [], ""),
+    (["Noa", "Yossi"], {NOA: "Noa", OMER: "Yossi"}, [NOA, OMER], ""),
+    (["Levi, Noa"], {NOA: "Levi, Noa"}, [NOA], ""),
+    (["Levi, Noa", "Dana Cohen"], {NOA: "Noa Levi", OMER: "Dana Cohen"}, [NOA, OMER], ""),
+    (["Noa", "Levi", "Computer Science", "31"], {NOA: "Noa Levi", OMER: "Yossi"}, [NOA], ""),
+])
+def test_the_work_goes_only_to_whoever_is_surely_in_the_line(cells, members, emails, told):
+    [(found, state, note)] = planned([cells], members)
+    assert sorted(found) == sorted(emails) and state == ("waiting" if emails else "failed")
+    if not emails:
+        assert note.endswith("may be somebody else in this line. Write the email too")
+        return
+    assert note == (told and f"{told} is written without an email, so only the student with the email got this work")
+
+
+def test_each_partner_sent_a_line():
+    members = {NOA: "Noa Cohen", OMER: "Omer Levi"}
     assert planned([[NOA, "Omer Levi"], [OMER, "Noa Cohen"]], members) == [([NOA], "waiting", ""), ([OMER], "waiting", "")]
-    assert planned([["Noa", "Levi"]], {NOA: "Noa", OMER: "Noa Levi"}) == [([OMER], "waiting", "")]
+    assert planned([[NOA, "Omer Levi"], [OMER, NOA]], members) == [([NOA], "waiting", ""), ([OMER], "waiting", "")]
+    other = imports.ImportJob.plan(1, [(2, [NOA, STACK]), (3, [OMER, NOA, "https://github.com/omer/stack"])], members)
+    assert [row.state for row in other.rows] == ["waiting", "failed"]  # two repositories for Noa: the lecturer decides
 
 
 def test_an_address_with_a_mistake_is_said_and_a_private_one_is_not(lecturer, homework, github, now):  # noqa: F811
@@ -58,6 +86,30 @@ def test_a_branch_with_a_hebrew_name(lecturer, homework, github, now, db):  # no
     send(lecturer, homework, excel([[NOA, STACK + "/tree/%D7%94%D7%92%D7%A9%D7%94"]]))
     assert "branch = 1" in db.query(models.Submission).one().extracted_text
     assert Repository.in_cells([STACK + "/tree/a/%2e%2e/x"]) is None
+
+
+def test_ten_thousand_tables_never_give_work_to_the_wrong_student():
+    """Names of one small class, in the ways that people fill a table. One of the students may have no name in the course yet."""
+    dice, found = random.Random(1), 0
+    names = [(first, last) for first in ("Noa", "Dana", "Omer", "Ruth") for last in ("Levi", "Cohen", "Bar", "Ben David")]
+    for _ in range(10_000):
+        people = dice.sample(names, 5)
+        members = {f"{number}@x": " ".join(name) for number, name in enumerate(people[:dice.choice([4, 5])])}
+        authors, order, one_cell = dice.sample(range(5), dice.choice([1, 1, 2])), dice.choice([1, 1, -1]), dice.random() < .5
+        cells = dice.choice([[], ["A"], ["31"], ["Sent"]])
+        for author in authors:
+            cells = cells + ([" ".join(people[author])] if one_cell else list(people[author])[::order])
+        emails, _ = import_table.students_in(cells + dice.choice([[], ["Python"], ["Computer Science"]]), members)
+        assert {*emails} <= {f"{author}@x" for author in authors}, (cells, members)
+        found += bool(emails)
+    assert found > 8_000  # and nearly everybody is found
+
+
+def test_a_doubt_asks_for_the_email():
+    job = imports.ImportJob.plan(1, [(2, ["Noa", "Ben David", STACK])], {NOA: "Noa"})
+    assert job.rows[0].message == "Noa may be somebody else in this line. Write the email too"
+    [(emails, _, note)] = planned([["Dana Cohen", "Yossi", "Haifa"]], {NOA: "Dana Cohen", OMER: "Yossi"})
+    assert emails == [NOA] and note.startswith("Yossi may be")
 
 
 # ---- The AI ----

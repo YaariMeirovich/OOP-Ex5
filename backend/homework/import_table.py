@@ -80,43 +80,74 @@ def emails_in(cells: list[str]) -> list[str]:
     return [email.lower() for cell in cells for email in EMAIL.findall(cell)]
 
 
-def named_in(cells: list[str], members: dict[str, str]) -> list[str]:
-    """Whoever is written by name. A first name and a last name may be in two cells, in any order: "Noa", "Levi" is Noa Levi,
-    and not also the student who is only called Noa. A name that two students share finds nobody."""
+def named_in(cells: list[str], members: dict[str, str]) -> tuple[list[str], str]:
+    """Whoever is surely written by name, and a name that is not sure. members: email -> name.
+
+    A wrong student must never be found, so a doubt finds nobody and the lecturer writes the email:
+    - A first name and a last name may be in two cells, in any order. When one word fits two names, both are in doubt.
+    - In four words or more, as "Noa", "Levi", "Dana", "Cohen", every two are a person, so "Levi", "Dana" is not one.
+    - The name "Noa" alone may be half of another name, so it counts only when the whole line is names of students.
+    - A name that two students share is in doubt."""
     by_name = {}
     for email, name in members.items():
         if plain(name):  # an empty cell is not the name of a student who has none yet
             by_name.setdefault(plain(name), []).append(email)
-    used, owners = set(), []
-    for at, (one, other) in enumerate(zip(cells, cells[1:])):
-        for word in (plain(f"{one} {other}"), plain(f"{other} {one}")):
-            if one and other and word in by_name:
-                owners.append(by_name[word])
-                used |= {at, at + 1}
-    owners += [by_name[plain(cell)] for at, cell in enumerate(cells) if at not in used and plain(cell) in by_name]
-    return list(dict.fromkeys(owner[0] for owner in owners if len(owner) == 1))
+    words = [cell for cell in cells if "://" not in cell and "@" not in cell and "github.com" not in cell.lower()]
+    parts = []
+    for cell in words:  # "Levi, Noa" may be one name or two cells
+        parts += [plain(cell)] if plain(cell) in by_name else map(plain, re.split(r"[,;&+\n]", cell))
+    found, pairs = [((at,), part) for at, part in enumerate(parts) if part in by_name], []
+    for at, (one, other) in enumerate(zip(parts, parts[1:])):
+        if name := next((name for name in (f"{one} {other}", f"{other} {one}") if one and other and name in by_name), None):
+            pairs.append(((at, at + 1), name))
+            if begins_a_name(parts, at):
+                found.append(pairs[-1])
+    longer = [(places, name) for places, name in found if len(places) == 2 or " " in name]
+    covered = {at for places, _ in longer for at in places}
+    single = [(places, name) for places, name in found if " " not in name and not covered & set(places)]
+    other_words = {at for at, part in enumerate(parts) if re.search(r"[^\W\d_]", part)}
+    rest = other_words - covered - {at for places, _ in single for at in places}
+    rivals = longer + pairs if rest else longer  # a line that is names from end to end has only one reading
+    sure, doubt = [], ""
+    for places, name in longer + single:
+        overlaps = any(name != other and set(places) & set(theirs) for theirs, other in rivals)
+        if len(by_name[name]) > 1 or overlaps or (rest and (places, name) in single):
+            doubt = doubt or members[by_name[name][0]]
+        else:
+            sure.append(by_name[name][0])
+    return list(dict.fromkeys(sure)), doubt
 
 
-def students_in(cells: list[str], members: dict[str, str], own: set[str] = frozenset()) -> list[str]:
-    """The students of the course in this line. members: email -> name. own: whoever has a line of their own, by email.
-
-    An email is sure. Beside it, a name adds a partner only when it cannot be the owner of that email: see not_sure()."""
-    emails = list(dict.fromkeys(email for email in emails_in(cells) if email in members))
-    if not emails:
-        return named_in(cells, members)
-    return emails if not_sure(cells, members, own) else emails + partners(cells, members, own)
-
-
-def partners(cells: list[str], members: dict[str, str], own: set[str]) -> list[str]:
-    """Written by full name, beside somebody who is written by email."""
-    known = {*own, *emails_in(cells)}
-    return [email for email in named_in(cells, members) if email not in known and " " in plain(members[email])]
+def begins_a_name(parts: list[str], at: int) -> bool:
+    """In a row of four single words or more, names begin at the first, the third and so on."""
+    first = last = at
+    while first and is_word(parts[first - 1]):
+        first -= 1
+    while last < len(parts) and is_word(parts[last]):
+        last += 1
+    return last - first < 4 or (at - first) % 2 == 0
 
 
-def not_sure(cells: list[str], members: dict[str, str], own: set[str]) -> str:
-    """A name that may be of the owner of the email, who has no name in the course yet, and not of a partner. Otherwise empty."""
-    nameless = any(email in members and not plain(members[email]) for email in emails_in(cells))
-    return next((members[email] for email in partners(cells, members, own) if nameless), "")
+def is_word(part: str) -> bool:
+    """One word of two letters or more, as in a column of first names."""
+    return bool(re.fullmatch(r"[^\W\d_]+(?:[-'׳\"״][^\W\d_]*)*", part)) and len(part) > 1
+
+
+def students_in(cells: list[str], members: dict[str, str]) -> tuple[list[str], str]:
+    """The students of the course in this line, and a name that is not sure. An email is sure, and names count only
+    without one."""
+    if emails := list(dict.fromkeys(email for email in emails_in(cells) if email in members)):
+        return emails, ""
+    return named_in(cells, members)
+
+
+def name_only(cells: list[str], members: dict[str, str], own: set[str]) -> str:
+    """Somebody who is written by name beside an email of another student. It may be a partner, or only another way to write the
+    name of the same student, so the lecturer decides. own: whoever has a line of their own."""
+    emails = emails_in(cells)
+    if not any(email in members for email in emails):
+        return ""
+    return next((members[email] for email in named_in(cells, members)[0] if email not in {*own, *emails}), "")
 
 
 def misspelled(cells: list[str], members: dict[str, str]) -> str:

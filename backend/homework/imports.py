@@ -22,7 +22,7 @@ from backend.core.common import begin_write, course_members, course_people, noti
 from backend.core.database import SessionLocal
 from backend.homework import review, same_work
 from backend.homework.assignments import allow, assignment_for_lecturer
-from backend.homework.import_table import emails_in, misspelled, not_sure, read_table, students_in
+from backend.homework.import_table import emails_in, misspelled, name_only, read_table, students_in
 from backend.homework.publishing import publish_grades
 from backend.services import ai, uploads
 from backend.services.github import Repository, Unavailable
@@ -135,19 +135,24 @@ class ImportRow:
         self.note = note  # said after the work is saved
 
     @classmethod
-    def read(cls, line: int, cells: list[str], members: dict[str, str], taken: set[str],
+    def read(cls, line: int, cells: list[str], members: dict[str, str], taken: dict[str, Repository],
              own: set[str] = frozenset()) -> "ImportRow | None":
         """None for a title or a note: a line without a link and without a student. taken: the students of earlier lines.
         own: the students whose email is in any line with a link."""
-        repository, emails = Repository.in_cells(cells), students_in(cells, members, own)
-        if not (repository or emails or any(OTHER_LINK.search(cell) for cell in cells)):
+        repository, (emails, unsure) = Repository.in_cells(cells), students_in(cells, members)
+        ask = f"{unsure} may be somebody else in this line. Write the email too" if unsure else ""
+        if not (repository or emails or unsure or any(OTHER_LINK.search(cell) for cell in cells)):
             return None
         problem = ""
         if not repository:
             problem = "No link to a GitHub repository"
         elif not emails:
-            problem = "No student of this course was found in this line"
-        elif taken & set(emails):
+            problem = ask or "No student of this course was found in this line"
+        elif left := [email for email in emails if email not in taken]:
+            if any(taken[email] != repository for email in emails if email in taken):
+                problem = "This student already has an earlier line in the file"
+            emails = left if not problem else emails  # a partner who sent the same work: whoever has it already is done
+        else:
             problem = "This student already has an earlier line in the file"
         who = ", ".join(members[email] or email for email in emails)
         return cls(
@@ -156,7 +161,7 @@ class ImportRow:
             repository,
             emails,
             problem,
-            cls.doubt(cells, members, own),
+            ask or cls.doubt(cells, members, own),
         )
 
     @staticmethod
@@ -164,7 +169,7 @@ class ImportRow:
         """What the lecturer should look at after the work was saved."""
         if address := misspelled(cells, members):
             return f"No student of this course has the address {address}"
-        name = not_sure(cells, members, own)
+        name = name_only(cells, members, own)
         return f"{name} is written without an email, so only the student with the email got this work" if name else ""
 
     @property
@@ -209,12 +214,12 @@ class ImportJob:
     @classmethod
     def plan(cls, assignment_id: int, lines: list[tuple[int, list[str]]], members: dict[str, str]) -> "ImportJob":
         """What will happen with each line. members: email -> name."""
-        rows, taken = [], set()
+        rows, taken = [], {}
         own = {email for _, cells in lines if Repository.in_cells(cells) for email in emails_in(cells)}
         for number, cells in lines:
             if row := ImportRow.read(number, cells, members, taken, own):
                 rows.append(row)
-                taken.update(row.emails if row.waiting else ())
+                taken.update(dict.fromkeys(row.emails, row.repository) if row.waiting else {})
         require(rows, 422, "No links to GitHub repositories were found in the file")
         return cls(assignment_id, rows)
 

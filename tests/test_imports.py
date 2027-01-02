@@ -159,14 +159,14 @@ def test_a_name_of_two_students_finds_nobody(lecturer, homework, github, now, db
     db.query(models.User).filter(models.User.email.in_([NOA, OMER])).update({"name": "Noa Cohen"})
     db.commit()
     send(lecturer, homework, excel([["Noa Cohen", "https://github.com/noa/stack"]]))
-    assert rows(lecturer, homework)[0]["message"] == "No student of this course was found in this line"
+    assert rows(lecturer, homework)[0]["message"] == "Noa Cohen may be somebody else in this line. Write the email too"
 
 
 def test_an_empty_cell_is_not_a_student_without_a_name():
     """One student of the course had no name yet, and got the work of everybody whose line had an empty cell."""
     people = {NOA: "Noa Cohen", OMER: ""}
-    assert import_table.students_in(["Noa Cohen", "", "https://github.com/noa/stack"], people) == [NOA]
-    assert import_table.students_in(["Somebody else", "", "https://github.com/x/stack"], people) == []
+    assert import_table.students_in(["Noa Cohen", "", "https://github.com/noa/stack"], people) == ([NOA], "")
+    assert import_table.students_in(["Somebody else", "", "https://github.com/x/stack"], people) == ([], "")
 
 
 def test_the_branch_of_the_link(lecturer, homework, github, now, db):

@@ -29,7 +29,7 @@
   --serif: var(--sans);  /* the headings of the classic look use this name */
   --mono: "IBM Plex Mono", "Heebo", Consolas, ui-monospace, "Segoe UI", monospace;
   --num: "Handjet", "Narrow digits", "Segoe UI", monospace;
-  --r-sm: 6px; --r: 8px; --r-lg: 6px; --far: 30px;
+  --r: 8px; --r-lg: 6px; --far: 30px;
   --shadow: none;
   --rail: 236px;
   --wire: -25px;         /* where the line of light runs, beside the page */

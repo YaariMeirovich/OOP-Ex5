@@ -15,7 +15,7 @@ How to show SmartClass Live with one lecturer and three students. A [test](../..
 | 5–6 | Move to slide 3. A student presses **I'm lost** and sends a note | The lecturer sees how many are lost and the note, without a name | A second browser instead of a phone |
 | 6–8 | **Polls**, **＋ New poll**, the question below. Tick **Vote, discuss with a classmate, vote again**, choose the correct answer, **Publish poll**, vote, **Discuss and revote**, vote again, **Close voting** | Students see no results until the end | Vote from the second browser |
 | 8–9 | **End lecture**. **Not understood** shows the new note. The student opens **Practice** in the course and answers the code question | Each kind of question has its own way to answer | [Screenshot](../screenshots/practice.png) |
-| 9–10 | **Course page**, then **עברית** to switch to Hebrew | The page can be made from a syllabus. Limits: the QR is not proof, and the real Gemini had only a small trial | |
+| 9–10 | **Course page**, then **עברית** to switch to Hebrew | The page can be made from a syllabus. Limits: the QR is not proof, and the real Gemini was measured only with our own examples | |
 
 **Text for the question:**
 ```text

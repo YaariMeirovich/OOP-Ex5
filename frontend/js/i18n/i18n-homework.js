@@ -4,7 +4,7 @@ Object.assign((window.SC_HE = window.SC_HE || {}), {
   // ---- import-submissions.js and imports.py
   "↑ Import submissions from Excel": "↑ ייבוא הגשות מאקסל",
   "An Excel or CSV file with a line for each student: name or email, and a link to a public GitHub repository.": "קובץ Excel או CSV עם שורה לכל סטודנט: שם או אימייל, וקישור לריפו ציבורי ב-GitHub.",
-  "Waiting": "ממתין", "Downloading…": "מורידים…", "✓ Added": "✓ נוסף", "Not replaced": "לא הוחלף", "Not added": "לא נוסף", "From the Excel file": "מקובץ האקסל",
+  "Waits for its turn": "ממתין", "Downloading…": "מורידים…", "✓ Added": "✓ נוסף", "Not replaced": "לא הוחלף", "Not added": "לא נוסף", "From the Excel file": "מקובץ האקסל",
   "Your lecturer already submitted this assignment for you, and that submission is the one that will be graded.": "המרצה כבר הגיש עבורך את המטלה הזאת, וההגשה הזאת היא שתיבדק.",
   "Your lecturer added your submission": "המרצה הוסיף את ההגשה שלכם",
   "No link to a GitHub repository": "אין קישור לריפו ב-GitHub",

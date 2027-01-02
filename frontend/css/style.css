@@ -16,7 +16,7 @@
   --spine-1: #5cd6e8;    --spine-2: #52c78a; --spine-3: #ff9f7a; --spine-4: #e3c25c;
   --serif: "Bitter", "Frank Ruhl Libre", Rockwell, Georgia, serif;
   --sans: "Fira Sans", "Assistant", "Segoe UI", system-ui, -apple-system, sans-serif;
-  --r-sm: 8px; --r: 12px; --r-lg: 16px;
+  --r: 12px; --r-lg: 16px;
   --shadow: 0 1px 0 rgba(0,0,0,.18), 0 14px 34px -22px rgba(0,0,0,.7);
   --rail: 256px;
   color-scheme: dark;

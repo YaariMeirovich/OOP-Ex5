@@ -103,7 +103,7 @@ A real lecturer looked at the project, and these are the first opinions here tha
 - Accuracy comes from checks that do not trust the AI: a summary is compared with a transcript, and quotes are looked for by our own code.
 - No training of a model now. [Why, and what a dataset is good for](../smartscan/evaluation.md#two-models-and-what-a-dataset-does-for-each).
 
-**Not known yet:** whether the results are really better. It has to be tried with the real Gemini.
+**Measured afterwards:** the [reviews and the summaries](../project/ai-accuracy.md), with our own examples. The count of a real class from a photo was not measured.
 
 ## Rejected ideas
 

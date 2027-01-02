@@ -262,14 +262,11 @@ async def import_submissions(assignment_id: int, request: Request, user: auth.Cu
     """Multipart: file, a table (.xlsx or .csv) with a student and a GitHub link in each line. The work goes on in the
     background."""
     await run_in_threadpool(allow, db, assignment_for_lecturer, assignment_id, user)
-    form = await uploads.read_form(request, MAX_TABLE, 1, "The file is too large. It can be up to 5 MB")
-    try:
+    async with uploads.form_of(request, MAX_TABLE, 1, "The file is too large. It can be up to 5 MB") as form:
         files = uploads.form_files(form, "file")
         require(files, 400, "Choose an Excel or CSV file")
         content = await files[0].read()
         return await run_in_threadpool(start, db, assignment_id, user, files[0].filename, content)
-    finally:
-        await form.close()
 
 
 @router.get("/assignments/{assignment_id}/import")

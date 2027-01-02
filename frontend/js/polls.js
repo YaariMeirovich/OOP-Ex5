@@ -110,7 +110,7 @@ document.addEventListener('sc:leave', () => byId('vote-bar').classList.add('hidd
 function pollStatusText(poll) {
   const one = poll.total_votes === 1;
   const people = poll.allow_multiple || poll.is_concept ? (one ? 'voter' : 'voters') : (one ? 'vote' : 'votes');
-  const until = poll.expires_at
+  const until = poll.expires_at && poll.is_active
     ? ` · Until ${new Date(poll.expires_at).toLocaleString(pageLocale(), {dateStyle: 'short', timeStyle: 'short'})}` : '';
   return `${poll.is_active ? '● Voting open' : '○ Voting closed'} · ${poll.total_votes} ${people}${until}`;
 }
@@ -302,6 +302,8 @@ async function controlPoll(pollId, action) {
   } catch (error) { showToast(error.message, true); }
   await loadSessionPolls();
   controllingPoll = false;
+  const card = polls.nodes.get(pollId)?.root;  // the button that was pressed is not there any more
+  if (card) { card.tabIndex = -1; focusIfLost(card); }
 }
 
 async function postPollComment(pollId, message) {
@@ -320,6 +322,7 @@ function addPollOptionField(value = '', focus = false) {
   const input = makeNode('input', 'field-control poll-option-input');
   input.type = 'text'; input.maxLength = 100; input.value = value; input.dir = 'auto';
   const remove = makeButton('', '×', () => {
+    forgetCorrect(byId('poll-correct'), input);
     if (list.children.length > 2) { row.remove(); renumberPollOptions(); } else input.value = '';
     refreshCorrectChoices();
     keepPollDraft();
@@ -352,17 +355,23 @@ function pollOptionValues() {
 }
 
 // The correct answer is chosen among the options written so far.
-function refreshCorrectChoices() {
-  const select = byId('poll-correct'), chosen = select.value;
-  const values = [...new Set(pollOptionValues())];
-  const none = makeNode('option', '', 'No correct answer');
-  none.value = '';
-  select.replaceChildren(none, ...values.map(value => {
-    const option = userText('option', '', value);
-    option.value = value;
-    return option;
-  }));
-  select.value = values.includes(chosen) ? chosen : '';
+const refreshCorrectChoices = () => fillCorrect(byId('poll-correct'), [...document.querySelectorAll('#poll-options-list .poll-option-input')]);
+
+/* The choice belongs to a field and not to its text, so the correct answer stays when a mistake in its words is fixed.
+   Also for the polls that are prepared before a lecture, in drafts.js. */
+const correctField = new WeakMap();  // the list of choices -> the field of the chosen option
+function chooseCorrect(select, fields, text) {
+  const field = text && fields.find(input => input.value.trim() === text);
+  if (field) correctField.set(select, field); else correctField.delete(select);
+  fillCorrect(select, fields);
+}
+function forgetCorrect(select, field) { if (correctField.get(select) === field) correctField.delete(select); }
+function fillCorrect(select, fields) {
+  const chosen = correctField.get(select), choice = (node, value) => Object.assign(node, {value});
+  const texts = [...new Set(fields.map(input => input.value.trim()).filter(Boolean))];
+  select.replaceChildren(choice(makeNode('option', '', 'No correct answer'), ''), ...texts.map(text => choice(userText('option', '', text), text)));
+  select.value = fields.includes(chosen) ? chosen.value.trim() : '';
+  select.onchange = () => chooseCorrect(select, fields, select.value);
 }
 
 function refreshConceptForm() {
@@ -395,8 +404,7 @@ function returnPollDraft() {
   if (kept.options.length < 1) addPollOptionField();
   byId('poll-allow-multiple').checked = kept.multiple;
   byId('poll-concept').checked = kept.concept;
-  refreshCorrectChoices();
-  byId('poll-correct').value = kept.correct;
+  chooseCorrect(byId('poll-correct'), [...document.querySelectorAll('#poll-options-list .poll-option-input')], kept.correct);
   refreshConceptForm();
   byId('poll-compose-form').classList.remove('hidden');
 }

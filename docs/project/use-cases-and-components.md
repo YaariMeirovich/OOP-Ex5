@@ -40,6 +40,7 @@ flowchart LR
     M([Email server])
     AI([Gemini, optional])
     Z([Zoom, optional])
+    GH([GitHub])
 
     subgraph APP["SmartClass Live"]
         P1["Sign in with a code (UC-16)"]
@@ -64,14 +65,16 @@ flowchart LR
         P20["Manage institutions (UC-15)"]
         P21["Manage lecturers and students (UC-15)"]
         P22["Import and export people (UC-15)"]
+        P23["Import submissions (UC-19)"]
     end
 
-    L --- P1 & P2 & P4 & P5 & P6 & P8 & P9 & P10 & P12 & P13 & P14 & P15 & P18 & P19
+    L --- P1 & P2 & P4 & P5 & P6 & P8 & P9 & P10 & P12 & P13 & P14 & P15 & P18 & P19 & P23
     S --- P1 & P2 & P3 & P5 & P6 & P7 & P9 & P10 & P11 & P12 & P13 & P14 & P15 & P19
     V --- P16
     A --- P1 & P17 & P20 & P21 & P22
     P1 --- M
-    P4 & P8 & P11 & P12 & P13 & P14 --- AI
+    P4 & P8 & P11 & P12 & P13 & P14 & P23 --- AI
+    P23 --- GH
     P14 & P15 --- Z
 ```
 
@@ -246,7 +249,7 @@ Everything is fictional and shared by all visitors. The number of courses, files
 **Other case:** a new answer after **Got it** → the mark is cleared and the student decides again.
 
 ### UC-18: Summarize a lecture
-**Actors:** lecturer, Gemini (optional), Zoom (optional)
+**Actors:** lecturer, students (they read), Gemini (optional), Zoom (optional)
 
 1. After the lecture the lecturer opens **Summary** and chooses a recording, or pastes a YouTube link.
 2. In the background Gemini writes a transcript with times, writes a summary, and compares the summary with the transcript and the slides. The lecturer can continue working.

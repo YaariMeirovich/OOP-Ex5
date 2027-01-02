@@ -1,6 +1,6 @@
 /* The lecturer brings the submissions from an Excel or CSV file with links to GitHub (backend/homework/imports.py).
    The server downloads them one after another, and every line of the file gets its own answer. */
-const IMPORT_STATES = {waiting: ['pending', 'Waiting'], downloading: ['pending', 'Downloading…'], saved: ['approved', '✓ Added'],
+const IMPORT_STATES = {waiting: ['pending', 'Waits for its turn'], downloading: ['pending', 'Downloading…'], saved: ['approved', '✓ Added'],
   kept: ['review', 'Not replaced'], failed: ['problem', 'Not added']};
 let importTimer = null;
 

@@ -39,7 +39,7 @@ Turn our Ex2 website into one simple place for a lecture. Students check in, fol
 | 8 | 10-minute demo in class | [Script](../guides/demo-script.md) |
 
 ## Milestones
-The dates are of the commits, all in December 2026.
+The dates are of the commits, in December 2026 and the first days of January 2027.
 
 | # | Milestone | Date | State |
 |---|---|---|---|
@@ -55,8 +55,9 @@ The dates are of the commits, all in December 2026.
 | 10 | Grades that wait for the due date, updates by email | 29 | ✓ |
 | 11 | A last review of the whole site and the documents | 30 | ✓ |
 | 12 | After a talk with our lecturer: one photo, import from Excel, checked summaries and reviews | 30 | ✓ [Measured](ai-accuracy.md) with our own examples |
-| 13 | A trial with real phones and a projector | | Not done yet |
-| 14 | Demo in class and conclusions | | After the presentation |
+| 13 | More reviews, tries in Firefox and the engine of Safari, server code split into classes | 31–2 January | ✓ |
+| 14 | A trial with real phones and a projector | | Not done yet |
+| 15 | Demo in class and conclusions | | After the presentation |
 
 ## Team
 Yair Cohen and Yaari Meirovich.
@@ -77,7 +78,7 @@ Chance and damage are our own estimate: low, medium or high.
 | Wi-Fi drops in the hall | High | Medium | Phones reconnect and get the current state |
 | AI is wrong or unavailable | High | Low | The lecturer decides. Count, grades and summary can be done by hand |
 | Too many features for one demo | High | Medium | The demo tells one story in 10 minutes |
-| A real phone behaves differently from our browser tests | Medium | High | Three ways to check in without the camera of the page. A trial before the demo is milestone 13 |
+| A real phone behaves differently from our browser tests | Medium | High | Three ways to check in without the camera of the page. A trial before the demo is milestone 14 |
 | The camera in the page is blocked | Medium | Low | The phone's own camera, a picture of the QR, or the typed code |
 | Attendance from home is not proof | Medium | Low | The lecturer decides, and the report says "declared" |
 | The data is damaged by a mistake | Low | High | One copy of the database a day, for a week |

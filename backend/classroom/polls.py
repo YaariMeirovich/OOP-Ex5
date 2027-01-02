@@ -155,7 +155,7 @@ def add_poll(db: Session, lecture: models.Session, user: models.User, body: NewP
     closes_at = None if lecture.is_active else models.utcnow() + timedelta(minutes=body.duration_minutes)
     poll = models.Poll(session_id=lecture.id, question=body.question, options=body.options,
                        allow_multiple=body.allow_multiple, closes_at=closes_at, is_concept=body.is_concept,
-                       correct_option=body.correct_option, slide=lecture.screen_slide)
+                       correct_option=body.correct_option, slide=lecture.screen_slide if lecture.is_active else None)
     db.add(poll)
     notify(db, course_members(db, lecture.course_id), lecture.course_id, "new_poll", "New class poll",
            body.question, "session", lecture.id)

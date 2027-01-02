@@ -45,7 +45,7 @@ These are the 39 most instructive ones. The others are in the tests. "Simulated 
 | The first fix for that partner gave one student the work of another with a similar name. It was live for under an hour, until the next review found it | Review of our own changes | `test_the_work_goes_only_to_whoever_is_surely_in_the_line` |
 
 ## Browser tests that failed now and then
-Seven browser tests failed now and then, on slow computers. On 30 December we looked for the reason of each one:
+Nine browser tests failed now and then, on slow computers. Since 30 December we looked for the reason of each one:
 
 | Test | Reason | What we changed |
 |---|---|---|
@@ -55,6 +55,7 @@ Seven browser tests failed now and then, on slow computers. On 30 December we lo
 | `test_a_clicker_moves_the_slides_on_the_page_of_the_lecturer` | Probably the key was pressed before the live connection was ready | It waits for the connection |
 | `test_after_class_the_desk_opens_at_its_top` | Not proved. We suspect a smooth scroll that a closing window started | Closing a window no longer scrolls the page |
 | `test_a_double_press_in_attendance_is_sent_once` | Not proved. It failed once in one look, probably because the page was still scrolling to the button | Both presses go to the button itself |
+| `test_a_summary_written_by_hand_is_not_called_a_failure` | A real bug, and not the test: entering the same lecture twice quickly could show an old message about a failed summary | The page drops the late answer, and the bug has a test of its own |
 | `test_open_poll_calls_for_a_vote` | A smooth scroll still ran and carried the page away, or the slide had not arrived yet | It waits for both |
 | `test_the_file_opens_and_the_grade_waits_for_the_due_date` | It read the link before the assignment had loaded | It waits until the link is visible |
 

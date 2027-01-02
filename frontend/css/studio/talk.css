@@ -32,7 +32,6 @@
 .forum-post > strong { font-size: 15px; }
 .forum-post > p { margin: 2px 0 6px; font-size: 17px; line-height: 1.45; white-space: pre-wrap; overflow-wrap: anywhere; }
 .forum-post > .sc-text-btn { grid-column: 2; justify-self: start; margin-top: 8px; }
-.forum-post > .fq-promise { grid-column: 3; margin-inline-start: -4px; }
 .fq-who { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
 .fq-role { padding: 1px 9px; border-radius: 7px; background: var(--ink); color: #fff; font-size: 14px; font-weight: 600; }
 .fq-meta { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0; }
@@ -40,9 +39,7 @@
 .fq-unanswered { background: var(--apricot); color: var(--ink); }
 .fq-unclear { background: var(--stop-2); color: var(--stop); }
 .fq-got_it { background: var(--foam); color: var(--teal-ink); }
-.fq-promised { background: var(--mist); }
 .fq-metoo { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 12px; margin: 6px 0; }
-.fq-promise[aria-pressed="true"]::before { content: "✓ "; }
 .fq-confirm { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
 .fq-wanted { outline: 3px solid var(--burnt); outline-offset: 8px; border-radius: var(--sheet); }
 .forum-reply { margin-top: 10px; padding: 14px 18px; border-radius: var(--sheet) 20px 20px 20px; background: var(--foam-2); white-space: pre-wrap; overflow-wrap: anywhere; }

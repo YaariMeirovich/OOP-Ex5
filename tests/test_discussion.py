@@ -271,6 +271,7 @@ def test_poll_after_the_lecture_has_a_deadline(lecture, lecturer, student, db):
     assert new_poll(lecturer, lecture).status_code == 400
     assert new_poll(lecturer, lecture, is_concept=True, duration_minutes=5).status_code == 409
     after = new_poll(lecturer, lecture, duration_minutes=5).json()["poll_id"]
+    assert [(poll["poll_id"], poll["slide"]) for poll in polls(lecturer, lecture)] == [(after, None), (during, 2)]
     assert vote(student, after, 0).status_code == 200
     db.get(models.Poll, after).closes_at = models.utcnow()
     db.commit()

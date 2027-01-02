@@ -349,8 +349,11 @@ async function saveEditedAssignment(event) {
     await loadAssignmentDetails();
     showToast(trial ? '✓ Assignment updated' : '✓ Assignment updated. Students were notified.');
   } catch (e) {
+    if (e.code === 'CHANGED') {  // Save again replaces the other change knowingly, and Edit shows it
+      await loadAssignmentDetails();
+      if (id === currentAssignmentId) editedVersion = currentAssignmentDetails?.version ?? editedVersion;
+    }
     error.textContent = e.message;
-    if (e.code === 'CHANGED') { await loadAssignmentDetails(); if (id === currentAssignmentId) editedVersion = currentAssignmentDetails?.version ?? editedVersion; }  // Save again replaces the other change knowingly, and Edit shows it
   } finally { btn.disabled = false; btn.textContent = 'Save changes'; }
 }
 

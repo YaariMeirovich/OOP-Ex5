@@ -1,6 +1,7 @@
 """The attendance files: Excel and CSV of one lecture, and one Excel file of the whole course."""
 import csv
 import io
+from typing import NamedTuple
 
 from fastapi import APIRouter, Response
 from sqlalchemy.orm import joinedload, selectinload
@@ -45,41 +46,45 @@ def added_text(lecture, row, clock: Clock) -> str:
     return f"{ADDED[row.kind]}, {local_time(row.created_at, clock)}{after}"
 
 
-def report_people(db, lecture, clock: Clock = UTC) -> list[list[str]]:
+class Person(NamedTuple):
+    """One line of the report."""
+    name: str
+    email: str
+    time: str = ""
+    status: str = ""
+    where: str = ""
+    added: str = ""  # what the lecturer did by hand
+
+
+def report_people(db, lecture, clock: Clock = UTC) -> list[Person]:
     """The class list of the approval, plus students who checked in and left the course before it. For the file and the page."""
     saved = lecture.class_list
     missing = "Absent" if saved else NOT_KNOWN
-    people = {email: (name, "", missing, "", "") for email, name in
-              (saved.people if saved else enrolled_now(db, lecture.course_id).items())}
+    listed = saved.people if saved else enrolled_now(db, lecture.course_id).items()
+    people = {email: Person(name, email, status=missing) for email, name in listed}
     for record in lecture.attendance_records:
-        people[record.student_email] = (record.student_name, local_time(record.timestamp, clock), "Present", "Room", "")
+        people[record.student_email] = Person(record.student_name, record.student_email, local_time(record.timestamp, clock),
+                                              "Present", "Room")
     came = {record.student_email for record in lecture.attendance_records}
     for row in lecture.exceptions:
-        if row.student_email in came:  # only a request from home stays beside a check-in
-            name, time, status, _, _ = people[row.student_email]
-            people[row.student_email] = (
-                name,
-                time,
-                status,
-                "Room",
-                f"Asked from home at {local_time(row.created_at, clock)}, then checked in",
-            )
+        email, asked = row.student_email, local_time(row.created_at, clock)
+        if email in came:  # only a request from home stays beside a check-in
+            people[email] = people[email]._replace(where="Room", added=f"Asked from home at {asked}, then checked in")
         elif row.status == "declined" and row.kind != "home":
-            name, *rest = people.get(row.student_email, (row.student_name, "", missing, "", ""))
-            people[row.student_email] = (name, *rest[:3], f"{ADDED[row.kind]}, removed after approval")
+            person = people.get(email, Person(row.student_name, email, status=missing))
+            people[email] = person._replace(added=f"{ADDED[row.kind]}, removed after approval")
         elif row.status != "declined":  # a declined request leaves the student as they were
             home = row.kind == "home"
-            people[row.student_email] = (row.student_name, local_time(row.created_at, clock) if home else "",
-                                         "Present" if row.status == "accepted" else NOT_DECIDED,
-                                         HOME if home else "Room", added_text(lecture, row, clock))
-    return sorted(([name, email, *rest] for email, (name, *rest) in people.items()),
-                  key=lambda row: (row[0].casefold(), row[1]))
+            people[email] = Person(row.student_name, email, asked if home else "",
+                                   "Present" if row.status == "accepted" else NOT_DECIDED, HOME if home else "Room",
+                                   added_text(lecture, row, clock))
+    return sorted(people.values(), key=lambda person: (person.name.casefold(), person.email))
 
 
 def report_rows(db, lecture, clock: Clock) -> list[list[str]]:
     rows = report_people(db, lecture, clock)
     return [["Student Name", "Institutional Email", f"Check-in time ({clock.name})", "Status", "Where",
-             "Added by the lecturer"], *([safe_cell(name), safe_cell(email), *rest] for name, email, *rest in rows)]
+             "Added by the lecturer"], *([safe_cell(person.name), safe_cell(person.email), *person[2:]] for person in rows)]
 
 
 def differs(lecture, checked_in: int) -> bool:
@@ -227,8 +232,8 @@ def attendance_names(session_id: int, user: auth.CurrentUser, db: auth.Db):
     """Lecturer only: the people of the file in groups. Before the approval nobody is absent, so only who came is named."""
     lecture = lecture_for_lecturer(db, session_id, user)
     groups = {"Absent": [], NOT_DECIDED: [], NOT_KNOWN: [], "Present": []}
-    for name, email, _, status, *_ in report_people(db, lecture):
-        groups[status].append({"name": name, "email": email})
+    for person in report_people(db, lecture):
+        groups[person.status].append({"name": person.name, "email": person.email})
     approved = lecture.approved_at is not None
     return {"approved": approved, "class_list_saved": lecture.class_list is not None,
             "absent": groups["Absent"], "waiting": groups[NOT_DECIDED],

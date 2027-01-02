@@ -40,7 +40,7 @@
     createCourseAssignment,
     createSessionPollFromForm,
     downloadCourseAttendance: (event, button) => downloadCourseAttendance(button),
-    dropPollDraft: () => { togglePollComposer(false); forgetPollDraft(); },
+    dropPollDraft: () => { togglePollComposer(false); forgetPollDraft(); focusIfLost(byId('btn-create-poll')); },
     importSubmissions: (event, input) => importSubmissions(input),
     openSmartScan: (event, button) => openSmartScan(button),
     pickForumSlide: () => { forum.slidePicked = true; },

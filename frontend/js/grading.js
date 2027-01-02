@@ -1,112 +1,132 @@
 /* The desk of the lecturer for one assignment: the submissions, the grades, revisions and comparisons. The assignment itself is in homework.js. */
 async function loadAssignmentSubmissions() {
-  if (currentUser.role!=='lecturer') return;
+  if (currentUser.role !== 'lecturer') return;
   loadAssignmentProgress();
+  const id = currentAssignmentId, container = byId('lecturer-submissions-container');
   // Do not redraw a card while the lecturer types in it.
-  const typing=document.activeElement?.closest('.sub-grade, .revision-request') && document.activeElement.matches('input, textarea');
-  if (typing && byId('lecturer-submissions-container').dataset.signature) return;
-  const id=currentAssignmentId;
-  const container=byId('lecturer-submissions-container');
-  if (container.dataset.assignment!==String(id)) { container.dataset.assignment=id; delete container.dataset.signature; container.replaceChildren(); }
-  try {
-    const [submissions,comparison]=await Promise.all([
-      api(`/api/assignments/${id}/submissions`), api(`/api/assignments/${id}/comparison`)
-    ]);
-    if (id!==currentAssignmentId) return;
-    const signature=JSON.stringify([id,submissions,comparison]);
-    if (container.dataset.signature===signature) return;
-    container.dataset.signature=signature;
+  const typing = document.activeElement?.closest('.sub-grade, .revision-request') && document.activeElement.matches('input, textarea');
+  if (typing && container.dataset.signature) return;
+  if (container.dataset.assignment !== String(id)) {
+    container.dataset.assignment = id;
+    delete container.dataset.signature;
     container.replaceChildren();
-    const insights=document.createElement('div');insights.className='comparison-panel';
-    const stats=document.createElement('div');stats.className='cmp-stats';
-    if (comparison.reviewed) [[comparison.reviewed,'AI-reviewed'],[comparison.average_recommended_grade??'—','Average AI grade']].forEach(([n,label])=>{
-      const cell=document.createElement('div');const b=document.createElement('strong');b.textContent=n;
-      const l=document.createElement('span');l.textContent=label;cell.append(b,l);stats.appendChild(cell);
-    });
-    if (stats.childElementCount) insights.appendChild(stats);
-    const nameOf=Object.fromEntries(comparison.participant_mapping.map(entry=>[entry.label,entry.name]));
-    const pairs=(comparison.text_overlap_pairs||[]).slice(0,3);
-    if (pairs.length) {
-      const h=document.createElement('strong');h.className='cmp-sub';h.textContent='Most similar text';insights.appendChild(h);
-      pairs.forEach(pair=>{
-        const line=document.createElement('div');line.className='cmp-pair';
-        const who=document.createElement('span');who.append(el('bdi','',nameOf[pair.student_a],true),' · ',el('bdi','',nameOf[pair.student_b],true));
-        const pc=document.createElement('b');pc.textContent=`${pair.token_overlap_percent}%`;
-        line.append(who,pc);insights.appendChild(line);
-      });
-      insights.appendChild(el('p','cmp-note',comparison.comparison_insights));
-    }
-    const aiButton=document.createElement('button');
-    aiButton.className='btn btn-quiet btn-sm';aiButton.type='button';
-    aiButton.style.marginTop='12px';aiButton.textContent='✧ Generate AI comparative report';aiButton.classList.add('needs-ai');
-    aiButton.onclick=()=>runAiComparison(aiButton);
-    insights.appendChild(aiButton);
-    if (comparison.ai_comparison_report) {
-      const h=document.createElement('strong');h.className='cmp-sub';
-      h.textContent=comparison.ai_comparison_fresh?'AI report':'Outdated AI report — regenerate after new submissions';
-      const report=aiText('cmp-report',comparison.ai_comparison_report);
-      insights.append(h,report);
-    }
-    if (comparison.ai_comparison_report) {  // who is behind each numbered label; only the lecturer gets this
-      const list=el('ul','cmp-legend');
-      comparison.participant_mapping.forEach(entry=>{
-        const row=el('li');row.append(el('span','',`${entry.label}:`),' ',el('bdi','',entry.name,true));list.append(row);
-      });
-      insights.appendChild(list);
-    }
-    if (!submissions.length) {const e=document.createElement('div');e.className='course-empty';e.textContent='Submissions will appear here after students submit the assignment.';container.appendChild(e);return;}
-    submissions.sort((a,b)=>a.final_grade_approved-b.final_grade_approved);  // the work that waits comes first
-    submissions.forEach(sub=>{
-      const card=document.createElement('div');
-      const st=sub.final_grade_approved?'approved':sub.ai_status==='reviewed'?'review':'pending';
-      card.className='student-submission-card '+st;
-      const header=document.createElement('div');header.className='sub-head';
-      const face=document.createElement('span');face.className='avatar';face.setAttribute('aria-hidden','true');face.textContent=initialsOf(sub.student_name);
-      const who=document.createElement('div');who.className='sub-who';
-      const name=document.createElement('strong');name.textContent=sub.student_name;name.title=sub.student_email;name.setAttribute('data-no-translate','');
-      const download=document.createElement('a');download.href=`/api/submissions/${sub.id}/file`;
-      download.append('↓ ',el('span','file-name',fileNames(sub.file_url)));download.lastChild.setAttribute('data-no-translate','');download.title=sub.file_url;download.target='_blank';download.rel='noopener';
-      who.append(name,download);
-      const chip=document.createElement('span');chip.className='sub-chip '+st;
-      chip.textContent=sub.held?'✓ Grade saved, not published yet':st==='approved'?'✓ Grade approved':st==='review'?'Waiting for your approval':
-        sub.ai_status==='review_failed'?'AI review failed':sub.ai_status==='pending_content'?'File unreadable':
-        sub.ai_status==='pending_configuration'?'Waiting for your grade':'AI review pending';
-      if (isLate(sub)) who.append(el('span','sub-late','Submitted late'));
-      if (sub.imported) who.append(el('span','sub-imported','From the Excel file'));
-      const score=document.createElement('div');score.className='sub-score';
-      score.innerHTML=`<strong>${escapeHtml(sub.llm_grade??'—')}</strong><span>${st==='approved'?'Final grade':sub.llm_grade!=null&&sub.llm_review?'AI grade':'No grade yet'}</span>`;
-      header.append(face,who,chip,score);card.append(header);
-      const parsed=parseReview(sub.llm_review);
-      const review=parsed?.review?aiText('sub-review',parsed.review)
-        :el('p',sub.ai_status==='pending_configuration'&&!parsed?'sub-review needs-ai':'sub-review',sub.ai_error||'No AI review yet.');
-      card.append(review);
-      if (parsed && sub.ai_status==='review_failed' && sub.ai_error) card.append(el('p','cmp-note',sub.ai_error));
-      if (sub.previous) card.append(versionsPanel(sub));
-      if (parsed) card.append(...reviewLists(parsed,'sub-lists'),...criteriaTable(parsed,true),...reviewDoubts(parsed));
-      if (!sub.final_grade_approved) {  // also after a review: the assignment or its rubric may have changed
-        const rerun=document.createElement('button');rerun.type='button';rerun.className='btn btn-quiet btn-sm';
-        const waits=sub.ai_status==='pending';
-        rerun.classList.add('needs-ai');rerun.textContent=waits?'Gemini is reviewing':'↻ Re-run AI review';rerun.disabled=waits;rerun.style.marginBottom='8px';
-        rerun.onclick=()=>rerunSubmissionReview(sub.id,rerun);
-        card.append(rerun);
-      }
-      const grade=document.createElement('div');grade.className='sub-grade';
-      const label=document.createElement('label');label.textContent='Final grade';label.className='field-label';label.htmlFor=`grade-${sub.id}`;
-      const input=document.createElement('input');input.type='number';input.min='0';input.max='100';input.className='field-control grade-input';input.id=`grade-${sub.id}`;input.value=sub.llm_grade??'';
-      // One button for both cases: the box starts with the AI grade, and the number in it becomes the final grade.
-      const approve=document.createElement('button');approve.type='button';approve.className=`btn ${sub.final_grade_approved?'btn-quiet':'btn-live'} btn-sm`;
-      approve.textContent=sub.final_grade_approved?'Save changes':'Approve grade';
-      const request=revisionRequest(sub,parsed,input);
-      approve.onclick=()=>updateGrade(sub,input.value,request,approve);
-      grade.append(label,input,approve);
-      const due=currentAssignmentDetails&&currentAssignmentDetails.id===id&&currentAssignmentDetails.due_date;
-      if (sub.held) grade.append(el('p','cmp-note grade-held',due?`The student sees the grade after the due date: ${dueText(due)}`:'The student sees the grade after the due date passes.'));
-      card.append(request.node,grade);container.appendChild(card);
-    });
-    container.appendChild(insights);
-  } catch(e) {  // the cards that are here stay during a short network problem
-    if (id===currentAssignmentId && !container.childElementCount) container.replaceChildren(makeNode('div','course-empty',e.message));
   }
+  try {
+    const [submissions, comparison] = await Promise.all([api(`/api/assignments/${id}/submissions`), api(`/api/assignments/${id}/comparison`)]);
+    if (id !== currentAssignmentId) return;
+    const signature = JSON.stringify([id, submissions, comparison]);
+    if (container.dataset.signature === signature) return;
+    container.dataset.signature = signature;
+    container.replaceChildren();
+    if (!submissions.length) return container.append(el('div', 'course-empty', 'Submissions will appear here after students submit the assignment.'));
+    submissions.sort((a, b) => a.final_grade_approved - b.final_grade_approved);  // the work that waits comes first
+    submissions.forEach(sub => container.append(submissionCard(sub)));
+    container.append(comparisonPanel(comparison));
+  } catch (e) {  // the cards that are here stay during a short network problem
+    if (id === currentAssignmentId && !container.childElementCount) container.replaceChildren(el('div', 'course-empty', e.message));
+  }
+}
+
+/* One submission: who, the review of the AI, feedback and the grade. */
+function submissionCard(sub) {
+  const state = sub.final_grade_approved ? 'approved' : sub.ai_status === 'reviewed' ? 'review' : 'pending';
+  const card = el('div', `student-submission-card ${state}`), parsed = parseReview(sub.llm_review);
+  card.append(submissionHead(sub, state));
+  card.append(parsed?.review ? aiText('sub-review', parsed.review)
+    : el('p', sub.ai_status === 'pending_configuration' && !parsed ? 'sub-review needs-ai' : 'sub-review', sub.ai_error || 'No AI review yet.'));
+  if (parsed && sub.ai_status === 'review_failed' && sub.ai_error) card.append(el('p', 'cmp-note', sub.ai_error));
+  if (sub.previous) card.append(versionsPanel(sub));
+  if (parsed) card.append(...reviewLists(parsed, 'sub-lists'), ...criteriaTable(parsed, true), ...reviewDoubts(parsed));
+  if (!sub.final_grade_approved) card.append(rerunButton(sub));  // also after a review: the assignment or its rubric may have changed
+  card.append(...gradeForm(sub, parsed));
+  return card;
+}
+
+function submissionHead(sub, state) {
+  const head = el('div', 'sub-head'), face = el('span', 'avatar', initialsOf(sub.student_name)), who = el('div', 'sub-who');
+  face.setAttribute('aria-hidden', 'true');
+  const name = Object.assign(el('strong', '', sub.student_name), {title: sub.student_email});
+  name.setAttribute('data-no-translate', '');
+  const download = Object.assign(el('a'), {href: `/api/submissions/${sub.id}/file`, title: sub.file_url, target: '_blank', rel: 'noopener'});
+  const files = el('span', 'file-name', fileNames(sub.file_url));
+  files.setAttribute('data-no-translate', '');
+  download.append('↓ ', files);
+  who.append(name, download);
+  if (isLate(sub)) who.append(el('span', 'sub-late', 'Submitted late'));
+  if (sub.imported) who.append(el('span', 'sub-imported', 'From the Excel file'));
+  const score = el('div', 'sub-score');
+  score.append(el('strong', '', sub.llm_grade ?? '—'),
+    el('span', '', state === 'approved' ? 'Final grade' : sub.llm_grade != null && sub.llm_review ? 'AI grade' : 'No grade yet'));
+  head.append(face, who, el('span', `sub-chip ${state}`, chipText(sub, state)), score);
+  return head;
+}
+
+function chipText(sub, state) {
+  if (sub.held) return '✓ Grade saved, not published yet';
+  if (state === 'approved') return '✓ Grade approved';
+  if (state === 'review') return 'Waiting for your approval';
+  return {review_failed: 'AI review failed', pending_content: 'File unreadable', pending_configuration: 'Waiting for your grade'}[sub.ai_status]
+    || 'AI review pending';
+}
+
+function rerunButton(sub) {
+  const waits = sub.ai_status === 'pending';
+  const button = makeButton('btn btn-quiet btn-sm needs-ai', waits ? 'Gemini is reviewing' : '↻ Re-run AI review', () => rerunSubmissionReview(sub.id, button));
+  button.disabled = waits;
+  button.style.marginBottom = '8px';
+  return button;
+}
+
+/* One button for both cases: the box starts with the AI grade, and the number in it becomes the final grade. */
+function gradeForm(sub, parsed) {
+  const row = el('div', 'sub-grade'), label = el('label', 'field-label', 'Final grade');
+  const input = Object.assign(el('input', 'field-control grade-input'), {type: 'number', min: '0', max: '100', id: `grade-${sub.id}`, value: sub.llm_grade ?? ''});
+  label.htmlFor = input.id;
+  const request = revisionRequest(sub, parsed, input), done = sub.final_grade_approved;
+  const approve = makeButton(`btn ${done ? 'btn-quiet' : 'btn-live'} btn-sm`, done ? 'Save changes' : 'Approve grade',
+    () => updateGrade(sub, input.value, request, approve));
+  row.append(label, input, approve);
+  const due = currentAssignmentDetails?.id === currentAssignmentId && currentAssignmentDetails.due_date;
+  if (sub.held) row.append(el('p', 'cmp-note grade-held',
+    due ? `The student sees the grade after the due date: ${dueText(due)}` : 'The student sees the grade after the due date passes.'));
+  return [request.node, row];
+}
+
+/* All the submissions together: averages, similar texts and the report of the AI. */
+function comparisonPanel(comparison) {
+  const panel = el('div', 'comparison-panel'), nameOf = Object.fromEntries(comparison.participant_mapping.map(entry => [entry.label, entry.name]));
+  if (comparison.reviewed) {
+    const stats = el('div', 'cmp-stats');
+    [[comparison.reviewed, 'AI-reviewed'], [comparison.average_recommended_grade ?? '—', 'Average AI grade']].forEach(([number, text]) => {
+      const cell = el('div');
+      cell.append(el('strong', '', number), el('span', '', text));
+      stats.append(cell);
+    });
+    panel.append(stats);
+  }
+  const pairs = (comparison.text_overlap_pairs || []).slice(0, 3);
+  if (pairs.length) {
+    panel.append(el('strong', 'cmp-sub', 'Most similar text'), ...pairs.map(pair => {
+      const line = el('div', 'cmp-pair'), who = el('span');
+      who.append(el('bdi', '', nameOf[pair.student_a], true), ' · ', el('bdi', '', nameOf[pair.student_b], true));
+      line.append(who, el('b', '', `${pair.token_overlap_percent}%`));
+      return line;
+    }), el('p', 'cmp-note', comparison.comparison_insights));
+  }
+  const button = makeButton('btn btn-quiet btn-sm needs-ai', '✧ Generate AI comparative report', () => runAiComparison(button));
+  button.style.marginTop = '12px';
+  panel.append(button);
+  if (comparison.ai_comparison_report) {
+    const names = el('ul', 'cmp-legend');  // who is behind each numbered label; only the lecturer gets this
+    names.append(...comparison.participant_mapping.map(entry => {
+      const row = el('li');
+      row.append(el('span', '', `${entry.label}:`), ' ', el('bdi', '', entry.name, true));
+      return row;
+    }));
+    panel.append(el('strong', 'cmp-sub', comparison.ai_comparison_fresh ? 'AI report' : 'Outdated AI report — regenerate after new submissions'),
+      aiText('cmp-report', comparison.ai_comparison_report), names);
+  }
+  return panel;
 }
 
 // ---- Feedback, revision request and comparison of versions, lecturer only ----

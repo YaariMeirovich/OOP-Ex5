@@ -7,7 +7,6 @@ out by itself when the date passes, for the whole class together (publishing.py)
 is in its class, core/models/homework.py.
 """
 import json
-from contextlib import asynccontextmanager
 from hashlib import sha256
 from pathlib import Path
 
@@ -149,13 +148,8 @@ def allow(db: Session, check, target, user):
     db.close()
 
 
-@asynccontextmanager
-async def upload_form(request: Request, max_files: int):
-    form = await uploads.read_form(request, uploads.MAX_UPLOAD, max_files, "All files together must be under 50 MB")
-    try:
-        yield form
-    finally:
-        await form.close()  # deletes the temporary copies
+def upload_form(request: Request, max_files: int):
+    return uploads.form_of(request, uploads.MAX_UPLOAD, max_files, "All files together must be under 50 MB")
 
 
 @router.post("/courses/{course_id}/assignments", max_body_size=uploads.MAX_BODY)

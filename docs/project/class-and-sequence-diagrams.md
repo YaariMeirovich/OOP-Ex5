@@ -130,6 +130,14 @@ classDiagram
         +bool by_ai
         +str file_name
     }
+    class TrialCourse {
+        +str course_id
+    }
+    class TrialStudent {
+        +str course_id
+        +str email
+        +str name
+    }
     class Notification {
         +str recipient_email
         +str course_id
@@ -146,6 +154,8 @@ classDiagram
     Course "1" *-- "*" CourseInvite : invites
     Course "1" *-- "0..1" CourseLink : link
     Course "1" *-- "0..1" CoursePage : page
+    Course "1" *-- "0..1" TrialCourse : trial
+    TrialCourse "1" *-- "*" TrialStudent : students
 ```
 
 ### Lecture and attendance
@@ -342,7 +352,7 @@ classDiagram
     class Assessment {
         +int score
         +str review
-        +read(reply, answer)$ Assessment
+        +read(reply, answer, pictures)$ Assessment
     }
     class Criterion {
         +float score
@@ -509,7 +519,7 @@ classDiagram
         +bool by_ai
         +of_kind(kind) type
         +extra_fields(item) dict
-        +answer_for(email) PracticeAnswer
+        +answer_for(student_email) PracticeAnswer
     }
     class ChoiceQuestion {
         +has_option(option) bool
@@ -969,7 +979,7 @@ sequenceDiagram
 ```mermaid
 sequenceDiagram
     actor L as Lecturer
-    participant D as discussion.py
+    participant D as polls.py
     participant DB as SQLite
     actor S as Students
 

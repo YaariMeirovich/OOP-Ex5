@@ -231,19 +231,17 @@ const SCDrafts = (function () {
     const words = kept || before;
     const question = Object.assign(makeNode('input', 'field-control'), {dir: 'auto', maxLength: 300, required: true, value: words.question});
     const kind = makeNode('select', 'field-control'), correct = makeNode('select', 'field-control'), correctBox = makeNode('div');
-    const choice = (value, text, own) => Object.assign(own ? userText('option', '', text) : makeNode('option', '', text), {value});
-    const values = () => [...options.querySelectorAll('input')].map(input => input.value.trim()).filter(Boolean);
+    const choice = (value, text) => Object.assign(makeNode('option', '', text), {value});
+    const fields = () => [...options.querySelectorAll('input')], values = () => fields().map(input => input.value.trim()).filter(Boolean);
     const refresh = () => {
-      const chosen = correct.value, texts = [...new Set(values())];
-      correct.replaceChildren(choice('', 'No correct answer'), ...texts.map(text => choice(text, text, true)));
-      correct.value = texts.includes(chosen) ? chosen : '';
+      fillCorrect(correct, fields());
       correctBox.classList.toggle('hidden', kind.value !== 'concept');
       [...options.children].forEach(({firstChild: input}, index) => { input.placeholder = `Option ${index + 1}`; input.setAttribute('aria-label', `Option ${index + 1}`); });
     };
     const addOption = (value = '') => {
       if (options.children.length >= MAX_POLL_OPTIONS) return;
       const row = makeNode('div', 'poll-option-row'), input = Object.assign(makeNode('input', 'field-control'), {maxLength: 100, dir: 'auto', value});
-      const drop = makeButton('', '×', () => { if (options.children.length > 2) row.remove(); else input.value = ''; refresh(); keep(); });
+      const drop = makeButton('', '×', () => { forgetCorrect(correct, input); if (options.children.length > 2) row.remove(); else input.value = ''; refresh(); keep(); });
       drop.title = 'Remove option';
       drop.setAttribute('aria-label', 'Remove option');
       input.addEventListener('input', () => { if (input.value.trim() && row === options.lastElementChild) addOption(); refresh(); });  // always one empty field at the end
@@ -255,7 +253,7 @@ const SCDrafts = (function () {
     kind.value = words.kind;
     kind.addEventListener('change', refresh);
     [...words.options, ...(words.options.length ? [''] : ['', ''])].forEach(addOption);
-    correct.value = words.correct;
+    chooseCorrect(correct, fields(), words.correct);
     correctBox.append(label('Correct answer (optional)', correct, 'correct'), correct);
 
     const save = Object.assign(makeNode('button', 'btn btn-ink', 'Save the poll'), {type: 'submit'}), feedback = makeNode('p', 'sc-feedback ls-error');

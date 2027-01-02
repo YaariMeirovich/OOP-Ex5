@@ -45,7 +45,7 @@ Which test checks which requirement is in the [traceability table](traceability.
 | Documents | Every link opens, and every requirement leads to a test that exists | [docs](../../tests/test_docs.py) |  |
 
 ## Bugs we found and fixed (with a test)
-Every bug that was proved got a test. Eight examples, and [the full list](../history/bugs-found.md):
+Almost every bug that was proved got a test; two drawing bugs were checked by eye. Eight examples, and [the full list](../history/bugs-found.md):
 
 | Bug | Found in | Test |
 |---|---|---|
@@ -62,8 +62,8 @@ Every bug that was proved got a test. Eight examples, and [the full list](../his
 | Check | Last result |
 |---|---|
 | Unit and API tests | **1109 of 1109 passed** on 2 January 2027 (Linux, Python 3.13) |
-| Browser tests | 523 tests. On 1 January 2027 GitHub ran the 470 of version `1e50bc7`: all passed in the light look, and in each of the other two looks 462 passed and 8 were skipped. GitHub runs all of them again on every push |
-| Firefox and Safari | On 31 December 2026 a script opened the main screens in Firefox 162 and in WebKitGTK 2.52, the engine of Safari, in Hebrew and in the three looks. A lecturer and a student in two different browsers held one lecture: sign-in, check-in by code, slides, a poll, a question and the projector. Later runs covered homework with a grade and a revision, a summary, the practice chat and both cameras (with a drawn picture instead of a real camera). The three faults that it found are fixed (in the table above) |
+| Browser tests | 529 tests. On 1 January 2027 GitHub ran the 470 of version `1e50bc7`: all passed in the light look, and in each of the other two looks 462 passed and 8 were skipped. GitHub runs all of them again on every push |
+| Firefox and Safari | On 31 December 2026 a script opened the main screens in Firefox 162 and in WebKitGTK 2.52, the engine of Safari, in Hebrew and in the three looks. A lecturer and a student in two different browsers held one lecture: sign-in, check-in by code, slides, a poll, a question and the projector. Later runs covered homework with a grade and a revision, a summary, the practice chat and both cameras (with a drawn picture instead of a real camera). The three faults that it found are fixed ([the list of bugs](../history/bugs-found.md)) |
 | Load test, 100 students | **Pass**, nothing lost ([times](#load-test)) |
 | Public site | On 25 December we uploaded slides, a syllabus and homework with test accounts, handed in a file and deleted it all |
 | Real Gemini | [One small trial](ai-accuracy.md#one-trial-with-the-real-gemini) on 25 December |
@@ -74,7 +74,7 @@ Every bug that was proved got a test. Eight examples, and [the full list](../his
 | Guided photo with a real phone or class | **Not done yet** |
 | Admin portal with a real code on the live site | **Not done yet** |
 
-Seven browser tests once failed now and then on slow computers. [The reason of each one and what we changed](../history/bugs-found.md#browser-tests-that-failed-now-and-then).
+Nine browser tests once failed now and then on slow computers. [The reason of each one and what we changed](../history/bugs-found.md#browser-tests-that-failed-now-and-then).
 
 ### Load test
 100 students, one worker, server and clients on one computer: the version of 30 December, Linux, Python 3.13, 4 processors. Times are in milliseconds.

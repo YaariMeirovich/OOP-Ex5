@@ -8,6 +8,7 @@ import re
 import shutil
 import uuid
 import zipfile
+from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import Request
@@ -91,6 +92,16 @@ DOS_HEBREW = str.maketrans(bytes(range(0x80, 0x9B)).decode("cp437"), bytes(range
 SKIPPED_FOLDERS = {"__MACOSX", "node_modules", ".git", ".venv", "venv", "__pycache__", ".idea", ".vscode", ".gradle"}
 
 log = logging.getLogger("smartclass.uploads")
+
+
+@asynccontextmanager
+async def form_of(request: Request, max_bytes: int, max_files: int, too_large: str):
+    """The form of an upload. Its temporary copies are deleted at the end, also after a refusal."""
+    form = await read_form(request, max_bytes, max_files, too_large)
+    try:
+        yield form
+    finally:
+        await form.close()
 
 
 async def read_form(request: Request, max_bytes: int, max_files: int, too_large: str):

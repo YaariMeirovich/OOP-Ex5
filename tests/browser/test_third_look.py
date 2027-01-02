@@ -7,6 +7,7 @@ from playwright.sync_api import expect
 from .conftest import COURSE, open_lecture
 from .test_admin import ADMIN, enter, press, row, site, visit  # noqa: F401  (fixtures)
 from .test_course_tools import open_tab
+from .test_drafts import prepare, write_poll
 from .test_import_and_quotes import change
 from .test_polish import STUDENT, hand_in, publish
 from .test_second_look import course_of
@@ -182,6 +183,18 @@ def test_a_summary_written_by_hand_is_not_called_a_failure(classroom, api):
     assert "hidden" in page.get_attribute("#video-summary-progress", "class")
 
 
+def test_a_late_answer_of_the_last_opening_says_nothing(classroom, api):
+    page, waiting = classroom.lecturer, []
+    api(page, "POST", f"/api/sessions/{classroom.id}/close", {"approve_mismatch": True})
+    page.route("**/summary-job", lambda route: waiting.append(route))
+    open_lecture(page, classroom.id)
+    page.wait_for_timeout(500)
+    page.evaluate("async id => { await loadSessionSummary(); resetSummaryPanel(); }", classroom.id)  # the same lecture is opened again
+    waiting[0].fulfill(json={"state": "error", "stage": None, "error": "The video could not be read", "stage_elapsed": 0, "elapsed": 9})
+    page.wait_for_timeout(300)
+    assert "hidden" in page.get_attribute("#video-summary-progress", "class")
+
+
 def test_the_unclear_share_is_there_again_after_coming_back(api, classroom):
     page = classroom.lecturer
     api(page, "POST", f"/api/sessions/{classroom.id}/close", {"approve_mismatch": True})
@@ -322,3 +335,64 @@ def test_the_words_of_a_green_button_stay_dark_under_the_mouse(people):
         return (high + .05) / (low + .05);
     }""")
     assert contrast > 4.5
+
+
+# ---- Polls, the keyboard and words ----
+def test_the_correct_answer_stays_when_its_words_are_fixed(classroom):
+    page = classroom.lecturer
+    open_lecture(page, classroom.id)
+    page.click("#tab-polls")
+    page.click("#btn-create-poll")
+    page.fill("#poll-question", "What leaves first?")
+    page.fill(".poll-option-input >> nth=0", "The frist")
+    page.fill(".poll-option-input >> nth=1", "The last")
+    page.check("#poll-concept")
+    page.select_option("#poll-correct", "The frist")
+    page.fill(".poll-option-input >> nth=0", "The first")
+    expect(page.locator("#poll-correct")).to_have_value("The first")
+    page.reload()  # the words that were kept bring the choice back
+    page.click("#tab-polls")
+    expect(page.locator("#poll-correct")).to_have_value("The first")
+    page.fill(".poll-option-input >> nth=0", "The very first")
+    expect(page.locator("#poll-correct")).to_have_value("The very first")
+    page.click("#poll-options-list button >> nth=0")
+    expect(page.locator("#poll-correct")).to_have_value("")
+
+
+def test_the_correct_answer_of_a_prepared_poll_stays_too(people):
+    page = people("lecturer@example.com")
+    prepare(page)
+    write_poll(page, "What is on top?", ["A", "B"], "concept", "B")
+    page.click(".draft-poll .row-edit")
+    page.fill(".draft-poll-form .poll-option-row input >> nth=1", "The last one")
+    expect(page.locator("#draft-poll-correct")).to_have_value("The last one")
+    page.click(".draft-poll-form .poll-option-row button >> nth=1")
+    expect(page.locator("#draft-poll-correct")).to_have_value("")
+
+
+def test_the_keyboard_stays_near_a_poll_that_was_dropped_or_closed(classroom, api):
+    page = classroom.lecturer
+    open_lecture(page, classroom.id)
+    page.click("#tab-polls")
+    page.click("#btn-create-poll")
+    page.focus("[data-click=dropPollDraft]")
+    page.keyboard.press("Enter")
+    expect(page.locator("#btn-create-poll")).to_be_focused()
+    api(page, "POST", f"/api/sessions/{classroom.id}/polls", {"question": "Clear?", "options": ["Yes", "No"]})
+    page.focus("button:has-text('Close voting')")
+    page.keyboard.press("Enter")
+    expect(page.locator("button:has-text('Close voting')")).to_have_count(0)
+    page.wait_for_function("() => document.activeElement.textContent.includes('Clear?')")
+
+
+def test_a_closed_poll_does_not_say_until_when(people):
+    page = people("lecturer@example.com")
+    poll = {"total_votes": 2, "expires_at": "2099-01-01T10:00:00Z", "is_active": True}
+    assert "Until" in page.evaluate("poll => pollStatusText(poll)", poll)
+    assert "Until" not in page.evaluate("poll => pollStatusText(poll)", {**poll, "is_active": False})
+
+
+def test_declining_a_student_is_asked_in_whole_words(people):
+    page = people("lecturer@example.com", hebrew=True)
+    assert page.evaluate("SC_I18N.t('Decline the request of Noa?')") == "לדחות את הבקשה של Noa?"
+    assert page.evaluate("SC_I18N.t('✕ Cancelled')") == "✕ בוטל"  # dialogs.js puts the word together

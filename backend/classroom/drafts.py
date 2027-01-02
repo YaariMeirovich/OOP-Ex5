@@ -103,13 +103,10 @@ async def upload_slides(draft_id: int, request: Request, user: auth.CurrentUser,
         db.close()  # the upload can take a while
 
     await run_in_threadpool(check)
-    form = await uploads.read_form(request, media.MAX_DECK, 1, "The slides file is too large")
-    try:
+    async with uploads.form_of(request, media.MAX_DECK, 1, "The slides file is too large") as form:
         files = uploads.form_files(form, "file")
         require(files, 400, "Choose a PDF or PPTX file")
         return await run_in_threadpool(save_slides, draft_id, files[0], user, db)
-    finally:
-        await form.close()
 
 
 def save_slides(draft_id: int, file, user: models.User, db) -> dict:

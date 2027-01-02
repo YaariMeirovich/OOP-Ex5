@@ -184,13 +184,10 @@ def may_change(db, course_id: str, user):
 async def add_syllabus(course_id: str, request: Request, user: auth.CurrentUser, db: auth.Db):
     """Multipart: file, or text that was pasted. The new page is a draft: students see it after it is published."""
     seen = await run_in_threadpool(may_change, db, course_id, user)
-    form = await uploads.read_form(request, MAX_SYLLABUS, 1, "The syllabus is larger than 5 MB")
-    try:
+    async with uploads.form_of(request, MAX_SYLLABUS, 1, "The syllabus is larger than 5 MB") as form:
         files, text = uploads.form_files(form, "file"), uploads.form_text(form, "text", 40_000, "The syllabus")
         require(files or text, 400, "Choose a file or paste the syllabus")
         return await run_in_threadpool(make_page, course_id, files, text, seen, user, db)
-    finally:
-        await form.close()
 
 
 def make_page(course_id: str, files, text: str, seen, user, db) -> dict:

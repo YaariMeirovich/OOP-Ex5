@@ -4,7 +4,7 @@
 :root {
   --page: #f5f8fa; --paper: #fff; --ink: #0b2e3a; --soft: #48626c; --line: #dbe4e8; --edge: #6d8791; --hover: #f3f7f9;
   --main: #2b3fd6; --main-dark: #1e2ea8; --main-tint: #eaeefe;
-  --good: #0b6b4f; --good-tint: #e0f3ec; --warn: #8a3d0c; --warn-tint: #fff0e3; --stop: #b3261e; --stop-tint: #fdeceb;
+  --good: #0b6b4f; --warn: #8a3d0c; --warn-tint: #fff0e3; --stop: #b3261e; --stop-tint: #fdeceb;
   --text: "Studio Text", "Segoe UI", system-ui, sans-serif; --head: "Studio Head", "Studio Text", Georgia, serif;
   --side: 248px; --round: 10px; color-scheme: light;
 }

@@ -35,7 +35,9 @@ function forgetRecording() {
   byId('video-drop-name').textContent = 'Choose a video file';
 }
 
+let summaryOpening = 0;  // an answer for an earlier opening of the same lecture is dropped
 function resetSummaryPanel() {
+  summaryOpening += 1;
   if (recordingOf !== openLectureKey()) forgetRecording();
   clearTimeout(summaryPollTimer);
   savedSummaryText = '';
@@ -165,9 +167,9 @@ function pollSummaryJob(sessionId, bar = null) {
 async function resumeSummaryJobIfRunning() {
   if (!currentUser || currentUser.role !== 'lecturer' || !currentSessionId) return;
   try {
-    const sessionId = currentSessionId;
+    const sessionId = currentSessionId, opening = summaryOpening;
     const job = await api(`/api/sessions/${sessionId}/summary-job`);
-    if (sessionId !== currentSessionId) return;
+    if (sessionId !== currentSessionId || opening !== summaryOpening) return;
     if (job.state === 'running') pollSummaryJob(sessionId);
     else if (job.state === 'error' && !savedSummaryText) createProgress(byId('video-summary-progress')).fail('✕ ' + job.error);  // it failed while nobody looked
   } catch (e) { console.warn('Summary status unavailable:', e); }

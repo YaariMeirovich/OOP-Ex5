@@ -63,7 +63,7 @@ Object.assign((window.SC_HE = window.SC_HE || {}), {
   '✓ Saved': '✓ נשמר',
   'Only students can vote': 'רק סטודנטים יכולים להצביע', 'Invalid poll option': 'האפשרות שנבחרה לא קיימת',
   'Only a concept question has a second round': 'רק בשאלת הבנה יש הצבעה שנייה', 'The second round already started': 'ההצבעה השנייה כבר התחילה', 'Nobody has voted yet': 'עדיין אף אחד לא הצביע',
-  'Already in progress': 'הפעולה כבר מתבצעת', 'This lecture already has slides': 'כבר יש מצגת להרצאה הזאת',
+  'Already in progress': 'הפעולה כבר מתבצעת',
   'Slide not found': 'השקופית לא נמצאה', 'Only students can do that': 'רק סטודנטים יכולים לעשות את זה',
   'Invalid or oversized PowerPoint file': 'קובץ ה-PowerPoint לא תקין או גדול מדי', 'Maximum deck size is 20 MB': 'גודל המצגת המרבי הוא 20MB', 'Use a PDF or PPTX file': 'השתמשו בקובץ PDF או PPTX',
   'Cannot read this deck. Try an unlocked PDF.': 'אי אפשר לקרוא את המצגת. נסו קובץ PDF בלי סיסמה.',

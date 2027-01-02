@@ -314,15 +314,12 @@ def photo_allowed(question_id: int, user, db):
 async def answer_with_photo(question_id: int, request: Request, user: auth.CurrentUser, db: auth.Db):
     """A page of the notebook or a screenshot, with or without words. The picture is checked in memory and never saved."""
     await run_in_threadpool(photo_allowed, question_id, user, db)
-    form = await uploads.read_form(request, pictures.MAX_BYTES, 1, "The photo is too large")
-    try:
+    async with uploads.form_of(request, pictures.MAX_BYTES, 1, "The photo is too large") as form:
         files = uploads.form_files(form, "file")
         require(files, 400, "Choose a photo first")
         text = uploads.form_text(form, "text", 8000, "The answer")
         photo = await run_in_threadpool(pictures.from_upload, files[0])
         return await run_in_threadpool(give_answer, question_id, user, db, text, photo)
-    finally:
-        await form.close()
 
 
 @router.post("/practice/{question_id}/solution")

@@ -141,13 +141,10 @@ def check_upload(db, session_id: int, user):
 async def upload_slides(session_id: int, request: Request, user: auth.CurrentUser, db: auth.Db):
     """Multipart: file. The lecturer is checked before the upload is received."""
     await run_in_threadpool(check_upload, db, session_id, user)
-    form = await uploads.read_form(request, media.MAX_DECK, 1, "The slides file is too large")
-    try:
+    async with uploads.form_of(request, media.MAX_DECK, 1, "The slides file is too large") as form:
         files = uploads.form_files(form, "file")
         require(files, 400, "Choose a PDF or PPTX file")
         return await run_in_threadpool(save_slides, session_id, files[0], user, db)
-    finally:
-        await form.close()
 
 
 def save_slides(session_id: int, file, user, db):

@@ -3,12 +3,12 @@
 #smartscan, .ss-entry {
   --ss-page: var(--sheet, #223040); --ss-soft: var(--tint, #2c3d52); --ss-ink: var(--ink, #f3f6f9); --ss-quiet: var(--ink-2, #dde4ec);
   --ss-main: var(--marker, #6fdcec); --ss-on-main: var(--marker-ink, #062a30); --ss-warn: var(--amber-tint, #3a3320); --ss-warn-ink: var(--amber-ink, #ffc65c);
-  --ss-good: var(--live, #66d39a); --ss-round: 12px; --ss-title: var(--serif, Georgia, serif);
+  --ss-round: 12px; --ss-title: var(--serif, Georgia, serif);
 }
 :root.studio :is(#smartscan, .ss-entry) {
   --ss-page: var(--paper, #fff); --ss-soft: var(--mist-2, #eef1fe); --ss-ink: var(--ink, #0b2e3a); --ss-quiet: var(--soft, #46626d);
   --ss-main: var(--ultra, #2b3fd6); --ss-on-main: #fff; --ss-warn: var(--apricot-2, #ffe9d8); --ss-warn-ink: var(--apricot-ink, #8a3d0c);
-  --ss-good: var(--foam, #bde7db); --ss-title: var(--head, Georgia, serif);
+  --ss-title: var(--head, Georgia, serif);
 }
 
 /* ---- The button on the page ---- */

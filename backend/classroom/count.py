@@ -146,8 +146,7 @@ async def count_photo(session_id: int, request: Request):
     # The form is read here and not by FastAPI, so a stranger is refused before any upload is processed.
     lecturer, attendance_round = await run_in_threadpool(authorize, request, session_id)
     number = next(request_numbers)
-    form = await uploads.read_form(request, 2 * pictures.MAX_BYTES, 2, "The photo is too large")
-    try:
+    async with uploads.form_of(request, 2 * pictures.MAX_BYTES, 2, "The photo is too large") as form:
         files = uploads.form_files(form, "files")
         require(len(files) == 1, 422, "Choose one photo of the whole class")
         if form.get("consent") != "true":
@@ -160,5 +159,3 @@ async def count_photo(session_id: int, request: Request):
                    "Photo estimates need a Gemini key on the server. Count the people yourself instead")
         sandbox.take_ai_call(lecturer)
         return await run_in_threadpool(estimate, session_id, files[0], attendance_round, number)
-    finally:
-        await form.close()  # deletes the temporary copies

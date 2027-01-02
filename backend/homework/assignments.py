@@ -116,7 +116,8 @@ def save_assignment(form, db: Session, user: models.User, course_id: str | None 
             db.add(assignment)
         else:
             assignment = assignment_for_lecturer(db, assignment_id, user)
-            if form.get("seen") not in (None, version_of(assignment)):
+            saved = not new and not drop_file and all(getattr(assignment, name) == value for name, value in fields.items())
+            if not saved and form.get("seen") not in (None, version_of(assignment)):  # saved: its answer was lost on the way
                 refuse(409, "CHANGED", "This assignment was changed in another window. Press Save again to replace that change,"
                        " or close and open Edit again to see it")
         for name, value in fields.items():

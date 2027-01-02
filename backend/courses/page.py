@@ -241,12 +241,15 @@ def save_page(course_id: str, body: PageText, user: auth.CurrentUser, db: auth.D
     with write_lock(db):
         course = lecturer_course(db, course_id, user)
         page = course.page or models.CoursePage(course_id=course_id, by_ai=False, published=False)
+        sections = with_kinds([section.model_dump() for section in body.sections])
+        if course.page and (page.sections, page.published) == (sections, body.published):
+            return page_view(course, user)  # pressed again because the answer was lost on the way
         if body.seen and body.seen != iso(page.updated_at):
             refuse(409, "CHANGED", "This page was changed in another window. Copy your text, press Cancel and edit the part"
                    " again")
         if body.published and not page.published:
             notify(db, course_members(db, course_id), course_id, "course_page", "The course page is ready", course.title)
-        page.sections, page.published = with_kinds([section.model_dump() for section in body.sections]), body.published
+        page.sections, page.published = sections, body.published
         page.updated_at = models.utcnow()
         course.page = page
         db.flush()

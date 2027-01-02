@@ -22,7 +22,7 @@ from backend.core.common import begin_write, course_members, course_people, noti
 from backend.core.database import SessionLocal
 from backend.homework import review, same_work
 from backend.homework.assignments import allow, assignment_for_lecturer
-from backend.homework.import_table import misspelled, read_table, students_in
+from backend.homework.import_table import emails_in, misspelled, not_sure, read_table, students_in
 from backend.homework.publishing import publish_grades
 from backend.services import ai, uploads
 from backend.services.github import Repository, Unavailable
@@ -129,15 +129,17 @@ class ImportRow:
     """One line of the table: waiting, downloading, and then saved, kept (the work that was here stays) or failed."""
 
     def __init__(self, line: int, who: str, repository: Repository | None, emails: list[str], problem: str = "",
-                 unknown: str = ""):
+                 note: str = ""):
         self.line, self.who, self.repository, self.emails = line, who, repository, emails
         self.state, self.message = ("failed", problem) if problem else ("waiting", "")
-        self.note = f"No student of this course has the address {unknown}" if unknown else ""  # said after the work is saved
+        self.note = note  # said after the work is saved
 
     @classmethod
-    def read(cls, line: int, cells: list[str], members: dict[str, str], taken: set[str]) -> "ImportRow | None":
-        """None for a title or a note: a line without a link and without a student. taken: the students of earlier lines."""
-        repository, emails = Repository.in_cells(cells), students_in(cells, members)
+    def read(cls, line: int, cells: list[str], members: dict[str, str], taken: set[str],
+             own: set[str] = frozenset()) -> "ImportRow | None":
+        """None for a title or a note: a line without a link and without a student. taken: the students of earlier lines.
+        own: the students whose email is in any line with a link."""
+        repository, emails = Repository.in_cells(cells), students_in(cells, members, own)
         if not (repository or emails or any(OTHER_LINK.search(cell) for cell in cells)):
             return None
         problem = ""
@@ -154,8 +156,16 @@ class ImportRow:
             repository,
             emails,
             problem,
-            misspelled(cells, members),
+            cls.doubt(cells, members, own),
         )
+
+    @staticmethod
+    def doubt(cells: list[str], members: dict[str, str], own: set[str]) -> str:
+        """What the lecturer should look at after the work was saved."""
+        if address := misspelled(cells, members):
+            return f"No student of this course has the address {address}"
+        name = not_sure(cells, members, own)
+        return f"{name} is written without an email, so only the student with the email got this work" if name else ""
 
     @property
     def waiting(self) -> bool:
@@ -200,8 +210,9 @@ class ImportJob:
     def plan(cls, assignment_id: int, lines: list[tuple[int, list[str]]], members: dict[str, str]) -> "ImportJob":
         """What will happen with each line. members: email -> name."""
         rows, taken = [], set()
+        own = {email for _, cells in lines if Repository.in_cells(cells) for email in emails_in(cells)}
         for number, cells in lines:
-            if row := ImportRow.read(number, cells, members, taken):
+            if row := ImportRow.read(number, cells, members, taken, own):
                 rows.append(row)
                 taken.update(row.emails if row.waiting else ())
         require(rows, 422, "No links to GitHub repositories were found in the file")

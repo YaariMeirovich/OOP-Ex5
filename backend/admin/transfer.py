@@ -6,6 +6,7 @@ import csv
 import hashlib
 import io
 import json
+from datetime import UTC
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Form, Response, UploadFile
@@ -17,6 +18,7 @@ from backend.admin.institutions import find_active
 from backend.core import models
 from backend.core.common import refuse, require, write_lock
 from backend.core.rules import DIRECTION
+from backend.homework.due import ISRAEL
 from backend.services.excel import safe_cell
 
 router = APIRouter(prefix="/api/admin", tags=["admin"])
@@ -119,8 +121,8 @@ def export(admin: Admin, db: auth.Db, filters: Annotated[users.Filters, Depends(
     writer.writerow([*COLUMNS, "institution", "status", "date_added"])
     for row in users.rows(filters.apply(accounts.people(db))):
         user, added, _, institution, state = row
-        writer.writerow([safe_cell(text) for text in (user.email, user.role, user.name, institution or "", state,
-                                                      added.date().isoformat() if added else "")])
+        day = added.replace(tzinfo=UTC).astimezone(ISRAEL).date().isoformat() if added else ""
+        writer.writerow([safe_cell(text) for text in (user.email, user.role, user.name, institution or "", state, day)])
     return Response("\ufeff" + file.getvalue(), media_type="text/csv; charset=utf-8",
                     headers={"Content-Disposition": 'attachment; filename="smartclass-users.csv"'})
 

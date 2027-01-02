@@ -43,6 +43,8 @@ These are the 39 most instructive ones. The others are in the tests. "Simulated 
 | In a Hebrew line a formula was shown from its end to its start: `f(3) - f(1) = 4` looked like `4 = f(1) - f(3)` | Third look | `test_a_formula_in_a_hebrew_line_is_not_turned_around` |
 | In the import, a partner who was written by name got nothing, without a word, when the other student was written by email | Third look | `test_a_partner_who_is_written_by_name_is_not_forgotten` |
 | The first fix for that partner gave one student the work of another with a similar name. It was live for under an hour, until the next review found it | Review of our own changes | `test_the_work_goes_only_to_whoever_is_surely_in_the_line` |
+| An assignment called "Build a stack" was translated in the notification and in the browser's tab of a Hebrew page | Fourth look | `test_a_title_stays_as_it_was_written_in_a_notification_and_in_the_tab` |
+| After a grade was approved the keyboard jumped to the top of the page | Fourth look | `test_after_a_grade_the_keyboard_is_at_the_next_work` |
 
 ## Browser tests that failed now and then
 Nine browser tests failed now and then, on slow computers. Since 30 December we looked for the reason of each one:

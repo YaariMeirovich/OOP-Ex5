@@ -68,11 +68,18 @@ function showCourseTab(name) {
 }
 
 function showCourseDetails(title, description) {
+  const renamed = currentCourseTitle !== title;
   currentCourseTitle = title;
   currentCourseDescription = description || '';
   byId('current-course-title').textContent = readingOrder(title);
   byId('current-course-title').title = title;
   withLongWords(byId('current-course-title'));
+  if (renamed) {  // also by the lecturer on another page
+    byId('session-course-name').textContent = title;
+    withLongWords(byId('session-course-name'));
+    showPageTitle();
+    updateSideNav();
+  }
   byId('course-description-text').textContent = currentCourseDescription;
   byId('course-description-text').classList.toggle('hidden', !currentCourseDescription);
 }
@@ -231,6 +238,7 @@ async function removeCourseStudent(email) {
   try {
     await api(`/api/courses/${encodeURIComponent(currentCourseId)}/students/${encodeURIComponent(email)}`, {method: 'DELETE'});
     await loadCourseStudents();
+    focusIfLost(byId('course-students-heading'));
     showToast('Student removed successfully');
   } catch (error) { showToast(error.message, true); }
 }

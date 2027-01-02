@@ -32,7 +32,7 @@
     'SCTour.help': () => SCTour.help(),
     'SCTour.skip': () => SCTour.skip(),
     'SCTour.start': () => SCTour.start(),
-    'SC_I18N.toggle': () => SC_I18N.toggle(),
+    'SC_I18N.toggle': () => { SC_I18N.toggle(); showPageTitle(); },
     addPollOption: () => addPollOptionField('', true),
     chooseEmailUpdates: (event, box) => chooseEmailUpdates(box),
     chooseQrPicture: () => byId('qr-picture').click(),

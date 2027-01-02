@@ -279,6 +279,7 @@ function enterApp(user, reloaded = false) {
   showDemoCode(null);
   otpEmail = ''; otpResendAt = 0;
   byId('signup-name').value = '';
+  if (byId('login-section').contains(document.activeElement)) shownPage ||= 'sign-in';  // the keyboard goes on to the title of the first page
   ['login-section', 'otp-timer-box', 'otp-box', 'signup-name-box'].forEach(id => byId(id).classList.add('hidden'));
   ['sync-controls', 'notification-wrap', 'user-badge', 'logout-btn'].forEach(id => byId(id).classList.remove('hidden'));
   byId('admin-link').classList.toggle('hidden', !user.administrator);

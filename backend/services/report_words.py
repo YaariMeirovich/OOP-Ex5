@@ -4,7 +4,7 @@ import re
 HEBREW = {
     "Attendance Report": "דוח נוכחות", "Lecture": "הרצאה", "Course attendance": "נוכחות בקורס", "Lectures": "הרצאות",
     "How to read it": "איך לקרוא את הקובץ",
-    "Student Name": "שם הסטודנט", "Institutional Email": "אימייל מוסדי", "Status": "מצב", "Where": "מקום",
+    "Student Name": "שם הסטודנט", "Institutional Email": "מייל מוסדי", "Status": "מצב", "Where": "מקום",
     "Added by the lecturer": "נוספו על ידי המרצה", "Room": "בכיתה", "Present": "נכח", "Absent": "נעדר",
     "Present, home": "נכח, מהבית", "Present, late": "נכח, באיחור", "Home, declared": "מהבית, לפי הצהרה",
     "Not decided": "טרם הוחלט", "No check-in (class list not saved)": "אין רישום (רשימת הכיתה לא נשמרה)",
@@ -40,7 +40,7 @@ HEBREW = {
     "Same, for a student who is not in the course today. Not counted": "אותו דבר, לסטודנט שלא נמצא בקורס היום. לא נספר",
     "Present + Absent of this student": "מספר ההרצאות שבהן הסטודנט נכח או נעדר",
     "Lectures in this file": "ההרצאות שבקובץ",
-    "Grades": "ציונים", "Assignment": "מטלה", "Submitted at": "מועד ההגשה", "Late": "באיחור", "Grade": "ציון",
+    "Grades": "ציונים", "Assignment": "מטלה", "Submitted at": "הוגש בתאריך", "Late": "באיחור", "Grade": "ציון",
     "Due date": "תאריך הגשה", "Not submitted": "לא הוגש", "Waiting for a grade": "מחכה לציון",
     "Grade approved": "הציון אושר", "Revision requested": "התבקש תיקון",
     "Only lectures with an approved attendance list": "רק הרצאות שרשימת הנוכחות שלהן אושרה",

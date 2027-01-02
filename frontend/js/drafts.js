@@ -192,8 +192,9 @@ const SCDrafts = (function () {
   const kindOf = poll => (poll.is_concept ? 'concept' : poll.allow_multiple ? 'many' : 'one');
 
   function redrawPolls(focus) {
-    body.querySelector('.draft-polls').replaceWith(pollsPanel());
-    if (focus) body.querySelector(focus)?.focus();
+    const panel = pollsPanel();
+    body.querySelector('.draft-polls').replaceWith(panel);
+    if (focus) panel.querySelector(focus)?.focus();
   }
   function pollsPanel() {
     const add = makeButton('btn btn-quiet btn-sm', '＋ New poll', () => { editing = 'new'; redrawPolls('.draft-poll-form input'); });
@@ -236,14 +237,17 @@ const SCDrafts = (function () {
     const refresh = () => {
       fillCorrect(correct, fields());
       correctBox.classList.toggle('hidden', kind.value !== 'concept');
-      [...options.children].forEach(({firstChild: input}, index) => { input.placeholder = `Option ${index + 1}`; input.setAttribute('aria-label', `Option ${index + 1}`); });
+      [...options.children].forEach(({firstChild: input, lastChild: drop}, index) => {
+        input.placeholder = `Option ${index + 1}`;
+        input.setAttribute('aria-label', `Option ${index + 1}`);
+        drop.setAttribute('aria-label', `Remove option ${index + 1}`);
+      });
     };
     const addOption = (value = '') => {
       if (options.children.length >= MAX_POLL_OPTIONS) return;
       const row = makeNode('div', 'poll-option-row'), input = Object.assign(makeNode('input', 'field-control'), {maxLength: 100, dir: 'auto', value});
-      const drop = makeButton('', '×', () => { forgetCorrect(correct, input); if (options.children.length > 2) row.remove(); else input.value = ''; refresh(); keep(); });
+      const drop = makeButton('', '×', () => { forgetCorrect(correct, input); const at = [...options.children].indexOf(row); if (options.children.length > 2) row.remove(); else input.value = ''; refresh(); keep(); focusIfLost(options.children[Math.max(at - 1, 0)].querySelector('button')); });
       drop.title = 'Remove option';
-      drop.setAttribute('aria-label', 'Remove option');
       input.addEventListener('input', () => { if (input.value.trim() && row === options.lastElementChild) addOption(); refresh(); });  // always one empty field at the end
       row.append(input, drop);
       options.append(row);

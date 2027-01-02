@@ -312,7 +312,7 @@ const PRACTICE_DRAFTS = 'smartclass-practice';
     bar.setAttribute('aria-label', 'Practice questions');
     list.forEach((question, index) => {
       const right = solved(question), fresh = arrived.has(question.id) && !question.answer;
-      const button = makeButton(`pr-step ${question.answer?.result || ''}${fresh ? ' is-new' : ''}`, right ? '✓' : String(index + 1), () => { current = question.id; again = null; draw(); });
+      const button = makeButton(`pr-step ${question.answer?.result || ''}${fresh ? ' is-new' : ''}`, right ? '✓' : String(index + 1), () => { current = question.id; again = null; draw(); focusIfLost(body.querySelector('.pr-card h3')); });
       button.setAttribute('aria-label', `Question ${index + 1}${right ? ', solved' : question.answer?.result ? ', not solved yet' : fresh ? ', new' : ''}`);
       if (question.id === current) button.setAttribute('aria-current', 'true');
       bar.append(button);

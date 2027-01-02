@@ -23,7 +23,9 @@ classPhoto = createClassPhoto(get('phone-photo'), {changed: update,
   problem: text => { if (text) say('This photo cannot be used', text); else get('phone-message').replaceChildren(); }});
 classPhoto.clear();
 get('phone-consent').onchange = update;
-get('phone-language').onclick = () => SC_I18N.toggle();
+const nameTab = () => { document.title = `${SC_I18N.t('Class photo')} · SmartClass Live`; };
+get('phone-language').onclick = () => { SC_I18N.toggle(); nameTab(); };
+document.addEventListener('DOMContentLoaded', nameTab);
 
 // The one request with a photo, for a chosen file and for the guided camera, which gives its own photo.
 async function sendPhoto({signal, photo = null} = {}) {

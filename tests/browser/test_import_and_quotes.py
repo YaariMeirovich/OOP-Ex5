@@ -153,7 +153,7 @@ def test_the_student_is_told_only_when_the_lecturer_was_first(homework, people, 
     change(server, "UPDATE submissions SET stored_path = ?, filename = 'github.com/noa/stack'", f"{prefix}-abc.py")
     student.evaluate("id => openAssignmentView(id, 'Stacks')", number)
     student.wait_for_selector(".my-waiting")
-    words = "המרצה כבר הגיש עבורך"
+    words = "המרצה כבר הגיש עבורכם"
     assert student.locator(f".lecturer-first:has-text('{words}')").count() == int(told)
     student.click("#open-submit-popup")
     student.set_input_files("#student-file-upload", {"name": "b.py", "mimeType": "text/plain", "buffer": b"second = 2"})

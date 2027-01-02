@@ -122,6 +122,7 @@ def test_a_new_student_signs_in_with_a_code_from_the_email(site, visit):
     sign_in(page, third)
     expect(page.locator("#badge-name")).to_have_text("נועה כהן")
     expect(page.locator("#badge-role")).to_have_text("סטודנט")
+    expect(page.locator("#dashboard-section h1")).to_be_focused()  # the keyboard goes on from the sign-in
     page.reload()
     expect(page.locator("#dashboard-user-name")).to_have_text("נועה כהן")
 

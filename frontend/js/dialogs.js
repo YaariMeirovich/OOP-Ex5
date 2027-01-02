@@ -130,12 +130,14 @@ function editTitleInPlace(heading, currentValue, placeholder, save) {
   const row = heading.parentElement;
   if (row.querySelector('.title-edit')) return;
   const form = document.createElement('form'); form.className = 'title-edit';
+  const opener = document.activeElement;
   const input = document.createElement('input'); input.value = currentValue; input.placeholder = placeholder; input.maxLength = heading.id === 'current-course-title' ? 100 : 200; input.dir = 'auto'; input.setAttribute('aria-label', heading.id === 'current-course-title' ? 'Course name' : 'Lecture name');
   const ok = document.createElement('button'); ok.type = 'submit'; ok.className = 'btn btn-ink btn-sm'; ok.textContent = 'Save';
   const cancel = document.createElement('button'); cancel.type = 'button'; cancel.className = 'btn btn-quiet btn-sm'; cancel.textContent = 'Cancel';
   // On another page the same heading is the name of something else, so the form never goes along.
-  const close = () => { form.remove(); row.classList.remove('editing'); document.removeEventListener('sc:leave', close); };
-  document.addEventListener('sc:leave', close);
+  const leave = () => { form.remove(); row.classList.remove('editing'); document.removeEventListener('sc:leave', leave); };
+  const close = () => { leave(); focusIfLost(row.contains(opener) ? opener : heading); };
+  document.addEventListener('sc:leave', leave);
   cancel.onclick = close;
   input.addEventListener('keydown', e => { if (e.key === 'Escape') { e.stopPropagation(); close(); } });
   form.onsubmit = async (e) => {

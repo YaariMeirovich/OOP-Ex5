@@ -322,13 +322,14 @@ function addPollOptionField(value = '', focus = false) {
   const input = makeNode('input', 'field-control poll-option-input');
   input.type = 'text'; input.maxLength = 100; input.value = value; input.dir = 'auto';
   const remove = makeButton('', '×', () => {
+    const at = [...list.children].indexOf(row);
     forgetCorrect(byId('poll-correct'), input);
     if (list.children.length > 2) { row.remove(); renumberPollOptions(); } else input.value = '';
     refreshCorrectChoices();
     keepPollDraft();
+    focusIfLost(list.children[Math.max(at - 1, 0)].querySelector('button'));
   });
   remove.title = 'Remove option';
-  remove.setAttribute('aria-label', 'Remove option');
   // Like WhatsApp: typing in the last option opens a new empty one.
   input.addEventListener('input', () => {
     if (input.value.trim() && row === list.lastElementChild) addPollOptionField();
@@ -346,6 +347,7 @@ function renumberPollOptions() {
     const input = row.querySelector('input');
     input.placeholder = `Option ${i + 1}`;
     input.setAttribute('aria-label', `Option ${i + 1}`);
+    row.querySelector('button').setAttribute('aria-label', `Remove option ${i + 1}`);
   });
   byId('poll-add-option').classList.toggle('hidden', rows.length >= MAX_POLL_OPTIONS);
 }

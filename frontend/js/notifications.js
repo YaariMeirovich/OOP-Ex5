@@ -56,6 +56,8 @@ function formatNoticeTime(iso) {
     : value.toLocaleString(pageLocale(), {dateStyle: 'short', timeStyle: 'short'});
 }
 
+// The message of these is only a name or a question that somebody wrote, so "Exam" stays "Exam" on a Hebrew page.
+const OWN_WORDS = new Set(['new_assignment', 'all_submitted', 'submission_added', 'new_poll', 'course_page']);
 async function loadNotifications() {
   if (!currentUser) return;
   const userEmail = currentUser.email;
@@ -92,6 +94,8 @@ async function loadNotifications() {
       const title = document.createElement('strong'); title.dir = 'auto'; title.textContent = readingOrder(note.title);
       const message = document.createElement('span'); message.dir = /[א-ת]/.test(note.message) ? 'rtl' : 'auto'; message.textContent = (/[א-ת]/.test(note.message) ? holdFormulas(note.message) : note.message).replace(/( · due )(\d{4}-\d\d-\d\dT\d\d:\d\dZ)$/, (all, words, due) => words + dueText(due));
       const meta = document.createElement('small'); meta.append(userText('bdi', '', note.course_title || note.course_id), ` · ${formatNoticeTime(note.created_at)}`);
+      const ownLecture = note.kind === 'attendance' && !/^Lecture #\d+$/.test(note.message);
+      if (OWN_WORDS.has(note.kind) || ownLecture) message.setAttribute('data-no-translate', '');
       [title, message].forEach(withLongWords);
       btn.append(title,message,meta);
       btn.onclick = () => openNotification(note);

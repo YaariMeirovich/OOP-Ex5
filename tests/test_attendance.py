@@ -429,7 +429,7 @@ def test_hebrew_files_have_no_english_words_of_ours(lecturer, student, lecture, 
     scan(student, lecture)
     post(lecturer, lecture, "approve", approve_mismatch=True)
     header, *rows = rows_of(report(lecturer, lecture, "csv", language="he"), "csv")
-    assert header == ["שם הסטודנט", "אימייל מוסדי", "שעת הרישום (UTC)", "מצב", "מקום", "נוספו על ידי המרצה"]
+    assert header == ["שם הסטודנט", "מייל מוסדי", "שעת הרישום (UTC)", "מצב", "מקום", "נוספו על ידי המרצה"]
     assert {(row[0], row[3]) for row in rows} == {("Noa Student", "נכח"), ("Present", "נעדר"), ("Lior Student", "נעדר")}
     own = {"Noa Student", "Lior Student", "Present", "Algorithms", lecturer.get(f"/api/courses/{COURSE}").json()["title"]}
     for file in (report(lecturer, lecture, language="he"), course_file(lecturer, language="he")):

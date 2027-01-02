@@ -105,7 +105,7 @@ def save_assignment(form, db: Session, user: models.User, course_id: str | None 
     files = uploads.form_files(form, "file")
     drop_file = form.get("remove_file") == "true"
     new = uploads.store(files, "brief") if files else None
-    created, old_path = assignment_id is None, None
+    created, saved, old_path = assignment_id is None, False, None
     try:
         begin_write(db)
         if created:
@@ -127,10 +127,11 @@ def save_assignment(form, db: Session, user: models.User, course_id: str | None 
                 "Provide readable assignment instructions or enter them as text")
         require_later_revisions(assignment)
         db.flush()
-        tell_course(db, assignment, created)
+        if not saved:
+            tell_course(db, assignment, created)
         publish_grades(db, assignment)  # the lecturer may have moved the due date to a moment that has passed
         answer = {"message": "Assignment published" if created else "Assignment updated",
-                  "assignment_id": assignment.id, "reference_name": assignment.reference_name,
+                  "assignment_id": assignment.id, "reference_name": assignment.reference_name, "changed": not saved,
                   "extraction_note": assignment.reference_note}
         db.commit()
     except BaseException:

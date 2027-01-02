@@ -200,6 +200,7 @@ async function createCourseAssignment(event) {
       updateAssignmentBriefName();
       status.textContent = '';
       openCreateAssignmentUI(false);
+      focusIfLost(byId('btn-create-assignment'));
     }
     await Promise.all([loadAssignmentsForCourse(),loadNotifications()]);
     showToast(trialCourse ? '✓ Assignment published' : '✓ Assignment published. Students notified.');
@@ -343,11 +344,11 @@ async function saveEditedAssignment(event) {
   }
   const btn = byId('edit-assignment-save'), id = currentAssignmentId, trial = currentAssignmentDetails?.trial; btn.disabled = true; btn.textContent = 'Saving…'; error.textContent = '';
   try {
-    await api(`/api/assignments/${id}`, {method: 'PATCH', form: body});
+    const {changed} = await api(`/api/assignments/${id}`, {method: 'PATCH', form: body});
     keepWords(WORK_DRAFTS[2], editKey(), null);
     closeDialog('edit-assignment-overlay');
     await loadAssignmentDetails();
-    showToast(trial ? '✓ Assignment updated' : '✓ Assignment updated. Students were notified.');
+    showToast(trial || !changed ? '✓ Assignment updated' : '✓ Assignment updated. Students were notified.');
   } catch (e) {
     if (e.code === 'CHANGED') {  // Save again replaces the other change knowingly, and Edit shows it
       await loadAssignmentDetails();

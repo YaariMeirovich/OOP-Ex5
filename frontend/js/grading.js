@@ -31,6 +31,8 @@ async function loadAssignmentSubmissions() {
 function submissionCard(sub) {
   const state = sub.final_grade_approved ? 'approved' : sub.ai_status === 'reviewed' ? 'review' : 'pending';
   const card = el('div', `student-submission-card ${state}`), parsed = parseReview(sub.llm_review);
+  card.setAttribute('role', 'group');  // a screen reader says whose grade it is
+  card.setAttribute('aria-label', sub.student_name);
   card.append(submissionHead(sub, state));
   card.append(parsed?.review ? aiText('sub-review', parsed.review)
     : el('p', sub.ai_status === 'pending_configuration' && !parsed ? 'sub-review needs-ai' : 'sub-review', sub.ai_error || 'No AI review yet.'));
@@ -247,6 +249,7 @@ async function updateGrade(submission,grade,request,button) {
     request.forget();
     byId('lecturer-submissions-container').dataset.signature='';
     await loadAssignmentSubmissions();
+    focusIfLost(document.querySelector('.student-submission-card:not(.approved)') || byId(`grade-${submission.id}`)?.closest('.student-submission-card'));
     showToast(currentAssignmentDetails?.trial?'✓ Grade approved':held?'✓ Saved. The student sees it after the due date passes.':revision?'✓ Grade approved and revision requested. Student notified.':'✓ Grade approved. Student notified.');
   }catch(e){
     showToast(e.message,true);

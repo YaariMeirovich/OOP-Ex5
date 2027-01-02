@@ -217,7 +217,8 @@ const shownSection = () => ['dashboard-section', 'course-view-section', 'session
 function showPageTitle() {
   const name = {'dashboard-section': 'My courses', 'course-view-section': currentCourseTitle, 'session-view-section': currentCourseTitle,
     'assignment-view-section': byId('assignment-view-title').textContent, 'draft-view-section': byId('draft-title').textContent}[shownSection()];
-  document.title = name ? `${SC_I18N.t(name)} · SmartClass Live` : 'SmartClass Live';
+  const ours = ['My courses', 'Lecture without a name'].includes(name);  // a name that the lecturer wrote is not translated
+  document.title = name ? `${ours ? SC_I18N.t(name) : name} · SmartClass Live` : 'SmartClass Live';
 }
 function startNewPageAtTop() {
   const section = shownSection();
@@ -239,8 +240,8 @@ function startAutoSync() {
   if (autoSyncInterval) clearInterval(autoSyncInterval);
   autoSyncInterval = setInterval(() => {
     if (!currentUser || document.visibilityState === 'hidden' || SCTour.running) return;
-    // Inside a lecture the WebSocket brings changes at once, so polling is only a safety net.
-    const liveScreen = currentSessionId && window.SCLive?.connected;
+    // During a lecture the WebSocket brings changes at once, so polling is only a safety net.
+    const liveScreen = currentSessionId && currentSessionIsActive && window.SCLive?.connected;
     if (liveScreen && Date.now() - lastSyncRun < 30000) return;
     refreshCurrentView(false);
   }, 5000);
@@ -286,7 +287,12 @@ async function refreshCurrentView(manual = false) {
 }
 
 // Something the user is looking at was deleted: go back to the course (or home if the course is gone too).
+function closeWorkWindows() {  // they are about something that is not there any more
+  answerSure?.(false);
+  ['edit-assignment-overlay', 'submit-assignment-overlay'].forEach(closeDialog);
+}
 function leaveDeletedItem(message) {
+  closeWorkWindows();
   currentSessionId = null;
   currentAssignmentId = null;
   if (currentCourseId) { lastCoursePayload = ''; goBackToCourse(); } else goHome();
@@ -304,6 +310,7 @@ async function verifyCurrentCourseAccess() {
     if (!currentUser) return false;
     if (![403, 404].includes(error.status) || id !== currentCourseId) return true; // a network error is not proof of deletion
     lastDashboardPayload = '';
+    closeWorkWindows();
     goHome();
     showToast('This course was deleted or your access was removed.', true);
     return false;

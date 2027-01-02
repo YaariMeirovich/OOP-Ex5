@@ -62,7 +62,7 @@ Almost every bug that was proved got a test; two drawing bugs were checked by ey
 | Check | Last result |
 |---|---|
 | Unit and API tests | **1109 of 1109 passed** on 2 January 2027 (Linux, Python 3.13) |
-| Browser tests | 529 tests. On 1 January 2027 GitHub ran the 470 of version `1e50bc7`: all passed in the light look, and in each of the other two looks 462 passed and 8 were skipped. GitHub runs all of them again on every push |
+| Browser tests | 542 tests. On 1 January 2027 GitHub ran the 470 of version `1e50bc7`: all passed in the light look, and in each of the other two looks 462 passed and 8 were skipped. GitHub runs all of them again on every push |
 | Firefox and Safari | On 31 December 2026 a script opened the main screens in Firefox 162 and in WebKitGTK 2.52, the engine of Safari, in Hebrew and in the three looks. A lecturer and a student in two different browsers held one lecture: sign-in, check-in by code, slides, a poll, a question and the projector. Later runs covered homework with a grade and a revision, a summary, the practice chat and both cameras (with a drawn picture instead of a real camera). The three faults that it found are fixed ([the list of bugs](../history/bugs-found.md)) |
 | Load test, 100 students | **Pass**, nothing lost ([times](#load-test)) |
 | Public site | On 25 December we uploaded slides, a syllabus and homework with test accounts, handed in a file and deleted it all |

@@ -236,7 +236,7 @@ function renderPendingFiles() {
     const name = el('span', 'file-name', f.name); name.title = f.name; name.setAttribute('data-no-translate', '');
     const size = document.createElement('small'); size.textContent = f.size < 1048576 ? `${Math.max(1, Math.round(f.size / 1024))} KB` : `${(f.size / 1048576).toFixed(1)} MB`;
     const x = document.createElement('button'); x.type = 'button'; x.textContent = '×'; x.setAttribute('aria-label', `Remove ${f.name}`);
-    x.onclick = () => { pendingFiles.splice(i, 1); renderPendingFiles(); };
+    x.onclick = () => { pendingFiles.splice(i, 1); renderPendingFiles(); focusIfLost(ul.querySelectorAll('button')[Math.min(i, pendingFiles.length - 1)] || byId('submit-assignment-button')); };
     li.append(name, size, x); ul.appendChild(li);
   });
   const btn = byId('submit-assignment-button');

@@ -32,7 +32,7 @@ Object.assign((window.SC_HE = window.SC_HE || {}), {
   'Discuss with a classmate, then vote again. Results appear after voting closes.': 'דברו עם מי שלידכם והצביעו שוב.',
   'Second vote is open. Give the class a minute to discuss.': 'ההצבעה השנייה פתוחה. תנו לכיתה דקה לדון.',
   'Select one or more answers': 'אפשר לבחור תשובה אחת או יותר', 'Multiple answers allowed': 'אפשר לבחור כמה תשובות',
-  'Change after discussion': 'השינוי אחרי הדיון', 'Before': 'לפני', 'After': 'אחרי', 'Remove option': 'הסרת אפשרות',
+  'Change after discussion': 'השינוי אחרי הדיון', 'Before': 'לפני', 'After': 'אחרי', 'Remove option': 'הסרת אפשרות', '✓ Question sent': '✓ השאלה נשלחה', '✓ Reply sent': '✓ התשובה נשלחה',
   'Unable to load polls.': 'הסקרים לא נטענו.',
   'A poll is open': 'יש סקר פתוח', 'Vote now': 'להצבעה',
   // ---- slide check

@@ -182,10 +182,11 @@ document.addEventListener('keydown', event => {
 // The main window reuses this one for another lecture, and its language button is followed here.
 window.addEventListener('hashchange', () => location.reload());
 window.addEventListener('storage', event => {
-  if (event.key === 'smartclass-lang' && event.newValue && event.newValue !== SC_I18N.lang) SC_I18N.toggle();
+  if (event.key === 'smartclass-lang' && event.newValue && event.newValue !== SC_I18N.lang) { SC_I18N.toggle(); nameTab(); }
 });
+const nameTab = () => { document.title = `SmartClass Live · ${SC_I18N.t('Lecture')}`; };
 document.addEventListener('DOMContentLoaded', () => {
-  document.title = 'SmartClass Live · Lecture';
+  nameTab();
   pollSizes.observe(byId('pj-stage'));
   pollSizes.observe(byId('pj-poll'));
   startProjector();

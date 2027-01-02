@@ -203,6 +203,7 @@ function createForumEntry(post) {
     if (!text) { input.focus(); return; }
     send.disabled = true;
     if (await replyToSessionForum(post.id, text)) {
+      showToast('✓ Reply sent');
       if (input.value.trim() === text) { input.value = ''; keepWords(WORK_DRAFTS[4], key, null); composer.classList.add('hidden'); toggle.focus(); }  // else more was written meanwhile
       await loadSessionForum();
     }
@@ -311,6 +312,7 @@ async function postSessionForumMessage() {
     // A new question must not be hidden by the filter its writer is looking at.
     if (forum.slide !== null && forum.slide !== (body.slide || GENERAL)) filterForumBySlide(null);
     await loadSessionForum();
+    showToast('✓ Question sent');
   } catch (error) { showToast(error.message || 'Unable to post question.', true); }
   finally { send.disabled = false; focusIfLost(send); }
 }
